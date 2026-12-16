@@ -1385,8 +1385,20 @@ main.minimal.packed #recap .waveTips .trailTip{color:#a6fbe8}
 main.minimal.packed #recap .waveTips .bossHint{color:#ffda8c}
 main.minimal.packed.narrow #recap :is(.waveToggle,.lootButton){height:55px;font-size:21px}
 main.minimal.packed.narrow #recap .waveTips p{font-size:20px}
-main.packed:not(.inLab):not(.narrow) #toast{top:496px;max-width:600px;pointer-events:none}
-main.packed.narrow #toast{top:441px;max-width:490px;pointer-events:none}
+/* Leave item actions in place when purchase feedback appears or expires. */
+main.packed #toast,main.packed #hint{text-wrap:balance;pointer-events:none;background:#192d27ee;border-color:#ffefa077}
+main.packed:not(.inLab):not(.narrow) #toast{top:496px;max-width:600px}
+main.packed:not(.narrow):has(#card:not([hidden])) #toast{left:138px;top:126px;max-width:236px;padding:8px 12px;line-height:1.35}
+main.packed.narrow #toast{top:auto;bottom:calc(100% - 525px);max-width:456px;line-height:1.22;padding:6px 12px}
+main.packed.narrow #hint{top:auto;bottom:calc(100% - 446px);max-width:580px;line-height:1.26}
+main.packed.narrow:has(#card:not([hidden])) #toast{max-width:598px}
+main.packed.narrow #card{max-height:446px}
+main.packed.narrow #card:has(.demoView){padding-top:12px;line-height:1.32}
+main.packed.narrow #card:has(.demoView) header{margin-bottom:5px}
+main.packed.narrow #card:has(.demoView) .subtle{line-height:1.28}
+main.packed.narrow #card .demoView{max-width:322px;margin-block:5px}
+main.packed.narrow #card footer.sockets{margin-block:4px}
+main.packed.narrow #card:has(.demoView)>footer:last-child{margin-top:7px}
 main.packed #help .ink{width:26px;height:26px}
 main #bookButton .ink{height:26px;width:26px}
 main .wide{padding:19px 23px;gap:10px}
@@ -1477,7 +1489,7 @@ main.narrow #guild .member button.finisher{font-size:24px;min-height:80px}
 
 
 </style>
-<meta name="application-version" content="6.5.1">
+<meta name="application-version" content="6.5.2">
 <meta name="description" content="和五位冒險者一起出發。自由移動、閃避和戰鬥，在背包拼出專屬招式，探索五個國度。">
 <link rel="preload" href="assets/city.9823002bbce05d7b.js" as="script">
 <style>#arrival{position:fixed;inset:0;z-index:1000;color:#fff7d9;background:radial-gradient(ellipse at 49% 100%,#ffe695 20%,#edc981 29%,#67baa7 51%,#286865 74%,#154143 100%);overflow:hidden;display:grid;place-items:center;transition:opacity .36s;pointer-events:auto;text-align:center}
@@ -1804,7 +1816,7 @@ main.narrow #guild .member button.finisher{font-size:24px;min-height:80px}
 
 <script>'use strict'
 ;(()=>{
- const release={"blocks":{"motion":["assets/motion.5b16c208436e8ef4.bin",1785696],"heroes":["assets/heroes.0ec9dbf9bc3cecd6.bin",1003377],"friends":["assets/friends.bed95f682220da6c.bin",365584],"visitors":["assets/visitors.fc8aa658cdfca360.bin",826648],"items":["assets/items.d7a0814e25a5bec4.bin",1505048]},"url":"assets/city.9823002bbce05d7b.js","version":"6.5.1"}
+ const release={"blocks":{"motion":["assets/motion.5b16c208436e8ef4.bin",1785696],"heroes":["assets/heroes.0ec9dbf9bc3cecd6.bin",1003377],"friends":["assets/friends.bed95f682220da6c.bin",365584],"visitors":["assets/visitors.fc8aa658cdfca360.bin",826648],"items":["assets/items.d7a0814e25a5bec4.bin",1505048]},"url":"assets/city.9823002bbce05d7b.js","version":"6.5.2"}
  const curtain=document.getElementById('arrival'),progress=document.getElementById('journeyProgress')
  const cue=document.getElementById('arrivalCue'),again=document.getElementById('resumeArrival')
  const stage=document.querySelector('main'),sky=curtain.querySelector('.breeze')
