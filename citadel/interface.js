@@ -48,6 +48,7 @@ function details(){
  for(const row of shape)for(const filled of row)node('i',diagram,null,filled==='1'?'filled':'')
  closeIcon(head,clearSelection)
  let lines=[]
+ const preview=FirstSteps.suggestion(i)
  const users=ownerOf(i.id),branch=branchOf(i.id)
  if(users.length<5)textLine(box,users.map(k=>guild[k].name).join('、')+(users.length===1?'專用':'可用')+(branch?'　·　'+branch.name+(handPiece()===i?'　·　主手':on?'　·　副裝 35% 主攻加成':''):''),'subtle')
  if(i.stamp){
@@ -69,6 +70,13 @@ function details(){
    const pair=skillPairs.find(p=>p.key===pairKey(i.id,partner.id))
    lines.push((fusion(i)?'融合中':'已綁定，需放回棋盤共邊')+' · '+pair.name+'　'+pair.effect)
   }
+ }else if(preview){
+  const combo=node('div',box,null,'skillPreview')
+  icon(combo,preview.skillItem.id)
+  const what=node('div',combo)
+  node('b',what,nameOf(preview.skillItem)+(preview.linked?'　已連接':'　＋　'+nameOf(i)))
+  node('span',what,preview.description)
+  if(!preview.linked&&!shop)textLine(box,'把寶石移到技能的上下左右便會生效。','subtle')
  }else if(support(i)){
   for(const id of parts(i)){
    const d=db[id],liked=on?inventory.filter(g=>linksTo(i,g).includes(id)).map(nameOf):[]
@@ -111,7 +119,7 @@ function details(){
  if(on&&(gear(i)||skill(i))){
   for(const [k,o] of Object.entries(pathLinks()))if(o.w===i||o.i===i)textLine(box,paths[k][0]+'　'+paths[k][3],'result')
  }
- if(support(i)&&modal!=='backpack')textLine(box,'棋盤上的藍色標記標出能連接技能的空格。','subtle')
+ if(!preview&&support(i)&&modal!=='backpack')textLine(box,'棋盤上的藍色標記標出能連接技能的空格。','subtle')
  for(const t of lines)textLine(box,t,'subtle')
  if(modal==='backpack'){
   const used=skills.find(s=>s.i===i)
@@ -121,12 +129,13 @@ function details(){
  if(shop){
   if(i.id===wishedId())textLine(box,'追蹤中　·　'+trackedRule().name,'result')
   const fee=payable(offer)
-  textLine(box,fee>gold?'還差 '+(fee-gold)+' 金幣':'拖到棋盤或點一下空格購買。每波限買一件。',fee>gold?'conflict':'subtle')
+  textLine(box,fee>gold?'還差 '+(fee-gold)+' 金幣':preview?'把寶石拖到亮格，或直接買入並連接。每波限一件。':'拖到棋盤或點一下空格購買。每波限買一件。',fee>gold?'conflict':'subtle')
   const ft=node('footer',box)
-  const add=button(ft,'買入暫存 · '+fee,()=>sendToStash(i),'green')
-  add.disabled=fee>gold||!stash.includes(null)
-  const place=button(ft,'自動放置 · '+fee,()=>autoPlace(i))
+  const place=button(ft,preview?'買入並連接 · '+fee:'自動放置 · '+fee,()=>autoPlace(i),'green')
+  if(preview)place.id='buyLink'
   place.disabled=fee>gold
+  const add=button(ft,'買入暫存 · '+fee,()=>sendToStash(i))
+  add.disabled=fee>gold||!stash.includes(null)
   if(offsets(i).length>1)button(ft,'旋轉',rotateItem,'','rotate')
  }else{
   const crafts=on&&Voyage.ready('craft')?books.flatMap((_,k)=>findCrafts(k,i)).sort((a,b)=>Number(!!a.reason)-Number(!!b.reason)):[]
@@ -141,13 +150,14 @@ function details(){
   else if(!on)textLine(box,'暫存中的物品不會在戰鬥中生效。','subtle')
   else if(Voyage.ready('craft')&&on&&(gear(i)||skill(i)||support(i))&&!i.mate)textLine(box,'查看合成表，尋找可配搭的物品。','subtle')
   const ft=node('footer',box)
+  if(preview&&!preview.linked)button(ft,'連接技能',()=>autoPlace(i),'green').id='moveLink'
   if(branch&&on&&branch!==discipline())button(ft,'改用'+branch.name,()=>applyStance(branch.n),'teal')
   if(skill(i)&&on&&orderedSpells()[0]!==i)button(ft,'設為首招',()=>makeFirst(i),'soft')
   supplySwitch(ft,i.id,details)
   if(i.id==='C03'&&on)button(ft,'食用',()=>eat(i),'green').disabled=hero.hp>=hero.max
   if(offsets(i).length>1)button(ft,'旋轉 R',rotateItem,'','rotate')
   if(on)button(ft,'暫存',()=>sendToStash(i)).disabled=!stash.includes(null)
-  else button(ft,isCut(i)?'放入空格':'自動上陣',()=>autoPlace(i),'green')
+  else if(!preview)button(ft,isCut(i)?'放入空格':'自動上陣',()=>autoPlace(i),'green')
   if(i.mate&&on)button(ft,'拆開',()=>releaseLink(i))
   if(!i.cut&&!i.mate&&lab)button(ft,'取下',()=>{salePending=i;sell(i)})
   else if(!i.cut&&!i.mate)button(ft,(salePending===i?'確認出售 +':'出售 +')+saleValue(i),()=>sell(i),salePending===i?'danger':'')
@@ -155,11 +165,11 @@ function details(){
  box.hidden=false
 }
 let bookTab=0,readyOnly=false
-function openBook(tab=0){
+function openBook(tab=0,ready=false){
  if(!prep()||drag)return
  if(!Voyage.allow(tab===4?'cuts':'craft'))return
  if(atCamp()&&!atHome())showBag(true)
- bookTab=tab;readyOnly=false;openModal('book')
+ bookTab=tab;readyOnly=ready;openModal('book')
 }
 const coords=i=>{const [x,y]=cells(i)[0];return String.fromCharCode(x+65)+(y+1)}
 // Tapping a recipe name reveals its effect. Buy, pin, preview and forge
@@ -223,6 +233,10 @@ function renderBook(keep=false){
   '消耗 2 份魔晶砂合成。拖到亮框內鑲嵌，改變招式。'
  ][bookTab]
  const entries=findCrafts(bookTab).filter(e=>!readyOnly||!e.reason)
+ if(bookTab===3&&readyOnly&&FirstSteps.needRemedy()){
+  const n=entries.findIndex(e=>e.rule.key==='brew')
+  if(n>0)entries.unshift(...entries.splice(n,1))
+ }
  if(!entries.length){
   const empty=node('div',recipes,null,'empty')
   icon(empty,'M02');node('h3',empty,'這一頁暫時沒有可合成的配方')
@@ -240,7 +254,16 @@ function renderBook(keep=false){
   if(e.items.length)node('small',title,e.items.map(coords).join(' + '),'coord')
   const ingredients=r.key==='level'&&!ids.length?'任意同款同級裝備 × 2':r.key==='infuse'?'魔晶砂 × 3 ＋ 任一技能':r.key==='sew'?'金線軸 × 1 ＋ 任一防具':r.key==='brew'?'露草 × 2':display.map(id=>db[id].name).join(' ＋ ')
   node('small',copy,ingredients,'ingredients')
-  const detail=textLine(copy,r.effect)
+  let effect=r.effect
+  if(r.key==='brew')effect='放在背包。生命低於 35% 時自動回復 35 點，每波一次。'
+  if(r.key==='infuse'&&e.items.length){
+   const item=e.items[0],now=stats(item)
+   const boosted={...item,infused:true}
+   const after=stats(boosted,inventory.map(i=>i===item?boosted:i))
+   const unit=item.id==='G07'?'護盾':item.id==='G08'?'治療':'傷害'
+   effect=unit+' '+round(now.v)+' → '+round(after.v)+'（+10%）。每招限一次。'
+  }
+  const detail=textLine(copy,effect)
   row.dataset.recipe=r.key
   if(detail)foldEntry(row,title,detail,expand?r.key===expand:entries[0]===e)
   const action=node('div',row,null,'craftAction')
@@ -414,10 +437,13 @@ function renderFinish(){
  textLine(box,'通過 '+run.cleared+' 波　·　擊退 '+run.kills+' 名敵人　·　合成 '+run.crafts+' 次')
  textLine(box,Math.floor(secs/60)+' 分 '+String(secs%60).padStart(2,'0')+' 秒　·　最佳 '+prefs.best+' 波　·　天賦 '+capacity()+' 格','legacy')
  if(win&&report?.treasure?.quantity)textLine(box,'最後一波　·　新圖樣 '+report.treasure.added+'　·　琥珀 +'+report.treasure.amber,'legacy')
+ const back=!win&&WayCamp.available()
+ if(back)textLine(box,'可回到本波出發前，裝備和補給一併還原。每趟限一次。','campHint')
  const ft=node('footer',box)
  button(ft,'回看戰報',()=>openModal('stats'),'teal')
  button(ft,win?'回城整備':'回城重整',()=>Town.back(true))
- if(!win)button(ft,'重新挑戰',()=>{home=true;reset(false);start()},'green')
+ if(!win)button(ft,back?'從第 1 波開始':'重新挑戰',()=>{home=true;reset(false);start()},back?'':'green')
+ if(back)button(ft,'返回第 '+wave+' 波營地',WayCamp.restore,'green').id='returnToCamp'
  if(win){
   button(ft,'無盡模式',endless)
   const next=[1,2,3,4].map(k=>(journey.chapter+k)%5).find(k=>!(prefs.crowns>>k&1))??(journey.chapter+1)%5
@@ -541,9 +567,9 @@ function renderUI(){
  if(!$('finish').hidden)renderFinish()
  if(modal==='stats')renderStats()
  if(modal==='book')renderBook()
- details();renderRecap();renderLab();clearPanel()
+ syncLesson();details();renderRecap();renderLab();clearPanel()
  TravelMenu.sync()
- syncLesson();mixSound();if(world3D)syncSites()
+ mixSound();if(world3D)syncSites()
 }
 
 function showPathList(page,n,activePaths){

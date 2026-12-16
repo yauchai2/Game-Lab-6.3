@@ -51,8 +51,63 @@ const Postbird=(()=>{
    part(g,'#fef2ba',d*.116,-.043,0,.139,.05,.047,d*.167)
   }
  }
+
+ // Tiny gold prints lead the eye to the bird. Their position is derived from
+ // the next clear navigation segment. Never point through a wall or across water.
+ let prints=null,glow=0
+ function breadcrumbs(w,goal,dt){
+  if(prints&&prints.parent!==w.scene){prints=null;glow=0}
+  const on=goal?.mode==='road'&&goal.origin&&goal.point&&
+    (goal.waiting||profile.clears===0&&!Stride.held())
+  if(!on&&(!prints||!glow))return
+  if(!prints){
+   prints=new T.Group();prints.name='finch tracks';w.scene.add(prints)
+   const sole=new T.Shape()
+   sole.moveTo(-.106,-.038);sole.bezierCurveTo(-.119,.18,.119,.18,.106,-.038)
+   sole.bezierCurveTo(.07,-.14,-.07,-.14,-.106,-.038)
+   const toe=new T.Shape()
+   toe.absellipse(0,.213,.088,.052,0,Math.PI*2)
+   const boot=new T.ShapeGeometry([sole,toe],7)
+   const gold=new T.MeshBasicMaterial({color:'#fff4ab',transparent:true,depthWrite:false,side:T.DoubleSide})
+   const rim=new T.MeshBasicMaterial({color:'#bf7505',transparent:true,depthWrite:false,side:T.DoubleSide})
+   for(let i=0;i<6;i++){
+    const pivot=new T.Group()
+    for(let j=0;j<2;j++){
+     const foot=new T.Mesh(boot,j?gold:rim)
+     foot.rotation.x=Math.PI/2;foot.scale.setScalar(j?1:1.24)
+     foot.position.y=j?.022:0;foot.renderOrder=3+j
+     foot.material.forceSinglePass=true
+     pivot.add(foot)
+    }
+    prints.add(pivot)
+   }
+  }
+  const was=glow
+  glow=prefs.motion?bound(glow+dt*(on?4:-6),0,1):Number(!!on)
+  prints.visible=glow>0
+  if(glow!==was){
+   const [rim,gold]=prints.children[0].children
+   rim.material.opacity=.65*glow;gold.material.opacity=.96*glow
+  }
+  if(!on)return
+  const p=goal.origin,next=goal.point
+  const dx=next.x-p.x,dz=next.z-p.z,dist=Math.hypot(dx,dz)
+  if(dist<1.3){prints.visible=false;return}
+  const x=dx/dist,z=dz/dist,turn=Math.atan2(x,z),a=Math.min(4.05,dist)
+  let count=0
+  for(const obj of prints.children){
+   const k=count++,span=.96+k*.49,side=k%2?1:-1
+   if(!(obj.visible=span<a))continue
+   const px=p.x+span*x+side*z*.136,pz=p.z+span*z-side*x*.136
+   obj.position.set(px,w.data.height(px,pz)+.12,pz)
+   obj.rotation.y=turn+.14*side
+   const light=prefs.motion?Math.pow((Math.cos(time*6-k*.85)+1)*.5,4):.45
+   obj.scale.setScalar((1.02+.32*light)*(goal.waiting?1.13:.84))
+  }
+ }
  function paint(w,goal,dt){
   if(!w||!w.data)return
+  breadcrumbs(w,goal,dt)
   if((!root||root.parent!==w.scene)&&!goal)return
   if(!root||root.parent!==w.scene)sculpt(w)
   if(!goal&&life===0)return
@@ -66,7 +121,8 @@ const Postbird=(()=>{
   }
   const t=prefs.motion?time:0
   if(goal&&target){
-   const u=1-Math.exp(-dt*7.5)
+   const gap=Math.hypot(goal.x-target.x,goal.z-target.z)
+   const u=!prefs.motion||gap>5?1:1-Math.exp(-dt*(goal.mode==='road'?14:7.5))
    for(const k of ['x','z','h'])target[k]+=(goal[k]-target[k])*u
   }
   const {x,z,h}=target
@@ -78,7 +134,7 @@ const Postbird=(()=>{
   left.rotation.z=-wing;right.rotation.z=wing
   eyes.scale.y=Math.min(1,.075+Math.abs(t%3.4-2.86)*19)
   const k=life*life*(3-2*life)+.138*Math.sin(life*Math.PI)
-  root.scale.setScalar(k*(.94+.04*Math.sin(t*4.7))*(narrow?.896:1))
+  root.scale.setScalar(k*(.94+.04*Math.sin(t*4.7))*(mode==='road'?(goal?.waiting?1.38:1.17):(narrow?.896:1)))
   w.shadowFoot(x,z,.51,.36,.54*k)
  }
  return {paint,get visible(){return !!root?.visible&&root.parent===world3D?.scene}}

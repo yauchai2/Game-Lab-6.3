@@ -4,19 +4,39 @@
 const FirstSteps=(()=>{
  const flags={walk:1,sprint:2,attack:4,spell:8,roll:16,burst:32,join:64,loot:128,guard:256,forge:512}
  const mark=k=>{
-  if(!lab&&!trial&&profile.clears<6)profile.lessonBits=(profile.lessonBits||0)|flags[k]
+  if(!lab&&!trial&&profile.clears<8)profile.lessonBits=(profile.lessonBits||0)|flags[k]
  }
  const done=k=>!!(profile.lessonBits&flags[k])
- const enabled=()=>prefs.tips&&!lab&&!trial&&profile.clears<5
+ const enabled=()=>prefs.tips&&!lab&&!trial&&profile.clears<8
  const opening=()=>!lab&&!trial&&profile.clears===0&&wave===1
  const controls=(desktop,touch,pad)=>usingPad?pad:touchMode()?touch:desktop
  const el=$('lesson')
  let last='',since=0,seen=0,cityAt=0,chapter=null,quiet=0,roadAt=null
+ let resumedUntil=0
+ let progress=0,bestDistance=Infinity,lastSite=-1,targetButton=null,lessonEnd=0
+ function guideButton(cue){
+  const k={attack:'KeyJ',guard:'KeyL',roll:'Space',charge:'KeyK'}[cue]
+  const next=k&&touchMode()&&!usingPad?$('fightButtons').querySelector('[data-key="'+k+'"]'):
+   cue==='spell'?$('spells').querySelector('[data-number="'+skillSlot+'"]'):cue==='burst'&&touchMode()?$('head'):null
+  if(targetButton===next)return
+  targetButton?.classList.remove('teaching')
+  targetButton=next
+  if(next&&!next.hidden)next.classList.add('teaching')
+ }
+ function arrowHint(here,there){
+  const x=there.x-here.x,z=there.z-here.z,d=Math.hypot(x,z)
+  if(d<.1)return 'WASD'
+  return [Math.abs(z)/d>.38?(z<0?'W':'S'):'',Math.abs(x)/d>.38?(x<0?'A':'D'):''].filter(Boolean).join(' + ')
+ }
  function show(cue,key,copy){
   const all=cue+'|'+key+'|'+copy
-  if(all===last&&!el.hidden)return
+  if(all===last&&!el.hidden){
+   if(targetButton&&!targetButton.isConnected)guideButton(cue)
+   return
+  }
   if(!cue){
    if(!last)return
+   guideButton()
    if(!el.hidden){
     if(prefs.motion)el.animate([{opacity:1},{opacity:0}],{duration:180,fill:'forwards'}).onfinish=()=>{if(!last)el.hidden=true}
     else el.hidden=true
@@ -25,6 +45,7 @@ const FirstSteps=(()=>{
    return
   }
   if(!el.hidden&&last&&elapsed-since<1.42&&cue!=='roll'&&cue!=='burst'&&cue!=='spring')return
+  guideButton(cue)
   last=all;since=elapsed;el.hidden=false;el.dataset.cue=cue
   for(const animation of el.getAnimations())animation.cancel()
   el.replaceChildren()
@@ -33,12 +54,17 @@ const FirstSteps=(()=>{
   if(prefs.motion)el.animate([{opacity:0,translate:'0 6px'},{opacity:1,translate:'0 0'}],{duration:244})
  }
  function hide(){
+  guideButton()
   last='';el.hidden=true
   for(const a of el.getAnimations())a.cancel()
  }
+ function resume(){
+  resumedUntil=!home&&prep()&&enabled()?elapsed+12:0
+ }
  function start(){
+  resumedUntil=0
   chapter=journey
-  seen=0;quiet=0;cityAt=0;roadAt=null
+  seen=0;quiet=0;cityAt=0;roadAt=null;progress=elapsed;bestDistance=Infinity;lastSite=-1;lessonEnd=0
   hide()
  }
  // The opening scout stops within reach. The player can take a first swing
@@ -48,29 +74,53 @@ const FirstSteps=(()=>{
    r<=86&&Math.hypot(hero.x/METRE-leg.start.x,hero.y/METRE-leg.start.z)<6.3
  }
  function route(){
-  if(!leg.guide||leg.active&&!leg.guide.site||leg.danger||clearing)return null
+  if(!leg.guide||leg.active&&!leg.guide.site||leg.danger||clearing||landings.length||
+     mobs.some(m=>m.hp>0&&!m.crystal&&dist(m,hero)<593))return null
   const p=toMetres(hero),q=leg.guide
   const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz)
-  if(d<.9)return null
-  const r=Math.min(d,2.81+.29*Math.sin(world3D.clock*2.1))/d
-  return {x:p.x+dx*r,z:p.z+dz*r,h:1.16,mode:'road'}
+  if(d<.82)return null
+  // The bird follows the same walkable surface and corners as the player.
+  // At speed it leads further. The trail disappears on the first threat.
+  const idle=elapsed-quiet>2.3||elapsed-progress>5
+  const r=Math.min(d,(idle?3.12:3.92)+.17*Math.sin(world3D.clock*2.1))/d
+  return {x:p.x+dx*r,z:p.z+dz*r,h:1.22,mode:'road',origin:p,point:q,waiting:idle}
  }
  function city(p){
-  const wish=Spring.ready()&&Relics.balance()>=Relics.price&&!Relics.read(profile).kept.length&&Relics.pool().length
   if(!cityAt)cityAt=elapsed||.001
   const t=elapsed-cityAt
-  if(wish&&t<11){
-   show('spring',controls('I','廣場噴泉','選單'),'琥珀足夠了，去許願池選一件旅裝')
+  if(t<11&&Spring.ready()&&Relics.balance()>=Relics.price&&!Relics.read(profile).kept.length&&Relics.pool().length){
+   show('spring',controls('I','廣場噴泉','選單'),'花 '+Relics.price+' 顆琥珀許願，抽取永久裝備圖樣')
    const f=CityMap.source
    return {x:f.x,z:f.z,h:2.94,mode:'spring'}
   }
-  if(profile.clears!==0||t>12){show();return null}
+  if(profile.clears!==0){show();return null}
+  const atGate=t>6.2||done('walk')
   if(Math.hypot(p.x-CityMap.spawn.x,p.z-CityMap.spawn.z)>.55)mark('walk')
-  if(!done('walk')&&t<6.2)show('walk',controls('WASD','點地面','左搖桿'),controls('移動　·　點選同伴更換角色','移動，點同伴換角色','移動　·　A 與同伴互動'))
-  else if(t<10&&!done('sprint'))show('townRun',controls('按住空白鍵','點拱門','按住 RT'),controls('奔跑，往拱門啟程','帶上旅裝出發','奔跑　·　RB 啟程'))
+  if(!atGate)show('walk',controls('WASD','點地面','左搖桿'),controls('移動，點同伴換角色','移動，點同伴換角色','移動，按 A 與同伴互動'))
+  else if(t<12||!done('walk')&&(t-12)%15>10)show('depart',controls('Enter','啟程','RB'),'前往'+terrain.book.name)
   else show()
-  if(t<9&&!done('walk'))return {x:p.x+1.44,z:p.z-.38,h:1.61,mode:'town'}
+  if(!atGate)return {x:p.x+1.44,z:p.z-.38,h:1.61,mode:'town'}
   return null
+ }
+ function roadLesson(step){
+  const q=leg.guide
+  if(!q||landings.length||leg.danger){show();return}
+  const p=toMetres(hero),site=q.site?.i??-1
+  if(lastSite!==site||bestDistance>q.meters){
+   lastSite=site;bestDistance=q.meters;progress=elapsed
+  }
+  const stuck=Math.max(elapsed-quiet,elapsed-progress)
+  const name=q.site?waymarks[q.site.kind]:destination().name
+  const go=controls(arrowHint(p,q),'左側滑動','左搖桿')
+  if(opening()&&elapsedFight<2.1&&!leg.scouted&&prefs.minimal)show('arrival',terrain.book.name,commissions[journey.chapter][0])
+  else if(stuck>2.5&&leg.scouted){
+   // Wait for an actual pause before offering help. Retain the destination
+   // until the player moves or an enemy appears. No timeout or forced travel.
+   const lost=stuck>8&&elapsed-quiet>5
+   const command=lost?controls('按住 '+go,'沿腳印滑動','沿腳印前進'):go
+   show('road',command,lost?'往'+name+'　'+q.meters+' m':'跟著引路鳥去'+name)
+  }else if(!done('sprint')&&step>1.1&&profile.clears<2)show('run',controls('按住 Shift','搖桿推到底','按住 A'),controls('奔跑，跟上引路鳥','加速，跟上引路鳥','翻滾後接續奔跑'))
+  else show()
  }
  function combat(){
   const foes=mobs.filter(m=>m.hp>0&&!m.crystal)
@@ -79,42 +129,58 @@ const FirstSteps=(()=>{
   const step=Math.hypot(hero.x/METRE-leg.start.x,hero.y/METRE-leg.start.z)
   if(step>.87)mark('walk')
   if(closest<345&&!seen)seen=elapsed
-  if(!roadAt||dist(hero,roadAt)>.26*METRE||foes.length){roadAt=loc(hero);quiet=elapsed}
-  if(profile.clears>1&&done('roll')&&done('spell')&&done('burst')){show();return}
+  // Outrunning a distant scout should never strand the player without a route.
+  const busy=closest<593||leg.danger
+  if(!roadAt||dist(hero,roadAt)>.26*METRE||busy){roadAt=loc(hero);quiet=elapsed}
+  if(busy)progress=elapsed
+  if(!leg.active&&!busy&&(profile.clears<=3||currentDetour())){roadLesson(step);return}
+  if(profile.clears>=5){show();return}
   if(!done('attack')&&closest<332){
    const far=closest>133&&!['mage','ranger'].includes(job)&&!['buckler','stars'].includes(discipline().id)
-   show('attack',controls('左鍵',discipline().name,'按住 X'),far?controls('接近敵人，再按住連擊','靠近敵人再出招','右搖桿瞄準，靠近再攻擊'):controls('指向敵人，按住連擊','拖向敵人連擊','右搖桿瞄準連擊'))
+   const k=elapsed-seen>5.8?'按住 J':'左鍵'
+   show('attack',controls(k,discipline().name,'按住 X'),far?controls('走近一點，再按住連擊','靠近敵人再出招','右搖桿瞄準，靠近再攻擊'):controls(k==='左鍵'?'瞄準敵人，按住連擊':'面向敵人連擊','按住連擊，滑動轉向','右搖桿瞄準連擊'))
    return
   }
-  if(!done('roll')&&h.dash<=0&&(foes.some(m=>m.wind&&dist(m,h)<120)||hazards.some(a=>exposed(h,a))||leg.active&&closest<197&&stageStats.kills>=2)){
-   show('roll',controls('空白鍵','翻滾','A'),'避開攻擊，按住接續奔跑');return
+  const inRed=foes.some(m=>m.wind&&dist(m,h)<120||m.charge&&dist(m,h)<262)||hazards.some(a=>exposed(h,a))
+  // A bee keeps its aim after the warning line fades. Only teach a block
+  // for shots still travelling towards us. Rushes have a different cue.
+  const shot=foes.some(m=>m.draw)||droplets.some(p=>{
+   if(p.back||p.owner.hp<=0)return false
+   const x=h.x-p.x,y=h.y-p.y,t=x*p.a.x+y*p.a.y
+   return t>0&&t<=p.left&&Math.abs(x*p.a.y-y*p.a.x)<33
+  })
+  if(!done('roll')&&h.dash<=0&&(inRed||!shot&&leg.active&&closest<172&&stageStats.kills>=2)){
+   lessonEnd=elapsed+1.28
+   show('roll',controls('空白鍵','翻滾','A'),inRed?'閃開攻擊，按住接著跑':'翻滾避開敵人，按住接著跑');return
   }
-  if(!done('burst')&&run.radiance===maxEnergy&&foes.length){show('burst',controls('R','點頭像','按下右搖桿'),'接近敵人，釋放奧義');return}
-  if(!done('spell')&&skills.length&&closest<355&&done('attack')&&elapsed-seen>2.2){
-   const s=skills[skillSlot]||skills[0]
-   show('spell',controls('右鍵','拖動技能','RT'),'瞄準施放「'+nameOf(s.i)+'」');return
+  if(!done('guard')&&profile.clears>=2&&shot&&stageStats.parries===0&&!inRed){
+   show('guard',controls('L','格擋','LT'),'面向飛彈，快碰到時按下反彈');return
   }
-  if(!leg.active&&!foes.length&&profile.clears<2){
-   if(!done('sprint')&&step>1.1)show('run',controls('按住 Shift','搖桿推到底','按住 A'),controls('直接奔跑，跟著引路鳥走','加速，跟著引路鳥走','翻滾後接續奔跑'))
-   else if(step<1.5&&elapsedFight<2&&opening())show('road',controls('WASD','左側滑動','左搖桿'),'跟著引路鳥走')
-   else if(leg.scouted&&elapsed-quiet>4.5&&elapsed-quiet<10)show('road',controls('M','羅盤','左搖桿'),controls('開啟旅圖，跟著引路鳥走到戰場','開啟旅圖，跟著引路鳥走到戰場','跟著引路鳥前進'))
-   else show()
-   return
+  if(elapsed<lessonEnd&&!done('roll')&&closest<225&&h.dash<=0)return
+  const s=skills[skillSlot]||skills[0]
+  const practice=profile.clears===1&&s?.links.length&&s.casts===0&&done('join')
+  if(s&&s.cd<=0&&closest<310&&done('attack')&&elapsed-seen>1.4&&(!done('spell')||practice)){
+   const copy=practice?nameOf(s.i)+'　＋　'+db[s.links[0]].name:'施放「'+nameOf(s.i)+'」'
+   show('spell',controls('右鍵','拖動技能','RT'),copy);return
   }
-  if(!done('guard')&&profile.clears>=2&&foes.some(m=>m.draw||m.charge)&&stageStats.parries===0){
-   show('guard',controls('L','按格擋','LT'),'攻擊到達前格擋，可反彈飛彈');return
+  if(!done('burst')&&run.radiance===maxEnergy&&closest<(job==='ranger'?270:176)){
+   show('burst',controls('R','點頭像','按下右搖桿'),'釋放「'+profession().finisher+'」');return
   }
   show()
  }
  function frame(w,place=null){
-  const valid=enabled()&&!showingPanel()&&!modal&&(atCamp()||phase==='fight')&&!clearing
+  const guiding=enabled()||place&&prefs.tips&&!lab&&!trial
+  const valid=guiding&&!showingPanel()&&!modal&&(atCamp()||phase==='fight')&&!clearing
   if(Stride.effort>=.91)mark('sprint')
   let target=null
   if(valid){
    if(place)target=city(place)
-   else if(phase==='fight'&&chapter===journey){
+   else if(atCamp()&&!home&&elapsed<resumedUntil){
+    if(phase==='shop'&&!bought)show('resume',controls('B','背包商店','Y'),'先整備，再挑戰第 '+wave+' 波')
+    else show('resume',controls('Enter','啟程','RB'),'從營地繼續第 '+wave+' 波')
+   }else if(phase==='fight'&&chapter===journey){
     combat()
-    if(profile.clears<2)target=route()
+    if(profile.clears<=3||currentDetour())target=route()
    }else show()
   }else if(!el.hidden)hide()
   if(place&&Town.tracking&&!modal&&!showingPanel()){
@@ -123,30 +189,187 @@ const FirstSteps=(()=>{
   }
   Postbird.paint(w,target,frameStep)
  }
+ // A preview never allocates an item or spends coins. The same placement
+ // solver is used for an explicit one-tap purchase and the board's preview.
+ const preparing=()=>enabled()&&profile.clears<=2&&phase==='shop'&&bagOpen&&!modal&&!!report
+ let preview=null
+ function suggestion(i){
+  if(!preparing()||!i||!support(i))return null
+  const placed=inside(i)
+  let spot=placed?i:null
+  let linked=placed&&inventory.find(g=>supports(i,g))
+  if(!linked){
+   const plan=planMove([i])
+   if(!plan?.q)return null
+   spot=plan.q
+  }
+  const base=inventory.filter(k=>k!==i),after=[...base,spot]
+  const skillItem=linked||base.find(g=>skill(g)&&supports(spot,g,after))
+  if(!skillItem)return null
+  const now=stats(skillItem,base),next=stats(skillItem,after)
+  let description=''
+  if(next.p>now.p)description=now.p+' 枚 → '+next.p+' 枚，每枚約 '+Math.round(next.v)+' 傷害'
+  else if(next.n>now.n)description='召喚 '+now.n+' → '+next.n+' 隻'
+  else if(next.b>now.b)description='連鎖 '+now.b+' → '+next.b+' 次'
+  else if(next.echo&&!now.echo)description='0.4 秒後再施放一次'
+  else if(next.r>now.r)description='半徑 '+round(now.r/47)+' → '+round(next.r/47)+' 米'
+  else if(next.t>now.t)description='持續 '+round(now.t)+' → '+round(next.t)+' 秒'
+  else if(next.slow>now.slow)description='命中後減速 '+Math.round(next.slow*100)+'%'
+  else if(next.v>now.v)description='威力 '+round(now.v)+' → '+round(next.v)+(next.c>now.c?'，冷卻 '+round(next.c)+' 秒':'')
+  else if(next.c<now.c)description='冷卻 '+round(now.c)+' → '+round(next.c)+' 秒'
+  if(!description)return null
+  return {spot,skillItem,linked:!!linked,description}
+ }
+ function socket(){
+  if(!preview||!preparing()||selected||storeItem||drag||bought||offers[2]!==preview.spot.id||TableArrival.pending())return
+  const {spot,skillItem}=preview
+  const joint=edge(spot,skillItem)
+  if(!joint||!fits(spot))return
+  const p=cell(spot.x+.5,spot.y+.5)
+  ui.save()
+  rounded(ui,p.x-22,p.y-22,44,44,10,'#96efcf88')
+  ui.strokeStyle='#008a7e';ui.lineWidth=2.2;ui.setLineDash([5,4])
+  ui.beginPath();ui.roundRect(p.x-21,p.y-21,42,42,10);ui.stroke()
+  ui.setLineDash([])
+  ui.globalAlpha=.67
+  ui.drawImage(images[spot.id],p.x-18,p.y-18,36,36)
+  ui.globalAlpha=1
+  dot(ui,joint.x,joint.y,7,7,'#109e90')
+  shine(ui,joint.x,joint.y,7,'#fffbe2')
+  ui.restore()
+ }
+ const hasLink=()=>inventory.find(g=>skill(g)&&inventory.some(i=>supports(i,g)))
  function hintShelf(){
   const b=deals[2]
+  preview=null
   if(!b)return
-  const guide=enabled()&&profile.clears===1&&phase==='shop'&&bagOpen&&!bought&&!modal&&
-   !done('join')&&offers[2]?.[0]==='S'&&!selected&&!storeItem&&payable(2)<=gold
-  b.classList.toggle('firstGem',!!guide)
+  if(preparing()&&profile.clears===1&&!bought&&!hasLink()&&offers[2]?.[0]==='S'&&
+    !selected&&!storeItem&&payable(2)<=gold){
+    preview=suggestion({id:offers[2],uid:-1,r:0,l:1})
+  }
+  b.classList.toggle('firstGem',!!preview)
+ }
+ // Let the player try a single, real recipe or choose a short detour.
+ // Each recommendation is opt-in. No auto-spending or pin changes.
+ function needRemedy(){
+  return enabled()&&phase==='shop'&&!home&&Voyage.ready('craft')&&hero.hp<hero.max*.56&&
+   !active('C01')&&materials.M03>=2&&!!vacancy({id:'C01',r:0})&&
+   findCrafts(3).some(e=>e.rule.key==='brew'&&!e.reason)
+ }
+ function nextLesson(box){
+  if(!enabled()||!bagOpen||phase!=='shop'||modal||!report||report.wave>7)return
+  const k=report.wave
+  const offer=(name,task)=>{
+   const b=button(box,name,task,'trailTip lessonAction')
+   b.id='tryLesson'
+   return b
+  }
+  if(k>=3&&k!==4&&!currentDetour()&&needRemedy()){
+   offer('露草 × 2　合成自動補血的紅莓藥水　›',()=>openBook(3,true))
+   return
+  }
+  if(k===4){
+   const item=run.haul?.find(q=>q.wave===k&&Relics.rare(q))
+   if(item){
+    const [name,benefit]=Relics.describe(item)[1]
+    textLine(box,'稀有　'+name+'　'+benefit,'trailTip')
+    $('openHaul')?.classList.add('firstAward')
+   }
+  }
+  const site=terrain.shrines.find(a=>a.from===k&&!journey.used.includes(a.i))
+  if(site&&(k===5||[1,7].includes(k)&&active('C07'))){
+   const pinned=currentDetour()
+   if(pinned&&pinned!==site)return
+   const gain=site.kind==='trial'?'通關時多 2 點天賦':'用 1 把銅匙開寶箱'
+   const label=pinned?'已指引至'+waymarks[site.kind]+'　取消':site.kind==='trial'?'支路　'+gain+'　›':'支路　'+gain+'　›'
+   const b=offer(label,()=>{
+    if(!bagOpen||modal||phase!=='shop'||drag||journey.used.includes(site.i))return
+    journey.pin=journey.pin===site.i?null:site.i
+    saveGame();sound(journey.pin==null?'tap':'path')
+    renderRecap()
+    $('tryLesson')?.focus({preventScroll:true})
+   })
+   b.setAttribute('aria-pressed',String(!!pinned))
+   return
+  }
+  if(k===6&&!done('forge')&&Voyage.ready('craft')){
+   const recipe=findCrafts(3).find(e=>e.rule.key==='infuse'&&!e.reason)
+   if(!recipe)return
+   offer('魔晶砂 × 3　強化技能 10%　›',()=>openBook(3,true))
+  }
  }
  function recap(box){
-  if(!enabled())return
-  const link=inventory.some(i=>support(i)&&inventory.some(g=>supports(i,g)))
-  if(link)mark('join')
-  if(done('join')&&link&&profile.clears===1){
-   const g=inventory.find(g=>skill(g)&&inventory.some(i=>supports(i,g)))
-   textLine(box,'已連接　·　下一波試試「'+nameOf(g)+'」','trailTip')
-  }else if(!bought&&!done('join')&&profile.clears===1&&offers[2]?.[0]==='S'&&payable(2)<=gold){
-   textLine(box,'試把「'+db[offers[2]].name+'」拖到技能旁的光點','trailTip')
+  nextLesson(box)
+  if(!preparing()||box.querySelector('.lessonAction'))return
+  if(profile.clears===2){
+   const bonus=run.haul?.find(q=>q.wave===report.wave&&q.stamp==='heart'&&inventory.some(i=>i.id===q.id&&!i.stamp))
+   if(bonus&&!Relics.has('heart')){
+    textLine(box,'戰利品有同款武器，套用可加 20 點生命','trailTip')
+    $('openHaul')?.classList.add('firstAward')
+   }
+   return
+  }
+  const linked=hasLink()
+  if(linked)mark('join')
+  if(linked&&profile.clears===1){
+   const item=inventory.find(i=>supports(i,linked))
+   const note=suggestion(item)
+   textLine(box,nameOf(linked)+'　'+(note?.description||'已連接'+nameOf(item)),'trailTip')
+  }else if(preview&&profile.clears===1){
+   textLine(box,'把「'+db[offers[2]].name+'」拖到虛線格，或點一下預覽','trailTip')
   }else if(!done('loot')&&run.haul?.length&&profile.clears===1){
-   textLine(box,'打開「戰利品」，把戒指放進背包','trailTip')
+   textLine(box,'點「戰利品」，將拾到的物品放入背包','trailTip')
+  }
+ }
+ function echo(s){
+  if(enabled()&&done('join')&&profile.clears===1&&s.casts===1&&s.links.length){
+   effect('combo',hero.x,hero.y-105,.93,{str:nameOf(s.i)+' ＋ '+db[s.links[0]].name})
   }
  }
  function sync(){
-  if(modal||!enabled()||showingPanel())hide()
+  if(showingPanel()||atHome())resumedUntil=0
+  if(modal||!prefs.tips||showingPanel())hide()
   hintShelf()
  }
- return {mark,start,opening,waiting,frame,sync,recap,enabled}
+ return {mark,resume,start,needRemedy,opening,waiting,frame,sync,recap,enabled,socket,suggestion,echo,hintShelf}
+})()
+
+
+// Until the party has cleared eight waves in total, a new traveller
+// can rewind a failed leg once. Its anchor lives in memory during combat
+// and is attached to the ordinary defeat save only if they actually fall.
+// Restoring the snapshot also restores the seeded drops, purchases, damage,
+// consumables and map chests as they stood before the wave started.
+const WayCamp=(()=>{
+ let anchor=null
+ const eligible=()=>!lab&&!trial&&!home&&wave>=2&&wave<=8&&
+  profile.clears>=1&&profile.clears<8&&!run.campUsed
+ function pack(){
+  anchor=null
+  if(eligible()&&phase==='shop')anchor=snapshot()
+ }
+ function fallen(){
+  if(anchor&&eligible()&&anchor.wave===wave&&anchor.run.seed===run.seed)run.campReturn=anchor
+  anchor=null
+ }
+ function available(){
+  const s=run.campReturn
+  if(!eligible()||phase!=='lose'||!s||s.job!==job||s.wave!==wave||s.phase!=='shop'||
+    s.run?.campUsed||s.run?.campReturn||s.run?.seed!==run.seed||s.run?.stance!==run.stance||
+    s.journey?.chapter!==journey.chapter||s.journey?.seed!==journey.seed)return false
+  try{return !!checkPreparation(s,profile)}catch{return false}
+ }
+ function restore(){
+  if(modal||!available())return
+  const s=run.campReturn
+  reset(false,s.run.stance)
+  applySnapshot(s)
+  run.campUsed=true;bagOpen=true
+  historyStack=[];hitPause=cameraKick=screenPulse=0;Contact.reset()
+  playMove('A01','SE')
+  saveGame();renderUI();sound('path')
+  say('回到第 '+wave+' 波出發前，重新整備吧')
+ }
+ return {pack,fallen,available,restore}
 })()
 

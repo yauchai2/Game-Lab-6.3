@@ -14,6 +14,7 @@ main #lesson kbd{font:850 15px/1.1 "PingFang TC",sans-serif;letter-spacing:.6px;
 main.fighting #controls #lesson:not([hidden]){bottom:64px}
 main.touch.fighting #controls #lesson:not([hidden]){bottom:156px}
 main.narrow #controls #lesson:not([hidden]){bottom:182px;gap:14px;padding:10px 24px 10px 11px;font-size:22px;white-space:normal;text-align:center;max-width:572px}
+main.narrow #controls #lesson[data-cue=resume]:not([hidden]){bottom:208px}
 main.narrow.fighting #controls #lesson:not([hidden]){left:320px;bottom:auto;top:139px;width:max-content;max-width:566px;font-size:22px}
 main.narrow #lesson kbd{font-size:21px;padding:7px 12px}
 main #controls #lesson[data-cue=roll]{background:#7e321bef;border-color:#fedd9d}
@@ -29,3 +30,95 @@ main:not(.still) .deal.firstGem:after{animation:gemLight 1.4s ease-in-out .4s in
 main.narrow #mixers button{font-size:20px;min-width:112px}
 main.narrow #mixers input{width:106px}
 
+
+/* The right thumb has two large targets, plus an optional full move set. */
+main.touch.fighting #controls #fightButtons .techniques{
+ color:#fff8df;background:linear-gradient(#284947da,#1c312fe0);border:2px solid #dcebd196;
+ width:68px!important;height:68px!important;border-radius:50%;align-self:center;padding:0;
+ font:900 34px/1 system-ui;box-shadow:0 3px 5px #1f220f54,inset 0 2px 2px #ffffff30
+}
+main.touch #controls #fightButtons .techniques b{font:inherit;color:inherit;margin-top:-6px}
+main.touch.fighting #controls #fightButtons:not(.learning) .techniques{position:absolute;bottom:90px;right:163px}
+main.narrow.touch.fighting #controls #fightButtons:not(.learning) .techniques{bottom:250px;left:-234px}
+main.narrow.touch.fighting:has(#spells button:nth-child(6)) #controls #fightButtons:not(.learning) .techniques{bottom:373px}
+main.touch #controls #fightButtons.learning{gap:21px;align-items:center}
+main.touch #controls #fightButtons.learning [data-key]{width:88px;height:88px}
+main.touch #controls #fightButtons.learning [data-key=KeyJ]{order:4}
+main.touch #controls #fightButtons.learning [data-key=Space]{order:3}
+main.touch #controls #fightButtons.learning [data-key=KeyL]{order:2}
+main.touch #controls #fightButtons.learning .techniques{order:1}
+main.touch #controls #fightButtons.learning [data-key] img{max-width:75px;max-height:72px}
+main.narrow.touch.fighting #controls #fightButtons.learning{
+ display:flex;width:auto;left:232px;right:25px;justify-content:flex-end;bottom:61px;gap:22px
+}
+main.narrow.touch.fighting #controls #fightButtons.learning [data-key]{
+ width:108px!important;height:108px!important;min-width:0;border-radius:55px
+}
+main.narrow.touch.fighting #controls #fightButtons.learning [data-key=KeyJ]{
+ width:123px!important;height:123px!important
+}
+main.narrow.touch.fighting #controls #fightButtons.learning.parrying{gap:13px}
+main.narrow.touch.fighting #controls #fightButtons.learning.parrying [data-key]{
+ width:90px!important;height:90px!important
+}
+main.narrow.touch.fighting #controls #fightButtons.learning.parrying [data-key=KeyJ]{
+ width:100px!important;height:100px!important
+}
+main.narrow.touch.fighting #controls #fightButtons.learning .supply{bottom:143px}
+main.narrow.touch.fighting #controls #fightButtons.learning .C02{left:-209px}
+main.narrow.touch.fighting #controls #fightButtons.learning .C04{left:-122px}
+main.narrow.touch.fighting #controls:has(#fightButtons.learning) #spells{bottom:236px}
+main.touch #controls #fightButtons .steering:before{
+ content:'';position:absolute;inset:-16px;border-radius:50%;pointer-events:none;
+ background:conic-gradient(from 78deg,transparent,#ffec99 6deg,#fffad9 12deg,#ffec99 18deg,transparent 24deg);
+ mask:radial-gradient(closest-side,transparent calc(100% - 11px),#000 calc(100% - 10px));
+ rotate:var(--heading)
+}
+main #controls .teaching{
+ border-color:#fff6bf!important;outline:3px solid #ffae25;outline-offset:2px;
+ box-shadow:0 0 13px #ffbb38, inset 0 0 13px #ffc66294!important
+}
+main:not(.still) #controls .teaching:not(.held):not(.steering){animation:navGlow 1.28s ease-out 2}
+@keyframes navGlow{0%,100%{outline-offset:2px}54%{outline-offset:7px;outline-color:#fff3b3}}
+
+main.touch.fighting #controls #fightButtons.learning button{flex:0 0 auto}
+main.narrow.touch.fighting #controls #fightButtons.learning .techniques{width:75px!important;height:75px!important}
+main.narrow.touch.fighting #controls #fightButtons.learning.parrying .techniques{width:68px!important;height:68px!important}
+main #controls #head.teaching{border-radius:50%}
+
+main #card .skillPreview{display:flex;align-items:center;gap:10px;background:linear-gradient(95deg,#d6f3d6,#f0edd1);border-radius:12px;padding:6px 12px;color:#155f4e;font-size:16px;line-height:1.4;margin:6px auto}
+main #card .skillPreview img{width:46px;height:46px;object-fit:contain;filter:drop-shadow(0 3px 2px #57372c35)}
+main #card .skillPreview b,main #card .skillPreview span{display:block}
+main #card .skillPreview span{color:#44321b;font-weight:730}
+main.narrow #card .skillPreview{font-size:21px;line-height:1.35;gap:18px}
+main.narrow #card .skillPreview img{width:65px;height:65px}
+
+main #openHaul.firstAward{box-shadow:0 0 0 2px #fff5c1,0 0 8px 2px #ffd369bd}
+main:not(.still) #openHaul.firstAward{animation:navGlow 1.42s 2}
+#finish .campHint{color:#ffefc3;font-size:17px;line-height:1.5;margin:9px auto 4px}
+#finish:has(#returnToCamp) footer{gap:9px;margin-top:15px}
+#finish:has(#returnToCamp) footer button{padding-inline:14px}
+main.narrow #finish:has(#returnToCamp) .campHint{font-size:20px}
+main.narrow #finish:has(#returnToCamp) #returnToCamp{min-width:55%}
+
+/* Fit the maximum six visible spells, two usable supplies and the move
+   toggle, including touch laptops whose primary pointer is a mouse. */
+main.narrow.touch.fighting #controls:has(#fightButtons.learning .supply) #spells{bottom:312px}
+main.touch:not(.narrow) #controls #fightButtons .supply{
+ bottom:auto;top:-91px;width:65px;height:65px;min-width:0
+}
+main.touch:not(.narrow) #controls #fightButtons button.C02{right:81px}
+main.touch:not(.narrow) #controls #fightButtons button.C04{right:0}
+main.touch:not(.narrow) #controls #fightButtons .supply img{max-height:46px}
+main.touch:not(.narrow) #controls #fightButtons .techniques{min-width:0}
+
+main #recap .waveTips .lessonAction{
+ pointer-events:auto;min-height:38px;line-height:1.36;padding:3px 20px;
+ font-weight:800;background:#157766;border:1px solid #5cd3b7;
+ box-shadow:inset 0 1px 0 #ffffff42,0 2px 0 #163b2c99;color:#fffbea;
+ margin:4px auto 1px;border-radius:30px;text-shadow:none
+}
+main.narrow #recap .waveTips .lessonAction{min-height:58px;font-size:21px}
+main #recap .waveTips .lessonAction[aria-pressed=true]{background:#e6faf1;color:#155e51}
+main.minimal.packed #recap .waveTips .lessonAction{color:#fffbea}
+main.minimal.packed #recap .waveTips .lessonAction[aria-pressed=true]{color:#155e51}

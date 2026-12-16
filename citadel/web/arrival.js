@@ -39,7 +39,7 @@
   if(done)return
   done=true;clearTimeout(alarm);stage.inert=false
   meter(100)
-  cue.textContent='歡迎來到風渡城'
+  cue.textContent=status.dataset.arrived||'準備就緒'
   curtain.classList.add('found')
   setTimeout(()=>curtain.remove(),470)
  }
@@ -87,7 +87,7 @@
   window.travelModels={}
   await Promise.all(Object.entries(release.blocks).map(open))
   if(done)return
-  cue.textContent='點亮風渡城'
+  cue.textContent='展開旅途地圖'
   meter(96)
   const script=document.createElement('script')
   script.src=release.url

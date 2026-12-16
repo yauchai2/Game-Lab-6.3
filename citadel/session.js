@@ -5,7 +5,7 @@ const atHome=()=>home&&prep()&&!lab&&!trial
 const slotId=(role,n)=>role+'.'+n
 const guildMap=()=>{profile.berths??={};return profile.berths}
 const lastChapter=k=>Number.isInteger(guildMap()[k])&&Atlas.chapters[guildMap()[k]]?guildMap()[k]:journey.chapter
-let prefs={audio:true,motion:true,best:0,music:.60,effects:.80,ambience:.50,minimal:true,numbers:true,tips:true,zoom:1,detail:'auto',crowns:0,selectedChapter:0},saveOK=true,restarting=false
+let prefs={audio:true,motion:true,best:0,music:.60,effects:.80,ambience:.50,minimal:true,numbers:true,tips:true,touchBar:'auto',zoom:1,detail:'auto',crowns:0,selectedChapter:0},saveOK=true,restarting=false
 function readSettings(){
  try{
   if(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches)prefs.motion=false
@@ -70,7 +70,9 @@ function loadGame(){
  if(phase==='shop'||phase==='blessing')playMove('A01',home?'S':'SE')
  if(phase==='victory')playMove('A08','SE')
  if(phase==='lose')playMove('A07','SE')
- if(phase==='shop'||phase==='blessing')say('已繼續第 '+wave+' 波整備')
+ FirstSteps.resume()
+ if(phase==='blessing')say('請選擇通關祝福')
+ else if(phase==='shop'&&(!prefs.tips||profile.clears>=8))say('已回到第 '+wave+' 波營地')
  renderUI()
 }
 function moveToRole(role,stance){

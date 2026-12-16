@@ -32,6 +32,7 @@ function sparkle(x,y,color='#ffbf31',n=9){
  }
 }
 function slash(power,reach,angle,mode='slash'){
+ anim.committed=true
  if(performArm(power,reach,angle,mode))return
  const h=hero,d=anim.aim||vector(anim.dir),victims=[]
  sound(mode,h.x);strikeScene(h,d,reach,angle)
@@ -127,12 +128,13 @@ function advance(dt){
 }
 // Movement and aim are independent. No cursor position is ever taken from a monster.
 let stick=null,padMove=null,padAim=null,cursor=null,virtualAim=null,padKeys={},mouseKeys={},touchKeys={}
+let thumbStrike=null
 let hitPause=0,cameraKick=0,skillSlot=0,screenPulse=0
 function holding(code){return keys[code]||padKeys[code]||mouseKeys[code]||touchKeys[code]}
 function clearActions(){
  Stride.clear()
  keys={};padKeys={};mouseKeys={};touchKeys={}
- stick=padMove=padAim=cursor=virtualAim=goal=null
+ stick=padMove=padAim=cursor=virtualAim=thumbStrike=goal=null
  if(hero)hero.pending=null
 }
 function axis(){
@@ -146,6 +148,7 @@ function direction(dx,dy,range=300){
 function manualAim(keyboard=false){
  const {x,y}=axis()
  if(virtualAim)return {...virtualAim}
+ if(thumbStrike?.aim&&touchKeys.KeyJ)return {...thumbStrike.aim}
  if(padAim)return {...padAim}
  if(!keyboard&&cursor){
   if(cursor.screen)return viewAim(cursor)
@@ -164,6 +167,15 @@ function impact(n){
 }
 function playAimed(id,a){
  playMove(id,facing(a.x,a.y));anim.aim={...a}
+}
+// A thumb may start moving a few frames after pressing attack. Keep the
+// opening wind-up steerable, then lock the pose to the resolved trajectory.
+function steerAttack(a){
+ if(!a||phase!=='fight'||modal||!touchKeys.KeyJ)return
+ if(hero.pending?.code==='KeyJ')hero.pending.a={...a}
+ if(anim.committed||!['A04','A05','D01'].includes(anim.id))return
+ anim.aim={...a}
+ anim.dir=hero.dir=facing(a.x,a.y)
 }
 function comboHit(a){
  if(elapsedFight-(hero.lastSwing||0)>1.18/beatRate('A04'))combo=0

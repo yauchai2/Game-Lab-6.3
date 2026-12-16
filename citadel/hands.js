@@ -16,10 +16,10 @@ function syncLesson(){FirstSteps.sync()}
 function addTouch(b,code){
  b.onpointerdown=e=>{
   if(modal||phase!=='fight'||e.button!==0)return
+  if((code==='KeyJ'&&thumbStrike)||(typeof code==='number'&&aimingTouch))return
   e.preventDefault();b.setPointerCapture(e.pointerId)
   b.classList.add('held')
   if(typeof code==='number'){
-   if(aimingTouch)return
    skillSlot=code
    aimingTouch={id:e.pointerId,x:e.clientX,y:e.clientY,code,dragged:false,b}
    if(skills[code]?.form==='T09'){
@@ -28,12 +28,24 @@ function addTouch(b,code){
     action(code,manualAim(true))
    }
   }else{
+   if(code==='KeyJ')thumbStrike={id:e.pointerId,x:e.clientX,y:e.clientY,aim:null}
    touchKeys[code]=true
    if(code==='Space')Stride.begin('touch',manualAim(true))
    else action(code,manualAim(true))
   }
  }
  b.onpointermove=e=>{
+  if(code==='KeyJ'&&thumbStrike?.id===e.pointerId){
+   const x=e.clientX-thumbStrike.x,y=e.clientY-thumbStrike.y,r=Math.hypot(x,y)
+   // Turning the attacking thumb never redirects the movement stick.
+   thumbStrike.aim=r>7?direction(x,y,bound((r-5)*5.2,50,580)):null
+   if(thumbStrike.aim){
+    steerAttack(thumbStrike.aim)
+    b.style.setProperty('--heading',Math.atan2(y,x)+'rad')
+   }
+   b.classList.toggle('steering',!!thumbStrike.aim)
+   return
+  }
   const start=aimingTouch
   if(!start||start.id!==e.pointerId)return
   const x=e.clientX-start.x,y=e.clientY-start.y,r=Math.hypot(x,y)
@@ -42,7 +54,11 @@ function addTouch(b,code){
   virtualAim=direction(x,y,bound((r-6)*4.8,24,564))
  }
  b.onlostpointercapture=b.onpointercancel=b.onpointerup=e=>{
-  b.classList.remove('held','withdrawing')
+  if(code==='KeyJ'){
+   if(thumbStrike&&thumbStrike.id!==e.pointerId)return
+   thumbStrike=null
+  }
+  b.classList.remove('held','withdrawing','steering')
   if(aimingTouch?.id===e.pointerId){
    delete touchKeys['cast'+code]
    if(!aimingTouch.channel&&e.type==='pointerup'&&(!aimingTouch.dragged||virtualAim))action(code,virtualAim||manualAim(false))
@@ -88,6 +104,37 @@ function spellPager(tray){
  node('b',turnPage,'›')
  node('small',turnPage,'')
 }
+// Keep advanced commands reachable from the first encounter. The extra
+// row remembers an explicit choice. Keep the roll and primary strike in the
+// same places through the first boss. Never move a button mid-gesture.
+function arrangeTechniques(bar){
+ bar.classList.remove('learning','parrying')
+ if(!touchMode()||usingPad||trial||lab||!prefs.minimal)return
+ let techniquesOpen=prefs.touchBar==='full'||prefs.touchBar!=='compact'&&(!FirstSteps.enabled()||profile.clears>=4)
+ const toggle=button(bar,null,()=>{
+  if(Object.keys(touchKeys).length||aimingTouch||modal||phase!=='fight')return
+  techniquesOpen=!techniquesOpen
+  prefs.touchBar=techniquesOpen?'full':'compact'
+  saveSettings();arrange()
+  sound('pick')
+ },'techniques')
+ toggle.id='techniques'
+ const glyph=node('b',toggle),caption=node('small',toggle)
+ function arrange(){
+  const guard=profile.clears>=2||!FirstSteps.enabled()
+  for(const item of bar.querySelectorAll('[data-key]')){
+   const k=item.dataset.key
+   item.hidden=!techniquesOpen&&k!=='KeyJ'&&k!=='Space'&&!(guard&&k==='KeyL')
+  }
+  bar.classList.toggle('learning',!techniquesOpen)
+  bar.classList.toggle('parrying',!techniquesOpen&&guard)
+  toggle.setAttribute('aria-expanded',String(techniquesOpen))
+  toggle.ariaLabel=toggle.title=techniquesOpen?'收起其他招式':'展開全部招式'
+  glyph.textContent=techniquesOpen?'−':'+'
+  caption.textContent=techniquesOpen?'收起':'招式'
+ }
+ arrange()
+}
 function updateCombatButtons(create=false){
  const bar=$('fightButtons'),tray=$('spells')
  if(create){
@@ -112,6 +159,7 @@ function updateCombatButtons(create=false){
    if(s.form){const im=icon(null,s.form,'form');b.insertBefore(im,b.lastChild)}
   }
   spellPager(tray)
+  arrangeTechniques(bar)
  }
  for(const b of bar.children){
   const key=b.dataset.cool

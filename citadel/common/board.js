@@ -60,6 +60,7 @@ function boardGuides(bag){
  // resonance rules would activate, even for an object still in the store.
  const piece=drag?.i||focus
  if(!piece||!support(piece)||modal==='backpack'||!prep())return
+ if(!drag&&FirstSteps.enabled()&&profile.clears===1&&inside(piece)&&inventory.some(g=>supports(piece,g)))return
  const others=inventory.filter(i=>i!==piece),gems=others.filter(skill)
  for(let y=0;y<rows;y++)for(let x=0;x<columns;x++){
   if(!openCell(x,y)||at(x,y,null,others)||inside(piece)&&x===piece.x&&y===piece.y)continue
@@ -80,7 +81,7 @@ function drawItems(){
  const exchange=moving&&drag.swap
  const bag=exchange?exchange.bag.filter(i=>i!==exchange.dest):moving?inventory.filter(i=>i!==drag.i):inventory
  const preview=exchange?exchange.bag:draft&&drag.valid?[...bag,draft]:bag
- drawLocks();boardGuides(preview)
+ drawLocks();boardGuides(preview);FirstSteps.socket()
  for(const [index,i] of bag.entries()){
   if(!TableArrival.pending()){drawOne(i);continue}
   const m=mask(i),p=cell(i.x+m[0].length*.5,i.y+m.length*.5)

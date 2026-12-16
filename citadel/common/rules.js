@@ -251,6 +251,13 @@ function roll(){
   offers[1]=choices.find(fitsNow)||fresh(gemIds).find(fitsNow)||choices[0]||gem
   const available=synergies.filter(id=>id!=='S12')
   offers[2]=pick(available.length?available:['S03'])
+  // Teach one visible change with the skill actually packed. Other visits
+  // and re-rolls keep the normal pool, including tracked recipes.
+  if(profile.clears===1){
+   const lead=orderedSpells()[0]
+   if(lead)offers[2]=['S01','S08','S07','S05','S09','S10','S04'].find(id=>
+    available.includes(id)&&compatible(id,null,lead,inventory)&&!ids.includes(id))||offers[2]
+  }
  }
  if(!marketRoll&&wave===4&&gems.includes('T09'))offers[3]='T09'
  if(!marketRoll&&wave===6&&gems.includes('T10'))offers[3]='T10'

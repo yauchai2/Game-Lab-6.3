@@ -16,8 +16,12 @@ const Spring=(()=>{
   b.title=b.ariaLabel=n+' 顆琥珀'
   return b
  }
+ function focusLoot(){
+  const items=haul().filter(item=>item.wave===report?.wave)
+  return items.find(R.rare)||items.find(match)||items[0]||haul()[0]
+ }
  function recap(p,more){
-  const q=haul().at(-1),r=report.treasure
+  const q=focusLoot(),r=report.treasure
   if(!r&&!q)return
   const row=node('div',more,null,'haulSummary')
   if(q){
@@ -37,7 +41,7 @@ const Spring=(()=>{
   if(town()&&!ready()){say('再過 '+(2-profile.clears)+' 波，許願池就會開放。');return}
   if(!town()&&!haul().length){say('戰利品已收好。下一波還有新發現！');return}
   shelf=town()&&!R.pool().length?'kept':'found'
-  index=town()?Math.max(0,view().indexOf(usingKey())):Math.max(0,haul().findIndex(q=>q.wave===report?.wave))
+  index=town()?Math.max(0,view().indexOf(usingKey())):Math.max(0,haul().indexOf(focusLoot()))
   visit++;unveiling=false;prize='';arrival=true
   openModal('relics')
   sound('bag')
@@ -151,7 +155,8 @@ const Spring=(()=>{
    }
    if(q.stamp){
     const repeats=!town()&&q.stamp.split('.').some(tag=>R.has(tag))
-    textLine(text,repeats?'已有相同詞綴，效果不會疊加':'上陣時生效，同名詞綴不疊加。','wishStack')
+    const easy=!town()&&FirstSteps.enabled()&&profile.clears===2&&match(q)
+    textLine(text,repeats?'已有相同詞綴，效果不會疊加':easy?'套用到同款，不佔新格。保留位置與等級。':'上陣時生效，同名詞綴不疊加。','wishStack')
    }
    const act=node('div',detail,null,'wishActions')
    if(town())homeActions(item,q,act)
@@ -228,6 +233,7 @@ const Spring=(()=>{
   if(modal!=='relics'||!prep()||town()||lab||trial||!['pack','gold','hold','inscribe'].includes(where))return
   const list=haul(),n=list.indexOf(q),pos=vacancy({id:q.id,r:0}),same=match(q),slot=stash.indexOf(null)
   if(n<0||where==='pack'&&!pos||where==='hold'&&slot<0||where==='inscribe'&&!same)return
+  const before=hero.max
   checkpoint()
   list.splice(n,1)
   FirstSteps.mark('loot')
@@ -248,6 +254,10 @@ const Spring=(()=>{
    clearActions()
   }else index=bound(index,0,list.length-1)
   changed();sound(where==='gold'?'coin':'socket')
+  if(where==='inscribe'&&hero.max>before&&FirstSteps.enabled()){
+   say(nameOf(same)+'　生命上限 '+before+' → '+hero.max)
+   return
+  }
   say(where==='gold'?'已換取 4 金幣':where==='hold'?'已放入暫存':where==='inscribe'?'已套用詞綴，原有等級與鑲嵌保留':'已放入背包')
  }
  function keys(e){

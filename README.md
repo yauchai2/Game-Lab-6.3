@@ -42,6 +42,8 @@ npm run web -- --out ../dist
 
 ### 驗證
 
+`node intro-check.cjs` 驗證 15 套開局裝備、連接、掉落、存檔和營地重試。用 `node touch-check.cjs` 驗證瀏覽器觸控事件。用 `npm run test:opening` 測試五個職業各自的首十分鐘，或執行 `SLOW=1 SEED=9241 npm run test:opening` 增加閱讀時間與操作偏差。這是固定步長的輸入模擬。它把選購、閱讀、移動與戰鬥分開計時，記錄實際抵達各節點的遊戲時間。它不量度真人學習時間或裝置幀率。
+
 在 `citadel` 安裝依賴並建置離線版後，使用已安裝的 Chrome 執行 `npm test`。執行 `SIDES=1 npm run test:journey` 可模擬完整五章戰鬥和支線。更換職業可指定 `ROLE=ranger STANCE=2`。先執行 `npx playwright install webkit`，即可用 `WEBKIT=1 node voyage-check.cjs` 驗證另一個瀏覽器引擎。
 
 以 `python3 -m http.server 8493 --directory ../dist --bind 127.0.0.1` 預覽分享版。在另一個終端機執行 `node online-check.cjs`。設定 `WK=1 MOBILE=1` 可在 WebKit 驗證手機操作。測試用的自動輸入只存在於測試程式。

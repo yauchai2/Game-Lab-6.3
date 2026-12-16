@@ -114,6 +114,7 @@ function performCraft(e){
  if(stamp&&gear(result))result.stamp=stamp
  if(run.tracked===e.rule.key)run.tracked=null
  run.crafts++
+ FirstSteps.mark('forge')
  bagOpen=true;modal='';resetChoice();selected=result
  shopAction(e.tab===0?'G02':'G01');sound('forge')
  changed();say('合成了 '+name+(inside(result)?'':'，已放入暫存'))

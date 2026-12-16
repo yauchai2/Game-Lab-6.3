@@ -42,6 +42,7 @@ function start(){
  }
  if(lab){lab.summary=null;lab.seed=10007+wave*211;lab.test=snapshot();lab.historyBeforeTest=historyStack}
  if(!lab&&!trial)Relics.prepare()
+ WayCamp.pack()
  saveGame();historyStack=[];resetChoice()
  Contact.reset()
  clearing=0;bagOpen=false;phase='fight';clearActions();bolts=[];droplets=[];hitPause=cameraKick=screenPulse=skillSlot=0;$('toast').hidden=true
@@ -61,7 +62,11 @@ function start(){
  if(trial)setTrailStage()
  else beginLeg()
  playMove('A01','NE')
- sound('start');renderUI()
+ sound('start')
+ // A traveller may have just brewed a potion at critically low health.
+ // Heal on departure in that case, before the next contact can knock them out.
+ if(!lab&&!trial)berryIfNeeded()
+ renderUI()
 }
 function spawnEnemy(boss=false,px,py,greeter=false){
  if(remaining<=0)return
@@ -207,6 +212,12 @@ function consumeItem(id){
  inventory.splice(inventory.indexOf(i),1)
  return true
 }
+function berryIfNeeded(){
+ const h=hero
+ if(h.potion||h.hp<=0||h.hp>=h.max*.35||!consumeItem('C01'))return
+ h.potion=true;healPlayer(35);say('紅莓藥水 · 自動回復')
+ sound('skill');sparkle(h.x,h.y-55,'#ffb6a0',12)
+}
 function activate(id){
  if(clearing||modal||phase!=='fight'||!['C02','C04'].includes(id)||!active(id))return
  if(id==='C02'){
@@ -255,13 +266,12 @@ function attackPlayer(m,areaHit=0,ice=false,ram=false){
   }
   if(lab){labResult(false);return}
   $('toast').hidden=true;phase='lose';clearActions();h.pending=null;resetChoice()
+  WayCamp.fallen()
   recordWave({lost:true,gold:stageStats.coins,heal:0,drops:{}})
   playMove('A07',dir);sound('lose');saveGame();renderUI();return
  }
  if(!h.cloak&&h.hp/h.max<.3&&active('A07')){h.cloak=true;grantShield(30*count('A07'),4)}
- if(!h.potion&&h.hp/h.max<.35&&consumeItem('C01')){
-  h.potion=true;healPlayer(35);say('紅莓藥水 · 自動回復');sound('skill');sparkle(h.x,h.y-55,'#ffb6a0',12)
- }
+ berryIfNeeded()
  if(walking.includes(anim.id)&&lost)playMove(m.k===3?'F01':'A06',dir)
 }
 function warning(m){Seasons.tell(m)}

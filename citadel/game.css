@@ -449,7 +449,6 @@ main:not(.touch) #controls #spells{max-width:780px}
 #controls #spells button.turnPage b{font-size:38px;line-height:.75;font-weight:600;color:#ffe8a9;transform:translateY(-4px)}
 .narrow #controls #spells button.turnPage b{font-size:54px}
 .narrow #controls #spells:has(button:nth-child(4)){gap:18px}
-.narrow #controls:has(#spells button:nth-child(4)) #lesson{bottom:396px;left:320px;width:365px}
 .pad:not(.touch) #controls #spells .chosen small{padding:3px 9px}
 .pad:not(.touch) #controls #fightButtons button[data-key] small{min-width:23px}
 

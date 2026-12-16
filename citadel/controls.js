@@ -172,10 +172,25 @@ function landscapeDrag(e){
   journey.zoomAt=elapsed
  }else if(!pinch&&e.pointerId===stickId)touchMove(e)
 }
+// A tap is resolved here on pointerup so we can distinguish a sign, a pinch
+// and a walk. Some browsers subsequently hit-test the compatibility click
+// against the NEW scene. Consume only that click. A fresh press, keyboard
+// activation, a screen reader and the explicit sign.click() still work.
+let resolvedTap=null
+document.addEventListener('pointerdown',()=>{resolvedTap=null},true)
+document.addEventListener('click',e=>{
+ const tap=resolvedTap
+ if(!tap||!e.isTrusted||!e.detail)return
+ resolvedTap=null
+ if(performance.now()-tap.at<650&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<20){
+  e.preventDefault();e.stopImmediatePropagation()
+ }
+},true)
 function landscapeUp(e){
  const p=fieldFingers.get(e.pointerId)
  if(!p)return
  fieldFingers.delete(e.pointerId)
+ if(e.type==='pointerup')resolvedTap={at:performance.now(),x:e.clientX,y:e.clientY}
  if(pinch){
   if(!fieldFingers.size){pinch=null;saveSettings()}
  }else if(e.type==='pointerup'&&!modal){
@@ -376,5 +391,7 @@ function loop(now){
 Promise.all(pending).then(()=>{
  document.querySelectorAll('img[data-icon]').forEach(im=>im.src=images[im.dataset.icon].src)
  loadRivals()
- bootWorld();initialized=true;loadGame();$('status').hidden=true;paintField();last=performance.now();requestAnimationFrame(loop)
+ bootWorld();initialized=true;loadGame()
+ $('status').dataset.arrived=atHome()?'歡迎來到風渡城':prep()?'回到第 '+wave+' 波營地':'繼續旅程'
+ $('status').hidden=true;paintField();last=performance.now();requestAnimationFrame(loop)
 }).catch(e=>{$('status').hidden=false;$('status').textContent='3D 場景載入失敗。請使用支援 WebGL 2 的瀏覽器。'+e.message;console.error(e)})
