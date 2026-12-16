@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#163e41">
+<title>五境地圖冊　·　星盾騎士</title>
+<link rel="stylesheet" href="plan.css">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+ <symbol id="mark" viewBox="0 0 64 72"><path d="M3 12 Q20 8 32 2 Q44 8 61 12 L60 37 Q56 56 32 69 Q8 56 4 37Z" fill="#ffc056" stroke="#ffe2a0" stroke-width="2"/><path d="M9 17 L32 9 55 17 54 36 Q51 51 32 62 Q13 51 10 36Z" fill="#14656b"/><path d="m32 16 5.9 11.2 12.4 2.3-8.9 9.1L43 51l-11-5.5L20.6 51l2-12.4-9-9.1 12.4-2.3Z" fill="#ffe090"/></symbol>
+ <symbol id="arrow" viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></symbol>
+ <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3 16v4h18v-4"/></symbol>
+ <symbol id="playIcon" viewBox="0 0 22 22"><path fill="currentColor" stroke="none" d="M5 2.6Q5 1.8 6 2.1L19 10Q20.5 11 19 12L6 19.9Q5 20.2 5 19.4Z"/></symbol>
+ <symbol id="pauseIcon" viewBox="0 0 22 22"><path d="M7 4v14M15 4v14" stroke-width="4"/></symbol>
+ <symbol id="maximize" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></symbol>
+ <symbol id="crosshair" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></symbol>
+ <symbol id="back" viewBox="0 0 24 24"><path d="m5 12 12 0M11 5l-7 7 7 7"/></symbol>
+</svg>
+<header>
+ <div class="brand"><svg><use href="#mark"/></svg><div><small>星盾騎士</small><h1>五境地圖冊</h1></div></div>
+ <nav id="chapters" aria-label="章節"></nav>
+ <button id="download" title="將目前圖層與地名輸出為 PNG"><svg><use href="#down"/></svg><span>匯出地圖</span></button>
+</header>
+<main>
+ <section class="left">
+  <div class="tools">
+   <div id="layers" class="seg" role="group" aria-label="地圖圖層">
+    <button data-map="travel" aria-pressed="true">旅圖</button>
+    <button data-map="relief">地勢</button>
+    <button data-map="walk">通行</button>
+   </div>
+   <label><input type="checkbox" id="names" checked>地名</label>
+   <label><input type="checkbox" id="battle">戰區</label>
+   <label><input type="checkbox" id="framing" checked>視野</label>
+  </div>
+  <div class="vellum">
+   <div class="sheet">
+    <canvas id="cart" width="1600" height="1440" tabindex="0" aria-label="互動地圖，點選各區或使用方向鍵切換"></canvas>
+    <div id="ruler" aria-hidden="true">20 m</div>
+   </div>
+   <div id="loading" role="status">展開地圖…</div>
+  </div>
+  <div id="legend"><span><i class="line"></i>主路</span><span><i class="dot"></i>支路</span><span><i class="boss">♛</i>首領</span><span id="explain"></span></div>
+ </section>
+ <section class="right">
+  <div class="detail">
+   <div class="title">
+    <div><span id="volume"></span><h2 id="realm"></h2></div>
+    <div class="sub"><strong id="size"></strong><span id="bridges"></span></div>
+   </div>
+   <div class="preview" id="preview">
+    <canvas id="view" width="1200" height="676" aria-label="騎士位置的即時 3D 預覽"></canvas>
+    <div id="fallback" hidden>這個瀏覽器未能開啟 WebGL 2。可繼續查看平面圖及路線。</div>
+    <div class="readout"><span id="coordinates"></span><span id="lens"></span></div>
+    <button class="circle" id="expand" aria-label="放大 3D 預覽" title="放大 3D 預覽"><svg><use href="#maximize"/></svg></button>
+   </div>
+   <div class="camera">
+    <div id="cam" class="seg" role="group" aria-label="鏡頭遠近">
+     <button data-span="19.8" aria-pressed="true">探索</button>
+     <button data-span="26.4">戰鬥</button>
+     <button data-span="29.7">首領</button>
+    </div>
+    <input id="zoom" type="range" min="70" max="159" value="100" step="1" aria-label="手動調整視野寬度">
+    <button id="reset" title="重設縮放">100%</button>
+   </div>
+   <div class="where">
+    <div class="locator" id="locator"></div>
+    <div><small id="tag"></small><h3 id="spot"></h3></div>
+    <button class="round prev" id="prev" aria-label="上一區"><svg><use href="#arrow"/></svg></button>
+    <button class="round" id="next" aria-label="下一區"><svg><use href="#arrow"/></svg></button>
+   </div>
+   <p id="note"></p>
+   <div class="profileWrap">
+    <div class="barTitle"><strong>主路高度</strong><span id="delta"></span></div>
+    <canvas width="1110" height="180" id="profile" title="點選路段定位"></canvas>
+   </div>
+   <div class="bottom">
+    <button id="travel"><svg><use href="#playIcon"/></svg><span>沿路預覽</span></button>
+    <span>點選地圖定位<br>拖動可沿途查看</span>
+    <button id="locate" class="round" title="回到營地" aria-label="回到營地"><svg><use href="#crosshair"/></svg></button>
+   </div>
+  </div>
+ </section>
+</main>
+<dialog id="large">
+ <div class="focusHead"><strong id="largeTitle"></strong><button id="closePreview"><svg><use href="#back"/></svg>返回旅圖</button></div>
+ <div id="stage"></div>
+ <div id="focusFoot"><button id="walkToggle"></button><span>←　→　切換區域　　滾輪縮放</span></div>
+</dialog>
+<script src="vendor/three.js"></script>
+<script src="atlas.js"></script>
+<script src="islands.js"></script>
+<script src="paths.js"></script>
+<script src="miniatlas.js"></script>
+<script src="shapes.js"></script>
+<script src="gardens.js"></script>
+<script src="masonry.js"></script>
+<script src="landmarks.js"></script>
+<script src="courts.js"></script>
+<script src="paintbox.js"></script>
+<script src="weather.js"></script>
+<script src="../scene/knight.js"></script>
+<script src="wardrobe.js"></script>
+<script src="tailor.js"></script>
+<script src="motion.js"></script>
+<script src="renderer.js"></script>
+<script src="figures.js"></script>
+<script src="visitors.js"></script>
+<script src="players.js"></script>
+<script src="world.js"></script>
+<script src="plan.js"></script>
+</body>
+</html>

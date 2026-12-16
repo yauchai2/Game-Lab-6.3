@@ -1,0 +1,68 @@
+"""Offline build. Keep artist source outside the single-file browser release."""
+import argparse, base64, re, json, sys
+from pathlib import Path
+
+base = Path(__file__).resolve().parent
+def list_sources(html_name):
+    page=(base/html_name).read_text(encoding="utf-8")
+    return [base/html_name]+[base/p for p in re.findall(r'(?:script src|rel="stylesheet" href)="([^"]+)"',page)]
+
+def artwork():
+    files={}
+    for folder,pattern in [('../UI','*.png'),('../scene/layers','_7__layer_[23]*.png')]:
+        for file in sorted((base/folder).glob(pattern)):
+            files[folder+'/'+file.name]=file
+    assert set(['../UI/G01.png','../UI/W24.png','../scene/layers/_7__layer_2_front.png']).issubset(files)
+    return files
+
+def release(src,out,plan=False):
+    template=(base/src).read_text()
+    def script(m):
+        code=(base/m[1]).read_text()
+        assert '</script' not in code.lower(),m[1]
+        return '<script>\n'+code+'\n</script>'
+    page=re.sub(r'<link rel="stylesheet" href="([^"]+)">',lambda m:'<style>\n'+(base/m[1]).read_text()+'\n</style>',template)
+    if not plan:
+        files={p:'data:image/png;base64,'+base64.b64encode(f.read_bytes()).decode() for p,f in artwork().items()}
+        page=page.replace('</head>','<script>window.embedded='+json.dumps(files,separators=(',',':'))+';</script>\n</head>')
+    page=re.sub(r'<script src="([^"]+)"></script>',script,page)
+    assert '<script src=' not in page and 'stylesheet" href=' not in page
+    page=page.replace('</body>','<!--\n'+(base/'vendor/three.LICENSE').read_text()+'\n-->\n</body>')
+    out.write_text(page)
+    print(out.name, out.stat().st_size)
+
+def codex(out):
+    root=base/'guide'
+    page=(root/'index.html').read_text()
+    sheet=(root/'book.css').read_text()
+    def data(file):
+        fmt='jpeg' if file.suffix=='.jpg' else 'png'
+        return 'data:image/'+fmt+';base64,'+base64.b64encode(file.read_bytes()).decode('ascii')
+    sheet=sheet.replace('field.jpg',data(root/'field.jpg'))
+    page=page.replace('<link rel="stylesheet" href="book.css">','<style>'+sheet+'</style>')
+    page=page.replace('../../grove/art/crest.png',data(base.parent/'grove'/'art'/'crest.png'))
+    def include(m):
+        text=(root/m[1]).read_text()
+        assert '</script' not in text.lower()
+        return '<script>\n'+text+'\n</script>'
+    page=re.sub(r'<script src="([^"]+)"></script>',include,page)
+    art={p.stem:data(p) for p in sorted((base.parent/'UI').glob('*.png'))}
+    assert len(art)==72
+    page=page.replace('const illustrations={}', 'const illustrations='+json.dumps(art,separators=(',',':')))
+    page=page.replace('../../Star-Knight-City.html','Star-Knight-City.html')
+    assert '<script src=' not in page and 'const illustrations={}' not in page
+    out.write_text(page)
+    print(out.name,out.stat().st_size)
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser()
+    p.add_argument('--out',type=Path,default=base.parent)
+    opts=p.parse_args()
+    opts.out.mkdir(exist_ok=True,parents=True)
+    release('index.html',opts.out/'Star-Knight-City.html')
+    release('photo.html',opts.out/'Star-Knight-City-Heroes.html',True)
+    if (base/'plan.html').is_file():
+        release('plan.html',opts.out/'Star-Knight-City-Atlas.html',True)
+    if (base/'guide/index.html').is_file():
+        codex(opts.out/'Star-Knight-City-Codex.html')
+

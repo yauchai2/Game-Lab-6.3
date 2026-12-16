@@ -1,0 +1,95 @@
+/* The same faceted bead represents earned amber at camp and at the spring. */
+.amber{display:inline-flex;align-items:center;gap:8px;line-height:1.2;white-space:nowrap}
+.amber i{position:relative;width:22px;height:27px;display:block;background:conic-gradient(from 22deg at 48% 51%,#ff930e 0deg 44deg,#ed5604 45deg 114deg,#ff9210 116deg 182deg,#ffe355 184deg 242deg,#ff9812 244deg 290deg,#ffea76 292deg 340deg,#ffd647 341deg);clip-path:polygon(34% 0,83% 8%,100% 62%,58% 100%,15% 88%,0 34%);rotate:10deg}
+.amber i:before{content:"";position:absolute;inset:10% 15% 37% 14%;background:linear-gradient(145deg,white,#ffda22 55%,#ff8700);clip-path:polygon(45% 0,100% 25%,85% 85%,25% 100%,0 40%)}
+#recap .haulSummary{display:flex;align-items:center;justify-content:center;gap:15px;font-size:15px;order:3;line-height:1.1;flex-basis:100%;margin:2px 0}
+#recap .lootButton{pointer-events:auto;height:37px;gap:9px;padding:2px 12px 2px 7px;background:linear-gradient(#ffe39b,#ffc15e);border:1px solid #ffb13b;box-shadow:0 2px #ac571d,inset 0 2px #fff5ce;color:#672f0e;border-radius:30px}
+#recap .lootButton svg{width:15px;height:15px}
+#recap .lootButton img{filter:drop-shadow(0 2px 1px #5a2c1966)}
+main:not(.still) .lootButton{animation:lootRise .46s ease-out .12s both}
+@keyframes lootRise{0%{opacity:0;scale:.5;translate:0 16px}57%{scale:1.07;translate:0 -2px}100%{opacity:1;scale:1}}
+#relics{width:828px;padding:20px 23px 26px;background:radial-gradient(ellipse at 23% 10%,#fff9e9,#ffe6bf 76%,#ffdab0)}
+#relics header{display:flex;gap:15px;align-items:center;margin:0 4px 17px}
+#relics header h2{font-size:28px;letter-spacing:2px}
+#relics header small{font-size:15px;color:#8b5128}
+#relics header .amber{margin-left:auto;background:#d8893c22;box-shadow:inset 0 2px 2px #bd692c44,0 2px #fff9;min-width:94px;padding:7px 14px;justify-content:center;font-size:21px;color:#804517;border-radius:22px}
+#relics header .icon{margin-left:0}
+.wishDuo{display:grid;grid-template-columns:327px 1fr;gap:20px;align-items:stretch}
+.wishItems,.wishDetail{display:flex;flex-direction:column;min-width:0}
+.wishTabs{display:flex;justify-content:space-between;align-items:center;gap:9px;font-size:18px;margin:0 0 12px}
+.wishTabs small{color:#97511f}
+.wishTabs button{background:transparent;color:#9d6c3e;border:1px solid #d1a77680;flex:1;box-shadow:none;border-radius:22px;height:39px;padding:4px 11px;font-size:16px}
+.wishTabs button[aria-pressed=true]{color:white;background:#177367;box-shadow:0 2px #09524d,inset 0 2px #ffffff47;border-color:#157667}
+.wishGrid,.wishGrid *{touch-action:pan-y}
+.wishGrid{display:grid;grid-template-columns:repeat(4,1fr);align-content:start;gap:7px;box-shadow:inset 0 3px 6px #8d421723,0 2px #ffffffa6;background:#e6a45824;border-radius:20px;padding:11px;height:277px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.wishTile{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:3px;border-radius:13px;min-width:0;height:79px;padding:5px 1px 2px;border:2px solid #fff6d8;color:#824d25;background:linear-gradient(#ffe7af,#fff8e0);box-shadow:0 2px 1px #97540b36}
+.wishTile[data-rarity=fine]{background:linear-gradient(#aaece1,#fff9d9);border-color:#f3ffdf;color:#155949}
+.wishTile[data-rarity=rare]{background:linear-gradient(#ffb244,#fff0a6);border-color:#ffe780}
+.wishTile[aria-pressed=true]{border-color:white;box-shadow:0 0 0 3px #ff9736,0 4px 8px #b2581944;z-index:1}
+.wishTile span{font-size:13px}
+.wishTile i,.wishTile b{position:absolute;right:-1px;top:-3px;font-size:16px;color:#fff8b2;text-shadow:0 1px 2px #af4900,0 0 3px #ff6b00;font-style:normal}
+.wishTile b{left:-6px;right:auto;background:#18816f;color:white;width:21px;height:21px;border-radius:50%}
+.wishArt{flex:none;width:calc(47px * var(--w));height:calc(47px * var(--h));margin:auto;filter:drop-shadow(0 3px 2px #6037183b)}
+.wishEmpty{align-self:center;grid-column:1/-1;padding:87px 19px;text-align:center;color:#855022}
+.wishNote{color:#8d552d;line-height:1.52;margin:14px 3px 0}
+#relics .wishNote p{font-size:15px;margin:0 0 5px}
+#relics .wishNote p:first-child{color:#64401e}
+.wishDetail{overflow:hidden;border:2px solid #fff9df;border-radius:22px;background:#fff9e9;box-shadow:0 3px 8px #99602f22}
+.wishStage{height:167px;position:relative;flex:none;display:grid;place-items:center;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 50% 100%,#88e1c3,#258674 55%,#104847)}
+.wishStage:before,.wishStage:after{content:'';position:absolute;width:205px;height:32px;border-radius:50%;bottom:13px;border:1px solid #e7fff070;box-shadow:0 0 0 9px #84ffcd24,0 0 0 20px #aaffd92b;z-index:-1}
+.wishStage:after{width:84px;height:16px;bottom:23px;border:0;background:#03433649;filter:blur(4px);box-shadow:none}
+.wishLight{position:absolute;width:492px;height:492px;border-radius:50%;background:repeating-conic-gradient(#fff6ba1e 0 9deg,transparent 10deg 28deg);mask-image:radial-gradient(circle,#000 5%,transparent 55%);z-index:-1}
+.golden .wishStage{background:radial-gradient(ellipse at 50% 100%,#ffe387,#be692a 50%,#641a36)}
+.wishProduct{width:calc(114px * var(--w));height:calc(114px * var(--h));position:relative;rotate:-9deg;filter:drop-shadow(0 9px 5px #29321669)}
+.wishRibbon{position:absolute;left:13px;top:11px;border-radius:18px;padding:4px 11px;background:#14332977;color:#fff7ba;font-size:14px}
+.golden .wishRibbon,.won .wishRibbon{background:#ffcf62;color:#7b3614}
+.wishTwinkle{position:absolute;width:19px;height:19px;background:#ffefbd;clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%)}
+.wishWords{padding:14px 19px 9px}
+.wishWords h3,.wishRest h3{font-size:23px}
+#relics .wishEffect{font-size:15px;line-height:1.43;margin:5px 0 9px;color:#7e4a28}
+#relics .wishStack{margin:6px 0 0;color:#9b6237;font-size:14px}
+.affixLine{display:flex;align-items:baseline;gap:7px;color:#136452;margin:5px 0;font-size:15px}
+.affixLine b{background:#d3f0d5;color:#126052;font-size:14px;flex:none;padding:2px 8px;border-radius:7px}
+.affixLine+.affixLine{color:#934113}
+.affixLine+.affixLine b{color:#9e4210;background:#ffe4ad}
+.wishActions{display:flex;gap:8px;padding:5px 15px 18px;align-items:center;justify-content:flex-end;margin-top:auto;flex-wrap:wrap}
+.wishActions button{padding:8px 13px}
+.wishActions:has(#inscribe) button{font-size:15px;padding-inline:9px}
+.wishActions button:only-child{width:100%;font-size:18px;padding-block:11px}
+.wishRest{margin:auto;display:grid;justify-items:center;text-align:center;gap:16px;padding:34px;color:#855022}
+.wishRest img{width:103px;height:103px}
+#outfit .shelfItem.wished{background:#c1edd9;border-color:#6ddfb5}
+#outfit .shelfItem.wished:before{content:'✦';position:absolute;left:-3px;top:-3px;border-radius:18px;background:#146452;color:#fffcc2;font-size:16px;line-height:21px;width:21px;z-index:1}
+main:not(.still) .wishEnter{animation:buttonIn .27s ease-out var(--delay) both}
+main:not(.still) .wishTwinkle{animation:twinkleWish 2.05s ease-in-out var(--delay) infinite alternate}
+main:not(.still) .wishStage .wishLight{animation:wishTurn 24s linear infinite}
+main:not(.still) .wishProduct{animation:floatWish 3s ease-in-out infinite}
+main:not(.still) .wishStage.won .wishProduct{animation:revealWish .77s cubic-bezier(.22,.78,.15,1) both,floatWish 3s ease-in-out .77s infinite}
+main:not(.still) .revealing .wishStage{animation:wishSplash .77s ease-out}
+@keyframes twinkleWish{from{scale:.29;opacity:.2}to{scale:1.08;opacity:.95}}
+@keyframes wishTurn{to{rotate:360deg}}
+@keyframes floatWish{50%{translate:0 -6px}}
+@keyframes revealWish{0%{opacity:0;scale:.01;rotate:50deg;translate:0 92px}38%{filter:brightness(3);scale:.41;translate:0 12px}70%{opacity:1;scale:1.23;rotate:-13deg;translate:0 -12px}100%{scale:1;rotate:-9deg;translate:0}}
+@keyframes wishSplash{52%{filter:brightness(1.8)}}
+.narrow #relics{width:594px;padding:26px}
+.narrow #relics header h2{font-size:34px}
+.narrow #relics header small,.narrow #relics .wishNote p,.narrow #relics .wishStack,.narrow #recap .haulSummary{font-size:19px}
+.narrow .wishDuo{grid-template-columns:1fr}
+.narrow .wishTile{height:116px}
+.narrow .wishGrid{height:270px;gap:11px;padding:13px}
+.narrow .wishArt{width:calc(70px * var(--w));height:calc(70px * var(--h))}
+.narrow .wishTile span{font-size:19px}
+.narrow .wishTabs,.narrow .wishTabs button,.narrow .wishActions button,.narrow .wishActions:has(#inscribe) button,.narrow #relics .wishEffect,.narrow .affixLine{font-size:22px}
+.narrow .wishTabs button,.narrow .wishActions button,.narrow #recap .lootButton{min-height:54px}
+.narrow .wishWords h3{font-size:27px}
+.narrow .affixLine b{font-size:19px}
+.narrow #relics .icon{width:54px;height:54px}
+.narrow .wishStage{height:212px}
+.narrow .wishProduct{width:calc(138px * var(--w));height:calc(138px * var(--h))}
+.narrow .wishActions,.narrow .wishActions:has(#inscribe){justify-content:space-evenly}
+.narrow #tactics{pointer-events:none}
+
+.wishSocket{display:grid;place-items:center;height:79px;background:#d08b3e13;box-shadow:inset 0 2px 5px #a8693926,0 1px #fff7;border-radius:13px;color:#c084462b;font-size:19px}
+.narrow .wishSocket{height:116px}
+#relics .wishStage .wishProduct{image-rendering:auto}
+

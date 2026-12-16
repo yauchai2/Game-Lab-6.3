@@ -1,0 +1,77 @@
+// Generate the reference right from the data used by the game. No DOM required.
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm')
+const realm=vm.createContext({})
+const source=name=>fs.readFileSync(path.join(__dirname,['rules','gems','stars','craft'].includes(name)?'common':'',name+'.js'),'utf8')
+const definitions=['../items','rules','gems','guild','vocations','relics','voyage','stars','trail','craft','patterns','workshop']
+const init='const db=Object.fromEntries(catalog.items.map(i=>[i.id,i]));'
+const script=[source(definitions.shift()),init,...definitions.map(source),
+ `resetBag()
+ ;({db,books,cuts,paths,workshopCatalogue,jobs,guild,ownerOf,usableRule,sky,trails,boons,cutDescription,statLine,stats,equipmentText,make,mask,costOf,costRules})`].join('\n;\n')
+const {db,books,cuts,paths,workshopCatalogue,jobs,guild,ownerOf,usableRule,sky,trails,boons,cutDescription,statLine,stats,equipmentText,make,mask,costOf,costRules}=vm.runInContext(script,realm)
+const lines=[]
+function table(head,rows){
+ const row=values=>'| '+values.map(value=>String(value).replaceAll('|','／')).join(' | ')+' |'
+ lines.push(row(head),row(head.map(()=>'---')),...rows.map(row),'')
+}
+const title=id=>id+' '+db[id].name
+const name=id=>db[id].name
+const list=s=>s.split(' ').map(name).join('、')
+const ruleCount=books.reduce((n,b)=>n+b.rules.length,0)
+const headings={G:'技能',S:'共邊輔助',W:'武器',A:'防具',R:'飾物',C:'補給',M:'素材'}
+const add=(...s)=>lines.push(...s,'')
+const owners=ks=>ks.length===jobs.length?'全職業':ks.map(k=>guild[k].name).join('、')
+add('# 星盾騎士 · 星環城與五境圖鑑','',
+ '[返回玩法手冊](Star-Knight-City.md)　｜　[互動圖鑑](Star-Knight-City-Codex.html)　｜　[開啟五境星途](Star-Knight-City.html)','',
+ '共 '+Object.keys(db).length+' 款物品、'+ruleCount+' 條合成與改造規則、'+Object.keys(paths).length+' 種流派。這份圖鑑由遊戲規則產生。實際數值會隨位置、階級、天賦及祝福變化。')
+add('## 星環公會','','在主城按 Y 到公會換職，選定武器方向後可直接進入試排工房。各職業分開保存五章的進度。背包擴充、天賦和願星全隊共用。')
+table(['職業','專屬機制','三個起始技能方向','職業招式 Q、E、F'],jobs.map(k=>{const g=guild[k];return [g.name,g.trait+'　'+g.talent,g.signature.map(name).join('、'),g.utility.join('、')]}))
+add('各流派均可借用基礎武器。放進背包後，該方向最強的一件提供完整主攻加成。其他同職武器提供 35% 主攻加成，共邊效果完整保留。')
+table(['職業','方向','可主手裝備','手動攻擊特色'],jobs.flatMap(k=>guild[k].kit.map(b=>[guild[k].name,b.name,b.items.map(title).join('、'),b.desc])))
+add('## 質變寶石與配方（'+Object.keys(cuts).length+'）','',
+ '兩顆單效輔助寶石共邊，再消耗 2 份星砂。完成後將成品拖到合適的技能、武器、防具或飾物上。散放的質變寶石佔一格，鑲入後不另佔格。商店售價為 9 金幣。')
+table(['質變','兩件原料','可鑲嵌位置','改變的動作'],Object.entries(cuts).map(([id,c])=>[title(id),name(c[6])+' ＋ '+name(c[7]),cutDescription(id),c[2]]))
+add('## 共邊流派（'+Object.keys(paths).length+'）','',
+ '每種流派需要一件對應的上陣技能和一件列出的裝備，兩者共用至少一條格邊。同一流派只啟動一次。')
+table(['流派','技能標籤','裝備任選一件','戰鬥條件與效果'],Object.values(paths).map(([n,t,e,d])=>[n,t,list(e),d]))
+add('## 工房試配路線','',
+ '按 T 選「試配」可借用整套配置。兩招若已融合會在手法列註明名稱，括號內是已鑲的質變。下表以左上角定位，A1 是背包左上第一格。角度是從圖鑑原方向順時針旋轉的度數。')
+const coord=(x,y)=>String.fromCharCode(65+x)+(y+1)
+const placement=([id,x,y,gem,r])=>coord(x,y)+' '+name(id)+(r?' ↻'+90*r+'°':'')+(gem?'（'+name(gem)+'）':'')
+table(['職業與方向','流派','首兩招','其他拼圖','備用拼圖','試戰手法'],Object.entries(workshopCatalogue()).map(([id,v])=>[
+ guild[v.role].name+' · '+guild[v.role].kit[v.stance].name,'['+paths[v.key][0]+'](Star-Knight-City-Codex.html#path/'+id+')',v.list.slice(0,2).map(placement).join(' ＋ '),v.list.slice(2).map(placement).join('、'),name(v.reserve),v.hint
+]))
+for(const b of books.slice(0,4)){
+ const intro={
+  skill:'兩個技能共邊，花 1 份虹晶簇建立連結。兩塊拼圖會留在棋盤上。分開後連結暫停，重新共邊即生效。拆開時退還虹晶簇。',
+  gear:'兩件裝備共邊，先取下質變寶石。指定配方繼承原料中較高的階級。下表列出一階成品數值。成品會優先放回棋盤，放不下時改用暫存。',
+  support:'兩顆單效輔助共邊，另花 2 份星砂。成品只佔一格，兩個效果分別檢查相鄰技能的標籤，同名效果不重複。',
+  material:'素材存放在合成表，不佔格。星砂每波一份，虹晶簇每三波一份，露草在奇數波取得，金線軸在第 2、6、10 波及其後每四波取得。'
+ }
+ add('## '+b.title+'配方（'+b.rules.length+'）','',intro[b.type])
+ const special={level:'兩件同款同級裝備',sew:'防具 ＋ 金線軸 × 1',infuse:'技能 ＋ 星砂 × 3',brew:'露草 × 2'}
+ table(['成品／操作','適用職業','原料','效果'],b.rules.map(r=>[r.name,owners(jobs.filter(k=>usableRule(r,k))),special[r.key]||name(r.a)+' ＋ '+name(r.b),r.effect]))
+}
+add('## 星圖與星門','',
+ '每解鎖一區，背包永久增加五格。主城願星泉可為你指路，五顆願星換一把鑰匙，擴充已足夠時改得三點星光。不花鑰匙或星光也可以完成對應試煉開通。再挑戰只會更新最佳時間。')
+table(['星區','新增格子','試煉開放','規則','時限'],Object.entries(trails).map(([k,t])=>[sky[k][0],sky[k][4],t.lock?'通過第 '+t.lock+' 波':'開局',t.name+' · '+t.rule,t.time+' 秒']))
+table(['進階天賦','先點亮','效果'],Object.values(sky).filter(t=>t[5]).map(t=>[t[0],sky[t[5]][0],t[4]]))
+add('## 首領祝福','', '通過第 4 和第 8 波後，各從三項抽出的祝福中選一項。效果持續至這局冒險結束。')
+table(['祝福','效果'],Object.values(boons).map(([n,,e])=>[n,e]))
+add('## 基礎物品','',
+ '佔格圖以斜線換行，■ 佔格，· 為其他物品可以使用的空格。這裡列出一般掉落的初始朝向。開局部分物品採用戰場參考圖的方向和格形，例如斜放的晨星長劍、三格雷弧和方形飛翼靴。素材直接進入材料庫。')
+for(const [group,h] of Object.entries(headings)){
+ const ids=Object.keys(db).filter(id=>group===id[0]).sort()
+ add('### '+h+'（'+ids.length+'）')
+ const header=['物品','適用職業','格形','金幣','標籤','一階效果']
+ if(group==='G')header.push('基礎冷卻')
+ table(header,ids.map(id=>{
+  const i=make(id),d=db[id]
+  const row=[title(id),owners(ownerOf(id)),group==='M'?'材料庫':mask(i).join('/').replaceAll('1','■').replaceAll('0','·'),group==='M'?'—':costOf(id),d.tags.join('、'),equipmentText(i)||'']
+  if(group==='G')row.push(d.stats.c+' 秒')
+  return row
+ }))
+}
+const out=lines.join('\n')
+if(/undefined|NaN/.test(out))throw Error('Incomplete catalogue')
+fs.writeFileSync(process.argv[2]||path.join(__dirname,'../Star-Knight-City-Recipes.md'),out)
+console.log('Generated',Object.keys(db).length,'items and',ruleCount,'rules')

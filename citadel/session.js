@@ -1,0 +1,227 @@
+'use strict'
+const storageKey='StarKnight.Voyage.v5',prefsKey=storageKey+'.Options'
+let home=true
+const atHome=()=>home&&prep()&&!lab&&!trial
+const slotId=(role,n)=>role+'.'+n
+const guildMap=()=>{profile.berths??={};return profile.berths}
+const lastChapter=k=>Number.isInteger(guildMap()[k])&&Atlas.chapters[guildMap()[k]]?guildMap()[k]:journey.chapter
+let prefs={audio:true,motion:true,best:0,music:.55,effects:.74,ambience:.48,minimal:true,numbers:true,tips:true,zoom:1,detail:'auto',crowns:0,selectedChapter:0},saveOK=true,restarting=false
+function readSettings(){
+ try{
+  if(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches)prefs.motion=false
+  const raw=JSON.parse(localStorage.getItem(prefsKey))
+  if(raw)for(const key of Object.keys(prefs))if(typeof raw[key]===typeof prefs[key])prefs[key]=raw[key]
+ }catch{saveOK=false}
+}
+function saveSettings(){
+ try{localStorage.setItem(prefsKey,JSON.stringify(prefs))}catch{saveOK=false}
+}
+// Only stable preparation states are saved. Interrupting combat restarts that wave.
+function snapshot(){
+ return JSON.parse(JSON.stringify({version:5,job,journey:journeySave(),phase,wave,gold,nextId,inventory,stash,materials,perks,offers,costs,bought,originalDeals,marketRoll,report,run,hp:hero.hp,max:hero.max}))
+}
+function validate(s){
+ if(!s||s.version!==5||!Object.hasOwn(guild,s.job)||!journeyValid(s.journey)||!['ready','shop','blessing','victory','lose'].includes(s.phase))return false
+ if(!(s.wave>=1&&Number.isInteger(s.wave)&&s.gold>=0&&Number.isInteger(s.gold)&&s.hp>=0&&s.max>0))return false
+ if(!s.run||!Relics.validRun(s.run,s.job)||!Number.isInteger(s.run.stance)||!guild[s.job].kit[s.run.stance]||!Array.isArray(s.run.choices)||!s.run.choices.every(id=>boons[id])||!s.perks.every(id=>boons[id]))return false
+ if(s.stash.length!==slots||s.offers.length!==4||new Set(s.offers).size!==4||!s.offers.every(id=>canWear(id,s.job)&&'GWARTSC'.includes(id[0]))||s.costs.length!==4||s.costs.some(v=>!Number.isInteger(v)||v<=0))return false
+ if(s.bought&&!s.offers.includes(s.bought))return false
+ const all=[...s.inventory,...s.stash.filter(Boolean)],uids=new Set()
+ for(const i of all){
+  if(!canWear(i.id,s.job)||!Relics.markOK(i)||!Number.isInteger(i.uid)||i.uid>=s.nextId||uids.has(i.uid)||![1,2,3].includes(i.l)||![0,1,2,3].includes(i.r))return false
+  if(i.cut&&!accepts(i.cut,i))return false
+  if(i.skin&&variants[i.skin]?.[0]!==i.id||!Number.isInteger(i.x)||!Number.isInteger(i.y))return false
+  if(i.extra&&!supportPairs.some(p=>p.a===i.id&&p.b===i.extra&&p.name===i.combo)||i.combo&&!i.extra)return false
+  if(i.mate&&!(byId(i.mate,all)?.mate===i.uid&&skillPairs.some(p=>p.key===pairKey(i.id,byId(i.mate,all).id))))return false
+  uids.add(i.uid)
+ }
+ // A portable record may unlock different spaces to the current run.
+ // Inspect it without ever swapping in an unconfirmed profile.
+ if(s.profile){
+  if(!goodSky(s.profile)||!s.inventory.every(i=>cells(i).every(([x,y])=>{
+   return Voyage.has(x,y,s.profile)&&!at(x,y,i,s.inventory)
+  })))return false
+ }else if(!s.inventory.every(i=>cells(i).every(([x,y])=>openCell(x,y)&&!at(x,y,i,s.inventory))))return false
+ const tracked=s.run.tracked
+ if(tracked!=null&&!(tracked.startsWith?.('path/')?eligiblePaths(s.job).includes(tracked.slice(5)):[...skillPairs,...supportPairs,...gearPairs,...cutPairs].some(p=>p.key===tracked&&usableRule(p,s.job))))return false
+ return ['M01','M02','M03','M04'].every(id=>Number.isInteger(s.materials[id])&&s.materials[id]>=0)
+}
+function applySnapshot(s){
+ if(s.job!==job)throw Error("角色進度不相符")
+ ;({phase,wave,gold,nextId,inventory,stash,materials,perks,offers,costs,bought,originalDeals,marketRoll,report,run}=s)
+ hero.hp=s.hp;hero.max=s.max;journeyRestore(s.journey)
+ resetChoice()
+}
+function saveGame(){
+ if(phase==='fight'||lab||trial)return
+ const s=snapshot()
+ guildMap()[job]=s.journey.chapter
+ saveOK=true
+ try{localStorage.setItem(storageKey,JSON.stringify({...s,profile,home}))}catch{saveOK=false}
+}
+function loadGame(){
+ readSettings()
+ let state
+ try{state=JSON.parse(localStorage.getItem(storageKey));if(goodSky(state?.profile))profile=state.profile;if(!validate(state))state=null}catch{state=null}
+ if(state){job=state.job;prefs.selectedChapter=state.journey.chapter;home=state.home!==false&&['ready','shop'].includes(state.phase)}
+ reset(false)
+ if(!state){saveGame();renderUI();return}
+ if(home){journey.pin=state.journey.pin;saveGame()}else applySnapshot(state)
+ if(phase==='shop'||phase==='blessing')playMove('A01',home?'S':'SE')
+ if(phase==='victory')playMove('A08','SE')
+ if(phase==='lose')playMove('A07','SE')
+ if(phase==='shop'||phase==='blessing')say('已繼續第 '+wave+' 波整備')
+ renderUI()
+}
+function moveToRole(role,stance){
+ if(!atHome()||drag||!Object.hasOwn(guild,role)||!guild[role].kit[stance])return
+ const n=lastChapter(role),pin=n===journey.chapter?journey.pin:null
+ job=role;prefs.selectedChapter=n
+ Voyage.set(job,stance)
+ reset(false);journey.pin=pin
+ playMove('A01','S')
+ saveGame();saveSettings();renderUI()
+ sound('path');say(profession().name+'　·　'+discipline().name+'　·　'+terrain.book.name)
+}
+function checkpoint(){
+ historyStack.push(snapshot())
+ if(historyStack.length>32)historyStack.shift()
+}
+function undo(){
+ if(!prep()||!historyStack.length||modal||drag)return
+ applySnapshot(historyStack.pop());if(lab)lab.summary=null
+ saveGame();renderUI();sound('drop');say('已復原上一步')
+}
+function resetChoice(){
+ selected=offer=storeItem=drag=null
+ salePending=null;markItems=[]
+}
+function changed(){
+ if(lab){
+  lab.summary=null
+  if(run.study&&!pathLinks()[run.study])delete run.study
+ }
+ // Preserve missing HP across gear changes, so unequipping and equipping cannot heal the player.
+ const max=maxLife()
+ hero.hp=bound(max-missingLife(),1,max);hero.max=max
+ salePending=null;markItems=[]
+ saveGame();renderUI()
+}
+function missingLife(){return run.wounds??Math.max(0,hero.max-hero.hp)}
+function prepareLife(){
+ run.wounds=Math.max(0,hero.max-hero.hp)
+}
+function gainHealth(n){
+ const before=hero.hp
+ hero.hp=Math.min(hero.max,hero.hp+n)
+ if(prep())prepareLife()
+ return hero.hp-before
+}
+function buyAllowed(){
+ return !atHome()&&phase==='shop'&&Voyage.ready('market')&&!modal&&!bought&&offer!=null&&canWear(offers[offer])&&storeItem?.id===offers[offer]&&gold>=payable(offer)
+}
+function pay(){
+ const price=payable(offer),ticket=inventory.find(i=>i.id==='C06')
+ if(ticket)inventory.splice(inventory.indexOf(ticket),1)
+ bought=offers[offer];gold-=price
+ sound('coin')
+}
+function detach(i){
+ const n=stash.indexOf(i)
+ if(n>=0)stash[n]=null
+ else inventory=inventory.filter(j=>j!==i)
+}
+// A proposed exchange is a dry run. Keep both instance IDs, links, rotations
+// and sockets. A loose facet dropped on a board item always tries to socket.
+function swapPlan(i,q,slot=-1){
+ if(!prep()||modal||!i||!canWear(i.id)||i===storeItem||!owned().includes(i)||slot>=slots)return null
+ const src=stash.indexOf(i),toStash=slot>=0
+ if(toStash&&src>=0||!toStash&&(!q||isCut(i)))return null
+ const dest=toStash?null:{...i,x:q.x,y:q.y,r:q.r}
+ const targets=toStash?[stash[slot]]:[...new Set(cells(dest).map(([x,y])=>at(x,y,i)).filter(Boolean))]
+ if(targets.length!==1||!targets[0])return null
+ const other=targets[0],back=src>=0?null:{...other,x:i.x,y:i.y}
+ const bag=inventory.filter(o=>o!==other&&o!==i)
+ for(const p of [dest,back])if(p){
+  if(!fits(p,null,bag))return null
+  bag.push(p)
+ }
+ return {other,src,slot,dest,back,bag}
+}
+function exchange(i,q,slot,expected){
+ const plan=swapPlan(i,q,slot)
+ if(!plan||plan.other!==expected)return false
+ const {other,src,dest,back}=plan
+ checkpoint()
+ if(dest)Object.assign(i,dest)
+ else{i.r=q?.r??i.r;stash[slot]=i}
+ if(back)Object.assign(other,back)
+ else stash[src]=other
+ if(src>=0)inventory[ inventory.indexOf(other) ]=i
+ else if(slot>=0)inventory[ inventory.indexOf(i) ]=other
+ resetChoice();selected=i;changed();sound('drop')
+ if(typeof ringPlacement==='function')ringPlacement(dest?i:other,true)
+ say(nameOf(i)+'　⇄　'+nameOf(other))
+ return true
+}
+function commitPlacement(i,q,slot=-1){
+ if(!prep()||modal||atHome()||!i||!canWear(i.id))return false
+ const buy=i===storeItem
+ if(buy&&!buyAllowed()){say('金幣不足，請選擇其他商品');return false}
+ if(!buy&&lab?.held!==i&&!owned().includes(i))return false
+ if(slot<0&&isCut(i)&&q&&at(q.x,q.y,i))return socketGem(i,at(q.x,q.y,i))
+ if(slot<0&&(!q||!fits(q,i))){say(q&&pocketMessage(cells(q))||'位置重疊或超出棋盤');return false}
+ if(slot>=slots)return false
+ if(slot>=0&&stash[slot]&&stash[slot]!==i&&!stash.includes(i)){say('暫存格已佔用');return false}
+ if(slot>=0&&stash[slot]===i&&(!q||q.r===i.r))return true
+ if(slot<0&&inside(i)&&q.x===i.x&&q.y===i.y&&q.r===i.r)return true
+ checkpoint()
+ if(buy)pay()
+ const oldSlot=stash.indexOf(i)
+ detach(i)
+ if(slot<0){
+  Object.assign(i,{x:q.x,y:q.y,r:q.r})
+  inventory.push(i)
+ }else{
+  if(oldSlot>=0)stash[oldSlot]=stash[slot]
+  if(q)i.r=q.r
+  stash[slot]=i
+ }
+ resetChoice();selected=lab?.held===i?null:i
+ const linked=inside(i)&&inventory.some(g=>supports(i,g)||supports(g,i)||gearLink(i,g)||gearLink(g,i)||pathHint(i,g)||pathHint(g,i)||i.mate===g.uid&&edge(i,g))
+ if(linked&&(support(i)||skill(i))&&inventory.some(o=>supports(i,o)||supports(o,i)))FirstSteps.mark('join')
+ if(buy)shopAction('B07')
+ else if(linked)shopAction('G03')
+ if(!buy)sound(linked?'drop':'pick')
+ changed()
+ if(inside(i)&&typeof ringPlacement==='function')ringPlacement(i,linked)
+ if(buy)say('已購買 '+nameOf(i)+(slot>=0?'，暫存中':'，已上陣'))
+ return true
+}
+function sendToStash(i){
+ const n=stash.indexOf(null)
+ if(n===-1)return say('暫存已滿，先放回棋盤或出售一件')
+ commitPlacement(i,null,n)
+}
+function autoPlace(i){
+ const q=planMove([i])?.q
+ if(!q)return say('棋盤沒有合適的空位，請先整理')
+ commitPlacement(i,q)
+}
+function sell(i){
+ if(!prep()||modal||!owned().includes(i)||i.mate)return
+ if(i.cut)return say('先取下質變寶石，再出售裝備')
+ if(salePending!==i){salePending=i;details();return}
+ checkpoint();if(!lab)gold+=saleValue(i);detach(i);resetChoice();changed();sound('coin');say((lab?'已取下 ':'已出售 ')+nameOf(i))
+}
+function eat(i){
+ if(!prep()||!inside(i)||i.id!=='C03')return
+ if(hero.hp>=hero.max)return say('生命已滿')
+ checkpoint();detach(i);const n=gainHealth(Math.round(hero.max*.3))
+ resetChoice();shopAction('G07');changed();say('回復 '+round(n)+' 生命')
+}
+function refresh(){
+ if(atHome()||!Voyage.ready('market')||phase!=='shop'||gold<refreshFee()||bought||modal||drag)return
+ gold-=refreshFee();marketRoll++;historyStack=[]
+ resetChoice();roll();sound('drop');changed()
+}

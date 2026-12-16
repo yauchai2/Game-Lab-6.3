@@ -1,0 +1,93 @@
+/* Starfall Guild. The portrait stage uses a real-time transparent WebGL model. */
+#guild{width:1002px;height:601px;display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:443px 1fr;overflow:hidden;padding:0;background:linear-gradient(130deg,#fff9e7 43%,#ffe8c8);border-width:5px}
+#guild .litStage{position:relative;display:grid;grid-template-rows:112px 1fr;isolation:isolate;background:radial-gradient(circle at 54% 56%,#ffffff7a 1%,transparent 63%),linear-gradient(to bottom,#ffffff29 17%,transparent 74%,#ffeeba4a),var(--back);overflow:hidden}
+#guild .litStage:before{content:'';position:absolute;top:145px;left:38px;width:368px;height:368px;border:2px solid #fff5;border-radius:50%;box-shadow:0 0 0 18px #fff1,0 0 0 42px #fff1;z-index:-1}
+#guild nav.portraits{display:grid;grid-template-columns:repeat(5,1fr);align-items:start;justify-items:center;padding:17px 18px 0;z-index:2}
+#guild nav.portraits button{position:relative;flex-direction:column;gap:3px;padding:0;border:0;box-shadow:none;background:none;width:76px;font-size:15px;color:#523927}
+#guild nav.portraits button span{background:#fff8de8f;border-radius:15px;padding:1px 12px;box-shadow:0 1px 0 #60422c20}
+#guild nav.portraits button[aria-pressed=true] span{color:#fffdf3;background:#523522}
+#guild .portraits i{position:absolute;top:0;right:1px;border-radius:50%;width:23px;height:23px;color:white;background:#51ab54;border:2px solid #fffcdf;font-style:normal;line-height:20px;box-shadow:0 2px 3px #48260c30}
+#guild .portraits canvas{position:static;width:64px;height:64px;border-radius:50%;background:radial-gradient(ellipse at 33% 11%,#fff6,transparent),var(--avatar);border:3px solid #fffae8;box-shadow:0 3px 0 #6d48184d,0 4px 8px #54260c21;transition:transform .2s}
+#guild .portraits button:hover canvas{transform:scale(1.07)}
+#guild .portraits button[aria-pressed=true] canvas{outline:4px solid #f1a122;transform:scale(1.055) translateY(-2px);border-color:#fffefa}
+#guild .podium{position:relative;z-index:1}
+#guild .podium i{clip-path:polygon(50% 0,64% 35%,100% 50%,65% 62%,50% 100%,36% 63%,0 50%,35% 36%);background:#fff9d4;position:absolute;pointer-events:none;opacity:.9;aspect-ratio:1}
+main:not(.still) #guild .podium i{animation:gleaming 2.75s ease-in-out var(--delay) infinite alternate}
+@keyframes gleaming {0%{scale:.6;opacity:.5}100%{scale:1.16;opacity:.97}}
+#guild .heroCanvas{position:absolute;left:-3%;top:-1%;width:106%;height:auto;cursor:grab;touch-action:none;pointer-events:auto}
+#guild .heroCanvas:active{cursor:grabbing}
+#guild .pivot{position:absolute;top:43%;left:12px;border-radius:50%;height:39px;width:39px;padding:0 0 5px;line-height:1;color:#fff;background:#593d262b;border:2px solid #fff8;box-shadow:none;font-size:32px}
+#guild .pivot+.pivot{left:auto;right:12px}
+#guild .tryMotion{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);font-size:16px;border-radius:24px;color:#4d3123;background:#fff7dfdf;border:1px solid #fff6e1;padding:6px 30px;box-shadow:0 3px 0 #53352440}
+#guild .member{min-width:0;padding:21px 28px 22px 27px;display:flex;flex-direction:column;gap:10px}
+#guild .member header{display:flex;align-items:flex-start;justify-content:space-between}
+#guild .member h2{font-size:36px;line-height:1.13;letter-spacing:.06em;margin-top:6px;gap:17px}
+#guild .eyebrow{color:#936038;font-size:15px;letter-spacing:.09em}
+#guild .heartTag{color:#be4731;letter-spacing:.02em;border-radius:24px;font-size:17px;background:#ffe0c1;padding:5px 13px}
+#guild .member p:not(.eyebrow),#guild .armText{font-size:17px;line-height:1.5;font-weight:600;color:#67422a}
+#guild strong{color:#472a18;font-weight:850}
+#guild .giftText{min-height:53px}
+#guild .rail,#guild .emblems{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+#guild .rail button{padding:1px 9px 1px 0;background:#f5dcb4a1;border-radius:18px;border:2px solid transparent;font-size:18px;box-shadow:inset 0 2px 2px #995b121c}
+#guild .rail button[aria-pressed=true]{background:linear-gradient(#fffdea,#ffd979);box-shadow:inset 0 0 0 3px #fffb,0 2px 0 #cd7d23,0 3px 10px #eeae3b55;border-color:#ffb029;color:#5b3415}
+#guild .rail img{width:62px;height:63px;filter:drop-shadow(1px 2px 2px #50210d2f)}
+#guild .armText,#guild .spellInfo{min-height:51px}
+#guild .emblems{border-top:2px solid #8f541619;padding-top:12px}
+#guild .emblems button{font-size:16px;background:transparent;box-shadow:none;gap:4px;padding:2px 3px 2px 0;border:1px solid transparent;border-radius:15px}
+#guild .emblems button[aria-pressed=true]{background:#fffaf0;border-color:#f4cb83;box-shadow:0 2px 1px #bf794334}
+#guild .emblems img{width:44px;height:44px}
+#guild .continuity, #guild footer{display:flex;align-items:center;justify-content:space-between}
+#guild .continuity{margin-top:auto;color:#865231;font-size:15px;padding-top:9px;border-top:1.5px solid #a1723130}
+#guild .continuity span+span{color:#167764}
+#guild footer{gap:14px}
+#guild footer button{height:50px;flex:1;font-size:19px;border-radius:28px}
+#guild footer .green{flex:1.44}
+main.narrow #guild{width:598px;height:1293px;grid-template-columns:100%;grid-template-rows:605px 1fr}
+.narrow #guild .litStage{grid-template-rows:135px 1fr}
+.narrow #guild .litStage:before{top:162px;left:111px}
+.narrow #guild .heroCanvas{width:80%;left:10%;top:-1%}
+.narrow #guild .pivot{width:55px;height:55px;font-size:46px;left:31px}
+.narrow #guild .pivot+.pivot{left:auto;right:31px}
+.narrow #guild nav.portraits button{width:95px;font-size:21px;gap:8px}
+.narrow #guild .portraits canvas{width:81px;height:81px}
+.narrow #guild .tryMotion{font-size:20px;bottom:11px}
+.narrow #guild .member{padding:21px 26px 23px;gap:12px}
+.narrow #guild .member h2{font-size:39px}
+.narrow #guild .eyebrow,.narrow #guild .continuity{font-size:19px}
+.narrow #guild .member p:not(.eyebrow),.narrow #guild .armText{font-size:21px}
+.narrow #guild .giftText,.narrow #guild .armText,.narrow #guild .spellInfo{min-height:63px}
+.narrow #guild .emblems button{font-size:20px}
+.narrow #guild .rail button{font-size:22px}
+.narrow #guild .rail img{height:71px;width:71px}
+.narrow #guild .emblems img{height:51px;width:51px}
+.narrow #guild footer button{height:64px;font-size:23px}
+.narrow #guild header button{height:48px;width:48px}
+
+main #controls #townSigns{pointer-events:none;inset:0}
+#controls button.citySign{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;display:block;background:none;padding:6px;min-width:70px;height:auto;border:none;box-shadow:none;transition:none;color:#fff}
+#controls button.citySign span,#controls #home{border-radius:42px;background:linear-gradient(137deg,#573118db,#371e11dd);display:flex;align-items:center;gap:7px;justify-content:center;border:1.6px solid #ffebafb8;color:#fff5d6;white-space:nowrap;box-shadow:0 3px 5px #6020083d,0 2px #371a0a52,inset 0 1px #ffda975d;padding:7px 10px 7px 14px;backdrop-filter:blur(5px);transition:transform .17s,background .21s,border-color .12s}
+#controls button.citySign span b{font-size:16px;line-height:1.1;font-weight:800;text-shadow:0 2px 1px #612a0877}
+#controls button.citySign kbd{font:850 13px system-ui;border:1px solid #ffedc155;color:#ffedc1;min-width:22px;line-height:19px;border-radius:8px;text-align:center}
+#controls button#town-gate span{padding:10px 14px 10px 19px;background:linear-gradient(#76c948,#39983c);border:2px solid #fff1a6;box-shadow:0 3px #306733,0 4px 8px #38240a38,inset 0 2px #ceffc658}
+#controls button#town-gate b{font-size:21px;letter-spacing:2px}
+#controls button#town-gate kbd{font:900 20px system-ui;line-height:23px;color:#fff9e3;border:none}
+#controls button#town-font span{background:#744513b5;padding:6px 12px}
+#controls button#town-font b{font-size:14px;color:#fff6ad}
+#controls button.citySign:is(.closeBy,:hover,:focus-visible) span{transform:translateY(-4px) scale(1.06);border-color:#fff7bf;background-color:#986826}
+#controls button.citySign:active span{transform:translateY(1px) scale(.94)}
+#controls #home{right:220px;top:83px;font-size:16px;padding:7px 13px 7px 9px;line-height:1.2}
+#controls #home svg{width:22px;height:22px;color:#ffe4ae}
+.packed #controls #home{top:76px;left:458px;right:unset}
+#controls #home:hover{background:#835022}
+.touch #controls button.citySign span{padding:13px 17px}
+.narrow #controls button.citySign span{min-width:132px;min-height:73px;padding:15px 9px}
+.narrow #controls button.citySign span b{font-size:24px}
+.narrow #controls button#town-gate b{font-size:29px}
+.narrow #controls button#town-font span{min-width:96px;min-height:52px}
+.narrow #controls button#town-font span b{font-size:20px}
+.narrow #controls #home,.narrow.packed #controls #home{left:45px;right:unset;top:103px;font-size:21px;padding:11px 16px}
+
+#guild .tryMotion{left:calc(50% - 52px);padding:7px 20px}
+#guild .captureHero{left:calc(50% + 46px)}
+.narrow #guild .tryMotion{left:calc(50% - 64px);padding:10px 22px}
+.narrow #guild .captureHero{left:calc(50% + 54px)}

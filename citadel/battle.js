@@ -1,0 +1,422 @@
+'use strict'
+const defaults=[54,68,52,555,49],pace=[59,66,95,47,99]
+let hero,mobs,landings=[],fx,coins,skills,remaining,spawn,anim,combo,elapsedFight
+let hazards,tasks,waveSize,stageStats,enemyIndex,bossWave,clearing=0
+const walking=['A01','C01','C02','C03','A02','F07','C05','C06','C07']
+const stageNames=['花溪遺跡','回音石階','暮火渡口','無盡花溪']
+const area=()=>Math.min(3,Math.floor((wave-1)/4))
+const isBoss=()=>wave%4===0
+const groveBoss=()=>['赤焰守衛','潮晶領主','炎冠魔王','復燃的炎冠'][area()]
+const mobCount=()=>Math.min(47,9+2*wave)+(isBoss()?1:0)
+function reset(persist=true,stance=Voyage.stance()){ 
+ clearing=0;bagOpen=false;bolts=[];droplets=[];clearActions();wave=1;gold=22;phase='ready';modal='';goal=null;keys={};elapsedFight=0
+ $('toast').hidden=true;resetBag(stance)
+ hero={x:narrow?281:412,y:narrow?382:439,dir:'NE',hp:180,max:180,shield:0,dash:0,dashTime:1.8,guard:0,inv:0,spin:0,leap:0,lunge:0,flash:0}
+ hero.max=hero.hp=maxLife();hero.dashTime=build().dash
+ mobs=[];landings=[];fx=[];skills=[];coins=[];hazards=[];tasks=[]
+ playMove('A01',home?'S':'SE');combo=0;restarting=false;markItems=[];salePending=null
+ journeyReset()
+ if(persist){saveGame();renderUI()}
+}
+// Only the workshop replays a wave's creature sequence. Cosmetic particles,
+// combat rolls and the player's position must never change the roster.
+function foeRandom(){
+ if(!lab)return Math.random()
+ lab.seed=(lab.seed||10007)*16807%2147483647
+ return lab.seed/2147483647
+}
+const chooseFoe=pool=>pool[Math.floor(foeRandom()*pool.length)]
+function mob(type,x,y){
+ const k=actors[type][6]
+ const scaling=1+.155*(wave-1)+.009*Math.max(0,wave-6)**2
+ const elite=k!==3&&wave>=5&&(enemyIndex+1)%(wave<9?7:5)===0
+ const hp=elite?Math.round(defaults[k]*scaling*1.68):k===3?Math.round(defaults[k]*(.60+.22*wave)*Math.max(1,wave/12)):Math.round(defaults[k]*scaling)
+ return {uid:++enemyIndex,type,x,y,k,hp,max:hp,elite,walk:foeRandom()*12,wind:null,charge:null,flow:null,sprint:2+foeRandom()*3,enraged:false,seed:foeRandom()*TAU,cool:.35,flash:0,slow:0,rate:0,stun:0,frozen:0,
+  chant:0,cast:1.8+foeRandom()*2.4,castCount:0,wet:0,immune:0,fire:0}
+}
+function start(){
+ if(!prep()||modal||drag)return
+ if(atHome()){
+  const pin=journey.pin
+  home=false;reset(false);journey.pin=pin;syncWorld()
+ }
+ if(lab){lab.summary=null;lab.seed=10007+wave*211;lab.test=snapshot();lab.historyBeforeTest=historyStack}
+ if(!lab&&!trial)Relics.prepare()
+ saveGame();historyStack=[];resetChoice()
+ Contact.reset()
+ clearing=0;bagOpen=false;phase='fight';clearActions();bolts=[];droplets=[];hitPause=cameraKick=screenPulse=skillSlot=0;$('toast').hidden=true
+ goal=null;spawn=1.15;elapsedFight=0;combo=0
+ const b=build()
+ Object.assign(hero,{...b,aimHint:0,hp:bound(b.max-missingLife(),1,b.max),dir:'NE',inv:.7,dash:0,dashTime:b.dash,spin:0,leap:0,lunge:0,guard:0,shield:0,shieldMax:0,flash:0,charge:0,firstSpell:false,
+  cloak:false,potion:false,springUntil:0,watch:false,firstHeal:false,fast:0,chill:0,immune:0,hood:false,lastSwing:0,nextHeal:0,leafProc:0,moonProc:0,charged:false,undertow:0,notices:{},paths:pathLinks(),moon:equippedCut('T11'),fold:equippedCut('T12'),trace:null,cometUntil:0,bloom:null,river:equippedCut('T10'),ray:null,shade:equippedCut('T07'),rupture:equippedCut('T08'),glide:null,inDanger:false})
+ hero.shieldFrom=null;resetTalent()
+ const ward=12*count('A08')+(bonus('dawn')?50:0)
+ if(ward)grantShield(ward,bonus('dawn')?8:6)
+ skills=orderedSpells().map(i=>({...stats(i),zones:[],cd:0,casts:0,damage:0,healed:0,absorbed:0}))
+ mobs=[];landings=[];fx=[];coins=[];hazards=[];tasks=[];enemyIndex=0
+ stageStats={talents:0,kills:0,coins:0,taken:0,damage:0,combos:0,bursts:0,reflects:0,parries:0,guards:0,paths:0,healed:0,absorbed:0,sources:{}}
+ waveSize=remaining=mobCount();bossWave=isBoss()
+ Relics.begin()
+ FirstSteps.start()
+ if(trial)setTrailStage()
+ else beginLeg()
+ playMove('A01','NE')
+ sound('start');renderUI()
+}
+function spawnEnemy(boss=false,px,py,greeter=false){
+ if(remaining<=0)return
+ const p=px!=null?{x:px,y:py}:spawnPoint(boss)
+ constrain(p)
+ const bee=wave>=3&&enemyIndex%9===2
+ const enemy=mob(boss?0:greeter?2:bee?10:chooseFoe([1,2,3,4,5,6,7,8,9]),p.x,p.y)
+ if(greeter)enemy.greeter=true
+ const pause=Math.min(5,landings.filter(a=>a.age<=0).length)*.057
+ landings.push({enemy,age:-pause,warning:boss?.68:.36,show:boss?.46:.297})
+ remaining--
+}
+// Entry clock belongs to the simulation, so pausing, reduced motion and a
+// dropped display frame cannot change the window available to the player.
+function landEnemies(dt){
+ for(let i=0;i<landings.length;){
+  const a=landings[i],m=a.enemy
+  a.age+=dt
+  if(a.age<a.warning+a.show){i++;continue}
+  landings.splice(i,1)
+  m.cool=Math.max(m.cool,.46)
+  mobs.push(m)
+  if(prefs.motion){
+   dust(m.x,m.y)
+   sparkle(m.x,m.y-9,m.k===3?'#ffd269':'#fff0b6',m.k===3?17:4)
+  }
+  if(m.k===3){sound('heavy',m.x);if(prefs.motion)cameraKick=Math.max(cameraKick,1.38)}
+ }
+}
+function rewardMaterials(){
+ const drops={M01:1}
+ if(wave%3===0)drops.M02=1
+ if(wave%2===1)drops.M03=1
+ if(wave%4===2)drops.M04=1
+ for(const [id,n] of Object.entries(drops))materials[id]+=n
+ return drops
+}
+function shuffled(pool){
+ let a=[...pool]
+ for(let j=a.length-1;j>0;j--){const n=Math.floor(Math.random()*(j+1));[a[j],a[n]]=[a[n],a[j]]}
+ return a
+}
+function recordWave(rewards){
+ const record={wave,...rewards,...stageStats,seconds:elapsedFight,
+  lines:skills.map(s=>({name:nameOf(s.i),form:s.form,casts:s.casts,damage:s.damage,healed:s.healed,absorbed:s.absorbed}))}
+ run.record.push(record);if(run.record.length>20)run.record.shift()
+ run.seconds+=elapsedFight
+ return record
+}
+function finishWave(){
+ $('toast').hidden=true
+ if(lab)return labResult(true)
+ collectAll()
+ const base=5+(bossWave?6:0)+Math.round(count('R04')*2)+(bonus('harvest')?5:0)
+ gold+=base
+ let heal=gainHealth(27+(bossWave?26:0)+(bonus('harvest')?20:0))
+ const supper=hero.hp<hero.max*.6&&automatic('C03')&&consumeItem('C03')
+ if(supper)heal+=gainHealth(Math.round(hero.max*.3))
+ prepareLife()
+ report=recordWave({gold:base+stageStats.coins,heal,supper,drops:rewardMaterials()})
+ run.cleared=wave
+ Relics.settle(report)
+ awardStars(report)
+ if(journey.totems){profile.stars+=journey.totems*2;report.stars+=journey.totems*2;journey.totems=0}
+ prefs.best=Math.max(wave,prefs.best);saveSettings()
+ const won=wave===finalWave
+ if(!won){wave++;marketRoll=0;roll()}
+ const choices=shuffled(Object.keys(boons).filter(k=>!bonus(k))).slice(0,3)
+ run.choices=bossWave&&!won?choices:[]
+ phase=won?'victory':run.choices.length?'blessing':'shop'
+ resetChoice();clearActions();bagOpen=false;bolts=[];droplets=[];combo=0;coins=[];skills=[];tasks=[];hazards=[];fx=[]
+ campAfterWave(won)
+ Object.assign(hero,{shield:0,dash:0,flash:0,chill:0,dir:'SE'})
+ playMove(won?'A08':'B05','SE');sound('win');saveGame();renderUI()
+ if(!won&&phase==='shop')campReward()
+}
+function chooseBoon(k){
+ if(phase!=='blessing'||!run.choices.includes(k))return
+ perks.push(k);run.choices=[]
+ phase='shop';bagOpen=true;changed();shopAction('G06');sound('forge');say('獲得 '+boons[k][0])
+}
+function endless(){
+ if(phase!=='victory')return
+ wave++;phase='shop';bagOpen=true;buildSites();marketRoll=0;roll();changed();playMove('A01','SE')
+}
+function hit(m,value,color='#ffb32a',slow=0,s=null,source=profession().utility[anim?.id==='E07'?0:anim?.id==='D08'?1:2],event=null){
+ if(m.hp<=0)return
+ if((m.k===3||m.elite)&&Relics.has('sun'))value*=1.12
+ const y=m.y-(m.k===3?72:34),dealt=Math.min(m.hp,value)
+ stageStats.damage+=dealt;run.damage+=dealt;if(s)s.damage+=dealt
+ if(!s?.i){
+  const key=s?.source||source
+  stageStats.sources[key]=(stageStats.sources[key]||0)+dealt
+ }
+ if(s?.i&&s.casts>0&&s.powered!==s.casts){
+  s.powered=s.casts;lightStar()
+  if(Relics.has('moon')&&elapsedFight>=hero.moonProc){hero.moonProc=elapsedFight+4;lightStar()}
+ }
+ if(hero.paths.cinder&&s?.i&&tagged(s.i,'火焰'))m.fire=4
+ m.hp-=value;m.flash=.105
+ if(slow){
+  m.rates??=new Map()
+  m.rates.set(slow,elapsedFight+2)
+  m.rate=Math.max(...m.rates.keys());m.slow=2
+ }
+ if(event?.main||event?.contact)FirstSteps.mark('attack')
+ const emphasis=Contact.mark(m,value,color,event,s)
+ const closeHits=fx.filter(f=>f.type==='text'&&f.target===m.uid&&f.t<.24).length
+ effect('text',m.x+Math.random()*14-7+(closeHits%2?13:-7),y-16-(closeHits%3)*19,.66,{str:String(Math.round(value)),target:m.uid,color,emphasis})
+ sparkle(m.x,y,color,emphasis?4:2)
+ if(m.hp<=0){
+  stageStats.kills++;run.kills++
+  Relics.drop(m)
+  if(!m.crystal&&hero.hp<hero.max&&Relics.has('leaf')&&elapsedFight>=hero.leafProc){
+   healPlayer(6);hero.leafProc=elapsedFight+3
+  }
+  if(prefs.motion&&!m.crystal)effect('vanish',m.x,m.y,.26,{body:m})
+  sparkle(m.x,y,'#ffe959',13);dust(m.x,m.y)
+  if(m.k===3||m.uid%3===0)coins.push({x:m.x,y:m.y,born:elapsed})
+ }
+}
+function collectCoin(p){
+ gold++;stageStats.coins++
+ if(stageStats.coins%5===0&&active('A06'))healPlayer(count('A06')*3)
+ if(p){sparkle(p.x,p.y,'#ffed49',6);effect('coin',p.x,p.y-15,.43,{});sound('coin')}
+}
+function collectAll(fly=false){
+ for(const p of coins)collectCoin(fly?p:null)
+ coins=[]
+}
+function sealField(){
+ if(!prefs.motion){finishWave();return}
+ // Give the last contact, coin flights and victory pose their final frames.
+ clearing=bossWave?1:.67;clearActions();bolts=[];droplets=[];tasks=[];hazards=[]
+ collectAll(true)
+ sparkle(hero.x,hero.y-63,'#fff4a1',22)
+ sound('socket',hero.x)
+}
+function constrain(p){return groundBody(p)}
+function consumeItem(id){
+ const i=inventory.find(i=>i.id===id)
+ if(!i)return false
+ inventory.splice(inventory.indexOf(i),1)
+ return true
+}
+function activate(id){
+ if(clearing||modal||phase!=='fight'||!['C02','C04'].includes(id)||!active(id))return
+ if(id==='C02'){
+  if(!skills.some(s=>s.cd>0))return say('沒有冷卻中的技能')
+  for(const s of skills)s.cd=Math.max(0,s.cd-1.5)
+  say('技能冷卻縮短 1.5 秒')
+ }else{
+  hero.chill=0;hero.immune=3;say('免疫減速 3 秒')
+ }
+ consumeItem(id);sound('skill');sparkle(hero.x,hero.y-40,'#47ffe0',16);renderUI()
+}
+const perfectSpan=.36
+const guardActive=()=>['B02','B03','C05','C06','C07','D07'].includes(anim.id)||anim.id==='B01'&&anim.index>=2
+function attackPlayer(m,areaHit=0,ice=false,ram=false){
+ const h=hero
+ if(phase!=='fight'||h.inv>0||!areaHit&&m.cool>0)return
+ if(!areaHit)m.cool=m.k===3?1.2:1.05
+ h.inv=.38
+ const blocking=guardActive()
+ const dir=facing(m.x-h.x,m.y-h.y)
+ const face=vector(h.dir)
+ if(blocking&&!areaHit&&(m.x-h.x)*face.x+(m.y-h.y)*face.y>=-5){
+  stageStats.guards++
+  const perfect=elapsedFight-h.blockTime<perfectSpan
+  playMove(perfect?'D07':'B03',dir)
+  Contact.defend(m,perfect?'perfect':'guard')
+  afterParry(perfect);return perfect?'perfect':'held'
+ }
+ const veil=skills.some(s=>s.i.id==='G26'&&inZone(h,s))
+ const dmg=Math.max(1,Math.round((veil?.5:1)*(areaHit||((m.k===3?18:7)+wave*.94)*(ram?1.3:m.elite?1.14:1))-h.defense))
+ const absorbed=Math.min(dmg,h.shield),lost=Math.min(h.hp,dmg-absorbed)
+ stageStats.absorbed+=absorbed
+ if(h.shieldFrom)h.shieldFrom.absorbed+=absorbed
+ h.shield=Math.max(0,h.shield-dmg)
+ h.hp=Math.max(0,h.hp-lost);h.flash=.12;stageStats.taken+=lost
+ if(job==='warrior'&&lost)focusGain()
+ if(!h.hood&&active('A02')){h.hood=true;h.fast=3}
+ if(ice&&h.immune<=0)h.chill=2.35
+ effect('text',h.x,h.y-102,.68,{str:lost?'−'+Math.ceil(lost):'格擋',color:lost?'#ff4c32':'#62faff'})
+ Contact.defend(m,lost?'hurt':'guard')
+ sound(lost?'hurt':'guard',h.x);screenPulse=lost?.29:0
+ if(h.hp<=0){
+  if(!run.revived&&consumeItem('C05')){
+   run.revived=true;h.hp=Math.ceil(h.max*.25);h.inv=1
+   playMove('F08',dir);say('不死鳥之羽 · 再戰');sound('forge');renderUI();return
+  }
+  if(lab){labResult(false);return}
+  $('toast').hidden=true;phase='lose';clearActions();h.pending=null;resetChoice()
+  recordWave({lost:true,gold:stageStats.coins,heal:0,drops:{}})
+  playMove('A07',dir);sound('lose');saveGame();renderUI();return
+ }
+ if(!h.cloak&&h.hp/h.max<.3&&active('A07')){h.cloak=true;grantShield(30*count('A07'),4)}
+ if(!h.potion&&h.hp/h.max<.35&&consumeItem('C01')){
+  h.potion=true;healPlayer(35);say('紅莓藥水 · 自動回復');sound('skill');sparkle(h.x,h.y-55,'#ffb6a0',12)
+ }
+ if(walking.includes(anim.id)&&lost)playMove(m.k===3?'F01':'A06',dir)
+}
+function warning(m){Seasons.tell(m)}
+function exposed(p,a){
+ if(a.start)return along(p,a.start,a.end)<=a.r
+ const d=dist(p,a)
+ return d<=a.r&&(!a.inner||d>=a.inner)
+}
+const touchRange=m=>m.k===3?79:m.elite?53:45
+function startRush(m){
+ const a=direction(hero.x-m.x,hero.y-m.y)
+ const reach=Math.min(m.k===3?360:260,dist(m,hero)+53)
+ const start={x:m.x,y:m.y},end={x:m.x+a.x*reach,y:m.y+a.y*reach}
+ stopAtWall(m,end);constrain(end)
+ m.charge={start,end,aim:a,t:0,wind:m.k===3?.92:.75}
+ m.flow=null;sound('alert',m.x)
+}
+function moveRush(m,dt){
+ const c=m.charge
+ c.t+=dt
+ if(c.t<c.wind)return
+ const p=Math.min(1,(c.t-c.wind)/.32),prev={x:m.x,y:m.y}
+ if(!m.flow){m.flow=c.aim;sound('dash',m.x)}
+ m.x=c.start.x+(c.end.x-c.start.x)*p;m.y=c.start.y+(c.end.y-c.start.y)*p
+ if(prefs.motion&&Math.floor(p*8)>Math.floor((p-dt/.32)*8))dust(m.x,m.y)
+ m.walk=(m.walk+dt*32)%12
+ if(!c.touched&&along(hero,prev,m)<(m.k===3?53:35)){
+  c.touched=true
+  attackPlayer(m,0,false,true)
+  if(anim.id==='D07'){m.stun=.94;m.charge=m.flow=null;m.sprint=5;return}
+ }
+ if(p>=1){m.charge=m.flow=null;m.sprint=m.enraged?3.7:5;m.stun=.38;m.cool=.58}
+}
+function updateEnemy(m,dt){
+ const h=hero
+ for(const k of ['chant','cool','flash','slow','stun','wet','immune','frozen','fire'])m[k]-=dt
+ if(m.rates?.size){
+  for(const [rate,until] of m.rates)if(until<=elapsedFight)m.rates.delete(rate)
+  m.rate=Math.max(0,...m.rates.keys())
+ }
+ if(m.hp<=0||m.stun>0||m.frozen>0)return
+ if(m.k===4){if(!leading(m,dt))hoverBee(m,dt);constrain(m);return}
+ if(m.k===3&&!m.enraged&&m.hp<=m.max*.48){
+  m.enraged=true;m.sprint=1;m.cast=Math.min(m.cast,1.3)
+  const kind=Seasons.profile().elements[Seasons.tier()],frost=kind==='ice',color=Seasons.palette[kind][2]
+  effect('combo',m.x,Math.max(107,m.y-155),1.25,{str:Seasons.profile().shouts[Seasons.tier()]+'覺醒',color})
+  sparkle(m.x,m.y-83,color,21)
+  effect('nova',m.x,m.y,.48,{color,r:124,inner:103});sound(frost?'glacial':'crash',m.x)
+ }
+ if(m.charge){moveRush(m,dt);return}
+ if(m.wind){
+  m.wind.left-=dt
+  if(m.wind.left<=0){
+   const a=m.wind.aim
+   m.wind=null
+   const r=dist(m,h)
+   if(r<touchRange(m)+16&&clearShot(m,h,.13)&&(h.x-m.x)*a.x+(h.y-m.y)*a.y>=r*.38)attackPlayer(m)
+   m.cool=Math.max(.72,m.cool)
+  }
+  return
+ }
+ const r=dist(m,h)||1
+ // Ease bodies apart while walking. Rolls, leaps and thrusts can cross the front line.
+ const body=m.k===3?55:33
+ if(FirstSteps.waiting(m,r)){m.cool=.8;return}
+ if(r<body&&!h.glide&&!['E07','C08','A03'].includes(anim.id)){
+  const dx=(m.x-h.x)/r||0,dy=(m.y-h.y)/r||0
+  const gap=body-r
+  const push=Math.min(dt*236,gap*(m.k===3?.88:.66))
+  const pt=walkmap.slide(h.x/METRE,h.y/METRE,-dx*push/METRE,-dy*push/METRE)
+  h.x=pt.x*METRE;h.y=pt.z*METRE
+  const separate=Math.min(dt*382,gap-push)
+  m.x+=dx*separate;m.y+=dy*separate
+ }
+ if(m.k===3||m.k===0&&wave>=3){
+  m.cast-=dt
+  if(m.cast<=0&&r<560&&clearShot(m,h,.14))warning(m)
+ }
+ if((m.k===2&&wave>=2||m.k===3&&wave>=4||m.elite)&&m.cool<=0){
+  m.sprint-=dt
+  if(m.sprint<=0&&clearShot(m,h)&&r>112&&r<(m.k===3?380:285)){startRush(m);return}
+ }
+ if(r>touchRange(m)){
+  m.walk=(m.walk+dt*(m.k===0?15:m.k===3?15.7:21)*(m.slow>0?1-m.rate:1))%12
+  const f=dt*pace[m.k]*Seasons.profile().tempo[m.k]*(m.enraged?1.35:1)*Math.min(1.8,1+wave*.035)*(m.slow>0?1-m.rate:1)/r
+  walkEnemy(m,h,f,r)
+ }else if(m.cool<=0){
+  const duration=m.k===3?.54:m.elite?.35:FirstSteps.opening()?.78:.42
+  m.wind={left:duration,duration,aim:direction(h.x-m.x,h.y-m.y)}
+ }
+ for(const other of mobs){
+  if(m===other)continue
+  const d=dist(m,other)||1,min=m.k===3||other.k===3?60:44
+  if(d<min){m.x+=(m.x-other.x)/d*(min-d)*dt*4;m.y+=(m.y-other.y)/d*(min-d)*dt*4}
+ }
+ constrain(m)
+}
+function update(dt){
+ elapsed+=dt
+ if(atHome()){Town.step(dt);return}
+ stepEnvironment(dt)
+ cameraKick=Math.max(0,cameraKick-7*dt);screenPulse=Math.max(0,screenPulse-dt)
+ if(phase==='fight'&&hitPause>0){hitPause-=dt;return}
+ for(const f of fx)f.t+=dt
+ fx=fx.filter(f=>f.t<f.life)
+ if(clearing>0){
+  const old=clearing;clearing=Math.max(0,clearing-dt)
+  if(old>.48&&clearing<=.48){Relics.sweep();playMove('A08','SE')}
+  if(clearing<=.48)advance(dt)
+  if(!clearing)finishWave()
+  return
+ }
+ advance(dt)
+ if(atCamp()){moveHero(dt);walkCamp(dt);return}
+ if(phase!=='fight')return
+ if(trial){trialCheck(dt);return}
+ elapsedFight+=dt
+ const h=hero
+ for(const prop of ['inv','dash','guard','flash','spin','leap','lunge','fast','chill','immune','undertow'])h[prop]=Math.max(0,h[prop]-dt)
+ if(h.trace&&(elapsedFight>=h.trace.expires||h.dash<=0))h.trace=null
+ if(h.guard<=0){h.shield=0;h.shieldFrom=null}
+ if(!h.glide)moveHero(dt)
+ journeyStep(dt)
+ landEnemies(dt)
+ if(leg.active&&remaining>0&&(spawn-=dt)<=0){
+  const train=FirstSteps.opening()
+  if(!train||mobs.length+landings.length<4){spawnEnemy();spawn=train?1.52:Math.max(.55,1.18-wave*.035)}
+  else spawn=.31
+ }
+ updateSkills(dt)
+ if(!lab&&phase==='fight'){
+  if(h.chill>0&&automatic('C04')&&active('C04'))activate('C04')
+  if(automatic('C02')&&active('C02')&&elapsedFight>=(h.springUntil||0)&&skills.reduce((n,s)=>n+Math.max(0,s.cd),0)>=3){
+   activate('C02');h.springUntil=elapsedFight+1.6
+  }
+ }
+ mobs=mobs.filter(m=>m.hp>0)
+ for(const m of mobs){
+  updateEnemy(m,dt)
+  if(phase!=='fight')return
+ }
+ tickDrops(dt)
+ if(phase!=='fight')return
+ for(const a of hazards){
+  if(a.m.hp<=0)continue
+  a.t+=dt
+  if(a.t>=a.life){
+   Seasons.erupt(a)
+   for(const pet of allies())if(exposed(pet,a)){pet.hp-=a.damage;pet.hit=.18}
+   if(exposed(h,a))attackPlayer(a.m,a.damage,a.ice)
+   if(phase!=='fight')return
+  }
+ }
+ hazards=hazards.filter(a=>a.t<a.life&&a.m.hp>0)
+ Relics.tick()
+ for(let j=coins.length-1;j>=0;j--)if(elapsed-(coins[j].born??-1)>.19&&dist(coins[j],h)<54)collectCoin(coins.splice(j,1)[0])
+ if(leg.active&&!mobs.length&&!landings.length&&remaining===0)sealField()
+}

@@ -1,0 +1,26 @@
+<div id="arrival" aria-label="星盾騎士載入中">
+ <div class="dusk" aria-hidden="true"></div>
+ <div class="arriveTitle">
+  <svg aria-hidden="true" viewBox="-95 -58 190 118" class="wingStar">
+   <defs>
+    <linearGradient id="aPlume" x2=".2" y2="1"><stop stop-color="#fff"/><stop offset=".64" stop-color="#ffe8b9"/><stop offset="1" stop-color="#e19650"/></linearGradient>
+    <linearGradient id="aStar" x2=".2" y2="1"><stop stop-color="#fffaaf"/><stop offset=".52" stop-color="#ffd33b"/><stop offset="1" stop-color="#ff9515"/></linearGradient>
+    <path id="aWing" d="M-28 8Q-50-13-76-12Q-93-12-85-2Q-81 3-67 7Q-84 22-55 22Q-59 38-28 26Z" fill="url(#aPlume)"/>
+   </defs>
+   <g class="arrivalWings"><use href="#aWing"/><use href="#aWing" transform="scale(-1 1)"/></g>
+   <path d="M-5-42Q0-51 5-42L16-21 40-17Q49-15 42-7L25 10 29 34Q30 45 21 40L0 29-21 40Q-30 45-29 34L-25 10-42-7Q-49-15-40-17L-16-21Z" fill="url(#aStar)" stroke="#ffe89a" stroke-width="2"/>
+   <g fill="#572922"><rect x="-15" y="-7" width="6" height="14" rx="3"/><rect x="9" y="-7" width="6" height="14" rx="3"/></g>
+   <path d="M-4 7Q0 11 4 7" fill="none" stroke="#a55b29" stroke-linecap="round" stroke-width="2.5"/>
+   <path d="M-22 8h4m36 0h4" stroke="#ff8750" stroke-linecap="round" stroke-width="6"/>
+   <path fill="#fffada" d="M62-49q0 16-11 16 11 0 11 14 1-14 11-14-10 0-11-16M-63-44q0 8-7 9 7 1 7 9 1-8 8-9-7-1-8-9"/>
+  </svg>
+  <h1>星盾騎士</h1>
+  <div class="cityName">星環城</div>
+ </div>
+ <div class="arrivalFoot">
+  <div id="starlight" role="progressbar" aria-label="載入進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><b></b></div>
+  <div id="arrivalCue" role="status">正在鋪設星光小徑</div>
+  <button type="button" id="resumeArrival" hidden>重新載入</button>
+  <noscript>請先在瀏覽器開啟 JavaScript。</noscript>
+ </div>
+</div>

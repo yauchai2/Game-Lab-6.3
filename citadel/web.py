@@ -1,0 +1,94 @@
+"""Build the self-hosted GitHub Pages edition in a separate directory.
+
+All paths are project-relative. This does not publish or access a Git remote.
+The offline version continues to use the original assets and sound bank.
+"""
+import argparse, base64, gzip, hashlib, json, re, subprocess
+from pathlib import Path
+import build
+
+here=build.base
+web=here/'web'
+release=json.loads((here/'package.json').read_text())['version']
+
+def compact(obj):
+    return json.dumps(obj,separators=(',',':'),ensure_ascii=False)
+
+def assignment(src, key):
+    a=src.index(key+'=')+len(key)+1
+    return json.JSONDecoder().raw_decode(src,a)[0]
+
+def write_site(dest):
+    if dest.exists() and any(dest.iterdir()):
+        raise SystemExit('Choose a new or empty output directory.')
+    (dest/'assets').mkdir(parents=True,exist_ok=True)
+    (dest/'.nojekyll').touch()
+    (dest/'three.LICENSE.txt').write_bytes((here/'vendor/three.LICENSE').read_bytes())
+    blocks={}
+    def publish(name,ext,data):
+        sha=hashlib.sha256(data).hexdigest()[:16]
+        path=f'assets/{name}.{sha}.{ext}'
+        (dest/path).write_bytes(data)
+        return path
+    def block(name,data):
+        blocks[name]=[publish(name,'bin',data),len(data)]
+        print(name,len(data))
+
+    # The runtime builds geometry from the new wardrobe. The old actor's
+    # static mesh is not needed, but all its animation channels are retained.
+    model=assignment((here/'../scene/knight.js').read_text(),'model')
+    poses={k:model[k] for k in ('moves','parts','stride','poses')}
+    wardrobe=(here/'wardrobe.js').read_text()
+    parts={
+        'motion':dict(model=poses),
+        'heroes':{k:assignment(wardrobe,k) for k in ('Gallery','Wardrobe')},
+        'friends':dict(figures3D=assignment((here/'figures.js').read_text(),'figures3D')),
+        'visitors':dict(realmFigures=assignment((here/'visitors.js').read_text(),'realmFigures')),
+    }
+    for name,group in parts.items():
+        block(name,gzip.compress(compact(group).encode(),compresslevel=6,mtime=0))
+    textures={key:str(f) for key,f in build.artwork().items()}
+    assert len(textures)==79
+    buf=subprocess.run(['node',str(web/'textures.cjs')],input=compact(textures).encode(),
+                       stdout=subprocess.PIPE,check=True).stdout
+    block('items',buf)
+    banks={'soundBank':assignment((here/'../grove/score/music.js').read_text(),'window.soundBank'),
+           'realmMusic':assignment((here/'realm-music.js').read_text(),'window.realmMusic')}
+    banks['realmMusic']['town']=assignment((here/'town-music.js').read_text(),'window.realmMusic.town')
+    for bank in banks.values():
+        for name,value in bank.items():
+            if len(value)<50000:
+                continue
+            assert re.fullmatch('[a-z_0-9]+',name)
+            bank[name]=publish(name,'mp3',base64.b64decode(value,validate=True))
+
+    # Preserve the same source order and classic global bindings as index.html.
+    skip={'knight.js','wardrobe.js','figures.js','visitors.js','music.js','realm-music.js','town-music.js'}
+    code=[f'window.{key}={compact(value)}' for key,value in banks.items()]
+    code+=['const {model,Gallery,Wardrobe,figures3D,realmFigures}=window.starActors\ndelete window.starActors']
+    for entry in build.list_sources('index.html'):
+        if entry.suffix=='.js' and entry.name not in skip:
+            code.append(entry.read_text())
+    game="'use strict'\n;\n"+'\n;\n'.join(code)
+    path=publish('city','js',game.encode())
+    subprocess.run(['node','--check',str(dest/path)],check=True)
+    page=(here/'index.html').read_text()
+    page=re.sub(r'<link rel="stylesheet" href="([^"]+)">',lambda m:'<style>\n'+(here/m[1]).read_text()+'\n</style>',page)
+    page=re.sub(r'<script src="([^"]+)"></script>\s*','',page)
+    meta='<meta name="application-version" content="'+release+'">\n'
+    meta+='<meta name="description" content="和五星冒險隊一起出發。自由移動、閃避和戰鬥，在背包拼出專屬招式，探索五個國度。">\n'
+    meta+=f'<link rel="preload" href="{path}" as="script">\n'
+    page=page.replace('</head>',meta+'<style>'+ (web/'arrival.css').read_text()+'</style></head>')
+    params=compact({'blocks':blocks,'url':path,'version':release})
+    startup=(web/'arrival.js').read_text().replace('/*MANIFEST*/null',params)
+    assert '</script' not in startup.lower()
+    page=page.replace('</body>',(web/'arrival.html').read_text()+'\n<script>'+startup+'</script>\n</body>')
+    (dest/'index.html').write_text(page)
+    print(f'v{release} initial bytes (before HTTP compression)',len(page.encode())+len(game.encode())+sum(v[1] for v in blocks.values()))
+    print('total',sum(p.stat().st_size for p in dest.rglob('*') if p.is_file()))
+
+if __name__=='__main__':
+    ap=argparse.ArgumentParser()
+    ap.add_argument('--out',type=Path,default=here.parent/'dist')
+    write_site(ap.parse_args().out)
+

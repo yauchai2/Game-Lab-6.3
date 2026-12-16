@@ -1,0 +1,31 @@
+/* One contextual cue lives in the playfield, clear of the thumb targets. */
+main #controls #lesson:not([hidden]){
+ display:flex;align-items:center;justify-content:center;gap:12px;
+ width:max-content;max-width:595px;min-height:41px;left:50%;right:auto;bottom:23px;top:auto;
+ transform:translateX(-50%);padding:6px 18px 7px 9px;border-radius:32px;
+ background:linear-gradient(#213c34c9,#132a20d9);border:1px solid #fff7cb75;box-shadow:0 3px 8px #21140b30;
+ color:#fff8da;text-shadow:0 1px 2px #16231d;font-size:16px;letter-spacing:.5px;
+ line-height:1.42;animation:none;text-align:left;white-space:nowrap;backdrop-filter:blur(5px)
+}
+main #controls #lesson:before{display:none}
+main #lesson kbd{font:850 15px/1.1 "PingFang TC",sans-serif;letter-spacing:.6px;
+ background:linear-gradient(#fff9e4,#ffda8b);border:1px solid #ffe4b1;box-shadow:0 2px #ac6c29;
+ color:#553318;text-shadow:none;border-radius:18px;padding:5px 10px;white-space:nowrap}
+main.fighting #controls #lesson:not([hidden]){bottom:64px}
+main.touch.fighting #controls #lesson:not([hidden]){bottom:156px}
+main.narrow #controls #lesson:not([hidden]){bottom:182px;gap:14px;padding:10px 24px 10px 11px;font-size:22px;white-space:normal;text-align:center;max-width:572px}
+main.narrow.fighting #controls #lesson:not([hidden]){left:320px;bottom:auto;top:139px;width:max-content;max-width:566px;font-size:22px}
+main.narrow #lesson kbd{font-size:21px;padding:7px 12px}
+main #controls #lesson[data-cue=roll]{background:#7e321bef;border-color:#fedd9d}
+main #controls #lesson[data-cue=burst] kbd{background:#ffdc4e}
+main.minimal #recap .trailTip,#recap .trailTip{color:#8cf1ee;order:7;font-size:15px}
+main:not(.minimal) #recap .trailTip{color:#19756f}
+.deal.firstGem:after{content:"";position:absolute;inset:0;border-radius:18px;border:3px solid #fffed0;box-shadow:0 0 12px #ffac18,0 0 0 2px #ffc335;pointer-events:none}
+main:not(.still) .deal.firstGem:after{animation:gemLight 1.4s ease-in-out .4s infinite}
+@keyframes gemLight{0%,100%{opacity:.28;scale:.993}50%{opacity:1;scale:1.04}}
+#mixers button{font-size:15px;min-width:69px}
+#mixers label{font-size:15px}
+#mixers input{width:83px}
+main.narrow #mixers button{font-size:20px;min-width:112px}
+main.narrow #mixers input{width:106px}
+

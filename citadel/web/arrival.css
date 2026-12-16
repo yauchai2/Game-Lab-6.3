@@ -1,0 +1,22 @@
+#arrival{position:fixed;inset:0;z-index:1000;color:#fff8dd;background:radial-gradient(ellipse at 50% 128%,#83e4ca 0%,#247f88 38%,#164c64 66%,#102d4b);overflow:hidden;display:grid;place-items:center;transition:opacity .4s;pointer-events:auto;text-align:center}
+#arrival.found{opacity:0;pointer-events:none}
+#arrival .dusk{position:absolute;inset:0;background:radial-gradient(ellipse closest-side,#fff3c0bb,transparent) 32% 20%/2px 2px no-repeat;pointer-events:none}
+#arrival .dusk i{position:absolute;width:var(--pin);height:var(--pin);background:#fff8cb;border-radius:50%;box-shadow:0 0 7px #ffe384bb;opacity:.6;animation:arrivalTwinkle 3.4s var(--pause) ease-in-out alternate infinite}
+#arrival .arriveTitle{transform:translateY(-4vh);text-shadow:0 3px 0 #78542a,0 6px 12px #07244560}
+#arrival h1{font-size:clamp(38px,9vmin,86px);font-weight:1000;line-height:1.2;letter-spacing:.08em;padding-left:.08em;margin:0 0 .18em;-webkit-text-stroke:.016em #fff3c5}
+#arrival .cityName{display:flex;align-items:center;gap:1em;justify-content:center;font-size:clamp(16px,3vmin,30px);font-weight:900;letter-spacing:.29em;color:#ffda77;text-shadow:0 2px 0 #8f5a2b}
+#arrival .cityName:before,#arrival .cityName:after{content:"";height:2px;width:2.7em;border-radius:50%;background:#fee098}
+#arrival .cityName:before{margin-right:.25em}
+#arrival .wingStar{display:block;width:clamp(128px,27vmin,235px);margin:0 auto 1vmin;filter:drop-shadow(0 5px 0 #83401e63) drop-shadow(0 0 25px #ffdd7e70);animation:arrivalHover 2.3s ease-in-out infinite}
+#arrival .arrivalWings{animation:arrivalFlap .62s infinite alternate ease-in-out}
+#arrival .arrivalFoot{position:absolute;bottom:max(9vh,env(safe-area-inset-bottom));line-height:1.56;font-size:clamp(13px,2vmin,17px);max-width:80%;text-shadow:0 2px 4px #16353880}
+#starlight{width:min(58vw,322px);height:9px;box-shadow:inset 0 2px 3px #082a3a8c,0 1px 1px #a1ffe66b;border-radius:9px;background:#114b59;margin:0 auto 14px}
+#starlight b{width:var(--progress,0%);height:100%;position:relative;display:block;background:linear-gradient(#fff1a9,#ffc641);box-shadow:0 0 10px #ffe27db3;border-radius:9px;transition:width .27s ease}
+#starlight b:after{content:"";position:absolute;right:-4px;top:-2px;width:13px;height:13px;background:#fff5bc;border-radius:50%;box-shadow:0 0 8px #fff4b4}
+#resumeArrival{margin:12px auto 0;padding:10px 28px;border-radius:38px}
+#arrival.lost .arriveTitle{display:none}
+#arrival.lost .arrivalFoot{position:relative;bottom:auto;font-size:18px}
+@keyframes arrivalHover{50%{transform:translateY(-6%) rotate(3deg)}}
+@keyframes arrivalFlap{from{transform:scaleY(.54)}to{transform:scaleY(1.07)}}
+@keyframes arrivalTwinkle{from{opacity:.07}to{opacity:.95}}
+@media(prefers-reduced-motion:reduce){#arrival,#arrival *{animation:none!important;transition:none!important}}

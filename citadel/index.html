@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='49' fill='%2318779f'/%3E%3Cpath fill='%23ffd047' d='M50 6 63 35 95 38 71 59 78 91 50 74 21 91 29 59 5 38 37 35Z'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#183527">
+<title>星盾騎士 · 星環城</title>
+<link rel="stylesheet" href="game.css">
+<link rel="stylesheet" href="city.css">
+<link rel="stylesheet" href="voyage.css">
+<link rel="stylesheet" href="relic.css">
+<link rel="stylesheet" href="first-steps.css">
+</head>
+<body>
+<canvas id="surround" aria-hidden="true" width="280" height="158"></canvas>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-back" viewBox="0 0 24 24"><path d="m10 5-6 5 6 5M4 10h10a6 6 0 0 1 0 12h-3"/></symbol>
+<symbol id="i-bag" viewBox="0 0 24 24"><path d="M9 5V4a3 3 0 0 1 6 0v1M4 11a8 6 0 0 1 16 0v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Zm4 10v-7h8v7M4 13H2v5h2m16-5h2v5h-2M10 10h4"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+<symbol id="i-rotate" viewBox="0 0 24 24"><path d="M19 8a8 8 0 1 0 .5 7M20 3v6h-6"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path stroke-width="5" d="M7 5v14M17 5v14"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="M3 12h17M13 5l7 7-7 7"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><path d="M6.8 7a5.3 5.3 0 1 1 8.4 4.15C13 12.7 12 13 12 15m0 4.8v.1"/></symbol>
+</svg>
+<main>
+<canvas id="mountains" width="1800" height="1014" aria-hidden="true"></canvas>
+<canvas id="field" width="2400" height="1352" aria-label="花溪遺跡戰場，WASD 移動，滑鼠左鍵攻擊，右鍵施法"></canvas>
+<canvas id="meters" width="2400" height="1352"></canvas>
+<canvas id="ui" width="2400" height="1352"></canvas>
+<div id="controls" hidden>
+ <button id="travelButton" title="旅人選單" hidden>
+ <svg viewBox="0 0 64 64" aria-hidden="true">
+ <defs><linearGradient id="brass" x2="0.18" y2="1"><stop stop-color="#fff6b0"/><stop offset=".54" stop-color="#ffbc40"/><stop offset="1" stop-color="#bb6321"/></linearGradient><linearGradient id="sea" x2="0.4" y2=".98"><stop stop-color="#387a7e"/><stop offset="1" stop-color="#143654"/></linearGradient></defs>
+ <circle r="30" cx="32" cy="32" fill="url(#brass)"/><circle r="26" cx="32" cy="32" fill="url(#sea)" stroke="#ffeda2"/><path d="M32 8v5m0 38v5M8 32h5m38 0h5M17 17l2 2m28 28-2-2M17 47l2-2m28-28-2 2" stroke="#fff0b9" stroke-width="2.6"/>
+ <g class="needle"><path d="M31 21L41 33 15 49Z" fill="#fff2cd"/><path d="M41 33L32 35 15 49Z" fill="#eba952"/><path d="M23 31L49 14 34 41Z" fill="#ff7355"/><path d="M34 41l-2-9 17-18Z" fill="#c23f29"/><circle r="4" cx="32" cy="32" fill="url(#brass)"/></g>
+ </svg>
+</button>
+ <div id="townSigns" hidden></div>
+ <button id="home" title="回到星環城（P）" aria-label="回到星環城" hidden><svg viewBox="0 0 24 24"><path d="M2 11L12 3l10 8M5 10v11h5v-6h4v6h5V10" stroke-width="2.3"/></svg>回城</button>
+ <div id="sites" hidden>
+  <button class="site" id="visit" aria-label="星圖 N"><span>星圖<kbd>N</kbd></span></button>
+  <button class="site" id="depart" aria-label="啟程 Enter"><span>啟程<kbd>↵</kbd></span></button>
+  <button class="site" id="vendor" aria-label="背包商店 B"><span>背包商店<kbd>B</kbd></span></button>
+ </div>
+ <button id="returnCamp" class="round" title="收起背包（B）" aria-label="收起背包"><svg><use href="#i-x"/></svg></button>
+ <button id="map" aria-label="星圖">✦ 星圖</button>
+ <button id="worldMap" class="round" title="旅圖與章節（M）" aria-label="旅圖與章節"><svg viewBox="0 0 24 24"><path d="M3 5l6-3 6 3 6-3v17l-6 3-6-3-6 3V5M9 2v17m6-14v17" stroke-width="2"/></svg></button>
+ <button id="mix" class="round" title="音樂及音效（H）" aria-label="音樂及音效"><svg><path d="M8 17V6L19 3V15M8 9L19 6"/><ellipse cx="5.5" cy="17.6" rx="2.5" ry="2"/><ellipse cx="16.5" cy="15" rx="2.5" ry="2"/></svg></button>
+ <div id="lesson" role="status" aria-live="polite" hidden></div>
+ <div id="spells" hidden></div>
+ <div id="thumbZone" hidden></div>
+ <div id="joystick" hidden><i></i></div>
+ <button class="hot" id="head" title="角色動作預覽（V）" aria-label="角色動作預覽"></button>
+ <button class="hot" id="wave" title="操作說明及暫停（Esc）" aria-label="操作說明及暫停"></button>
+ <button class="round" id="help" aria-label="操作說明" title="操作說明（H）"><svg><use href="#i-info"/></svg></button>
+ <button class="round" id="pause" aria-label="暫停" title="暫停（Esc）"><svg><use href="#i-pause"/></svg></button>
+ <button class="round" id="toggle" title="查看背包（B）" aria-label="查看背包"><svg><use href="#i-bag"/></svg></button>
+ <div id="panelControls">
+  <div id="bag" role="application" tabindex="0" aria-label="8 × 7 背包，方向鍵移動，空白鍵拿起或放下，R 旋轉"></div>
+  <button class="hot deal" style="left:699px"></button><button class="hot deal" style="left:810px"></button><button class="hot deal" style="left:922px"></button><button class="hot deal" style="left:1033px"></button>
+  <button class="hot" id="refresh" aria-label="刷新商品"></button>
+  <button class="hot" id="go" title="開始戰鬥（Enter）" aria-label="開始戰鬥"></button>
+  <button id="boardStats" class="soft" title="查看連接及戰力（T）"></button>
+ </div>
+ <div id="workbench" class="cream">
+  <div class="stowLabel">暫存<small id="used"></small></div>
+  <div id="slots"></div>
+  <button id="undo" aria-label="復原" title="復原（Z）"><svg><use href="#i-back"/></svg>復原</button>
+  <button id="bookButton" class="teal" title="查看合成表（C）"><img data-icon="W10" alt="">合成表<span id="readyCount"></span></button>
+ </div>
+ <section id="lab" class="cream" hidden></section>
+ <div id="fightButtons"></div>
+ <div id="recap" class="cream" hidden></div>
+ <div id="tactics" class="cream" hidden></div>
+ <div id="card" class="cream" hidden></div>
+ <div id="hint" hidden></div>
+</div>
+<section id="book" class="cream wide" hidden aria-label="合成表">
+ <header><h2><img data-icon="W10" alt="">合成表</h2><button id="tryLab">試排工房</button><button id="canCraft">只看可合成</button>
+ <button id="closeBook" class="icon" aria-label="關閉合成表"><svg><use href="#i-x"/></svg></button></header>
+ <div id="pouch"></div><nav id="tabs"></nav>
+ <p id="recipeNote"></p><div id="recipes"></div>
+</section>
+<section id="stats" class="cream wide" hidden aria-label="戰力及連接"></section>
+<div id="shade" hidden></div>
+<section id="compass" class="cream center" aria-modal="true" role="dialog" aria-label="旅人選單" hidden></section>
+<section id="returnTrip" class="cream center" hidden role="dialog" aria-modal="true" aria-label="結束冒險"></section>
+<section id="relics" class="cream center" hidden role="dialog" aria-modal="true" aria-label="星願與戰利品"></section>
+<section id="outfit" class="cream center" hidden role="dialog" aria-modal="true" aria-label="出發旅裝"></section>
+<section id="guild" class="cream center" hidden role="dialog" aria-modal="true" aria-label="星環公會"></section>
+<section id="stars" class="center" hidden aria-label="永久天賦星圖"></section>
+<section id="guide" class="cream center" hidden>
+<header><h2>星盾騎士　·　星環城</h2><button id="fullscreen" class="soft" hidden>全螢幕</button><button class="icon" id="closeGuide" aria-label="關閉說明"><svg><use href="#i-x"/></svg></button></header>
+<div class="guideCols">
+ <div><h3>探索與整備</h3>
+ <p id="fieldHelp">按 Enter 啟程，沿金星找下一處戰場。M 開地圖，滾輪或 − / ＋ 縮放，按 ` 重設。</p>
+ <p>輔助寶石與技能共邊會發光。質變寶石要拖到亮框的技能或裝備上。可在合成表試看招式，在流派頁借用整套裝備試戰。</p>
+ <p id="packHelp">按 B 打開背包。每波四選一，放好才扣款。橙光寶箱是支線獎勵，靠近即可領取。</p>
+ <p>在石門用星光、鑰匙或試煉開通背包。第 4、8、12 波有首領，通關後可挑戰無盡模式。</p>
+ <div class="optics">
+  <label>鏡頭<input type="range" id="framing" min="63" max="143" step="1"><output id="ratio" for="framing"></output></label>
+  <button id="restoreZoom" class="soft">重設</button>
+  <label class="pixels">畫質<select id="detail" aria-label="畫質"><option value="auto">自動</option><option value="high">精細</option><option value="low">流暢</option></select></label>
+ </div>
+ </div>
+ <div><h3>手動戰鬥</h3>
+ <dl><dt>WASD／方向鍵</dt><dd>移動　Shift 直接奔跑　G 慢走預瞄</dd>
+ <dt>左鍵／J</dt><dd>攻擊，按住連斬</dd>
+ <dt>右鍵／1–0</dt><dd>瞄準施法，Tab 切換</dd>
+ <dt>K／L</dt><dd>蓄力斬／舉盾反擊</dd>
+ <dt>空白鍵</dt><dd>按下翻滾，按住接跑</dd>
+ <dt>Q／E／F</dt><dd>職業招式</dd>
+ <dt>Z／X</dt><dd>星泉藥水／薄荷糖</dd>
+ <dt>R／點頭像</dt><dd>五星蓄滿時發動星徽爆發</dd>
+ <dt>R／Z</dt><dd>整備時旋轉／復原</dd>
+ <dt>C／T／I</dt><dd>合成表／戰報／戰利品或星願池</dd>
+ <dt>Esc／H</dt><dd>暫停、設定與返回</dd></dl>
+ </div>
+</div>
+<div id="mixers">
+ <label>音樂<input type="range" id="music" min="0" max="100"></label>
+ <label>音效<input type="range" id="effects" min="0" max="100"></label>
+ <label>環境<input type="range" id="ambience" min="0" max="100"></label>
+ <button id="minimal"></button><button id="numbers"></button><button id="tips"></button>
+</div>
+<div id="saveState" role="status"></div>
+<footer><button id="audio"></button><button id="motion"></button><button id="inspect">角色動作</button><button id="labButton">試排工房</button><button id="restart">新冒險</button><button id="resume" class="green">返回</button></footer>
+</section>
+<section id="finish" class="cream center" hidden></section>
+<section id="blessing" class="cream center" hidden></section>
+<div id="viewer" class="cream" hidden>
+<h2>角色動作 <button id="exit">返回戰場　×</button></h2>
+<p>64 個動作　／　397 組方向　／　20 幀每秒</p>
+<section><select id="group" aria-label="動作類別"></select><select id="action" aria-label="動作"></select></section>
+<section><button id="prev">‹ 上一個</button><button id="next">下一個 ›</button><button id="slow">0.5 ×</button><button id="anchors">掛點</button></section>
+<div id="directions"></div>
+<section class="rule"><button id="play">暫停</button><input id="frame" type="range" min="1" aria-label="動畫幀"><output id="counter"></output></section>
+<p id="event"></p>
+<p>方向鍵切換朝向，空白鍵暫停或播放。</p>
+<p>拖動時間軸逐幀查看。灰色方向未收錄在原動作中。</p>
+</div>
+<section id="atlas" class="cream center" hidden aria-label="旅圖"></section>
+<div id="pointerGuide" hidden aria-hidden="true"><i></i></div>
+<div id="cellSpeech" role="status" aria-live="polite"></div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<div id="status">正在鋪設星光小徑…</div>
+</main>
+<script src="../items.js"></script>
+<script src="vendor/three.js"></script>
+<script src="../scene/knight.js"></script>
+<script src="wardrobe.js"></script>
+<script src="tailor.js"></script>
+<script src="motion.js"></script>
+<script src="renderer.js"></script>
+<script src="figures.js"></script>
+<script src="visitors.js"></script>
+<script src="atlas.js"></script>
+<script src="shapes.js"></script>
+<script src="gardens.js"></script>
+<script src="masonry.js"></script>
+<script src="islands.js"></script>
+<script src="paths.js"></script>
+<script src="courts.js"></script>
+<script src="paintbox.js"></script>
+<script src="players.js"></script>
+<script src="landmarks.js"></script>
+<script src="city-kit.js"></script>
+<script src="city-map.js"></script>
+<script src="weather.js"></script>
+<script src="world.js"></script>
+<script src="stage.js"></script>
+<script src="common/rules.js"></script>
+<script src="common/gems.js"></script>
+<script src="emblems.js"></script>
+<script src="guild.js"></script>
+<script src="photo-style.js"></script>
+<script src="photo.js"></script>
+<script src="vocations.js"></script>
+<script src="relics.js"></script>
+<script src="voyage.js"></script>
+<script src="common/stars.js"></script>
+<script src="trail.js"></script>
+<script src="common/craft.js"></script>
+<script src="session.js"></script>
+<script src="transfer.js"></script>
+<script src="disciplines.js"></script>
+<script src="knight-actions.js"></script>
+<script src="pace.js"></script>
+<script src="contact.js"></script>
+<script src="battle.js"></script>
+<script src="seasons.js"></script>
+<script src="spells.js"></script>
+<script src="constellations.js"></script>
+<script src="trajectory.js"></script>
+<script src="radiance.js"></script>
+<script src="nectar.js"></script>
+<script src="camp.js"></script>
+<script src="journey.js"></script>
+<script src="interaction.js"></script>
+<script src="miniatlas.js"></script>
+<script src="insignia.js"></script>
+<script src="chart.js"></script>
+<script src="preview.js"></script>
+<script src="signals.js"></script>
+<script src="paint.js"></script>
+<script src="ground-marks.js"></script>
+<script src="field.js"></script>
+<script src="common/board.js"></script>
+<script src="patterns.js"></script>
+<script src="workshop.js"></script>
+<script src="interface.js"></script>
+<script src="common/demonstration.js"></script>
+<script src="../grove/score/music.js"></script>
+<script src="realm-music.js"></script>
+<script src="town-music.js"></script>
+<script src="sound.js"></script>
+<script src="hands.js"></script>
+<script src="common/navigation.js"></script>
+<script src="hall.js"></script>
+<script src="town.js"></script>
+<script src="outfit.js"></script>
+<script src="relic-ui.js"></script>
+<script src="compass.js"></script>
+<script src="wisp.js"></script>
+<script src="first-steps.js"></script>
+<script src="controls.js"></script>
+</body></html>

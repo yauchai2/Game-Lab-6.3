@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123e3a">
+<title>五境圖鑑　·　星盾騎士</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<header>
+<div class="mast">
+ <div class="brand"><img src="../../grove/art/crest.png" alt=""><h1><small>星盾騎士</small>五境圖鑑</h1></div>
+ <nav aria-label="圖鑑分類"></nav>
+ <a class="play" href="../../Star-Knight-City.html" target="_blank" rel="noopener">進入遊戲 <svg viewBox="0 0 18 18"><path d="M2 9H15M10 3L16 9 10 15"/></svg></a>
+</div>
+</header>
+<main>
+<aside id="index">
+ <div class="search">
+  <label><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15L21 21"/></svg><input type="search" id="query" autocomplete="off" aria-label="搜尋目前分類"></label>
+  <div id="categories"></div>
+ </div>
+ <div id="list"></div>
+</aside>
+<article id="entry" tabindex="-1"></article>
+</main>
+<noscript>請在瀏覽器開啟 JavaScript 以使用圖鑑。</noscript>
+<script src="../../items.js"></script>
+<script>
+const db=Object.fromEntries(catalog.items.map(i=>[i.id,i]))
+const illustrations={}
+const load=(k,url)=>{illustrations[k]=url}
+</script>
+<script src="../common/rules.js"></script>
+<script src="../common/gems.js"></script>
+<script src="../emblems.js"></script>
+<script src="../guild.js"></script>
+<script src="../vocations.js"></script>
+<script src="../relics.js"></script>
+<script src="../voyage.js"></script>
+<script src="../common/stars.js"></script>
+<script src="../trail.js"></script>
+<script src="../common/craft.js"></script>
+<script src="../patterns.js"></script>
+<script src="../workshop.js"></script>
+<script src="book.js"></script>
+</body>
+</html>

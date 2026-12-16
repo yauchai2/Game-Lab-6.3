@@ -1,0 +1,285 @@
+'use strict'
+// The city owns its own walking surface. Returning to the guild never moves
+// an adventurer's saved campsite, and a test in the workshop is reversible.
+const Town=(()=>{
+ let map,roles=[],who='',where={...CityMap.spawn},to=null,focus=null,idle=0,wander=0,gleams=[],track=null,stuck=0
+ const {sites,gems}=CityMap,labels={},distance=(a,b)=>Math.hypot(b.x-a.x,b.z-a.z)
+ const count=()=>gems.filter(p=>profile.shards&(1<<p.i)).length
+ const lost=()=>gems.filter(p=>!(profile.shards&(1<<p.i)))
+ function ensure(){
+  map??=CityMap.create()
+  const {s,d}=map
+  if(world3D.data!==s){
+   world3D.load(s,d);world3D.snap=world3D.dirty=true
+   $('field').setAttribute('aria-label','星環城。點選地面或用 WASD 移動，F 互動，Y 公會，Enter 啟程。')
+  }
+  if(job!==who){
+   who=job;to=focus=null;track=null
+   roles=jobs.filter(k=>k!==job).map((role,j)=>({
+    ...CityMap.company[j],role,dir:'S',angle:[.095,-.612,-.302,.095][j],delay:j*.461,branch:discipline(role,0).id
+   }))
+  }
+  for(const g of gems){
+   const star=d.stars[g.i],gone=!!(profile.shards&(1<<g.i))
+   if(star.hidden!==gone){star.hidden=gone;world3D.dirty=true}
+  }
+ }
+ function back(approved=false){
+  if(!prep()&&!ended()&&!(phase==='fight'&&modal==='returnTrip'&&approved===true)||lab||trial||drag||modal&&modal!=='returnTrip')return
+  if(!atHome()&&!ended()&&approved!==true&&(wave>1||bought||historyStack.length)){
+   openModal('returnTrip');return
+  }
+  where={...CityMap.spawn};to=focus=null;track=null;gleams=[];idle=0
+  if(!atHome()){
+   home=true;reset(false)
+  }
+  bagOpen=false;clearActions();resetChoice();playMove('A01','S')
+  saveGame();renderUI();paintField();sound('path')
+ }
+ function aim(p){
+  const v=map.walk
+  const follow=Footpaths.node(v.nearest(p.x,p.z))
+  to=v.canWalk(p.x,p.z,.456)?p:follow
+  v.way.find(to.x,to.z);stuck=0
+ }
+ function interact(id){
+  if(!atHome()||!atCamp()||modal||drag)return
+  to=null
+  if(id==='guild')GuildHall.open()
+  if(id==='gate')start()
+  if(id==='stars')visitSky()
+  if(id==='shop')showBag(true)
+  if(id==='smith')enterLab()
+  if(id==='harbor')openModal('atlas')
+  if(id==='font')Spring.ready()?Spring.open():hint()
+ }
+ function hint(){
+  track=lost().sort((a,b)=>distance(a,where)-distance(b,where))[0]
+  if(!track){visitSky();return}
+  say('願星泉　'+count()+' / 5　·　'+track.name+(expanded()+profile.keys>=4?'　·　集齊得 3 星光':'　·　集齊得一把鑰匙'))
+  sound('pick')
+ }
+ function nearest(){
+  const choices=sites.map(p=>({p,d:Math.min(distance(p,where),distance(p.obj,where)*.746)}))
+  const q=choices.sort((a,b)=>a.d-b.d)[0]
+  const friend=roles.find(p=>distance(p,where)<1.55)
+  if(friend&&distance(friend,where)<q.d)return friend
+  return q.d<2.17?q.p:null
+ }
+ function visit(){
+  const q=nearest()
+  if(q?.role)GuildHall.open(q.role)
+  else if(q)interact(q.id)
+  else hint()
+ }
+ let hoverId=null
+ function unhover(){hoverId=null}
+ function hit(p,preview=false){
+  if(preview)unhover()
+  const hitAt=(q,h,r)=>{
+   const o=world3D.project(q.x,q.z,h)
+   return Math.hypot(p.x-o.x,p.y-o.y)<r*world3D.units
+  }
+  const star=lost().find(q=>hitAt(q,1.119,.74))
+  if(star)return ()=>aim(star)
+  const person=roles.find(q=>hitAt(q,.811,.731))
+  if(person)return ()=>GuildHall.open(person.role)
+  const sign=sites.find(q=>hitAt(q.obj,q.h+.35,q.id==='guild'?1.956:q.id==='gate'?1.724:1.319))
+  if(preview&&sign)hoverId=sign.id
+  if(sign)return ()=>interact(sign.id)
+ }
+ function tap(pos){
+  const command=hit(pos.screen)
+  if(command){command();return}
+  aim(toMetres(pos));sound('leaf')
+ }
+ function collect(p){
+  profile.shards=(profile.shards||0)|(1<<p.i)
+  let caption='拾到願星　'+count()+' / 5'
+  const all=count()===5
+  if(all){
+   if(expanded()+profile.keys>=4){profile.stars+=3;caption='集齊願星　·　星光 +3'}
+   else{profile.keys++;caption='集齊願星　·　鑰匙 +1　·　在星圖解鎖五格'}
+  }
+  gleams.push({...p,t:0});say(caption);saveGame();ensure();sync()
+  if(track)track=lost().sort((a,b)=>distance(a,where)-distance(b,where))[0]
+  sound(all?'forge':'charged');if(all)playMove('A08','SE')
+ }
+ function companyStep(dt){
+  for(const [j,p] of roles.entries()){
+   const anchor=CityMap.company[j],angle=[.095,-.612,-.302,.095][j]
+   const d=distance(where,anchor)
+   if(!prefs.motion){
+    Object.assign(p,anchor,{angle,id:'A01',time:0})
+    continue
+   }
+   const step=1-Math.exp(-dt*12)
+   // Yield to the player from the same side until they have passed.
+   if(d>2.31)delete p.aside
+   else if(!p.aside)p.aside=where.x>anchor.x?-1:1
+   const retreat=bound((2.05-d)/1.43,0,1)
+   p.x+=(anchor.x+retreat*(p.aside||0)*1.21-p.x)*step
+   p.z+=(anchor.z-retreat*.388-p.z)*step
+   const delta=Math.atan2(where.x-p.x,where.z-p.z)
+   const desired=d<3.46?delta:angle+.07*Math.sin(.93*elapsed+j*5.19)
+   p.angle+=Math.atan2(Math.sin(desired-p.angle),Math.cos(desired-p.angle))*Math.min(1,dt*7.4)
+   if(d<2.86&&!p.greeted){p.greeted=true;p.id='H04';p.time=0}
+   if(d>4.1)p.greeted=false
+   if(p.id==='H04'){
+    p.time+=dt
+    if(p.time>=model.moves.H04.n/20){p.id='A01';p.time=undefined}
+   }else p.time=undefined
+  }
+ }
+ function step(dt){
+  fieldSound();advance(dt)
+  if(!atCamp()){to=null;return}
+  const {walk}=map
+  let {x,y}=axis()
+  if(x||y)to=null
+  if(to){
+   if(distance(where,to)<.152)to=null
+   else{
+    const pt=walk.way.steer(where.x,where.z,3.8)
+    x=pt.x-where.x;y=pt.z-where.z
+   }
+  }
+  const l=Math.hypot(x,y)
+  const pace=Stride.walk(dt,l>.001)
+  if(l>.001){
+   const step=Math.min(dt*(keys.KeyG?2.14:5.635)*pace,to?distance(where,to):Infinity)/l,next=walk.slide(where.x,where.z,step*x,step*y,.415)
+   if(to){
+    stuck=distance(where,next)<.91*dt?stuck+dt:0
+    if(stuck>.19){to=null;stuck=0}
+   }
+   where=next;idle=0
+   const dir=facing(x,y)
+   Stride.gait(dir)
+  }else{
+   if(['A02','C02','C01'].includes(anim.id))playMove('C03')
+   if(anim.id==='A01'&&prefs.motion&&(idle+=dt)>6){playMove(wander++%2?'H02':'H03');idle=0}
+  }
+  companyStep(dt)
+  for(const p of lost())if(distance(where,p)<.921)collect(p)
+  for(const p of gleams)p.t+=dt
+  if(gleams[0]?.t>.948)gleams.shift()
+ }
+ function marks(){
+  if(modal||showingPanel())return
+  const w=world3D,t=w.clock
+  if(to){
+   const p=w.project(to.x,to.z,.051)
+   dot(ctx,p.x,p.y,w.units*.372,w.units*.225,'#fff9b6',2)
+   dot(ctx,p.x,p.y,6,4,'#ffe432')
+  }
+  if(track&&!prefs.minimal){
+   const p=w.project(where.x,where.z,.125)
+   map.walk.hunt.find(track.x,track.z)
+   const via=map.walk.hunt.steer(where.x,where.z,3)
+   const q=w.project(via.x,via.z,.125)
+   const a=Math.atan2(q.y-p.y,q.x-p.x)
+   ctx.save();ctx.translate(p.x,p.y);ctx.rotate(a)
+   for(let j=0;j<3;j++){
+    const x=(1.492+j*.356+.193*Math.sin(t*3.24))*w.units
+    ctx.globalAlpha=.93-.202*j
+    line(ctx,{x:x-7,y:-6},{x,y:0},'#ffee77',4)
+    line(ctx,{x:x-7,y:6},{x,y:0},'#ffee77',4)
+   }
+   ctx.restore()
+  }
+  for(const gem of gleams){
+   const p=w.project(gem.x,gem.z,1.149+gem.t*.91)
+   ctx.save();ctx.globalAlpha=bound((.93-gem.t)*2,.018,1)
+   for(let j=0;j<12;j++){
+    const a=TAU*j/12,x=gem.t*w.units*(j%2?.94:1.69)
+    shine(ctx,p.x+Math.cos(a)*x,p.y+Math.sin(a)*x-.25*w.units*Math.sin(gem.t*PI),9-5*gem.t,j%2?'#fff4ab':'#ffab0e')
+   }
+   ctx.restore()
+  }
+ }
+ function paint(){
+  const panel=showingPanel(),zoom=bound(prefs.zoom,.7,1.59)*(narrow&&!panel?1.64:1)
+  const w=world3D
+  if(!map||w.data!==map.s)ensure()
+  w.frameAt({...where,mode:'camp',time:elapsed,motion:prefs.motion,panel,paused:!!modal,zoom,span:panel?17.67:24,
+   offsetZ:panel?0:-1.138,hero:anim,marketFocus:focus==='shop'||hoverId==='shop',city:{van:map.d.van,people:roles}},frameStep)
+  FirstSteps.frame(w,where)
+  w.render();marks();sync();paintMessage()
+ }
+ function setup(){
+  const area=$('townSigns')
+  for(const p of sites){
+   const el=document.createElement('button')
+   el.type='button';el.id='town-'+p.id;el.className='citySign';el.ariaLabel=p.name+' '+p.key
+   const tag=document.createElement('span')
+   const word=document.createElement('b')
+   const key=document.createElement('kbd')
+   word.textContent=p.name;key.textContent=p.key==='Enter'?'↵':p.key
+   tag.append(word,key);el.append(tag)
+   el.onpointerenter=()=>{focus=p.id;sound('hover')}
+   el.onpointerleave=()=>{focus=null}
+   el.onclick=()=>{el.blur();interact(p.id)}
+   area.append(el);labels[p.id]={el,key,word}
+  }
+  $('home').onclick=()=>back()
+ }
+ function sync(){
+  const active=atHome()&&atCamp()&&!modal
+  $('townSigns').hidden=!active
+  const away=active&&distance(where,CityMap.spawn)>8.57
+  $('home').hidden=!away&&home||!prep()||!!lab||!!trial||!!modal
+  if(!$('home').hidden&&$('home').dataset.mode!==(away?'plaza':'home')){
+   const b=$('home')
+   b.dataset.mode=away?'plaza':'home';b.lastChild.data=away?'廣場':'回城'
+   b.ariaLabel=away?'回到中央廣場':'回到星環城';b.title=b.ariaLabel+'（P）'
+  }
+  if(!active||!map)return
+  const q=nearest(),w=world3D,unit=w.units,group=[]
+  for(const p of sites){
+   const {el,key,word}=labels[p.id],lit=q===p,sub=p.id==='smith'||p.id==='harbor',small=p.id==='font'
+   const screen=w.project(p.obj.x,p.obj.z)
+   const size=small?91:p.id==='gate'?114:139
+   let x=screen.x+(p.id==='guild'?.453:small?-1.042:0)*unit,y=screen.y+(p.id==='guild'?2.26:p.id==='gate'?.821:small?.912:1.453)*unit
+   let visible=true
+   if(narrow&&!sub&&!small&&!prefs.minimal){
+    const j=['guild','stars','shop','gate'].indexOf(p.id)
+    x=86+j*156;y=1287
+   }else if(narrow){
+    x=320+2.06*(screen.x-600);y=y*2.06
+    visible=x>100&&x<540&&y>168&&y<1170&&distance(where,p.obj)<6.3
+   }else{
+    visible=x>size*.5&&x<1200-size*.5&&y>111&&y<642
+    if(small)visible=visible&&(lit||focus===p.id||distance(p.obj,where)<5.45)
+    if(sub)visible=visible&&distance(where,p.obj)<10.18
+   }
+   if(prefs.minimal){
+    const show=lit||hoverId===p.id||focus===p.id||el.matches(':focus-visible')
+    if(!show&&p.id!=='gate')visible=false
+    if(narrow&&p.id==='gate'){
+     x=320;y=1277;visible=!q||q===p
+    }
+    if(narrow&&show&&p.id!=='gate'){
+     x=bound(320+2.06*(screen.x-600),114,526)
+     y=bound(screen.y*2.06+93,121,1130)
+     visible=true
+    }
+   }
+   if(visible)for(const v of group)if(Math.abs(v.x-x)<(v.s+size)*.51&&Math.abs(v.y-y)<42)visible=false
+   el.hidden=!visible
+   if(!visible)continue
+   group.push({x,y,s:size})
+   const caption=small?Spring.ready()?'星願池':count()===5?'願星泉':'✦ '+count()+'/5':p.name
+   if(small)el.ariaLabel=(Spring.ready()?'星願池':'願星泉')+' F'
+   if(word.textContent!==caption)word.textContent=caption
+   key.hidden=small&&!lit||touchMode()
+   const pos=[Math.round(x),Math.round(y),+lit,+narrow].join()
+   if(el.dataset.pos!==pos){
+    el.dataset.pos=pos
+    el.style.left=Math.round(x)+'px';el.style.top=Math.round(y)+'px'
+    el.classList.toggle('closeBy',lit)
+   }
+  }
+ }
+ return {setup,sync,step,paint,tap,hit,unhover,visit,back,ensure,hint,get where(){return where},get map(){return map},get people(){return roles}}
+})()
+Town.setup()

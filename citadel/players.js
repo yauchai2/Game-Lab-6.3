@@ -1,0 +1,268 @@
+'use strict'
+// Rigid-skin meshes retain the original body rig and its simulated cape. One
+// world-space depth test per pixel, even on slopes and behind the stone arch.
+const Players3D=(()=>{
+ const T=THREE,heroScale=.816
+ function knight(u){
+  const g=Tailor.geometry('knight','sword')
+  // Z-up model rig -> Y-up landscape. Triangle positions and cape are shared
+  // between the main pass and sun pass. The UI viewer reuses the same rig.
+  const vs=Knight.vertex.split('   if(ground==1)')[0].replace('#version 300 es','')
+   .replace(' precision highp float;',`precision highp float;
+   uniform mat4 modelViewMatrix,projectionMatrix,modelMatrix,uLight;
+   out vec4 vShade;
+   out vec3 scenePoint;`)+`
+   vec4 rig=vec4(world.x,world.z,-world.y,1.);
+   scenePoint=(modelMatrix*rig).xyz;
+   vec3 normalW=normalize(vec3(normal.x,normal.z,-normal.y));
+   vShade=uLight*vec4(scenePoint+normalW*.019,1.);
+   gl_Position=projectionMatrix*modelViewMatrix*rig;
+  }`
+  const fs=Knight.fragment.replace('#version 300 es','')
+   .replace(' precision highp float;',`precision highp float;
+   in vec4 vShade;
+   in vec3 scenePoint;
+   uniform sampler2D uDepth;
+   uniform vec3 uHit,uFlare;
+   uniform float uPass,uShadowPixel,uNight,uGrey;
+   ${Paintbox.shadowKernel.replaceAll('texture2D(', 'texture(')}`)
+   .replace('if(ground==1)', 'if(ground==1||uPass>.5)')
+   .replace('vec3(-.571,-.648,.78)','vec3(.57,.53,1.)')
+   .replace('lit*=ao;',`float sun=shade();
+    vec3 delta=scenePoint-uHit;
+    float spill=1.-smoothstep(0.,10.,dot(delta,delta));
+    vec3 theatre=mix(vec3(.59,.75,.96),vec3(1.03,1.,.95),sun);
+    lit=lit*ao*theatre+pigment*.246*max(.0,dot(n,normalize(vec3(-.27,-1.,.03))));
+    float bounce=pow(clamp((.49-world.z)*1.02,0.,1.),2.);
+    lit+=uFlare*spill*spill*.58;
+    lit+=vec3(.025,.12,.086)*(bounce+.56*fres)*(1.-sun*.51);
+    lit+=fres*(.59+.41*sun)*mix(vec3(.17,.11,.04),vec3(.061,.48,.59),uNight);
+    if(uGrey>.5)lit=vec3(dot(lit,vec3(.28,.63,.09)));`)
+   .replace('fill+=.282','fill+=.117')
+   .replace('vec3(.628,.565,.467)','vec3(.79,.66,.50)')
+  const uniform={
+   uDepth:u.uDepth,uShadowPixel:u.uShadowPixel,uLight:u.uLight,uPass:u.uPass,uFlare:u.uFlare,uHit:u.uHit,uNight:u.uNight,uGrey:u.uGrey,
+   pitch:{value:.663},thumbnail:{value:0},gesture:{value:new T.Vector4()},joint:{value:new Float32Array(168)},cloth:{value:new Float32Array(9)},ground:{value:0},
+   tint:{value:new T.Vector3(1.03,.98,.9)},cue:{value:new T.Vector4()}
+  }
+  const m=new T.RawShaderMaterial({vertexShader:vs,fragmentShader:fs,glslVersion:T.GLSL3,uniforms:uniform,side:T.DoubleSide})
+  const actor=new T.Mesh(g,m)
+  actor.frustumCulled=false;actor.layers.enable(1);actor.renderOrder=1
+  actor.scale.setScalar(heroScale)
+  const transition=PoseBlend.player()
+  actor.setPose=(h,x,y,z,clock,animate)=>{
+   const {id,dir,index}=h
+   const role=h.role||job,hand=h.branch||discipline().id
+   actor.geometry=Tailor.geometry(role,hand)
+   let data=Knight.sample(id,dir,index,Math.max(0,h.t*20-index),role,hand)
+   if(id==='A01'&&hand===Gallery[role].kit){
+    // Lift the chin toward the high camera. The upper face stays visible
+    // under hat brims. The reference pose in the guild has no such tilt.
+    const raise=({knight:.129,warrior:.19,mage:.23,ranger:.21,assassin:.17})[role]
+    new T.Quaternion().fromArray(data,4).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),-raise)).toArray(data,4)
+   }
+   if(!h.role)data=transition(data,role,hand,id,dir,clock,animate)
+   actor.rotation.y=h.angle||0
+   const jet=actor.material.uniforms
+   if(data.length>192)jet.gesture.value.fromArray(data,192)
+   else jet.gesture.value.set(0,0,0,1)
+   jet.joint.value.set(data.subarray(0,168));jet.cloth.value.set(data.subarray(168,177));jet.cue.value.fromArray(h.lights||[0,0,0,0])
+   const f=h.flash?1.46:1,chap=u.uChapter.value
+   jet.tint.value.set(1.082*f,(chap===2?.91:1.013)*f,(chap===0?.87:1.01)*f)
+   const unit=heroScale*3.43/256
+   actor.position.set(x+data[190]*unit,y+.014+data[189]*unit/.79,z+data[191]*unit/.62)
+  }
+  return actor
+ }
+ const moves=Paintbox.vs+`
+ attribute vec4 ink;
+ attribute float socket;
+ uniform vec4 pose[36];
+ uniform vec3 hue;
+ void main(){
+   int i=int(socket+.5)*3;
+   mat3 skin=transpose(mat3(pose[i].xyz,pose[i+1].xyz,pose[i+2].xyz));
+   vec3 v=skin*position+vec3(pose[i].w,pose[i+1].w,pose[i+2].w);
+   vec3 n=skin*normal;
+   vec3 point=(modelMatrix*vec4(v.x,v.z,-v.y,1.)).xyz;
+   n=normalize(mat3(modelMatrix)*vec3(n.x,n.z,-n.y));
+   emit(point,n,ink.rgb*hue,ink.a);
+ }`
+ const shaded=Paintbox.light+`
+ uniform float wet;
+ uniform float flash;
+ uniform float ghost;
+ uniform float danger;
+ void main(){
+   if(uPass>.5){gl_FragColor=vec4(1.);return;}
+   vec3 n=normalize(vN);
+   if(dot(n,viewDir)<-.02)n=-n;
+   vec3 tint=illuminate(vPigment,n,.28+.72*vK,.109,.17);
+   float rim=pow(1.-max(0.,dot(n,viewDir)),3.);
+   tint+=vPigment*(.129+.23*rim)+.046*max(0.,n.y);
+   if(max(vPigment.r,max(vPigment.g,vPigment.b))<.24)tint*=.82;
+   tint+=vec3(1.,.32,.15)*danger*(.28+rim);
+   tint=mix(tint,vec3(.42,.89,1.),wet*(.48+.27*rim));
+   tint=mix(tint,vec3(1.11,1.01,.91),.72*flash);
+   if(ghost>.0&&hash2(floor(gl_FragCoord.xy)).x>ghost)discard;
+   gl_FragColor=vec4(tint,1.);
+ }`
+ // Different silhouettes occupy the same collision roles. Keep the health
+ // markers above the local crown, horns, or wings at every zoom setting.
+ const reach=[
+  [.94,.83,.61,1.2,.53,.54,1.27,1.32,.77],
+  [.86,.78,.74,1.12,.53,.54,1.28,1.22,.74],
+  [.94,.81,.68,1.16,.53,.54,1.19,1.28,.69],
+  [.96,.82,.69,1.14,.53,.54,1.29,1.24,.76],
+  [.88,.82,.67,1.19,.53,.54,1.25,1.28,.71]
+ ]
+ const clearances=[
+  [1.59,1.95,2.67,3.12,1.38,1.58,3.39,3.51,2.17],
+  [1.53,1.92,1.92,2.42,1.38,1.58,3.15,3.46,2.29],
+  [1.63,1.94,2.54,2.92,1.38,1.58,3.14,3.5,2.62],
+  [1.52,1.85,2.42,2.66,1.38,1.58,3.15,3.02,2.35],
+  [1.54,1.83,2.71,3.12,1.38,1.58,3.31,3.77,2.56]
+ ]
+ function modelFor(name,chapter,id){
+  const def=(typeof realmFigures!=='undefined'&&realmFigures[chapter+'_'+id])||figures3D[name],g=new T.BufferGeometry()
+  const a=Knight.decode(def.vertices,Uint8Array),v=new DataView(a.buffer)
+  const n=a.length/14,xyz=new Float32Array(n*3),nor=new Float32Array(n*3),ink=new Uint8Array(n*4),parts=new Uint8Array(n)
+  for(let j=0;j<n;j++){
+   for(let k=0;k<3;k++){
+    xyz[j*3+k]=v.getInt16(j*14+k*2,true)/4096
+    nor[j*3+k]=v.getInt8(j*14+6+k)/127
+    ink[j*4+k]=a[j*14+10+k]
+   }
+   ink[j*4+3]=a[j*14+13];parts[j]=a[j*14+9]
+  }
+  for(const [key,attr,num,normalized] of [['position',xyz,3],['normal',nor,3],['ink',ink,4,true],['socket',parts,1]])g.setAttribute(key,new T.BufferAttribute(attr,num,!!normalized))
+  g.setIndex(new T.BufferAttribute(Knight.decode(def.indices,def.indexSize===2?Uint16Array:Uint32Array),1))
+  const frames=def.poses.map(f=>new Float32Array(f.flat()))
+  return {g,frames}
+ }
+ function figure(u,base){
+  const uniforms={...u,pose:{value:new Float32Array(144)},flash:{value:0},wet:{value:0},danger:{value:0},ghost:{value:0},hue:{value:new T.Vector3(1,1,1)}}
+  const mat=new T.ShaderMaterial({uniforms,vertexShader:moves,fragmentShader:shaded,side:T.DoubleSide})
+  const actor=new T.Mesh(base.g,mat)
+  actor.frustumCulled=false;actor.layers.enable(1)
+  actor.setPose=(m,x,y,z)=>{
+   const v=(m.walk??0)%12,j=m.pose??(m.flash?13:m.ready?12:Math.floor(v))
+   const a=base.frames[j]||base.frames[0],b=base.frames[(j+1)%12]||a,t=j>=12?0:v-Math.floor(v)
+   const p=uniforms.pose.value
+   for(let i=0;i<a.length;i++)p[i]=a[i]+(b[i]-a[i])*t
+   if(m.vendor&&a.length===144){
+    // The merchant has twelve rigid joints, including a separate blink pivot,
+    // two paws, the stock on the counter and both hanging lanterns.
+    const {wave,bow,blink,toss}=m.vendor
+    for(let i=0;i<a.length;i++){
+     p[i]+=(base.frames[12][i]-p[i])*wave
+     p[i]+=(base.frames[13][i]-p[i])*bow
+    }
+    for(const k of [38,42,46])p[k]*=1-.94*blink
+    for(let k=0;k<3;k++){
+     const life=Math.max(0,Math.min(1,(toss-.074*k)/.38))
+     p[(8+k)*12+11]+=.154*Math.sin(Math.PI*life)
+    }
+   }
+   uniforms.wet.value=m.frozen?1:m.wet?.35:0;uniforms.flash.value=m.flash?1:0
+   uniforms.ghost.value=m.ghost||0;uniforms.danger.value=m.danger||0
+   const grade=m.hue||[1.015,1.01,1]
+   uniforms.hue.value.fromArray(grade)
+   const recoil=m.reaction
+   actor.position.set(x+(recoil?.x||0),y+.012+(recoil?.rise||0),z+(recoil?.z||0))
+   actor.rotation.set((recoil?.z||0)*.57,m.yaw||0,-(recoil?.x||0)*.57,'ZXY')
+   actor.scale.setScalar(m.scale||1)
+   const squash=(m.squash||0)+(recoil?.squash||0)
+   if(squash){actor.scale.y*=1-squash;actor.scale.x*=1+squash*.62;actor.scale.z*=1+squash*.62}
+  }
+  return actor
+ }
+ function mount(world){
+  const {scene,uniform:u}=world,hero=knight(u)
+  scene.add(hero)
+  const citizens=[]
+  const reveals=new Map()
+  // Key each arrival to the represented character, never to visibility.
+  // Camera pans and changes of zoom therefore never restart the same entrance.
+  function arrive(key,subject,state,delay=0,duration=.36){
+   const time=state.time||0
+   if(!subject){reveals.delete(key);return 1}
+   if(reveals.get(key)?.subject!==subject)reveals.set(key,{subject,at:time})
+   const f=reveals.get(key)
+   if(state.motion===false)f.at=time-2
+   const p=Math.max(0,Math.min(1,(time-f.at-delay)/duration))
+   return .018+.982*(1+(p-1)**2*(2.43*(p-1)+1.43))
+  }
+  const greeting={near:false,start:-9,sale:-9,goods:null,paid:null}
+  function seller(pos,state,t){
+   const c=greeting
+   const near=!!state.marketFocus||Math.hypot(state.x-pos.x,state.z-pos.z)<4.05
+   if(near&&!c.near)c.start=t
+   if(c.goods!==state.goods||c.paid!==state.paid){
+    c.goods=state.goods;c.paid=state.paid;c.sale=t
+   }
+   c.near=near
+   if(!state.motion)return
+   const k=Math.max(0,Math.min(1,(t-c.start)/1.84)),toss=t-c.sale
+   const wave=Math.sin(Math.PI*k)**.64*(.73+.26*Math.sin(k*Math.PI*7))
+   const bow=state.paid?Math.sin(Math.PI*Math.min(1,toss/.765)):0
+   const blink=Math.max(0,1-Math.abs(t%3.819-2.398)/.095)
+   return {wave,bow,blink,toss}
+  }
+  const pool=Object.entries(figures3D).map(([name],i)=>({name,base:modelFor(name,world.data.chapter,i),batch:[],count:0}))
+  function place(state){
+   const {data:s}=world,{x,z,sites,hero:h}=state
+   hero.visible=!!h
+   if(h){
+    const amt=arrive('lead',(h.role||job)+'/'+(h.branch||discipline().id),state,.02,.367)
+    hero.scale.setScalar(heroScale*amt)
+    hero.setPose(h,x,s.height(x,z)+.52*(1-amt),z,state.time,state.motion!==false&&!state.paused)
+   }
+   for(let k of pool)k.count=0
+   function add(which,m,height=0){
+    const base=pool[which],i=base.count++
+    if(!base.batch[i])scene.add(base.batch[i]=figure(u,base.base))
+    const a=base.batch[i];a.visible=true
+    a.setPose(m,m.x,s.height(m.x,m.z)+height,m.z)
+   }
+   for(const m of state.actors||[]){
+    if(Math.abs(m.x-x)>world.width*.66||Math.abs(m.z-z)>world.width*.74)continue
+    add(m.k,m,m.flying||0)
+    let r=(m.k===0?.88:m.k===1?.65:.69)*m.scale
+    world.shadowFoot(m.x,m.z,r*1.2,r*.92,m.k>=4&&m.k<=5?.48:.83)
+   }
+   if(state.city){
+    const {van,people}=state.city,t=world.clock
+    const cart=arrive('counter',van,state,.234,.51)
+    add(9,{x:van.x,z:van.z,yaw:-.413+.26*(1-cart),scale:.951*cart,walk:t*3.24,vendor:seller(van,state,t)},Math.max(0,.189*(1-cart)))
+    world.shadowFoot(van.x,van.z,2.431*cart,1.301*cart,.931*cart)
+    for(let j=0;j<people.length;j++){
+     const p=people[j],a=citizens[j]??=knight(u)
+     if(!a.parent)scene.add(a)
+     a.visible=Math.abs(world.x-p.x)<world.width*.54+1.3&&Math.abs(world.z-p.z)<world.width*.5+2.523
+     const rise=arrive('friend'+j,p.role,state,.13+j*.08,.36)
+     if(!a.visible)continue
+     const id=p.id||'A01',sec=(p.time??t+p.delay)%(model.moves[id].n/20)
+     a.scale.setScalar(.695*rise)
+     a.setPose({...p,id,t:sec,index:Math.floor(sec*20)},p.x,s.height(p.x,p.z)+(1-rise)*.6,p.z)
+     world.shadowFoot(p.x,p.z,.672*rise,.409*rise,.817*rise)
+    }
+   }
+   const sale=sites&&(state.mode==='camp'||state.merchant)
+   const cart=arrive('cart',sale&&sites[2],state,.106,.48)
+   const beacon=arrive('door',sale&&!state.panel&&sites[1],state,.147,.525)
+   if(sale){
+    const [a,b,c]=sites,t=world.clock
+    add(9,{x:c.x,z:c.z,yaw:(-.43-.26*(1-cart))*world.islands.west,scale:.925*cart,walk:t*3.24,vendor:seller(c,state,t)},Math.max(0,.22*(1-cart)))
+    world.shadowFoot(c.x,c.z,2.38*cart,1.31*cart,.93*cart)
+    if(!state.panel){
+     add(10,{x:b.x,z:b.z,scale:beacon*(.39+.011*Math.sin(t*2.73)),yaw:Math.sin(t*1.46)*.18},1.39+.16*Math.sin(t*2.34))
+     world.shadowFoot(b.x,b.z,1.26*beacon,.74*beacon,.32)
+    }
+   }
+   for(const k of pool)for(let i=k.count;i<k.batch.length;i++)k.batch[i].visible=false
+  }
+  return {place,pool,hero}
+ }
+ return {mount,heroScale,size:(chapter,k)=>reach[chapter][k],clearance:(chapter,k)=>clearances[chapter][k]}
+})()

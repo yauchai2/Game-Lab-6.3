@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-Hant-HK"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffe0b4">
+<title>星耀冒險隊 · 星環照相館</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='49' fill='%23b46137'/%3E%3Cpath fill='%23ffdf75' d='M50 6 63 35 95 38 71 59 78 91 50 74 21 91 29 59 5 38 37 35Z'/%3E%3C/svg%3E">
+<style>body{margin:0;background:#ffe0b4;color:#71442c;font:700 17px system-ui,sans-serif}body>p{position:absolute;inset:43% 0 auto;text-align:center}</style>
+</head>
+<body>
+<p id="loadPhoto">正在為冒險隊亮燈…</p>
+<script src="vendor/three.js"></script>
+<script src="../scene/knight.js"></script>
+<script src="wardrobe.js"></script>
+<script src="tailor.js"></script>
+<script src="renderer.js"></script>
+<script src="guild.js"></script>
+<script src="photo-style.js"></script>
+<script src="photo.js"></script>
+<script>
+document.querySelector('#loadPhoto').hidden=true
+StarStudio.open(location.hash.slice(1),0,true)
+</script>
+</body></html>

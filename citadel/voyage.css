@@ -1,0 +1,151 @@
+/* Travel case. A felt lining and a shared grid scale tie the city and the field together. */
+#outfit{width:916px;padding:22px 26px 24px;display:grid;gap:17px;background:radial-gradient(ellipse at 30% 8%,#fff7e1,#ffdfb8);border-radius:32px}
+#outfit header{gap:14px;position:relative}
+#outfit header canvas{position:static;flex:none;width:66px;height:66px;border-radius:50%;background:linear-gradient(#ffb14c,#ffdb9a);border:3px solid #fffbec;box-shadow:0 2px 0 #e1a557,0 4px 9px #7139082a}
+#outfit header h2{font-size:28px;letter-spacing:2px}
+#outfit header span,.growthHint{color:#995521}
+#outfit .icon{margin-left:5px}
+.kitCount{margin-left:auto;color:#77431a;font-size:17px;padding:7px 17px;border-radius:40px;background:#e8953b29;box-shadow:inset 0 2px 1px #8b421823,0 2px 1px #fff8}
+.kitPair{display:grid;grid-template-columns:432px 1fr;gap:23px}
+.satchel{position:relative;display:grid;place-content:center;height:409px;background:radial-gradient(ellipse at 70% 20%,#3b9683,#216358);border-radius:27px;border:6px solid #b47140;box-shadow:0 3px #874728,inset 0 5px 12px #19312170,0 4px 10px #6f301729;padding-bottom:26px}
+.satchel::before{content:"";position:absolute;inset:9px;border:2px dashed #e3fbaa66;border-radius:17px;pointer-events:none}
+.kitGrid{position:relative;isolation:isolate}
+#outfit .kitCell{position:absolute;border-radius:16%;background:linear-gradient(122deg,#164c47b8,#175f57a3);border:0;box-shadow:inset 0 4px 5px #0c303669,0 2px 1px #beffd434;padding:0;translate:0;cursor:pointer}
+#outfit .kitCell.marked{background:#f3c65455;box-shadow:inset 0 0 0 3px #ffe680}
+#outfit .kitCell:hover{background:#ddffe544}
+#outfit .kitCell.can{background:#8cdd78a8;box-shadow:inset 0 0 0 3px #dcffc1}
+#outfit .kitCell.bad{background:#ec725d9e;box-shadow:inset 0 0 0 3px #ffb88d}
+.kitGrid .worn,.kitLift{position:absolute;z-index:1;filter:drop-shadow(0 5px 4px #17201e73)}
+.kitLift{opacity:.86;filter:drop-shadow(0 12px 8px #30130a6c);scale:1.02;transform-origin:left top;z-index:4}
+.kitStatus{position:absolute;bottom:18px;text-align:center;color:#fff3cd;left:0;width:100%;font-size:15px;letter-spacing:.3px}
+.kitStatus.oops{color:#ffcea7}
+.kitBench{display:flex;flex-direction:column;justify-content:space-between;gap:12px}
+.kitShelf{display:grid;grid-template-columns:repeat(6,1fr);align-content:center;gap:9px;flex:1}
+#outfit .shelfItem{position:relative;min-width:0;padding:6px;height:59px;border-radius:15px;background:#fff1d5;border:2px solid #fff8e8;cursor:grab;box-shadow:0 3px #e3b37d,0 5px 9px #8f521f2b}
+.kitShelf:has(:nth-child(6):last-child){grid-template-columns:repeat(3,1fr);gap:12px}
+#outfit .kitShelf:has(:nth-child(6):last-child) button{height:98px;padding:12px;border-radius:23px}
+#outfit .shelfItem img{width:100%;height:100%;filter:drop-shadow(0 3px 2px #8a440b40)}
+#outfit .shelfItem.inKit::after{content:"✓";position:absolute;right:-3px;top:-4px;display:grid;place-items:center;border-radius:50%;background:#20875c;color:white;font-size:15px;line-height:1;width:21px;height:21px;border:2px solid #f7ffd2;box-shadow:0 2px 2px #66300e47}
+#outfit .shelfItem[aria-pressed=true]{background:#ffdc81;border-color:#ffac25;box-shadow:inset 0 0 0 3px #fffcce,0 2px #cd782b,0 0 12px #ffbb47a8}
+.kitInfo{min-height:170px;display:flex;flex-direction:column;gap:6px;padding:12px 15px 14px;background:#fffbeb95;border:1px solid #fffae8;border-radius:20px}
+.kitInfo h3{display:flex;align-items:center;gap:9px;font-size:20px}
+.kitInfo h3 img{width:34px;height:34px}
+.kitInfo small{margin-left:auto;font-size:14px;color:#93612e}
+.kitInfo p{color:#71431f;font-size:15px;font-weight:600}
+.kitAct{margin-top:auto;display:flex;align-items:center;justify-content:flex-end;gap:12px}
+.kitAct span{color:#91613c;font-size:14px}
+#kitDone{height:47px;width:203px;letter-spacing:1px;font-size:19px;flex-direction:row-reverse;margin-left:auto}
+.growthHint{font-size:15px;margin-left:5px}
+#returnTrip{width:485px;padding:28px;text-align:center}
+#returnTrip h2,#returnTrip footer{justify-content:center}
+#returnTrip p{margin:13px auto 20px}
+#returnTrip p+p{font-weight:600;color:#865533}
+.narrow #outfit{width:598px;gap:25px;padding:26px}
+.narrow .kitPair{grid-template-columns:100%;gap:22px}
+.narrow .satchel{height:541px;padding-bottom:27px}
+.narrow .kitBench{gap:25px}
+.narrow .kitShelf{gap:13px}
+.narrow #outfit .shelfItem{height:76px}
+.narrow #outfit .kitShelf:has(:nth-child(6):last-child) button{height:108px}
+.narrow .kitInfo{min-height:211px;padding:15px 20px}
+.narrow .kitInfo p,.narrow #outfit button,.narrow .kitCount,.narrow .kitStatus,.narrow #outfit small,.narrow #outfit span{font-size:20px}
+.narrow #outfit header h2{font-size:33px}
+.narrow .kitInfo h3{font-size:26px}
+.narrow #outfit footer{flex-wrap:wrap}
+.narrow #outfit .growthHint{width:100%;text-align:center;order:-1}
+.narrow #kitDone{height:59px}
+.narrow #outfit header .icon{width:51px;height:51px}
+.narrow #returnTrip{width:562px;font-size:22px}
+.narrow #returnTrip button{font-size:23px}
+@keyframes setOnShelf{from{opacity:0;translate:0 -8px;scale:.87}67%{scale:1.04}to{opacity:1;translate:0 0;scale:1}}
+main:not(.still) #outfit:not([hidden]) :is(.shelfItem,.worn.arriving){animation:setOnShelf .32s var(--delay,0ms) backwards}
+@keyframes joinFlash{0%{opacity:0;scale:.25}58%{opacity:1;scale:1.52}100%{scale:1}}
+main:not(.still) #outfit .joining{animation:joinFlash .36s backwards}
+main:not(.still) #outfit .inKit::after{animation:buttonIn .22s both}
+
+
+#controls #travelButton{top:15px;right:17px;padding:0;width:59px;height:59px;background:none;border:0;border-radius:50%;box-shadow:0 4px 8px #46270742;transition:scale .16s,filter .2s}
+#controls #travelButton svg{width:100%;height:100%;stroke:none;display:block;filter:drop-shadow(0 2px #844625)}
+#controls #travelButton:hover{scale:1.08}
+.needle{transform-origin:center;transition:transform .55s cubic-bezier(.3,1.65,.6,1)}
+#travelButton:hover .needle{transform:rotate(38deg)}
+.narrow #controls #travelButton{width:83px;height:83px;top:22px;right:21px}
+#compass{width:484px;background:linear-gradient(118deg,#fff5de,#ffe6be);padding:25px 26px}
+#compass header{padding-bottom:18px}
+#compass header small{font-size:15px;color:#7a4826}
+#compass h2{font-size:28px;letter-spacing:2px;margin-bottom:3px}
+.compassOptions{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.compassOptions button{position:relative;justify-content:flex-start;gap:10px;min-width:0;padding:8px 11px;height:65px;border-radius:18px;background:#fff6e0;border-color:#fff8ea;color:#653914;font-size:17px}
+.compassOptions :is(img,canvas){position:static;width:43px;height:44px;filter:drop-shadow(0 2px 2px #79391235)}
+.compassOptions canvas{background:#ffcd74;border-radius:50%}
+.compassOptions button kbd{margin-left:auto;font:750 13px system-ui;color:#8f5e2b;border:1px solid #d09966a6;border-radius:6px;line-height:22px;min-width:23px}
+#compass footer{margin-top:23px;justify-content:space-between}
+#compass footer button{flex-direction:row-reverse;flex:none;min-width:114px;height:43px}
+#compass footer span{color:#875420;font-size:15px;letter-spacing:.4px}
+.narrow #compass{width:555px}
+.narrow #compass :is(button,header small,footer span){font-size:22px}
+.narrow #compass h2{font-size:34px}
+.narrow #compass button.icon{width:59px;height:59px}
+.narrow #compass .compassOptions button{height:91px;gap:14px;padding-inline:17px}
+.narrow #compass .compassOptions :is(img,canvas){width:60px;height:61px}
+.narrow #compass footer button{min-width:156px;height:66px}
+main.minimal #controls button#town-gate span{padding:8px 13px 8px 18px;border:1.5px solid #ffecaa;background:linear-gradient(140deg,#2a6659ef,#184338e6);box-shadow:0 2px #442304b3,0 4px 8px #633a1944,inset 0 0 0 2px #e5be5f80}
+main.minimal #controls button#town-gate b{font-size:18px;letter-spacing:3px}
+main.minimal.narrow #controls button#town-gate b{font-size:29px}
+main.minimal.narrow #controls button#town-gate span{padding:11px 33px}
+main.minimal #controls #home{top:21px;right:91px}
+main.minimal.packed #controls #home{top:79px;right:auto}
+main.minimal.narrow #controls #home{top:33px;left:34px;right:unset}
+main.minimal #controls #spells{transition:opacity .33s,translate .33s}
+main.minimal #controls #spells.hush:not(:hover,:focus-within){opacity:0;translate:0 12px;pointer-events:none}
+main.minimal #controls #spells.hush:not(:hover,:focus-within) *{pointer-events:none}
+@keyframes buttonIn{0%{opacity:0;scale:.78}71%{scale:1.045}100%{opacity:1;scale:1}}
+@keyframes crestIn{0%{opacity:0;scale:.82;rotate:-12deg}70%{scale:1.05;rotate:3deg}100%{opacity:1;scale:1;rotate:0deg}}
+@keyframes greeting{0%,100%{opacity:0}15%,76%{opacity:1}}
+main:not(.still) #controls :is(.citySign,.site,#home,#travelButton):not([hidden]){animation:buttonIn .28s ease-out both}
+main:not(.still) #controls :is(#spells,#fightButtons) button:not([hidden]),main:not(.still) :is(.compassOptions,.portraits,.labResults,.starNode) img,main:not(.still) .slot img,main:not(.still) #card .bigIcon,main:not(.still) #blessing img{animation:crestIn .27s ease-out both}
+main:not(.still) #compass .compassOptions button{animation:buttonIn .32s both}
+main:not(.still) #compass .compassOptions button:nth-child(n+3){animation-delay:.035s}
+main:not(.still) #compass .compassOptions button:nth-child(n+5){animation-delay:.069s}
+main:not(.still) #compass .compassOptions button:nth-child(n+7){animation-delay:.101s}
+main.minimal.camping #lesson{animation:greeting 6.25s ease-out both}
+main.still *,main.still *::before,main.still *::after{transition-duration:0s!important;animation-duration:0s!important;animation-delay:0s!important}
+
+
+@keyframes openPack{0%{opacity:0;clip-path:inset(13% 0 11% 41% round 85px)}100%{opacity:1;clip-path:inset(0 round 0px)}}
+main.packed:not(.still) #ui{animation:openPack .285s cubic-bezier(.18,.84,.28,1)}
+/* A CSS transform on the input plane offsets the grab point on the first frame. */
+@keyframes showTools{from{opacity:0}to{opacity:1}}
+main.packed:not(.still) #panelControls{animation:showTools .21s both}
+main:not(.still) .slot img.arriving{animation:setOnShelf .265s backwards}
+main:not(.still) #recap .drops img,main:not(.still) #card header img,main:not(.still) #recap .unlocked{animation:buttonIn .32s .04s ease-out both}
+main #recap .unlocked{color:#086c58;background:#e8e7b6;font-size:16px;line-height:1.5;padding:4px 8px;border-radius:14px;margin:7px auto 5px;text-wrap:balance}
+main #recap .meal{color:#ac4b29;font-size:14px}
+main.minimal.packed #recap{top:127px;padding:11px 18px}
+main.minimal.packed #recap h2{font-size:20px}
+main.minimal.packed.narrow #recap{top:111px}
+#compass footer span{text-wrap:balance;letter-spacing:0}
+
+
+.kitJoin{position:absolute;z-index:2;pointer-events:none;width:15px;height:15px;transform:translate(-50%,-50%);background:#ecffff;border:3px solid #28e6ec;box-shadow:0 0 0 2px #1669799c,0 0 10px 3px #21fbff,0 0 23px 7px #9affeea6;border-radius:50%}
+.kitJoin::before,.kitJoin::after{position:absolute;content:"";top:50%;left:50%;transform:translate(-50%,-50%);border-radius:50%;background:white;width:27px;height:3px}
+.kitJoin::after{height:27px;width:3px}
+.kitStatus{padding-inline:8px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+main.minimal.packed #controls #home{left:282px;top:23px}
+main.minimal.narrow.packed #controls #home{left:280px;top:22px}
+main.minimal.packed #recap{top:86px;width:556px;left:61px;background:linear-gradient(145deg,#263d37db,#20291bd4);border:1px solid #fff7cc96;box-shadow:0 3px 6px #24180040,inset 0 1px 0 #fff3;border-radius:22px;backdrop-filter:blur(7px);color:#fffcdf;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 15px;padding:10px 15px 12px}
+main.minimal.packed #recap p{margin:0;color:#fff9e3;font-size:15px}
+main.minimal.packed #recap .drops{gap:4px;font-size:14px}
+main.minimal.packed #recap h2{font-size:19px;color:#ffe292}
+main.minimal.packed #recap .unlocked{order:5;background:#a4faac24;color:#c6ffc7;font-size:16px;padding:2px 20px;font-weight:850}
+main.minimal.packed #recap .bossHint{order:6;font-size:15px;color:#ffdd9a;background:none;padding:0}
+main.minimal.packed.narrow #recap{width:598px;left:21px;top:87px;gap:3px 12px}
+main.minimal.packed.narrow #recap :is(p,.drops){font-size:18px}
+main.minimal.packed.narrow #recap h2{font-size:21px}
+
+
+/* Leave the chapter name and confirmation readable in portrait. */
+#saveState:has(#confirmLoad),.narrow #saveState:has(#previousTrip){flex-wrap:wrap;justify-content:flex-end}
+#saveState:has(#confirmLoad)>span,.narrow #saveState:has(#previousTrip)>span{flex:1 0 100%}
+#legacyTrip{max-width:100%;min-width:0;flex:1;padding:6px 10px;background:#fff9e8;color:#663e23;border:1px solid #ce884f8f;border-radius:10px;font:inherit}
+
