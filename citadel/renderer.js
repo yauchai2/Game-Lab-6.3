@@ -171,6 +171,8 @@ const Knight=(()=>{
    color=vec4(pow(max(lit*tint,vec3(.0)),vec3(.45455)),1.);
  }`
  function decode(s,Type){
+   // Web releases supply unpacked binary buffers. The offline file keeps base64.
+   if(s instanceof Uint8Array)return new Type(s.buffer,s.byteOffset,s.byteLength/Type.BYTES_PER_ELEMENT)
    const data=atob(s),a=new Uint8Array(data.length)
    for(let j=0;j<data.length;j++)a[j]=data.charCodeAt(j)
    return new Type(a.buffer)

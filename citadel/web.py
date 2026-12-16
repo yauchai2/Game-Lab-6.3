@@ -18,6 +18,45 @@ def assignment(src, key):
     a=src.index(key+'=')+len(key)+1
     return json.JSONDecoder().raw_decode(src,a)[0]
 
+def model_block(group):
+    """Repack a single-use export. No rounding or changes to the mesh order.
+
+    Each row is a vertex, an index or a complete animation frame. Adjacent
+    rows share many attributes. Store the difference between corresponding
+    bytes, grouped by column, so that repeated patterns fit gzip's window.
+    A single JSON line records the original layout and the untouched fields.
+    """
+    columns=bytearray()
+    fields=[]
+
+    def encode(path, stride):
+        node=group
+        for k in path[:-1]:
+            node=node[k]
+        raw=base64.b64decode(node[path[-1]],validate=True)
+        if not raw or len(raw)%stride:
+            raise ValueError(f'Invalid {path} stride {stride}')
+        node[path[-1]]=None
+        fields.append([path,stride,len(raw)])
+        for i in range(stride):
+            lane=raw[i::stride]
+            columns.append(lane[0])
+            columns.extend((b-a)&255 for a,b in zip(lane,lane[1:]))
+
+    if 'model' in group:
+        encode(['model','poses'],group['model']['stride']*4)
+    for name,piece in group.get('Wardrobe',{}).items():
+        encode(['Wardrobe',name,'v'],13)
+        encode(['Wardrobe',name,'i'],2)
+        if piece.get('wink'):
+            encode(['Wardrobe',name,'wink'],6)
+    for bank in ('figures3D','realmFigures'):
+        for name,piece in group.get(bank,{}).items():
+            encode([bank,name,'vertices'],14)
+            encode([bank,name,'indices'],piece['indexSize'])
+    header=compact([group,fields]).encode()+b'\n'
+    return gzip.compress(header+columns,compresslevel=6,mtime=0)
+
 def write_site(dest):
     if dest.exists() and any(dest.iterdir()):
         raise SystemExit('Choose a new or empty output directory.')
@@ -46,7 +85,7 @@ def write_site(dest):
         'visitors':dict(realmFigures=assignment((here/'visitors.js').read_text(),'realmFigures')),
     }
     for name,group in parts.items():
-        block(name,gzip.compress(compact(group).encode(),compresslevel=6,mtime=0))
+        block(name,model_block(group))
     textures={key:str(f) for key,f in build.artwork().items()}
     assert len(textures)==79
     buf=subprocess.run(['node',str(web/'textures.cjs')],input=compact(textures).encode(),

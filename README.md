@@ -48,6 +48,8 @@ npm run web -- --out ../dist
 
 以 `python3 -m http.server 8493 --directory ../dist --bind 127.0.0.1` 預覽分享版。在另一個終端機執行 `node online-check.cjs`。設定 `WK=1 MOBILE=1` 可在 WebKit 驗證手機操作。測試用的自動輸入只存在於測試程式。
 
+以 `node delivery-check.cjs` 比較分享版和離線版的五組模型和動作資料。這項測試需要先建置離線版。也可用 `WEBKIT=1` 再比對一次。在本機伺服器上用 `INJECT=corrupt node online-check.cjs` 模擬損壞的快取，其他模式包括 `partial`（檔案不完整）、`once`（一次中斷）和 `offline`（重試後仍中斷，再手動恢復）。
+
 可使用兩個不同連接埠分別提供前一版和新版的分享版，執行 `node upgrade-check.cjs http://127.0.0.1:8493/ http://127.0.0.1:8495/`。測試在隔離的瀏覽器中模擬同一網址更新，分別比對主城和旅途中的存檔。
 
 ### 重建 Blender 場景

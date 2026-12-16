@@ -1,4 +1,4 @@
-// Anonymous smoke test. Use INJECT=once or INJECT=offline only on localhost.
+// Anonymous smoke test. Only inject interrupted or corrupt downloads on localhost.
 'use strict'
 const assert=require('node:assert/strict')
 const pw=require(process.env.PW||'playwright')
@@ -19,13 +19,21 @@ const size=mobile?{width:390,height:844}:{width:1280,height:720}
    if(r.status()>=400||q.origin!==new URL(url).origin)errors.push([q.pathname,r.status()])
    reqs.push(q.pathname)
   })
+  let attempts=0
   if(inject){
+   assert(['once','offline','corrupt','partial'].includes(inject))
    assert(['localhost','127.0.0.1'].includes(new URL(url).hostname))
-   let attempts=0
    await p.route('**/assets/motion.*.bin',async r=>{
     attempts++
-    if(inject==='offline'||(attempts===1&&inject==='once'))await r.abort()
-    else{await new Promise(ok=>setTimeout(ok,500));await r.continue()}
+    if(inject==='offline'||(attempts===1&&inject==='once'))return r.abort()
+    if(attempts===1&&['partial','corrupt'].includes(inject)){
+     const result=await r.fetch()
+     const bytes=await result.body()
+     if(inject==='corrupt')bytes[bytes.length>>1]^=1
+     return r.fulfill({body:inject==='partial'?bytes.subarray(0,bytes.length-192):bytes,contentType:'application/octet-stream'})
+    }
+    await new Promise(ok=>setTimeout(ok,500))
+    await r.continue()
    })
   }
   const pic=async name=>{
@@ -44,6 +52,7 @@ const size=mobile?{width:390,height:844}:{width:1280,height:720}
    }
    await p.waitForFunction('typeof initialized!=="undefined"&&initialized&&Town.map&&world3D.frame>1||!!document.querySelector("#arrival.lost")',null,{timeout:55000})
    assert.equal(await p.locator('#arrival.lost').count(),0,await p.locator('#arrivalCue').allTextContents())
+   if(inject)assert.equal(attempts,2,'retry only the interrupted pack once')
    const time=Math.round(await p.evaluate(()=>performance.now()))
    await p.waitForTimeout(630)
    await pic('home')

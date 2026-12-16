@@ -7,7 +7,7 @@
  const status=document.getElementById('status')
  const text=new TextDecoder(),loaded={},controller=new AbortController()
  const total=Object.values(release.blocks).reduce((n,item)=>n+item[1],0)
- let done=false,alarm
+ let done=false,alarm,high=0
  stage.inert=true
  for(let j=1;j<26;j++){
   const dot=document.createElement('i')
@@ -21,7 +21,10 @@
  function received(id,n){
   if(done)return
   loaded[id]=n
-  meter(Math.min(94,Math.floor(Object.values(loaded).reduce((a,b)=>a+b,0)/total*94)))
+  const percent=Math.floor(Object.values(loaded).reduce((a,b)=>a+b,0)/total*94)
+  // A retry of a single file should not rewind the whole progress bar.
+  high=Math.max(high,Math.min(94,percent))
+  meter(high)
   timeout()
  }
  function timeout(){
@@ -59,12 +62,49 @@
      pos+=part.value.length;received(id,pos)
     }
     if(pos!==length)throw Error('partial')
+    // The URL already contains the first eight bytes of the build hash.
+    // Even a full-sized, damaged cache entry can be repaired on this try.
+    if(window.crypto?.subtle){
+     const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',data),0,8)
+     const tag=Array.from(hash,x=>x.toString(16).padStart(2,'0')).join('')
+     if(!url.endsWith('.'+tag+'.bin'))throw Error('bad cache entry')
+    }
     return data
    }catch(e){
     if(attempt||controller.signal.aborted)throw e
+    cue.textContent='正在重新載入旅裝'
     received(id,0)
    }
   }
+ }
+ // Reverse the column deltas in web.py. Each view owns a fresh buffer,
+ // so downstream readers can safely use offset 0 for the original mesh.
+ function models(bytes){
+  const cut=bytes.indexOf(10)
+  if(cut<0)throw Error('missing model index')
+  const [bank,fields]=JSON.parse(text.decode(bytes.subarray(0,cut)))
+  let at=cut+1
+  for(const [path,stride,size] of fields){
+   if(!Number.isInteger(stride)||stride<1||!Number.isInteger(size)||size<1||size%stride||at+size>bytes.length)throw Error('model layout')
+   let part=bank
+   for(const key of path.slice(0,-1)){
+    if(!Object.hasOwn(part,key))throw Error('missing model')
+    part=part[key]
+   }
+   const field=path[path.length-1]
+   if(!Object.hasOwn(part,field)||part[field]!==null)throw Error('model field')
+   const out=new Uint8Array(size)
+   for(let i=0;i<stride;i++){
+    let value=0
+    for(let j=i;j<size;j+=stride){
+     value=(value+bytes[at++])&255
+     out[j]=value
+    }
+   }
+   part[field]=out
+  }
+  if(at!==bytes.length)throw Error('model length')
+  return bank
  }
  async function open([id,file]){
   const bytes=await read(id,file)
@@ -78,7 +118,8 @@
    return
   }
   const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
-  Object.assign(window.travelModels,await new Response(stream).json())
+  const buffer=await new Response(stream).arrayBuffer()
+  Object.assign(window.travelModels,models(new Uint8Array(buffer)))
  }
  async function arrive(){
   if(!('DecompressionStream' in window))return fail('請使用新版 Safari、Chrome、Edge 或 Firefox 開啟遊戲。')
