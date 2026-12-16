@@ -44,7 +44,7 @@ const FirstSteps=(()=>{
    last=''
    return
   }
-  if(!el.hidden&&last&&elapsed-since<1.42&&cue!=='roll'&&cue!=='burst'&&cue!=='spring'&&cue!=='chain')return
+  if(!el.hidden&&last&&elapsed-since<1.42&&cue!=='roll'&&cue!=='burst'&&cue!=='spring'&&cue!=='chain'&&cue!=='escape')return
   guideButton(cue)
   last=all;since=elapsed;el.hidden=false;el.dataset.cue=cue
   for(const animation of el.getAnimations())animation.cancel()
@@ -134,6 +134,12 @@ const FirstSteps=(()=>{
   if(!roadAt||dist(hero,roadAt)>.26*METRE||busy){roadAt=loc(hero);quiet=elapsed}
   if(busy)progress=elapsed
   if(!leg.active&&!busy&&(profile.clears<=3||currentDetour())){roadLesson(step);return}
+  // Travelling with a roll does not imply that the player knows boss timing.
+  if(bossWave&&hazards.some(a=>a.m.k===3&&a.m.hp>0&&exposed(h,a))){
+   if(h.dash<=0)show('roll',controls('空白鍵','翻滾','A'),'離開發亮範圍，再反擊')
+   else show('escape',controls('WASD','移動','左搖桿'),'走出發亮範圍')
+   return
+  }
   if(profile.clears>=5){show();return}
   if(!done('attack')&&closest<332){
    const far=closest>133&&!['mage','ranger'].includes(job)&&!['buckler','stars'].includes(discipline().id)

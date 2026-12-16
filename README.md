@@ -70,3 +70,22 @@ blender -b ../studio/Wanderers-Worlds.blend --python-exit-code 3 -P verify_world
 
 主城、五個章節和模組庫各為獨立場景。省略 `--party` 參數和前兩個角色處理步驟可只匯入環境。水面、風、角色動作和光照效果在遊戲引擎中即時運算，Blender 場景提供靜態編輯用的姿勢和材質。
 
+
+## 四種操作水平測試
+
+在 citadel 執行 `LEVEL=0 CHAPTER=0 SETS=5 node balance-check.cjs`，每行輸出一局 JSON。LEVEL 由 0 至 3 對應隨性、普通、熟練、高手，決策間隔基準分別為 610、420、250、150 毫秒。每次購物採用完整配裝規劃的概率分別為 12%、36%、68%、100%。其餘購物優先嘗試頭兩次教學商品，再按概率選購及合成。每次執行會測五職業各三種起始武器。第一章的編號為 0，OFFSET 可指定起始種子序號，FPS 預設 30，可另測 60。SRC 可指定另一個版本的 index.html 檔案。
+
+每次從空白進度開始，自動尋路及瞄準。休整包含模擬閱讀時間。測試停用畫面更新與磁碟存檔，不改動玩家與敵人數值。每局最多模擬 20 分鐘，達到時限的局保留當時狀態，計作未通關。atTen 為第 10 分鐘或結束時已完成的波數。不同裝備與決策會改變隨機數的使用次序。
+
+以下指令可分批執行完整五章矩陣。每個檔案含 1,500 局，合計 30,000 局。請使用新的輸出資料夾。
+
+```sh
+mkdir balance-results && (
+  set -e
+  for chapter in 0 1 2 3 4; do
+    for level in 0 1 2 3; do
+      LEVEL=$level CHAPTER=$chapter SETS=100 node balance-check.cjs > "balance-results/$chapter-$level.jsonl"
+    done
+  done
+)
+```

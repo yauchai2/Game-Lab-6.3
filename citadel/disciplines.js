@@ -50,7 +50,7 @@ function beatRate(id){
 }
 function schoolShield(amount,time=3,source=null){
  const h=hero,prior=h.shield
- const value=Math.min(Math.max(prior,100),prior+amount)
+ const value=Math.min(Math.max(prior,job==='knight'?32:100),prior+amount)
  if(value<=prior)return
  h.shieldFrom=h.shieldFrom||source
  h.shield=value;h.shieldMax=Math.max(h.shieldMax,value);h.guard=Math.max(h.guard,time)

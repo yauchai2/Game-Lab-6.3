@@ -385,7 +385,13 @@ function renderRecap(){
  const tips=node('div',box,null,'waveTips')
  FirstSteps.recap(tips)
  if(report.unlock)textLine(tips,report.unlock,'unlocked')
+ if(birdCompanion()){
+  const aid=run.rescue||run.revived||active('C05')?'減傷、補給':'減傷、補給與一次救援'
+  textLine(extra,'引路鳥同行　·　'+aid,'meal')
+  if(!isBoss()&&!tips.children.length)textLine(tips,'引路鳥同行　·　'+aid,'trailTip')
+ }
  if(isBoss())textLine(tips,'首領　'+bossName()+'　·　'+bossHint(),'bossHint')
+ else if(wave===5&&terrain.chapter===0)textLine(tips,'每擊倒 5 隻敵人，生命低於 55% 時自動補血。','bossHint')
  else if(wave===3)textLine(tips,Seasons.profile().archer+'來襲，留意虛線，格擋可反彈。','bossHint')
  if(!tips.children.length)textLine(tips,'下一波　'+zoneTitle()+'　·　'+mobCount()+' 名敵人','subtle')
  if(prefs.minimal&&!expanded){

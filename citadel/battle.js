@@ -28,11 +28,12 @@ function foeRandom(){
 const chooseFoe=pool=>pool[Math.floor(foeRandom()*pool.length)]
 function mob(type,x,y){
  const k=actors[type][6]
- const scaling=1+.155*(wave-1)+.009*Math.max(0,wave-6)**2
+ const pressure=bound((wave-7)/5,0,1)
+ const scaling=(1+.155*(wave-1)+.009*Math.max(0,wave-6)**2)*(1+.24*pressure)
  const elite=k!==3&&wave>=5&&(enemyIndex+1)%(wave<9?7:5)===0
- const hp=elite?Math.round(defaults[k]*scaling*1.68):k===3?Math.round(defaults[k]*(.60+.22*wave)*Math.max(1,wave/12)):Math.round(defaults[k]*scaling)
+ const hp=elite?Math.round(defaults[k]*scaling*(1.68+.34*pressure)):k===3?Math.round(defaults[k]*(.60+.22*wave)*(wave===4?.74:wave===8?.86:1+.48*pressure)*Math.max(1,wave/12)):Math.round(defaults[k]*scaling)
  return {uid:++enemyIndex,type,x,y,k,hp,max:hp,elite,walk:foeRandom()*12,wind:null,charge:null,flow:null,sprint:2+foeRandom()*3,enraged:false,seed:foeRandom()*TAU,cool:.35,flash:0,slow:0,rate:0,stun:0,frozen:0,
-  chant:0,cast:1.8+foeRandom()*2.4,castCount:0,wet:0,immune:0,fire:0}
+  chant:0,cast:(wave>=9&&elite?.45:1.8)+foeRandom()*(wave>=9&&elite?.45:2.4),castCount:0,wet:0,immune:0,fire:0}
 }
 function start(){
  if(!prep()||modal||drag)return
@@ -75,6 +76,7 @@ function spawnEnemy(boss=false,px,py,greeter=false){
  const bee=wave>=3&&enemyIndex%9===2
  const enemy=mob(boss?0:greeter?2:bee?10:chooseFoe([1,2,3,4,5,6,7,8,9]),p.x,p.y)
  if(greeter)enemy.greeter=true
+ if(boss&&wave>=8)enemy.cast=.65
  const pause=Math.min(5,landings.filter(a=>a.age<=0).length)*.057
  landings.push({enemy,age:-pause,warning:boss?.68:.36,show:boss?.46:.297})
  remaining--
@@ -116,13 +118,27 @@ function recordWave(rewards){
  run.seconds+=elapsedFight
  return record
 }
+// The bird joins on returning to camp after two tough opening waves.
+ // Record this once. Rearranging equipment later cannot toggle eligibility.
+const lightArmour=()=>['mage','ranger','assassin'].includes(job)
+function birdCompanion(){
+ return !lab&&!trial&&terrain.chapter===0&&wave<=12&&run.bird===true
+}
 function finishWave(){
  $('toast').hidden=true
  if(lab)return labResult(true)
  collectAll()
  const base=5+(bossWave?6:0)+Math.round(count('R04')*2)+(bonus('harvest')?5:0)
  gold+=base
- let heal=gainHealth(27+(bossWave?26:0)+(bonus('harvest')?20:0))
+ // First chapter recovery still preserves the manual meal in later chapters.
+ const rest=(wave>=9?12:27)+(bossWave?26:0)+(bonus('harvest')?20:0)
+ if(!lab&&!trial&&terrain.chapter===0&&wave<=7&&stageStats.taken>=hero.max*(lightArmour()?.21:.31)){
+  run.hardWaves=(run.hardWaves||0)+1
+  if(run.hardWaves>=2)run.bird=true
+ }
+ const floor=terrain.chapter!==0||wave<3?0:wave===3||wave===7?1:
+  birdCompanion()&&wave<12?.95:wave<=8?.80:wave<12?.58:0
+ let heal=gainHealth(Math.max(rest,Math.ceil(hero.max*floor)-hero.hp))
  const supper=hero.hp<hero.max*.6&&automatic('C03')&&consumeItem('C03')
  if(supper)heal+=gainHealth(Math.round(hero.max*.3))
  prepareLife()
@@ -155,6 +171,17 @@ function endless(){
 function hit(m,value,color='#ffb32a',slow=0,s=null,source=profession().utility[anim?.id==='E07'?0:anim?.id==='D08'?1:2],event=null){
  if(m.hp<=0)return
  if((m.k===3||m.elite)&&Relics.has('sun'))value*=1.12
+ // Late bosses resist repeated hits within a short burst. A pause to
+ // reposition restores the full damage allowance.
+ if(m.k===3&&wave>=8&&!trial){
+  if(!(m.braceUntil>elapsedFight)){m.braceUntil=elapsedFight+1;m.burstDamage=0;m.braced=false}
+  const room=Math.max(0,m.max*(wave===8?.20:.070)-m.burstDamage)
+  m.burstDamage+=value
+  if(value>room){
+   value=room+(value-room)*.12
+   if(!m.braced){m.braced=true;effect('text',m.x,m.y-100,.75,{str:'架勢強化',color:'#ffe7a0'})}
+  }
+ }
  const y=m.y-(m.k===3?72:34),dealt=Math.min(m.hp,value)
  stageStats.damage+=dealt;run.damage+=dealt;if(s)s.damage+=dealt
  if(!s?.i){
@@ -180,6 +207,10 @@ function hit(m,value,color='#ffb32a',slow=0,s=null,source=profession().utility[a
  if(m.hp<=0){
   stageStats.kills++;run.kills++
   Relics.drop(m)
+  if(terrain.chapter===0&&!trial&&!lab&&wave<=12&&!m.crystal&&stageStats.kills%5===0&&hero.hp>0&&hero.hp<hero.max*.55){
+   healPlayer(birdCompanion()?43:wave<=8?30:15)
+   sparkle(hero.x,hero.y-40,'#94ef64',8)
+  }
   if(!m.crystal&&hero.hp<hero.max&&Relics.has('leaf')&&elapsedFight>=hero.leafProc){
    healPlayer(6);hero.leafProc=elapsedFight+3
   }
@@ -235,7 +266,8 @@ function attackPlayer(m,areaHit=0,ice=false,ram=false){
  const h=hero
  if(phase!=='fight'||h.inv>0||!areaHit&&m.cool>0)return
  if(!areaHit)m.cool=m.k===3?1.2:1.05
- h.inv=.38
+ const finale=wave===12&&terrain.chapter===0&&!trial&&!lab
+ h.inv=birdCompanion()?.60:finale&&lightArmour()?.50:wave>=9?.36:.38
  const blocking=guardActive()
  const dir=facing(m.x-h.x,m.y-h.y)
  const face=vector(h.dir)
@@ -247,11 +279,13 @@ function attackPlayer(m,areaHit=0,ice=false,ram=false){
   afterParry(perfect);return perfect?'perfect':'held'
  }
  const veil=skills.some(s=>s.i.id==='G26'&&inZone(h,s))
- const dmg=Math.max(1,Math.round((veil?.5:1)*(areaHit||((m.k===3?18:7)+wave*.94)*(ram?1.3:m.elite?1.14:1))-h.defense))
- const absorbed=Math.min(dmg,h.shield),lost=Math.min(h.hp,dmg-absorbed)
+ const dmg=Math.max(1,Math.round((birdCompanion()?.85:1)*(veil?.5:1)*(areaHit||((m.k===3?(wave===4?13:18):7)+wave*.94)*(ram?1.3:m.elite?1.14:1))-h.defense))
+ // The final boss also pierces passive wards in melee. Manual guards still work.
+ const blockable=finale&&m.k===3?Math.ceil(dmg*(areaHit?.20:.48)):areaHit&&m.k===3&&wave>=8?Math.ceil(dmg*.55):dmg
+ const absorbed=Math.min(blockable,h.shield),lost=Math.min(h.hp,dmg-absorbed)
  stageStats.absorbed+=absorbed
  if(h.shieldFrom)h.shieldFrom.absorbed+=absorbed
- h.shield=Math.max(0,h.shield-dmg)
+ h.shield=Math.max(0,h.shield-absorbed)
  h.hp=Math.max(0,h.hp-lost);h.flash=.12;stageStats.taken+=lost
  if(job==='warrior'&&lost)focusGain()
  if(!h.hood&&active('A02')){h.hood=true;h.fast=3}
@@ -260,6 +294,10 @@ function attackPlayer(m,areaHit=0,ice=false,ram=false){
  Contact.defend(m,lost?'hurt':'guard')
  sound(lost?'hurt':'guard',h.x);screenPulse=lost?.29:0
  if(h.hp<=0){
+  if(birdCompanion()&&!run.rescue&&!run.revived&&!active('C05')){
+   run.rescue=true;h.hp=Math.ceil(h.max*.95);h.inv=2
+   playMove('F08',dir);say('引路鳥的救援 · 每趟一次');sound('forge');renderUI();return
+  }
   if(!run.revived&&consumeItem('C05')){
    run.revived=true;h.hp=Math.ceil(h.max*.25);h.inv=1
    playMove('F08',dir);say('不死鳥之羽 · 再戰');sound('forge');renderUI();return
@@ -312,10 +350,19 @@ function updateEnemy(m,dt){
   for(const [rate,until] of m.rates)if(until<=elapsedFight)m.rates.delete(rate)
   m.rate=Math.max(0,...m.rates.keys())
  }
- if(m.hp<=0||m.stun>0||m.frozen>0)return
+ // Bosses can be interrupted briefly, but repeated casts cannot suppress
+ // every late warning. Continue the cast timer during crowd control.
+ if(m.hp<=0)return
+ if(m.stun>0||m.frozen>0){
+  if(m.k===3&&wave>=8&&!m.charge&&!m.wind){
+   m.cast-=dt
+   if(m.cast<=0&&dist(m,h)<560&&clearShot(m,h,.14))warning(m)
+  }
+  return
+ }
  if(m.k===4){if(!leading(m,dt))hoverBee(m,dt);constrain(m);return}
  if(m.k===3&&!m.enraged&&m.hp<=m.max*.48){
-  m.enraged=true;m.sprint=1;m.cast=Math.min(m.cast,1.3)
+  m.enraged=true;m.sprint=1;m.cast=Math.min(m.cast,wave>=8?.28:1.3)
   const kind=Seasons.profile().elements[Seasons.tier()],frost=kind==='ice',color=Seasons.palette[kind][2]
   effect('combo',m.x,Math.max(107,m.y-155),1.25,{str:Seasons.profile().shouts[Seasons.tier()]+'覺醒',color})
   sparkle(m.x,m.y-83,color,21)
@@ -346,7 +393,7 @@ function updateEnemy(m,dt){
   const separate=Math.min(dt*382,gap-push)
   m.x+=dx*separate;m.y+=dy*separate
  }
- if(m.k===3||m.k===0&&wave>=3){
+ if(m.k===3||m.k===0&&wave>=3||m.elite&&wave>=9){
   m.cast-=dt
   if(m.cast<=0&&r<560&&clearShot(m,h,.14))warning(m)
  }
@@ -359,7 +406,7 @@ function updateEnemy(m,dt){
   const f=dt*pace[m.k]*Seasons.profile().tempo[m.k]*(m.enraged?1.35:1)*Math.min(1.8,1+wave*.035)*(m.slow>0?1-m.rate:1)/r
   walkEnemy(m,h,f,r)
  }else if(m.cool<=0){
-  const duration=m.k===3?.54:m.elite?.35:FirstSteps.opening()?.78:.42
+  const duration=m.k===3?(wave===4?.78:.54):m.elite?.35:FirstSteps.opening()?.78:wave<=4?.55:.42
   m.wind={left:duration,duration,aim:direction(h.x-m.x,h.y-m.y)}
  }
  for(const other of mobs){

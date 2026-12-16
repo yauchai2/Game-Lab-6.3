@@ -522,14 +522,14 @@ const FieldTools=(()=>{
   if(bot&&!modal&&e.target!==$('takeOver'))stop()
  },true)
  window.addEventListener('pagehide',()=>save())
- let provision=null
+ let provision=null,lastHit=0,lastTotal=0
  function drive(dt){
   if(!bot||modal||drag)return
   if(padMove||padAim){stop();return}
   if(ended()||trial||lab){stop();return}
   const key=phase+wave
   if(stage!==key){
-   stage=key;age=0;next=0;autoStride=null
+   stage=key;age=0;next=0;autoStride=null;lastHit=0;lastTotal=0
    provision=phase==='shop'?Quartermaster.camp():null
    $('takeOver').textContent=provision?'AI 整備 · 接手':'AI 遊玩中 · 接手'
   }
@@ -555,7 +555,8 @@ const FieldTools=(()=>{
   const m=nearest()[0],d=m?dist(m,hero):Infinity
   const target=m&&(leg.active||d<380)&&clearShot(hero,m,.13)
   const a=target?direction(m.x-hero.x,m.y-hero.y,d):null
-  const reach=hero.moon?245:({axe:131,maul:137,fist:84,lance:151,buckler:211,stars:210,wand:224,orb:225,codex:245,longbow:268,shortbow:217,crossbow:250})[discipline().id]||78
+  if(stageStats.damage!==lastTotal){lastTotal=stageStats.damage;lastHit=age}
+  const reach=age-lastHit>10?62:hero.moon?245:({axe:131,maul:137,fist:84,lance:151,buckler:211,stars:210,wand:224,orb:225,codex:245,longbow:268,shortbow:217,crossbow:250})[discipline().id]||78
   const p=toMetres(hero),q=leg.guide||destination()
   autoStride=a?d>reach?a:null:leg.active?m?direction(m.x-hero.x,m.y-hero.y):null:direction(q.x-p.x,q.z-p.z)
   if(!a)return

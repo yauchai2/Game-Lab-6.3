@@ -117,7 +117,7 @@ const fusion=(i,bag=inventory)=>{
  if(j&&j.mate===i.uid&&edge(i,j))return skillPairs.find(p=>p.key===pairKey(i.id,j.id))
 }
 function compatible(id,s,g,bag){
- if(id==='S12')return bag.filter(i=>skill(i)&&edge(s,i)).length>=2
+ if(id==='S12')return bag.filter(i=>skill(i)&&(!s||edge(s,i))).length>=2
  return db[id].tags.some(t=>t==='通用'||tagged(g,t))
 }
 function linksTo(s,g,bag=inventory){
