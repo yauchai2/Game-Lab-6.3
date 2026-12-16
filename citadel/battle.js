@@ -298,7 +298,7 @@ function attackPlayer(m,areaHit=0,ice=false,ram=false){
  const exposure=!lab&&!trial&&wave>=8&&wave<=12?damageTaken[job][run.stance??0]:1
  // Late elites punish standing still. Manual block resolves before this hit.
  const impact=!lab&&!trial&&wave>=9&&wave<=11&&m.elite?1+.18*(wave-8):1
- const region=wave>=8&&wave<=12&&!lab&&!trial?regionalImpact[terrain.chapter]:1
+ const region=wave===12&&terrain.chapter===3&&!lab&&!trial?.82:wave>=8&&wave<=12&&!lab&&!trial?regionalImpact[terrain.chapter]:1
  const aid=birdCompanion()?(lightArmour()?.77:job==='warrior'?.94:.85):1
  const dmg=Math.max(1,Math.round(region*impact*exposure*aid*(veil?.5:1)*(areaHit||((m.k===3?(wave===4?13:18):7)+wave*.94)*(ram?1.3:m.elite?1.14:1))-h.defense))
  // The final boss also pierces passive wards in melee. Manual guards still work.
