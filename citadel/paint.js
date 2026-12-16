@@ -110,7 +110,7 @@ function paintFX(){
    }
   }
   else if(f.type==='ray'){rayFlash(f,t)}
-  else if(f.type==='starlight'){starWave(f,t)}
+  else if(f.type==='finisher'){drawUltimate(f,t)}
   else if(f.type==='ghost'){
    // The afterimage winds up from the exact attack pose, then completes
    // its own swing in place after the knight has moved away.
@@ -134,7 +134,7 @@ function paintFX(){
    const k2=METRE/world3D.units
    const toX=f.x+((narrow?723:950)-foot.x)*k2,toY=f.y+((narrow?64:40)-foot.y)*k2
    const x=f.x*(1-k)+toX*k,y=f.y*(1-k)+toY*k-104*Math.sin(PI*t)
-   crop(ctx,10,[0,85,32,32],x-14,y-14,28,28)
+   mintToken(ctx,x-14,y-14,28,28)
   }else if(f.type==='fieldPulse'){
    dot(ctx,f.x,f.y,f.r*t,f.r*world3D.sn*t,f.color,3.3*(1-t))
   }else if(f.type==='burst'){
@@ -267,7 +267,7 @@ function paintZone(s,p,color,r=s.r){
     ctx.beginPath();ctx.arc(0,0,r*(.2+(time*.52+j*.43)%.8),0,1.6);ctx.strokeStyle='#fff3faac';ctx.lineWidth=3;ctx.stroke()
    }else star(ctx,0,-.8*r,8,'#ffec91',4)
   }
-  if(id==='G14')star(ctx,0,0,r*.45,'#ffe669a6')
+  if(id==='G14')star(ctx,0,0,r*.45,'#ffe669a6',5)
   ctx.restore()
  }
  if(id==='G02'){

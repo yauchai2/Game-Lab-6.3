@@ -24,7 +24,12 @@ def load(name,changes):
     sys.modules[name]=mod
     exec(compile(text,str(file),'exec'),mod.__dict__)
     return mod
+pattern=(source/'diorama.py').read_text()
+apron=pattern[pattern.index('    # Star pennant'):pattern.index('    for x in [-1.36,1.36]:')]
+valance=pattern[pattern.index('    # Raised shop medallion'):pattern.index('    for j in range(3):\n        cube((.5+j*.27,')]
 di=load('diorama',[
+ (apron,'    market.counter()\n'),
+ (valance,'    mark();market.sign();part("badge")\n'),
  ('segments=32,ring_count=18','segments=16,ring_count=10'),
  ('major_segments=64,minor_segments=12','major_segments=22,minor_segments=7'),
  ('bev.segments=4','bev.segments=2'), ('vertices=n','vertices=min(20,n)'),
@@ -41,14 +46,16 @@ di=load('diorama',[
  ('    for x in [-.3,-.01]:','    part("head");mark()\n    for x in [-.3,-.01]:'),
  ('    path([(-.196,-.425','    part("eyes");mark()\n    path([(-.196,-.425'),
  ('    body=set(bpy.context.scene.objects)','    part("head");body=set(bpy.context.scene.objects)'),
- ('    # Raised shop medallion and rolled blanket','    mark()'),
- ('    star(0,-1.504,2.757,.282,lemon)','    star(0,-1.504,2.757,.282,lemon);part("badge")'),
  ('if o not in body: o.location.z+=.61','if o not in body: o.location.z+=.79')
 ])
+sys.path.insert(0,str(home))
+import market
+di.market=market
+di.rune=market.rune
 stem=(source/'critters.py').read_text()
 ci=load('critters',[(stem[stem.index('for idx,name in enumerate(kinds):'):],''),
   ('sub.levels=1;sub.render_levels=1','sub.levels=0;sub.render_levels=0'),
-  ('flat=1,faces=12','flat=1,faces=10')])
+  ('flat=1,faces=12','flat=1,faces=10'),('star(','rune(')])
 bpy.context.preferences.filepaths.save_version=0
 bank={}
 directions=[]
@@ -181,6 +188,10 @@ else:
     di.mark=mark
     di.part=part
     di.cart()
+    # Clear the merchant’s eyes at the oblique game camera angle.
+    for o in parts['badge']:
+        o.location.x-=.796
+        o.location.z+=.147
     cart=bpy.context.scene
     cart.name="Hazel's travelling stall"
     ci.offsets={}
@@ -206,7 +217,7 @@ else:
         hands.append(joint)
     lamps=[bone('lamp'+str(x),(x,-.74,2.63)) for x in [-1.36,1.36]]
     herbs=[bone('potion'+str(j),(-.69+j*.32,-.51,1.23)) for j in range(3)]
-    badge=bone('badge',(0,-1.38,3.74))
+    badge=bone('badge',(-.796,-1.38,3.904))
     def welcome(t,state):
         # Idle loop plus a raised paw and a small bow for interactive blending.
         a=1 if state=='ready' else 0
@@ -223,8 +234,8 @@ else:
         for j,item in enumerate(herbs):
             item.location.z=1.23+(.023+.015*math.cos(t-j*1.4))*a
     record('cart',list(ci.offsets),welcome)
-    di.crest()
-    record('crest',[None])
+    market.waypost()
+    record('waypost',[None])
     bpy.context.window.scene=cart
     (dest/'figures.js').write_text('const figures3D='+json.dumps(bank,separators=(',',':'))+';\n')
     if '--source' in sys.argv:

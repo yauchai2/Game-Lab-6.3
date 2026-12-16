@@ -23,7 +23,7 @@ def write_site(dest):
         raise SystemExit('Choose a new or empty output directory.')
     (dest/'assets').mkdir(parents=True,exist_ok=True)
     (dest/'.nojekyll').touch()
-    (dest/'three.LICENSE.txt').write_bytes((here/'vendor/three.LICENSE').read_bytes())
+    (dest/'licenses.txt').write_text(build.licenses())
     blocks={}
     def publish(name,ext,data):
         sha=hashlib.sha256(data).hexdigest()[:16]
@@ -65,7 +65,7 @@ def write_site(dest):
     # Preserve the same source order and classic global bindings as index.html.
     skip={'knight.js','wardrobe.js','figures.js','visitors.js','music.js','realm-music.js','town-music.js'}
     code=[f'window.{key}={compact(value)}' for key,value in banks.items()]
-    code+=['const {model,Gallery,Wardrobe,figures3D,realmFigures}=window.starActors\ndelete window.starActors']
+    code+=['const {model,Gallery,Wardrobe,figures3D,realmFigures}=window.travelModels\ndelete window.travelModels']
     for entry in build.list_sources('index.html'):
         if entry.suffix=='.js' and entry.name not in skip:
             code.append(entry.read_text())
@@ -76,7 +76,7 @@ def write_site(dest):
     page=re.sub(r'<link rel="stylesheet" href="([^"]+)">',lambda m:'<style>\n'+(here/m[1]).read_text()+'\n</style>',page)
     page=re.sub(r'<script src="([^"]+)"></script>\s*','',page)
     meta='<meta name="application-version" content="'+release+'">\n'
-    meta+='<meta name="description" content="和五星冒險隊一起出發。自由移動、閃避和戰鬥，在背包拼出專屬招式，探索五個國度。">\n'
+    meta+='<meta name="description" content="和五位冒險者一起出發。自由移動、閃避和戰鬥，在背包拼出專屬招式，探索五個國度。">\n'
     meta+=f'<link rel="preload" href="{path}" as="script">\n'
     page=page.replace('</head>',meta+'<style>'+ (web/'arrival.css').read_text()+'</style></head>')
     params=compact({'blocks':blocks,'url':path,'version':release})

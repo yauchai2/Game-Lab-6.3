@@ -36,5 +36,5 @@ def main():
             dump(key,key,path,a.quality,'plate' if style=='views' else 'signature')
             render('sheets.py' if style=='views' else 'studio.py',path/(key+'.npz'),prints/(name+'.png'))
         if style=='views' and all((path/(k+'.npz')).exists() for k in PLAN):
-            render('sheets.py',path,root/'Starfall-Turnarounds.blend',True)
+            render('sheets.py',path,root/'Wanderers-Turnarounds.blend',True)
 if __name__=="__main__":main()

@@ -14,8 +14,8 @@ const supportPairs=[
 const cutPairs=Object.entries(cuts).map(([out,[name,,,,,,a,b]])=>({a,b,out,name,key:pairKey(a,b),effect:db[out].effect+' 適用於'+cutDescription(out)+'。'}))
 const singles=[
  {key:'level',name:'同款鍛造',a:'W03',b:'W03',effect:'兩件同款同級裝備合成一件。二階為 1.65 倍，三階為 2.3 倍。'},
- {key:'infuse',name:'星砂淬鍊',a:'M01',b:'G01',effect:'消耗 3 份星砂，令一件技能的主數值提高 10%。每件限一次。'},
- {key:'sew',name:'縫上星章',a:'M04',b:'A01',effect:'消耗 1 軸金線，為一件防具增加 10 點生命上限。每件限一次。'},
+ {key:'infuse',name:'魔晶砂淬鍊',a:'M01',b:'G01',effect:'消耗 3 份魔晶砂，令一件技能的主數值提高 10%。每件限一次。'},
+ {key:'sew',name:'縫上護符',a:'M04',b:'A01',effect:'消耗 1 軸金線，為一件防具增加 10 點生命上限。每件限一次。'},
  {key:'brew',name:'紅莓藥水',a:'M03',b:'M03',effect:db.C01.effect}
 ]
 const books=[
@@ -36,7 +36,7 @@ function findCrafts(tab,focus=null){
   else if(rule.key==='infuse'||rule.key==='sew'){
    const test=rule.key==='infuse'?i=>skill(i)&&!i.infused:i=>i.id[0]==='A'&&!i.star
    matches=inventory.filter(test).map(i=>[i])
-   reason=rule.key==='infuse'?'需未淬鍊技能':'需無星章防具'
+   reason=rule.key==='infuse'?'需未淬鍊技能':'需無護符防具'
   }else{
    const leveling=rule.key==='level'
    const ok=i=>tab===0?!i.mate:tab===2||tab===4?!i.extra:true

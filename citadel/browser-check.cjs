@@ -2,7 +2,7 @@
 'use strict'
 const assert=require('node:assert/strict'),path=require('node:path'),{pathToFileURL}=require('node:url')
 const pw=require(process.env.PW||'playwright'),webkit=!!process.env.WEBKIT
-const filename=path.resolve(process.argv[2]||path.join(__dirname,'../Star-Knight-City.html'))
+const filename=path.resolve(process.argv[2]||path.join(__dirname,'../Wanderers.html'))
 ;(async()=>{
  const web=await (webkit?pw.webkit.launch():pw.chromium.launch({channel:'chrome'}))
  let step='boot',p
@@ -38,15 +38,16 @@ const filename=path.resolve(process.argv[2]||path.join(__dirname,'../Star-Knight
   await press('b');await wait('modal==="outfit"');await press('b')
   step='import old campaign'
   const old=require('./fixtures/Citadel-v4.json')
+  const saves=async()=>{await click('#moreOptions');await click('#journeyOptions')}
   const file=async d=>p.locator('#saveFile').setInputFiles({name:'Archive.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(d))})
-  await press('h');await wait('modal==="guide"')
+  await press('h');await wait('modal==="guide"');await saves()
   await file(old);await wait('pendingArchive?.legacy&&pendingArchive?.realms?.length===1')
   await click('#confirmLoad')
   await wait('!modal&&!home&&phase==="shop"')
   await press('p')
   if(await read('!!modal'))await click('#confirmReturn')
   await press('n');await wait('modal==="stars"');await press('Escape')
-  await press('h');await wait('modal==="guide"')
+  await press('h');await wait('modal==="guide"');await saves()
   await file(old);await wait('pendingArchive?.legacy')
   await click('#confirmLoad');await wait('!modal&&!home')
   console.log('PASS  Wheel, keys, zoom and quality saved on reload, poses, constellations')
@@ -142,6 +143,7 @@ const filename=path.resolve(process.argv[2]||path.join(__dirname,'../Star-Knight
   console.log('PASS  Map marker, travel distance, reload and unpin')
   step='portable archives'
   await press('h');await wait('modal==="guide"')
+  await saves()
   const blob=await read('makeArchive()'),arc=JSON.parse(blob)
   assert.equal(arc.realms.length,0)
   const legacy=structuredClone(old)
@@ -159,7 +161,7 @@ const filename=path.resolve(process.argv[2]||path.join(__dirname,'../Star-Knight
   await click('#cancelLoad');assert.equal(await read('makeArchive()'),blob)
   await click('#resume')
   await realm(1);await back()
-  await press('h');await wait('modal==="guide"')
+  await press('h');await wait('modal==="guide"');await saves()
   await file(JSON.parse(earned));await wait('pendingArchive!=null')
   await click('#confirmLoad');await wait('!modal&&journey.chapter===0&&!atHome()')
   assert.equal(await read('makeArchive()'),earned)

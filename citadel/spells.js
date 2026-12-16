@@ -207,7 +207,7 @@ function unleash(s,center,a){
   hero.bloom={p:{x:hero.x,y:hero.y},s,life:4,tick:1}
   procPath('spring',hero)
  }
- if(hero.paths.aurora&&hero.cometUntil>elapsedFight&&tagged(s.i,'星光')){
+ if(hero.paths.aurora&&hero.cometUntil>elapsedFight&&tagged(s.i,'奧術')){
   const star=targetAt(a)
   procPath('aurora',star)
   effect('meteor',star.x,star.y,.46,{r:78,color:'#ffcf45'})

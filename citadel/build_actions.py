@@ -27,7 +27,7 @@ def schedule(moves):
     return timing,order
 
 def build_arm(col,names):
-    arm=layout.obj(col,'Star Knight',bpy.data.armatures.new('星盾騎士'))
+    arm=layout.obj(col,'Star Knight',bpy.data.armatures.new('遠境旅團'))
     bpy.context.view_layer.objects.active=arm
     arm.select_set(True)
     arm.scale=(SIZE,)*3
@@ -150,7 +150,7 @@ def build(output):
     timing,order=schedule(moves)
     poses=p[order]
     scene=bpy.context.scene
-    scene.name='Knight  /  星盾騎士'
+    scene.name='Knight  /  遠境旅團'
     scene.render.fps=20
     scene.frame_start=1
     scene.frame_end=len(poses)

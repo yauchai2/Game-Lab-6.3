@@ -59,7 +59,7 @@ main:not(.still) .lootButton{animation:lootRise .46s ease-out .12s both}
 .wishRest{margin:auto;display:grid;justify-items:center;text-align:center;gap:16px;padding:34px;color:#855022}
 .wishRest img{width:103px;height:103px}
 #outfit .shelfItem.wished{background:#c1edd9;border-color:#6ddfb5}
-#outfit .shelfItem.wished:before{content:'✦';position:absolute;left:-3px;top:-3px;border-radius:18px;background:#146452;color:#fffcc2;font-size:16px;line-height:21px;width:21px;z-index:1}
+#outfit .shelfItem.wished:before{content:'◆';position:absolute;left:-3px;top:-3px;border-radius:18px;background:#146452;color:#fffcc2;font-size:16px;line-height:21px;width:21px;z-index:1}
 main:not(.still) .wishEnter{animation:buttonIn .27s ease-out var(--delay) both}
 main:not(.still) .wishTwinkle{animation:twinkleWish 2.05s ease-in-out var(--delay) infinite alternate}
 main:not(.still) .wishStage .wishLight{animation:wishTurn 24s linear infinite}

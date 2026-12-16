@@ -1,0 +1,191 @@
+/* Common, quiet menu surfaces. Immersive mode keeps these in the compass. */
+main .cream{font-family:var(--type);font-weight:710;color:var(--brown)}
+main .cream :is(h2,h3,b,strong){font-weight:810}
+main .cream h2 .ink{width:1.04em;height:1.04em;color:#167565}
+main .cream button:is(.green,.active){background:linear-gradient(#a5d42f,#75ad1c 91%);font-weight:810;color:#fffdf2}
+main .cream button.teal{background:linear-gradient(#209f8b,#087865 88%);color:#fffef6;border-color:#0c796c}
+main .cream button:is(.green,.active,.teal):disabled{text-shadow:none;color:#6e6047;box-shadow:none;background:#eddcbd;border-color:#e8ca9c;opacity:1}
+main .cream :is(button.icon,button.green,button.teal,button.soft){transition:scale .12s,filter .12s}
+main .cream :is(button.icon,button.green,button.teal,button.soft):active:enabled{scale:.97}
+main .cream button.icon svg{color:var(--brown)}
+main.narrow .cream header button.icon{height:55px;width:55px}
+main.narrow .cream header button.icon svg{width:28px;height:28px}
+main .cream :is(button,select,input):focus-visible,.padFocus{outline:3px solid #00846c;outline-offset:2px}
+main .cream .settingScroll button:focus-visible{outline-offset:-3px}
+#compass{padding:22px 24px 24px;width:482px}
+#compass header{border-bottom:2px solid var(--rule);padding:0 2px 13px;margin-bottom:5px}
+#compass h2{letter-spacing:.02em}
+#compass small{display:block;margin:7px 0 0}
+#compass .compassOptions{display:grid;grid-template-columns:repeat(2,1fr);gap:0 18px}
+#compass .compassOptions button{justify-content:flex-start;border:0;background:none;box-shadow:none;font-size:19px;padding:0 6px;gap:10px;height:61px;white-space:nowrap;color:var(--brown);border-radius:12px;translate:0 0}
+#compass .compassOptions button b{font-weight:780;letter-spacing:.025em}
+#compass .compassOptions button .ink{color:#a76119;font-size:1.18em;transition:scale .12s,rotate .12s}
+#compass .compassOptions button .ink:is(.gear,.map,.skills){color:#138173}
+#compass .compassOptions button .ink:is(.group,.book,.fountain){color:#286f98}
+#compass .compassOptions button kbd{background:#fff8e3;font:750 14px system-ui;line-height:24px;border-color:#edd3aa;box-shadow:0 1px 0 #d4a66b78}
+#compass .compassOptions button:is(:hover,:focus-visible,.padFocus){background:#f5d4a754}
+#compass .compassOptions button:hover .ink{scale:1.12;rotate:-7deg}
+#compass footer{border-top:2px solid var(--rule);padding-top:16px;margin-top:6px}
+#compass footer button{height:49px;min-width:137px;font-size:20px;border-radius:25px}
+main.narrow #compass{padding:33px 30px 35px;width:584px}
+main.narrow #compass header{padding:0 5px 20px}
+main.narrow #compass .compassOptions button{font-size:26px;height:95px;padding:0 9px;gap:16px}
+main.narrow #compass footer{margin-top:12px;padding-top:23px}
+main.narrow #compass footer button{font-size:27px;height:69px;min-width:172px;border-radius:32px}
+main.narrow #compass footer span{font-size:22px}
+/* The pack is the preview. Each pair shows the expansion and its reward. */
+#stars{position:absolute;width:818px;padding:22px 28px 23px;border-radius:31px}
+#stars header{padding:0 2px 15px;border-bottom:2px solid var(--rule)}
+#stars header b{display:flex;align-items:center;gap:8px;margin-right:7px;font-size:18px;color:#824916}
+#stars header b .ink{margin-left:17px;color:#ae6719}
+.talentLayout{display:grid;grid-template-columns:296px 1fr;align-items:stretch;gap:24px;margin:21px 0}
+.packPreview{background:#166354;color:#fff6cd;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;border-radius:23px;box-shadow:inset 0 4px 5px #13352145}
+.starGrid{display:grid;grid-template-columns:repeat(8,26px);grid-auto-rows:26px;gap:4px}
+.starGrid i{border-radius:5px;background:#134e43;border:1px solid #297a66}
+.starGrid i[title]{cursor:pointer}
+.starGrid .open{background:#84d4af;box-shadow:inset 0 2px #ffffff50}
+.starGrid .focus{background:#ffd362;border-color:#ffe398;box-shadow:inset 0 2px #fff3b4}
+.spaceCount{font-size:19px}
+.talentTree{display:grid;grid-template-rows:repeat(4,1fr);gap:9px}
+.talentLane{display:grid;grid-template-columns:1fr 19px 1fr;gap:5px;align-items:center}
+.talentLane>.ink{color:#b28554}
+.talentNode{justify-content:flex-start;padding:0 12px;gap:12px;font-size:19px;text-align:left;border:1px solid #d79c5d38;border-radius:16px;background:#f9e2be;color:#69381c;box-shadow:none;height:100%;transition:background .2s}
+.talentNode .ink{color:#a65d18;width:27px;height:27px}
+.talentNode :is(.ink.lock,.ink.tick){margin-left:auto;width:20px;height:20px}
+.talentNode.locked{color:#836041}
+.talentNode.locked .ink{color:#8e6945}
+.talentNode.lit{background:#d8ecd0;color:#0c674e}
+.talentNode.lit .ink{color:#147462}
+.talentNode[aria-pressed=true]{background:#fffbeb;box-shadow:0 0 0 2px #e5a234,0 4px 8px #b0713433}
+.talentNode small{display:block;font-size:.78em}
+#stars footer{border-top:2px solid var(--rule);padding:15px 0 0;gap:14px;flex-wrap:wrap;min-height:95px}
+#stars footer>div{flex:1;min-width:276px}
+#stars footer p{margin:2px 0 0;font-size:16px}
+#stars .routeHint,#stars .reward{color:#126851}
+#stars footer button{font-size:18px;padding:8px 18px;height:48px}
+#stars .starNote{font-size:15px;margin-top:12px;color:#895022}
+main.narrow #stars{width:590px;padding:31px 26px}
+main.narrow #stars :is(header b,footer p){font-size:21px}
+main.narrow #stars header h2{font-size:29px}
+main.narrow .talentLayout{grid-template-columns:1fr}
+main.narrow .starGrid{grid-template-columns:repeat(8,34px);grid-auto-rows:34px;gap:5px}
+main.narrow .spaceCount{font-size:24px}
+main.narrow .talentLane{height:85px}
+main.narrow .talentNode{font-size:24px;padding:0 19px;gap:14px}
+main.narrow .talentNode .ink{width:31px;height:31px}
+main.narrow #stars footer>div{flex-basis:100%}
+main.narrow #stars footer button{height:65px;flex:1;font-size:24px}
+main.narrow #stars h3{font-size:25px}
+main.narrow #stars .starNote{margin-top:21px;font-size:20px}
+
+/* Keep the field visible while comparing the four offers. */
+main.packed #recap{border-radius:23px;top:97px;padding:11px 15px 14px}
+main.minimal.packed #recap{display:block;top:91px;padding:11px 14px 13px;background:#192d27db;border:1px solid #fff8d789}
+main.packed #recap :is(.waveSummary,.waveToggle){display:flex;align-items:center;justify-content:center;gap:17px}
+main.packed #recap .waveToggle{pointer-events:auto;box-shadow:none;background:none;border:0;padding:0 3px;color:inherit;font-size:18px;gap:13px;line-height:1.4;height:40px}
+main.packed #recap .waveToggle .ink{width:18px;height:18px}
+main.packed #recap .waveToggle:disabled{opacity:1;filter:none}
+main.minimal.packed #recap .waveToggle span{color:#ffdc85}
+main.minimal.packed #recap .waveToggle:focus-visible{outline-color:#ffe090}
+main.minimal.packed #recap .waveToggle:hover{background-color:#ffffff0f}
+main.packed #recap .waveDetails{padding:7px 0 4px}
+main.packed #recap :is(.haulSummary,.drops){display:flex;flex-wrap:wrap;gap:9px;line-height:1.4;align-items:center}
+main.packed #recap :is(.haulSummary,.drops):empty{display:none}
+main.minimal.packed #recap .unlocked{display:inline-block;margin:0 6px;color:#d0ffca;background:none;padding:0}
+main.packed #recap .waveTips{margin-top:5px}
+main.packed #recap .bossHint{line-height:1.35}
+main.minimal.packed #recap .waveTips p{font-size:16px;text-wrap:balance}
+main.minimal.packed #recap .waveTips .trailTip{color:#a6fbe8}
+main.minimal.packed #recap .waveTips .bossHint{color:#ffda8c}
+main.minimal.packed.narrow #recap :is(.waveToggle,.lootButton){height:55px;font-size:21px}
+main.minimal.packed.narrow #recap .waveTips p{font-size:20px}
+main.packed:not(.inLab):not(.narrow) #toast{top:496px;max-width:600px;pointer-events:none}
+main.packed.narrow #toast{top:441px;max-width:490px;pointer-events:none}
+main.packed #help .ink{width:26px;height:26px}
+main #bookButton .ink{height:26px;width:26px}
+main .wide{padding:19px 23px;gap:10px}
+main .wide header{padding:0 0 11px;margin:0;border-bottom:2px solid var(--rule)}
+main #book header>button:not(.icon){font-size:15px;height:36px;padding:0 13px}
+main #book:not([hidden]) #recipeNote{font-size:15px;color:#81491e}
+main #book #pouch{background:none;padding:1px 3px;box-shadow:none}
+main #book #pouch b{color:#884409}
+main .wide :is(#tabs,.statTabs){display:flex;gap:5px;background:#ebcca259;border-radius:18px;padding:4px}
+main .wide :is(#tabs,.statTabs) button{padding:7px 3px;flex:1;border:0;box-shadow:none;color:#885025;background:none;border-radius:15px;font-size:16px}
+main .wide :is(#tabs,.statTabs) button[aria-pressed=true]{background:#0b7869;color:white;box-shadow:0 2px 3px #96421b35}
+main .wide .recipe{padding:12px 4px;border-color:var(--rule);cursor:pointer;gap:12px}
+main .wide .recipe:first-child{border:0}
+main .wide .recipe .copy{line-height:1.33}
+main .wide .recipe button.foldEntry{display:inline-flex;min-width:0;max-width:none;text-align:left;padding:3px 0;color:var(--brown);font-size:18px;background:none;box-shadow:none;border:none;font-weight:820;line-height:1.4;gap:10px}
+main .wide .recipe .foldEntry .ink{color:#ae6a27;width:.83em;height:.83em;transition:rotate .17s}
+main .wide .recipe .foldEntry[aria-expanded=true] .ink{rotate:180deg}
+main .wide .recipe p,main .wide .recipe small{font-size:15px;line-height:1.45;font-weight:675}
+main .wide .recipe .foldInfo{color:#572e16;padding-block:4px}
+main .wide .recipe .ingredients{font-weight:690;color:#824c1e}
+main .wide .recipe .craftAction button:disabled{font-size:15px}
+main .wide .recipe .craftAction{gap:7px}
+main .wide .recipe .craftAction button{min-height:37px}
+main #stats #statTop{background:none;padding:0 0 4px}
+main #statTop small{font-size:15px;color:var(--burnt)}
+main #statTop strong{font-size:20px}
+main.narrow .wide{padding:15px 21px 17px;gap:9px}
+main.narrow .wide header{padding-bottom:8px}
+main.narrow .wide h2{font-size:27px}
+main.narrow .wide :is(#tabs,.statTabs) button{font-size:20px;padding-block:8px}
+main.narrow #book header>button:not(.icon){font-size:20px;height:46px}
+main.narrow #book #pouch{font-size:20px}
+main.narrow #book:not([hidden]) #recipeNote{font-size:18px}
+main.narrow .wide .recipe button.foldEntry{font-size:23px;min-height:43px}
+main.narrow .wide .recipe .craftAction button{font-size:19px;min-height:50px}
+main.narrow .wide .recipe p,main.narrow .wide .recipe small,main.narrow #statList .recipe .subtle{font-size:19px}
+main.narrow #statTop small{font-size:19px}
+main.narrow #statTop strong{font-size:24px}
+main.narrow #stats>.total{font-size:19px}
+#returnTrip .returnLoss{color:#9f411c;font-weight:775}
+#returnTrip .returnLoss:before{content:'！';color:#a94a20}
+main.narrow #returnTrip footer button{min-height:63px}
+main.narrow #relics .wishActions button{min-height:65px}
+main.narrow #relics .wishStack{font-size:21px}
+main.narrow #relics .wishNote p{font-size:20px}
+main.narrow #atlas .destinations>button{min-height:65px;font-size:22px}
+main.narrow #atlas .destinations .mapInfo{font-size:19px}
+main.narrow #atlas .destinations nav button{min-height:51px}
+main.narrow #atlas .mapKey span{font-size:20px}
+main .cream .subtle{color:#85522d}
+
+
+main.minimal.packed.narrow #recap{top:106px}
+main.narrow #statList .recipe button.foldEntry{font-size:23px;line-height:1.4}
+#guild .member{gap:16px;padding:27px 30px}
+#guild .member .careerSwitch{display:flex;gap:4px;background:#c3894126;border-radius:30px;padding:4px}
+#guild .member .careerSwitch button{box-shadow:none;flex:1;background:none;border:0;border-radius:30px;padding:6px;font-size:18px;color:#82502c}
+#guild .member .careerSwitch [aria-pressed=true]{background:#fff9ea;box-shadow:0 2px 5px #8a4a1545;color:#176756}
+#guild .emblems{border:0;padding:0}
+#guild .emblems button{min-height:69px;border-radius:18px;font-size:16px;background:#f4dbb577}
+#guild .member :is(.armText,.spellInfo){font-size:18px}
+main.narrow #guild .member{padding:23px 30px 27px;gap:18px}
+main.narrow #guild .member .careerSwitch button{font-size:23px;padding:10px}
+main.narrow #guild .emblems button{min-height:80px;font-size:19px}
+main.narrow #guild .member :is(.armText,.spellInfo){font-size:22px}
+main #viewer h2{margin-bottom:19px}
+main #viewer #exit{font-size:24px;width:43px;height:43px}
+main #viewer .motionRow button{flex:1}
+main #viewer button,main #viewer select{font-size:18px;min-height:43px}
+main #viewer #directions{gap:10px;margin:20px auto}
+main #viewer #directions button{font:900 24px/1.15 system-ui;background:#f6dfb9;box-shadow:0 2px 0 #ce9963;border:0}
+main #viewer #directions button.active{background:#148e75;color:#fffce9;box-shadow:0 2px 0 #125745}
+main #viewer #directions span{font-size:17px}
+main #viewer .rule{gap:15px;padding:16px 0 4px}
+main #viewer #frame{accent-color:#13866e;height:32px}
+main #viewer .motionFoot{justify-content:space-between}
+main #viewer #event{font-size:16px;color:#925021;line-height:1.5}
+main #viewer #anchors{font-size:16px;padding-inline:18px}
+main #viewer #motionDetails,main #viewer .motionHelp{font-size:16px;color:#794425;text-align:center}
+main #viewer:has(#motionDetails:not([hidden])) .motionHelp,main.narrow #viewer .motionHelp{display:none}
+main.narrow #viewer button,main.narrow #viewer select{min-height:50px}
+main.narrow #viewer #directions{gap:11px}
+
+#guild .member button.finisher{min-height:69px;text-align:left;justify-content:flex-start;gap:15px;padding:10px 25px;background:linear-gradient(110deg,#fff9e6,color-mix(in srgb,var(--back) 34%,#fff9eb));border:1px solid #c5783263;border-radius:18px;font-size:21px;box-shadow:inset 0 1px 1px white,0 2px 0 #85512b2f}
+#guild .finisher .ink{width:1.4em;height:1.4em;color:var(--accent)}
+#guild .finisher span{margin-left:auto;color:#187460;font-size:0.88em}
+main.narrow #guild .member button.finisher{font-size:24px;min-height:80px}
+

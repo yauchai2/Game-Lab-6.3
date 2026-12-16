@@ -264,7 +264,7 @@ main{position:fixed}
 .narrow.fighting :is(#land,#grove){mask-image:linear-gradient(black 97%,transparent)}
 .narrow:not(.fighting) :is(#land,#grove){mask-image:linear-gradient(black 90%,transparent)}
 
-/* 花溪星途 */
+/* 花溪古道 */
 :is(#land,#grove),#field{translate:var(--jolt,0 0)}
 body{background:#102c29}
 #head{width:72px;height:74px;left:15px}
@@ -275,7 +275,7 @@ body{background:#102c29}
 #returnCamp{left:1116px;top:11px;width:40px;height:40px}
 #map{left:469px;top:23px;font-size:15px;background:#30211099;border:1px solid #fff5bd66;box-shadow:none;color:#ffefbe}
 #controls .round{background:linear-gradient(130deg,#46321f99,#24261491);border:1.5px solid #ffefc9ad;box-shadow:0 3px 4px #38180542;backdrop-filter:blur(4px);transition:background .18s,scale .18s}
-#controls .round svg{color:#fff7da;width:22px;height:22px}
+#controls .round :is(svg,.ink){color:#fff7da;width:22px;height:22px}
 #controls .round:hover{background:#784819da;scale:1.06}
 #controls #returnCamp{background:#ac724b;border:2px solid #fff3d5}
 main #controls #sites,main #controls #lesson,main #controls #joystick{pointer-events:none}
@@ -316,29 +316,6 @@ main #controls #sites,main #controls #lesson,main #controls #joystick{pointer-ev
 .guideCols dl{grid-template-columns:128px auto}
 #guide footer button{font-size:15px;padding:8px 12px}
 #toast{z-index:15}
-#stars{position:absolute;max-height:645px;padding:24px 30px;width:797px;background:radial-gradient(80% 80% at 52% 33%,#216e70,#112e45 75%,#14223a);border:2px solid #ffdf92;border-radius:36px;box-shadow:0 0 0 6px #36232ebb,0 12px 55px #1f133ebb,inset 0 2px 3px #fff4;color:#fff6d4}
-#stars header{justify-content:space-between}
-#stars header b{font-size:17px;color:#ffe077;margin-right:8px}
-#stars .icon{color:var(--ink)}
-.chart{height:327px;margin:0 12px;position:relative;background:radial-gradient(1.5px 1.5px at 21px 36px,#ffdc8096,transparent),radial-gradient(2px 2px at 92px 24px,#abd9f39e,transparent);background-size:72px 49px,141px 69px}
-.chart:before{content:"";position:absolute;inset:8% 6%;background:linear-gradient(to top right,transparent 49.7%,#c3eece77 50%,transparent 50.3%),linear-gradient(to top left,transparent 49.7%,#c3eece77 50%,transparent 50.3%);mask-image:linear-gradient(90deg,black 0 20%,transparent 40% 60%,black 80%)}
-.starNode{position:absolute;width:71px;height:71px;transform:translate(-50%,-50%);border-radius:50%;padding:10px;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#255269,#192d4c);border:2px solid #bddeef6e;box-shadow:inset 0 0 0 4px #203f54,0 5px 10px #0005;transition:box-shadow .2s ease}
-.starNode img{width:100%;height:100%;filter:drop-shadow(0 3px 5px #0005)}
-.starNode.outer{width:51px;height:51px;padding:6px}
-.starNode span{position:absolute;top:107%;color:#f4f4db;font-size:16px;text-shadow:0 1px 5px #111e24}
-.starNode.chosen{border-color:#ffdd87;box-shadow:0 0 0 6px #e8cb514d,0 0 27px #ffe49a91}
-.starNode.awake span{color:#ffe080}
-.starNode.lit{background:#168e7a;border-color:#81ffe4}
-.starNode.lit:after{content:"✓";position:absolute;right:-6px;bottom:0;background:#31936b;color:white;font-weight:800;width:21px;height:21px;border-radius:50%}
-#stars footer{margin-top:18px;justify-content:space-between;background:#10233991;padding:13px 18px;border-radius:18px;gap:20px}
-#stars footer h3{font-size:17px;color:#ffe083}
-#stars footer p{font-size:16px}
-#stars .starNote{font-size:15px;color:#c0ddd8;margin-top:13px}
-.starGrid{position:absolute;top:47%;left:50%;transform:translate(-50%,-50%);display:grid;grid-template-columns:repeat(8,19px);grid-auto-rows:19px;gap:4px}
-.starGrid i{background:#07233477;border:1px solid #a2cace38;border-radius:4px}
-.starGrid .open{background:#77c8b7;box-shadow:inset 0 2px #ffffff50}
-.starGrid .focus{background:#ffd767;box-shadow:0 0 8px #ffe95ba8}
-.spaceCount{position:absolute;left:50%;top:74%;transform:translateX(-50%);font-size:16px;color:#fff2c1}
 .still *{animation:none!important;transition:none!important}
 #shade{background:#1323227d;backdrop-filter:blur(3px)}
 #controls #spells,#controls #fightButtons{display:flex;gap:12px;align-items:center;bottom:31px;pointer-events:none;position:absolute}
@@ -405,20 +382,6 @@ main.minimal:not(.touch) #controls #spells{scale:.81;transform-origin:left botto
 .narrow #guide #mixers{flex-wrap:wrap;font-size:18px;justify-content:center}
 .narrow #mixers label{margin-bottom:8px}
 .narrow #mixers input{width:114px}
-.narrow #stars{width:600px;max-height:1220px;padding:23px}
-.narrow #stars header h2{font-size:28px}
-.narrow #stars header b{font-size:21px}
-.narrow #stars .chart{height:566px}
-.narrow #stars .starGrid{top:50%;grid-template-columns:repeat(8,26px);grid-auto-rows:26px}
-.narrow #stars .spaceCount{top:71%;font-size:21px}
-.narrow #stars .starNode{width:76px;height:76px}
-.narrow #stars .starNode span{font-size:21px}
-.narrow #stars .starNode.outer{width:66px;height:66px}
-.narrow #stars .starNode[data-star="west"],.narrow #stars .starNode[data-star="east"]{top:19%!important}
-.narrow #stars .starNode[data-star="dusk"],.narrow #stars .starNode[data-star="dawn"]{top:80%!important}
-.narrow #stars .starNode[data-star="barter"],.narrow #stars .starNode[data-star="heart"]{left:7%!important}
-.narrow #stars .starNode[data-star="current"],.narrow #stars .starNode[data-star="focus"]{left:93%!important}
-.narrow #stars .starNote,.narrow #stars footer p,.narrow #stars button{font-size:21px}
 .narrow.fighting :is(#land,#grove),.narrow.fighting #field{transform:translate(var(--pan,0px),0px) scale(1.69)}
 .narrow.fighting :is(#land,#grove){mask-image:linear-gradient(black 96%,transparent)}
 .narrow.fighting #wall{filter:blur(13px) brightness(.51)}
@@ -447,15 +410,6 @@ main.minimal:not(.touch) #controls #spells{scale:.81;transform-origin:left botto
 .narrow #joystick{background:#20100952;border-width:2px}
 .narrow #joystick i{opacity:.77}
 #controls #lesson,#controls #joystick{pointer-events:none}
-#stars footer {gap:12px;margin-top:12px;flex-wrap:wrap}
-#stars footer>div{flex:1;min-width:266px}
-#stars footer p.routeHint,#stars footer p.reward{color:#a8f6ea;font-size:15px}
-#stars footer button{padding:9px 14px}
-#stars footer p.reward{color:#ffe891}
-.narrow #stars footer>div{flex-basis:100%}
-.narrow #stars footer p.routeHint,.narrow #stars footer p.reward{font-size:20px}
-.narrow #stars footer button{flex:1}
-.narrow #stars .chart{height:574px}
 html,body,main{overflow:clip}
 body{position:fixed;inset:0}
 

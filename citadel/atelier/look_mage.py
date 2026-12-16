@@ -97,8 +97,8 @@ def hat(s):
     v,x,d=curve(rings,s.steps(2),kind='pchip').T[:,:,None]
     g=.249*d*cos(a)+.037*x*sin(a)
     s.sheet(TRIM,mapped(d*cos(a)-15,x*sin(a)+309,-v+g),closed=True)
-    s.name_part('Hat star')
-    s.roundstar('ffcf3d',D(346,167,112),54,rot(.01,-.329,.226),pad=.558,loft=.236,bend=.143)
+    s.name_part('Crescent brooch')
+    s.clasp(D(346,167,112),54,rot(.01,-.329,.226))
 
 
 def dress(s):

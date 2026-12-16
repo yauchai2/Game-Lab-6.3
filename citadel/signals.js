@@ -60,7 +60,7 @@ function paintCombatSignals(signals,p){
   const a=bound((h.cometUntil-elapsedFight)/.38,0,1)
   for(let j=0;j<3;j++){
    const u=TAU/3*j+t*2,x=chest.x+Math.cos(u)*32,y=chest.y-58+Math.sin(u)*8
-   star(ctx,x,y,(4+.85*Math.sin(t*6+j))*a,'#ffca32');shine(ctx,x,y,4*a)
+   dot(ctx,x,y,(4+.85*Math.sin(t*6+j))*a,5*a,'#ffca32');shine(ctx,x,y,4*a)
   }
  }
  if(h.moon||third&&!swing){

@@ -34,7 +34,7 @@ const StarStudio=(()=>{
   return '<style>'+portraitStyle+'</style><main id="screen">'
    +'<div class="ring"></div><div class="stars" aria-hidden="true" id="stars"></div>'
    +'<div id="stage" class="stage" role="img"><div id="floor" class="floor"></div><canvas id="figure"></canvas></div>'
-   +'<header>'+emblem+'星環照相館</header>'
+   +'<header>'+emblem+'旅團照相館</header>'
    +'<section class="info" aria-label="造型"><p class="detail"><span id="folio"></span><span id="subtitle"></span></p><h1 id="title"></h1><div class="gear" id="gear" aria-label="選擇裝備"></div></section>'
    +'<aside class="nudge" aria-label="相機">'+icon('turn','spin','環繞拍攝')+icon('field','tilt','戰場俯視角')
    +'<div class="pair soft">'+icon('plus','larger','拉近','mild')+icon('minus','smaller','拉遠','mild')+'</div>'+icon('reset','reset','回到全身定裝姿勢')+'</aside>'
@@ -433,7 +433,7 @@ const StarStudio=(()=>{
  function show(key,branch=0,standalone=false){
   if(open)return
   portal=document.createElement(standalone?'div':'dialog')
-  portal.ariaLabel='星環照相館'
+  portal.ariaLabel='旅團照相館'
   portal.style.cssText='position:fixed;inset:0;max-height:none;max-width:none;width:100%;height:100%;margin:0;padding:0;border:none;background:#ffe1b9;overflow:hidden'
   document.body.append(portal)
   node=create('div',portal);root=node.attachShadow({mode:'open'})

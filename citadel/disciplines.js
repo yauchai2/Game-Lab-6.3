@@ -87,7 +87,7 @@ function learnContact(evt,m){
  if(evt.used||!evt.main)return
  evt.used=true
  if(['mage','warrior','ranger'].includes(job))focusGain()
- if(evt.heavy)lightStar()
+ if(evt.heavy)gainEnergy()
  if(evt.third&&Relics.has('tide')){
   // Preserve the identity of the initiating blow, even on a lethal strike.
   const origin=loc(m)

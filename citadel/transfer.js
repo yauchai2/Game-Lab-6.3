@@ -123,7 +123,7 @@ function checkPreparation(s,p){
   return validate({...s,profile:p})
 }
 function archiveAllowed(){
- return modal==='guide'&&prep()&&!lab&&!trial&&!restarting
+ return modal==='guide'&&Settings.view==='files'&&prep()&&!lab&&!trial&&!restarting
 }
 function dismissArchive(){
  readSerial++;pendingArchive=null
@@ -133,7 +133,7 @@ function exportArchive(){
  const data=makeArchive()
  if(!inspectArchive(data)){say('無法匯出這個存檔，冒險進度已保留。');return}
  const link=document.createElement('a'),url=URL.createObjectURL(new Blob([data],{type:'application/json'}))
- link.href=url;link.download='Star-Knight-Voyage-'+(journey.chapter+1)+'-'+wave+'-'+Date.now()+'.json'
+ link.href=url;link.download='Wanderers-Save-'+(journey.chapter+1)+'-'+wave+'-'+Date.now()+'.json'
  link.hidden=true;document.body.append(link);link.click();link.remove()
  setTimeout(()=>URL.revokeObjectURL(url),60000)
  sound('drop')
@@ -144,7 +144,7 @@ async function readArchive(file){
  let data
  try{if(file.size<=archiveLimit)data=inspectArchive(await file.text())}catch{}
  if(serial!==readSerial||!archiveAllowed())return
- if(!data){say('未能讀取星環城存檔，原有進度不變。');return}
+ if(!data){say('未能讀取風渡城存檔，原有進度不變。');return}
  clearTimeout(toastTimer);$('toast').hidden=true
  pendingArchive=data
  renderGuide()
@@ -237,12 +237,12 @@ function archiveButtons(){
   const spaces=Voyage.growth(s.profile).count
   bar.replaceChildren()
   const all=[s,...pendingArchive.realms],legacy=pendingArchive.upgrade
-  const add=legacy?' 舊版副本轉為騎士，魔導書改為星誓典籍。'+(legacy.converted?legacy.converted+' 件不相容物品折回 '+legacy.refund+' 金幣。':''):''
+  const add=legacy?' 舊版副本轉為騎士，魔導書改為守誓典籍。'+(legacy.converted?legacy.converted+' 件不相容物品折回 '+legacy.refund+' 金幣。':''):''
   const summary=node('span',bar)
   const describe=a=>{
    const old=pendingArchive.legacy?'舊檔副本　·　':''
    const affected=Object.keys(s.profile.packs).length?'同名旅裝、':''
-   summary.textContent=old+guild[a.job].name+' · '+Atlas.chapters[a.journey.chapter].name+' 第 '+a.wave+' 波，'+spaces+' 格。將取代當前冒險、'+affected+'星光和星門鑰匙，保留已解鎖天賦。'+add
+   summary.textContent=old+guild[a.job].name+' · '+Atlas.chapters[a.journey.chapter].name+' 第 '+a.wave+' 波，'+spaces+' 格。將取代當前冒險、'+affected+'天賦點和擴充券，保留已解鎖天賦。'+add
   }
   describe(s)
   if(all.length>1){

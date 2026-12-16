@@ -10,7 +10,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 import studio
 
 def sheet(data,samples=36,scale=100,device='CPU'):
-    names=dict(knight='星光騎士',warrior='熾焰戰士',mage='星月法師',ranger='翠綠遊俠',assassin='暮影刺客')
+    names=dict(knight='星盾騎士',warrior='熾焰戰士',mage='紫帽法師',ranger='翠綠遊俠',assassin='暮影刺客')
     role=str(data['role'])
     scene=bpy.context.scene if len(bpy.data.objects)==0 else bpy.data.scenes.new(names[role])
     scene.name=names[role]

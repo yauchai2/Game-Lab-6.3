@@ -1,4 +1,4 @@
-"""Starfall character shop. Units on the drafting table are 1/1024 frame width.
+"""Wanderers character shop. Units on the drafting table are 1/1024 frame width.
 Every primitive is a closed spatial surface built in the exact hero pose.
 The fit pass changes basis into a local coordinate system per joint, to reuse
 each mesh on the full set of directional actions. X comes out of the page.
@@ -170,6 +170,48 @@ class Sculpture(Maker):
         self.strand(col,[(*D(*q[:3]),*q[3:]) for q in keys],**kw)
     def cyl(self,col,p0,p1,r1,r2=None,b=5,n=20):
         self.barrel(col,p0,p1,r1,r2,b,self.n(n))
+    def clasp(self,o,r,mat=None):
+        """Individual professions use one small fastener in the original socket.
+        Shape axes are local +X out, +Y right and +Z up on the costume sheet.
+        """
+        m=np.eye(3) if mat is None else mat
+        def loc(p):
+            return o+m@(np.array(p)*r)
+        def bead(col,p,scale,k=1):
+            self.ell(col,loc(p),r*np.array(scale),m,k=k,n=18,m=10)
+        def fillet(col,path,n=11):
+            self.strand(col,[(*loc(q[:3]),r*q[3],r*q[4]) for q in path],n=n,step=3,guide=m@X)
+        if self.name=='mage':
+            self.name_part('Crescent with suspended aqua stone')
+            # Taper the crescent asymmetrically so the two horns are clear in profile.
+            fillet('ffca32',[(0,.24,.93,.019,.019),(.03,-.334,.796,.166,.146),
+                 (.042,-.704,.399,.25,.185),(.04,-.752,-.02,.276,.197),
+                 (.05,-.529,-.492,.281,.186),(.033,-.104,-.713,.244,.156),
+                 (.008,.471,-.663,.171,.125),(-.028,.861,-.213,.021,.024)],n=17)
+            bead('faac21',(.031,.214,.185),(.122,.403,.549),.66)
+            bead('27d7e9',(.138,.214,.185),(.103,.309,.446),.64)
+            bead('b2ffff',(.19,.093,.382),(.048,.084,.107))
+        elif self.name=='ranger':
+            self.name_part('Fern leaf pin')
+            fillet('ffc133',[(0,-.611,-.697,.084,.076),(.028,-.397,-.366,.39,.156),
+                (.06,-.114,.042,.556,.201),(.04,.381,.449,.333,.137),(-.04,.761,.87,.026,.018)],n=15)
+            fillet('fff079',[(.108,-.771,-.878,.076,.062),(.241,-.158,-.108,.066,.044),
+                (.206,.261,.323,.036,.028),(.063,.519,.59,.012,.012)],n=8)
+        elif self.name=='warrior':
+            self.name_part('Forged copper buckle')
+            bead('a44a18',(-.054,0,0),(.169,1.001,.787),.38)
+            bead('ffb32c',(.073,0,0),(.174,.986,.757),.4)
+            bead('aa3519',(.19,0,0),(.131,.486,.582),.7)
+            bead('fe5b21',(.279,0,0),(.127,.356,.476),.7)
+            for side in [-1,1]:bead('ffe579',(.25,.701*side,0),(.062,.115,.115))
+        elif self.name=='assassin':
+            self.name_part('Teardrop topaz')
+            for col,x,scale in [('fab532',.073,1.02),('1a547a',.186,.771),('5ef0e3',.239,.619)]:
+                fillet(col,[(x,0,-.962*scale,.014,.013),(x,0,-.382*scale,.418*scale,.131*scale),
+                    (x,0,.176*scale,.681*scale,.186*scale),(x,0,.598*scale,.419*scale,.157*scale),
+                    (x,0,.802*scale,.016,.014)],n=16)
+        else:
+            raise ValueError(self.name)
     def roundstar(self,col,o,r,mat=None,pad=.51,bend=0,loft=.158,spin=0):
         # Face toward local X. Rounded, symmetric valley fillets.
         t=np.arange(10)*P/5+spin

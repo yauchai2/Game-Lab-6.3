@@ -92,7 +92,7 @@ function renderLab(){
  if(box.hidden)return
  lab.held=null
  box.replaceChildren()
- const hd=node('header',box);node('h2',hd,run.study?'工房 · '+paths[run.study][0]:'試排工房')
+ const hd=node('header',box);node('h2',hd,run.study?'工房 · '+paths[run.study][0]:'試裝工坊')
  const select=node('select',hd);select.ariaLabel='試戰波次'
  for(let k=1;k<=finalWave;k++)select.add(new Option('第 '+k+' 波'+(k%4===0?' · 首領':''),String(k)))
  select.value=String(wave)

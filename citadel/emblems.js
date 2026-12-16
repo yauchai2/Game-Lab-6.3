@@ -31,6 +31,8 @@ function guildEmblem(i,sign,colour){
   positions.push([X+50,Y+48])
  }
  const marks={
+  meteor:'M-29 5Q-21 -12 1 -23L-6 -10L30 -33L15 -5L32 -14Q23 7 7 24Q-24 41 -29 5ZM-16 12A10 10 0 1 0 4 9A10 10 0 1 0 -16 12',
+  wall:'M-33 24V-2L-21 -2V-13H-32V-28H-19V-20H-7V-28H7V-20H19V-28H32V-13H21V-2H33V24H11V12A11 11 0 0 0 -11 12V24Z',
   ward:'M1 15L15 3L29 15L27 53L7 68L-12 62L-23 48L-24 14Z M-17 21L-16 44L3 57L17 45L17 21L0 14Z',
   sun:'M0 -33L7 -15L23 -25L16 -7L35 0L16 7L23 25L7 15L0 34L-7 15L-23 25L-16 7L-35 0L-16 -7L-23 -25L-7 -15Z M-8 0A8 8 0 1 0 8 0A8 8 0 1 0 -8 0',
   spear:'M0 -34L15 -6L5 3V30H-5V3L-15 -6Z M-24 1L-16 10V23L-28 10ZM24 1L16 10V23L28 10Z',
@@ -47,7 +49,6 @@ function guildEmblem(i,sign,colour){
   mist:'M-31 -8Q-34 -22 -15 -18Q-8 -37 8 -22Q17 -20 12 -10H-24Q-29 -9 -31 -8 M-32 9Q-32 -5 -15 -4H15Q19 -21 29 -8Q39 9 18 9Z M-21 16H26Q24 28 6 23H-18Z',
   twin:'M-32 28L-15 -4L18 -31L0 -1ZM-12 31L3 5L32 -19L19 8Z'
  }
- const dot=(x,y)=>{c.beginPath();c.arc(x,y,4,0,7);c.fill()}
  positions.sort((p,q)=>Math.hypot(p[0]-a.width/(2*c.getTransform().a),p[1]-50*i.height)-Math.hypot(q[0]-50*i.width,q[1]-50*i.height))
  for(const [n,[x,y]] of positions.entries()){
   c.save();c.translate(x,y)
@@ -56,9 +57,10 @@ function guildEmblem(i,sign,colour){
   if(!n&&sign==='rain')c.rotate(.3)
   c.fillStyle=metal(c,0,-28,14,34,'#fffffa','#fffbd7',n?'#ffcc36':'#ffdb48')
   c.shadowColor='#51122585';c.shadowBlur=11;c.shadowOffsetY=7
-  const star='M-27 0Q-4 -4 0 -27Q4 -4 27 0Q4 4 0 27Q-4 4 -27 0'
-  c.fill(new Path2D(n?star:marks[sign]),'evenodd')
-  if(n)dot(-22,21)
+  if(n){
+   c.beginPath();c.arc(0,0,12,0,Math.PI*2);c.fill()
+   c.shadowColor='transparent';c.fillStyle=teaTone(colour,-.13);c.beginPath();c.arc(0,0,6,0,Math.PI*2);c.fill()
+  }else c.fill(new Path2D(marks[sign]),'evenodd')
   c.restore()
  }
  return a.toDataURL()
@@ -69,7 +71,6 @@ function guildGear(i,type,colour){
  const tint=metal(c,-29,-69,32,57,teaTone(colour,.55),colour,teaTone(colour,-.28),colour)
  const stroke=(s,col,w=9)=>{c.strokeStyle=col;c.lineWidth=w;c.stroke(new Path2D(s))}
  const fill=(s,col=tint)=>{c.fillStyle=col;c.fill(new Path2D(s))}
- const star=(x,y,r=1)=>{c.save();c.translate(x,y);c.scale(r,r);fill('M0 -23L7 -9L23 -6L11 5L14 21L0 14L-14 21L-11 5L-23 -6L-7 -9Z',gold);c.restore()}
  const gem=(x,y,r=1)=>{c.save();c.translate(x,y);c.scale(r,r);stroke('M0 -23L20 0L0 23L-20 0Z',gold,10);fill('M0 -23L20 0L0 23L-20 0Z',tint);fill('M0 -23L0 0H-20Z','#fff7');c.restore()}
  c.translate(i.width*50,i.height*50)
  c.shadowColor='#3d171850';c.shadowBlur=8;c.shadowOffsetY=6
@@ -94,7 +95,7 @@ function guildGear(i,type,colour){
   stroke('M0 -62V121','#84412c',38);stroke('M-8 -80V125','#b9643c',14)
   fill('M-135 -143Q-79 -122 0 -126Q79 -122 135 -143Q106 -118 134 -69L66 -54L23 -86H-24L-66 -54L-134 -69Q-106 -118 -135 -143',tint)
   fill('M-134 -69L-69 -54L-22 -86L-69 -71L-124 -85ZM134 -69L69 -54L22 -86L69 -71L124 -85Z',gold)
-  stroke('M-10 49H10M-10 122H10',gold,26);star(0,-102,1.4)
+  stroke('M-10 49H10M-10 122H10',gold,26);gem(0,-102,1.18)
  }else if(type==='crossbow'){
   stroke('M0 -106V118','#80411d',47);stroke('M0 -93V112',tint,35)
   stroke('M-123 -77L0 5L123 -77',gold,5)
@@ -104,17 +105,17 @@ function guildGear(i,type,colour){
   gem(0,-64,1.22);stroke('M-17 119H17',gold,23)
  }else if(type==='crescent'){
   stroke('M-99 -106V125',tint,32);stroke('M-82 -108Q83 -176 135 -54Q41 -97 -77 -66',ice,9)
-  fill('M-82 -108Q83 -176 135 -54Q41 -114 -77 -81',tint);star(-99,-95,1.4)
+  fill('M-82 -108Q83 -176 135 -54Q41 -114 -77 -81',tint);gem(-99,-95,1.06)
   stroke('M-109 122H-89M-109 21H-89',gold,26)
  }else if(type==='codex'){
   stroke('M-66 -76H74V70H-66Z',gold,18);fill('M-66 -76H74V70H-66Z')
   stroke('M-62 -67V64',teaTone(colour,-.25),27);stroke('M-42 -70V65','#dfb954',7)
-  gem(13,-3,1.81);star(13,-3,.86);fill('M-27 70V95L-14 86L-1 95V70Z','#f45062')
+  gem(13,-3,1.81);stroke('M7 -19Q-2 8 22 10',gold,7);fill('M-27 70V95L-14 86L-1 95V70Z','#f45062')
  }else{
   fill('M-73 55Q-96 -41 -51 -75Q-9 -101 63 -73Q95 -43 71 53Z')
   stroke('M-45 -39V0M-7 -53V-8M31 -52V-12',gold,20)
   stroke('M-57 56H54','#3b2856',54);stroke('M-53 32H54M-53 80H54',gold,12)
-  star(0,38,1.45)
+  gem(0,55,.81)
  }
  return a.toDataURL()
 }
@@ -129,8 +130,15 @@ function keyStamp(i){
   c.save();c.translate(0,offset);line(key,10+d,color)
   c.beginPath();c.arc(0,-23,19+d*.5,0,Math.PI*2);c.fillStyle=color;c.fill();c.restore()
  }
- c.fillStyle='#a95724';c.fill(new Path2D('M-11 -22L-2 -25L1 -34L4 -25L12 -22L4 -19L1 -11L-2 -19Z'))
+ c.globalCompositeOperation='destination-out'
+ c.beginPath();c.arc(0,-23,10,0,Math.PI*2);c.fill()
+ c.globalCompositeOperation='source-over'
+ line('M-10 -23A10 10 0 0 1 10 -23',3.7,'#b55517')
  line('M-16 -23Q-14 -39 1 -39M-2 -1V32',2.8,'#fff8c3')
  line('M-6 8H6',6,'#ed8117');line('M-6 6H6',6,'#ffdb42')
  return a.toDataURL()
+}
+if(typeof document!=='undefined'){
+ load('G06',guildEmblem(db.G06,'meteor','#f56757'))
+ load('G07',guildEmblem(db.G07,'wall','#4584dd'))
 }

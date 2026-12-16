@@ -6,7 +6,7 @@ const sky={
  dawn:['曙光','W01',75,75,'解開 H6 和底排 E7 至 H7，共五格。'],
  barter:['花市常客','C06',5,11,'每波首次刷新商店免費。','west'],
  current:['流水步','A05',95,11,'從地面預警中閃出時，立即取回一半閃避冷卻。','east'],
- heart:['不屈星心','S10',5,89,'完美格擋時回復 8 生命，每 2 秒可觸發一次。','dusk'],
+ heart:['不屈之心','S10',5,89,'完美格擋時回復 8 生命，每 2 秒可觸發一次。','dusk'],
  focus:['破陣引路','T02',95,89,'第三擊命中後，全部主動技能的冷卻各縮短 0.65 秒。','dawn']
 }
 const wings=['west','east','dusk','dawn']
@@ -35,7 +35,7 @@ function light(k){
  else profile.stars-=talentCost(k)
  profile.lit.push(k);chosenWing=k;trailMessage=null
  saveGame();sound('forge');renderUI()
- say('已點亮「'+sky[k][0]+'」'+(wings.includes(k)?'　背包 +5 格':''))
+ say('已解鎖「'+sky[k][0]+'」'+(wings.includes(k)?'　背包 +5 格':''))
 }
 function visitSky(k){
  if(!prep()||lab||drag||!Voyage.allow("stars"))return
@@ -55,43 +55,72 @@ function awardStars(r){
 }
 function campReward(){
  if(!report||bagOpen)return
- say(report.unlock||'第 '+report.wave+' 波通過　　+'+report.gold+' 金幣　　+'+report.stars+' 星光'+(report.key?'　　取得星門鑰匙':''))
+ say(report.unlock||'第 '+report.wave+' 波通過　　+'+report.gold+' 金幣　　+'+report.stars+' 天賦點'+(report.key?'　　取得擴充券':''))
 }
+// Preview the five affected spaces and the talent they unlock together.
 function renderSky(){
  const page=$('stars')
+ const focused=page.contains(document.activeElement)&&document.activeElement?.dataset?.star
  page.replaceChildren()
  const hd=node('header',page)
- node('h2',hd,'星環城星圖')
- node('b',hd,'✦ '+profile.stars+' 星光　'+profile.keys+' 把星門鑰匙')
+ heading(hd,'skills','旅團天賦')
+ const val=node('b',hd)
+ val.append('天賦點 '+profile.stars)
+ glyph(val,'ticket')
+ val.append('擴充券 '+profile.keys)
  closeIcon(hd,leave)
- const chart=node('div',page,null,'chart')
- for(const [k,[name,id,x,y,,parent]] of Object.entries(sky)){
-  const b=button(chart,null,()=>{chosenWing=k;sound('pick');renderSky()},'starNode'+(parent?' outer':'')+(talent(k)?' lit':'')+(canLight(k)?' awake':'')+(chosenWing===k?' chosen':''))
-  b.style.left=x+'%';b.style.top=y+'%';b.dataset.star=k
-  b.ariaPressed=String(chosenWing===k);b.ariaLabel=name+(talent(k)?'，已點亮':'')
-  icon(b,id);node('span',b,name)
- }
- const board=node('div',chart,null,'starGrid')
+ const chart=node('div',page,null,'talentLayout')
+ const preview=node('div',chart,null,'packPreview')
+ const k=chosenWing,[name,,,,desc,parent]=sky[k],target=parent||k
+ const board=node('div',preview,null,'starGrid')
+ board.ariaLabel='背包擴充預覽'
  for(let y=0;y<rows;y++)for(let x=0;x<columns;x++){
-  const k=region(x,y)
-  const el=node('i',board,null,(openCell(x,y)?'open ':'')+(k===chosenWing?'focus':''))
-  if(k)el.onclick=()=>{chosenWing=k;renderSky()}
+  const lane=region(x,y)
+  const el=node('i',board,null,(openCell(x,y)?'open ':'')+(lane===target?'focus':''))
+  if(lane){
+   el.title=sky[lane][0]
+   el.onclick=()=>{chosenWing=lane;sound('pick');renderSky()}
+  }
  }
- node('b',chart,capacity()+' / 56 格','spaceCount')
- const ft=node('footer',page),text=node('div',ft),k=chosenWing,[name,,,,desc,parent]=sky[k]
- node('h3',text,name+(parent?'　·　天賦':'　·　背包擴充'))
+ node('b',preview,capacity()+' / 56 格','spaceCount')
+ const tree=node('div',chart,null,'talentTree')
+ const marks={west:'leaf',east:'wind',dusk:'fountain',dawn:'sign',barter:'coin',current:'boot',heart:'heart',focus:'flash'}
+ for(const first of wings){
+  const next=Object.keys(sky).find(j=>sky[j][5]===first)
+  const line=node('div',tree,null,'talentLane')
+  for(const j of [first,next]){
+   if(j===next)glyph(line,'next')
+   const selected=j===k,lit=talent(j)
+   const buttonEl=button(line,'',()=>{chosenWing=j;trailMessage=null;sound('pick');renderSky()},'talentNode')
+   buttonEl.ariaPressed=String(selected)
+   buttonEl.dataset.star=j
+   buttonEl.classList.toggle('lit',lit)
+   buttonEl.classList.toggle('locked',j===next&&!talent(first))
+   const label=sky[j][0]
+   buttonEl.ariaLabel=label+(lit?'，已解鎖':j===first?'，背包擴充五格':talent(first)?'，天賦':'，需要先解鎖'+sky[first][0])
+   glyph(buttonEl,marks[j])
+   const copy=node('span',buttonEl,label)
+   if(j===first)node('small',copy,lit?'已擴充':'背包 +5')
+   if(lit)glyph(buttonEl,'tick')
+   else if(j===next&&!talent(first))glyph(buttonEl,'lock')
+  }
+ }
+ const ft=node('footer',page),text=node('div',ft)
+ text.setAttribute('aria-live','polite')
+ node('h3',text,name+(parent?'　·　被動天賦':'　·　背包擴充'))
  textLine(text,desc)
  if(!parent){
   const route=trails[k],record=profile.records?.[k],locked=Math.max(run.cleared,prefs.best)<route.lock
-  const line=trailMessage?.k===k?trailMessage.text:locked?'任一職業通過第 '+route.lock+' 波開啟試煉':route.time+' 秒內'+route.rule+'。'+(record?'紀錄 '+record+' 秒':'')
+  const line=trailMessage?.k===k?trailMessage.text:locked?'通過第 '+route.lock+' 波後可挑戰試煉':route.time+' 秒內'+route.rule+'。'+(record?'最佳 '+record+' 秒':'')
   textLine(text,line,trailMessage?.k===k?'reward':'routeHint')
-  const tryButton=button(ft,talent(k)?'再挑戰':'星門試煉',()=>tryTrail(k),'teal')
+  const tryButton=button(ft,talent(k)?'再挑戰':'免費試煉',()=>tryTrail(k),'teal')
   tryButton.disabled=locked;tryButton.id='tryTrail'
  }
- const cost=profile.keys&&wings.includes(k)?'用星門鑰匙':'點亮　✦ '+talentCost(k)
- const b=button(ft,talent(k)?'已點亮':parent&&!talent(parent)?'先點亮'+sky[parent][0]:cost,()=>light(k),'green')
+ const cost=profile.keys&&wings.includes(k)?'使用擴充券':'解鎖　'+talentCost(k)+' 點'
+ const b=button(ft,talent(k)?'已解鎖':parent&&!talent(parent)?'先解鎖'+sky[parent][0]:cost,()=>light(k),'green')
  b.disabled=!canLight(k)
- textLine(page,'星圖由全隊共享。試煉成功可免費開通，失敗不扣資源。每波得 1 星光，首領給 3。集齊城內五顆願星或通過第 3、7、11 波可得鑰匙。','starNote')
+ textLine(page,parent?'擴充對應的背包區域後，即可用天賦點學習。全隊共用。':'完成試煉可免費擴充。通關賺取天賦點，第 3、7、11 波及找齊五封信可得擴充券。','starNote')
+ if(focused)page.querySelector('[data-star="'+k+'"]')?.focus({preventScroll:true})
 }
 function pocketMessage(points){
  const n=Voyage.growth().n,outer=new Set()
@@ -106,7 +135,7 @@ function pocketMessage(points){
  }
  const hints=[]
  if(wait)hints.push('再過 '+wait+' 波展開內袋')
- if(outer.size)hints.push(Voyage.ready('stars')?'在星圖點亮'+[...outer].join('、'):'累計過 2 波開放星圖側袋')
+ if(outer.size)hints.push(Voyage.ready('stars')?'到天賦解鎖'+[...outer].join('、'):'通過兩波後可擴充側袋')
  return hints.join('　·　')
 }
 function pocketHint(x,y){
@@ -150,7 +179,8 @@ function drawLocks(){
   }else if(!k&&g.next&&Voyage.has(x,y,{clears:g.n+1,lit:[]})){
    ui.strokeStyle='#af70276b';ui.lineWidth=1.6;ui.lineCap='round'
    ui.setLineDash([5,5]);ui.beginPath();ui.roundRect(-22,-21,44,42,9);ui.stroke()
-   star(ui,0,0,6.2,'#b273284f')
+   ui.setLineDash([]);ui.lineWidth=2.35
+   ui.beginPath();ui.moveTo(-6,0);ui.lineTo(6,0);ui.moveTo(0,-6);ui.lineTo(0,6);ui.stroke()
   }else if(!astrolabe&&(x<1||x>6)&&y>0&&y<6){
    star(ui,Math.sin(y*1.8)*7,0,y%2?6:3.5,'#b56e191f',4)
   }

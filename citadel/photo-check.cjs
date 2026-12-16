@@ -2,7 +2,7 @@
 // Run on the two self-contained releases, including their local file URLs.
 const assert=require('node:assert/strict'),path=require('node:path'),{pathToFileURL}=require('node:url')
 const pw=require(process.env.PW||'playwright')
-const url=f=>pathToFileURL(path.resolve(__dirname,'..','Star-Knight-City'+f+'.html')).href
+const url=f=>pathToFileURL(path.resolve(__dirname,'..','Wanderers'+f+'.html')).href
 async function verify(){
  const wk=!!process.env.WK,b=await(wk?pw.webkit.launch():pw.chromium.launch({channel:'chrome'}))
  let at='boot'

@@ -9,7 +9,7 @@ sys.dont_write_bytecode=True
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import studio
 
-TITLE=dict(knight='星光騎士',warrior='熾焰戰士',mage='星月法師',ranger='翠綠遊俠',assassin='暮影刺客')
+TITLE=dict(knight='星盾騎士',warrior='熾焰戰士',mage='紫帽法師',ranger='翠綠遊俠',assassin='暮影刺客')
 EXTRAS={21:'Blink',22:'Brow',23:'Grin',24:'Draw',25:'Arrow',28:'Plume',29:'Cape',30:'Crystal',31:'Fringe',32:'Scarf low',33:'Scarf high',34:'Tabard',35:'Elbow L',36:'Elbow R',37:'Knee L',38:'Knee R',39:'Armour L',40:'Armour R'}
 GROUPS=['head','torso','grip.L','grip.R']+[s+'.'+d for d in 'LR' for s in ('boot','thigh','shin','upper_arm','forearm','elbow','hand','shoulder')]
 
@@ -70,7 +70,7 @@ def armature(scene,collection,d,role,objects):
     arm.show_in_front=False
     arm.data.display_type='OCTAHEDRAL'
     arm.data.show_names=False
-    handles=Tracks(arm,'Starfall · '+label+' / 397')
+    handles=Tracks(arm,'Wanderers · '+label+' / 397')
     handles.key('location',d['offset'])
     data={k:d[k] for k in ['location','quat','scale']}
     for j in bones:
@@ -131,8 +131,8 @@ def character(scene,keys,role,num,y):
 def timeline(scene,catalog):
     table=bpy.data.texts.new('02 • Clips | 方向及幀數')
     table.write('動作　方向　起點　終點　事件幀\n')
-    msg=bpy.data.texts.new('01 • Guide | 星耀冒險隊')
-    msg.write('星耀冒險隊　／　星環城\n\n')
+    msg=bpy.data.texts.new('01 • Guide | 遠境旅團')
+    msg.write('遠境旅團　／　風渡城\n\n')
     msg.write('五個角色在同一條 20 fps 時間軸。第 1 幀為五張白底圖的招牌姿勢。\n')
     msg.write('每個標記是該動作的第一個方向。各方向起訖幀可查閱 02 • Clips。\n')
     msg.write('Rig 為部位控制，Stage 空物件控制整體位置。以獨立形態鍵編輯眼皮、帽羽及布料。\n')
@@ -233,7 +233,7 @@ def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.preferences.edit.use_global_undo=False
     scene=bpy.context.scene
-    scene.name='Starfall • 星耀冒險隊'
+    scene.name='Wanderers • 遠境旅團'
     studio.studio(scene,360,64,100)
     catalog=json.loads((args.keys/'catalog.json').read_text())
     for j,role in enumerate(TITLE):

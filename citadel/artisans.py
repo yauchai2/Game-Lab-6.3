@@ -421,7 +421,7 @@ def gifts(a):
     def seal(x,y,z,r,col=pearl,base=aged):
         side=-1 if y<0 else 1
         a.barrel(base,(x,y,z),(x,y+.041*side,z),r)
-        a.star(col,(x,y+.05*side,z),r*.83,blade)
+        a.ball(col,(x,y+.05*side,z),(r*.64,r*.34,r*.64),smooth=.76,n=10,m=7)
     def leaf(x,y,z,l,h,col=metal):
         a.tube(col,[(x,y,z,.012),(x+l*.216,y,z,h),(x+l*.588,y,z,h*.765),(x+l,y,z,.004)],4,8,.39)
     if key=='lance':
@@ -468,16 +468,16 @@ def gifts(a):
             a.ball('bb2c23',(.014,(-1 if i==2 else 1)*.247,-.098),(.157,.164,.17))
             a.barrel(slate,(-.332,0,0),(-.123,0,0),.249,.281)
             a.barrel(gold,(-.249,0,0),(-.171,0,0),.285,.303)
-            a.star('ffe985',(.416,0,0),.196,face)
+            a.ball('ffe985',(.416,0,0),(.088,.174,.138),smooth=.43)
             for d in [-1,1]:
                 seal(.089,.298*d,0,.155,'ffe777','ca391f')
     elif key=='wand':
         handle(1.226,'653679',gold,-.82,.063)
         a.barrel(gold,(.878,0,0),(1.085,0,0),.082,.157)
         a.ring(gold,(1.314,0,0),.334,.068,blade,35)
-        a.star('ffae27',(1.336,0,0),.379,blade)
+        a.ball('4de2ef',(1.336,0,0),(.194,.086,.248),smooth=.69)
         for s in [-1,1]:
-            a.star('fff79b',(1.336,.046*s,0),.301,blade)
+            a.ring('fff79b',(1.336,.043*s,0),.293,.024,blade,26)
             a.ball('70ffff',(1.336,.117*s,0),(.111,.064,.111))
             a.tube('4ce9d4',[(.879,0,0,.033),(.959,0,.207*s,.097),(.822,0,.316*s,.078),(.716,0,.385*s,.002)],4,12,.48)
         a.ball('67ffff',(-.843,0,0),.118)
@@ -513,7 +513,7 @@ def gifts(a):
             a.barrel(gold,(.646,0,.015),(.73,0,.015),.155,.13)
             a.ball(slate,(-.528,0,.093),(.097,.12,.167),smooth=.59)
             a.ring(gold,(.285,0,.188),.109,.034,face)
-            a.star(pearl,(.511,0,.231),.139,rot())
+            a.ball(pearl,(.511,0,.231),(.098,.098,.051),smooth=.68)
         shift=(.458,0,.084) if cross else (0,0,0)
         spin=rot(P/2) if cross else rot()
         for s in [-1,1]:

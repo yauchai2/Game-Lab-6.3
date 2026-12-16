@@ -87,7 +87,7 @@ def cheek(o,x,y,z,k=1,c='ff8179'):
     for s in signs:bind(o,ball((s*x,y,z),(.103*k,.043*k,.048*k),c,(0,.06*s,.49*s)))
 def jewel(o,p,size=.13,c=ice):
     x,y,z=p
-    bind(o,ball(p,(size,size*.57,size),gold),star(x,y-size*.64,z,size*.74,c))
+    bind(o,ball(p,(size,size*.57,size),gold),rune(x,y-size*.64,z,size*.74,c))
 def fin_crown(o,z,r,k=1,c=coral):
     bind(o,ring((0,0,z),r,.094*k,gold))
     for j in range(8):
@@ -301,7 +301,7 @@ def bird(root,ch):
         if ch==3:bind(h,ball((s*.399,-.361,1.621),(.117,.157,.218),light,(0,-.467*s,0)))
     eyes(h,.239,-.789,1.24,.867,ink)
     bind(h,rod((0,-.738,1.08),(0,-1.169,1.027),.142,'ff921d',.031,8,end=.016))
-    if ch==1:bind(h,ring((0,-.294,1.589),.286,.062,light),ball((0,-.269,1.676),(.349,.354,.144),navy),star(0,-.595,1.694,.132,gold))
+    if ch==1:bind(h,ring((0,-.294,1.589),.286,.062,light),ball((0,-.269,1.676),(.349,.354,.144),navy),rune(0,-.595,1.694,.132,gold))
     if ch==4:bind(h,ring((0,-.338,1.911),.461,.054,gold))
     return m.animate
 def ram(root,little=False):
@@ -374,12 +374,12 @@ def metal(root,cold=False,lord=False,lightning=False):
         bind(a,ball((.612*s,-.086,1.223),(.336,.354,.258),light),ring((.612*s,-.086,1.205),.328,.052,trim),
              rod((.577*s,0,1.167),(x,-.285,.688),.141,navy,.04,end=.213),
              cube((x,-.339,.685),(.541*r,.608*r,.616*r),base,.147),
-             ring((x,-.31,.925),.342*r,.076,trim),star(x,-.678-(r-1)*.33,.727,.166,shine))
+             ring((x,-.31,.925),.342*r,.076,trim),rune(x,-.678-(r-1)*.33,.727,.166,shine))
         if cold:
             for j in range(3):
                 bind(h,gemShard((.473*s,.06-.19*j,1.95),((1.169-.093*j)*s,.099-.19*j,2.481+.22*j),.194,'52cdff' if j%2 else '149edf'))
             if s==1:
-                bind(a,cube((x,-.679,.991),(.752,.235,1.292),navy,.116),star(x,-.84,.99,.273,ice))
+                bind(a,cube((x,-.679,.991),(.752,.235,1.292),navy,.116),rune(x,-.84,.99,.273,ice))
             else:
                 bind(a,rod((x,-.615,.033),(x,-.615,1.92),.049,trim,.03),
                   gemShard((x,-.61,1.776),(x,-.56,2.54),.203,ice))
@@ -465,7 +465,7 @@ def puffling(root,ch):
             bind(h,ball((.55*cos(a),.23*sin(a)+.14,.693+.18*sin(a)),(.341,.359,.363),light))
         bind(h,ball((0,.06,.917),(.525,.496,.43),light),ring((0,0,1.296),.442,.052,amber))
         eyes(h,.26,-.655,.63,.789,navy,None,navy)
-        for s in signs:bind(h,star(.54*s,-.47,.626,.116,amber))
+        for s in signs:bind(h,rune(.54*s,-.47,.626,.116,amber))
     return m.animate
 def courier(root):
     # A little brass mail engine carried by a pair of clockwork feather fans.
@@ -479,7 +479,7 @@ def courier(root):
          ring((0,-.037,1.647),.598,.084,gold))
     eyes(h,.242,-.656,1.344,1.058,ice,None,False,True)
     bind(h,ball((0,-.073,1.745),(.595,.546,.328),'dd5d2c'),
-         star(0,-.641,1.75,.16,light),rod((0,0,1.92),(0,0,2.363),.071,brass,.014),
+         rune(0,-.641,1.75,.16,light),rod((0,0,1.92),(0,0,2.363),.071,brass,.014),
          ball((0,0,2.363),.153,gold))
     fan=m.crest(2.309)
     for s in signs:

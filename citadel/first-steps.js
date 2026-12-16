@@ -60,7 +60,7 @@ const FirstSteps=(()=>{
   if(!cityAt)cityAt=elapsed||.001
   const t=elapsed-cityAt
   if(wish&&t<11){
-   show('spring',controls('I','願星泉','選單'),'琥珀足夠了，去星願池選一件旅裝')
+   show('spring',controls('I','廣場噴泉','選單'),'琥珀足夠了，去許願池選一件旅裝')
    const f=CityMap.source
    return {x:f.x,z:f.z,h:2.94,mode:'spring'}
   }
@@ -89,15 +89,15 @@ const FirstSteps=(()=>{
   if(!done('roll')&&h.dash<=0&&(foes.some(m=>m.wind&&dist(m,h)<120)||hazards.some(a=>exposed(h,a))||leg.active&&closest<197&&stageStats.kills>=2)){
    show('roll',controls('空白鍵','翻滾','A'),'避開攻擊，按住接續奔跑');return
   }
-  if(!done('burst')&&run.radiance===fullStar&&foes.length){show('burst',controls('R','點頭像','按下右搖桿'),'五星齊了！靠近敵人釋放星徽');return}
+  if(!done('burst')&&run.radiance===maxEnergy&&foes.length){show('burst',controls('R','點頭像','按下右搖桿'),'接近敵人，釋放奧義');return}
   if(!done('spell')&&skills.length&&closest<355&&done('attack')&&elapsed-seen>2.2){
    const s=skills[skillSlot]||skills[0]
    show('spell',controls('右鍵','拖動技能','RT'),'瞄準施放「'+nameOf(s.i)+'」');return
   }
   if(!leg.active&&!foes.length&&profile.clears<2){
-   if(!done('sprint')&&step>1.1)show('run',controls('按住 Shift','搖桿推到底','按住 A'),controls('直接奔跑，跟著星光走','加速，跟著星光走','翻滾後接續奔跑'))
-   else if(step<1.5&&elapsedFight<2&&opening())show('road',controls('WASD','左側滑動','左搖桿'),'跟著小星星前進')
-   else if(leg.scouted&&elapsed-quiet>4.5&&elapsed-quiet<10)show('road',controls('M','羅盤','左搖桿'),controls('開啟旅圖，沿星光走到戰場','開啟旅圖，沿星光走到戰場','沿星光前進'))
+   if(!done('sprint')&&step>1.1)show('run',controls('按住 Shift','搖桿推到底','按住 A'),controls('直接奔跑，跟著引路鳥走','加速，跟著引路鳥走','翻滾後接續奔跑'))
+   else if(step<1.5&&elapsedFight<2&&opening())show('road',controls('WASD','左側滑動','左搖桿'),'跟著引路鳥走')
+   else if(leg.scouted&&elapsed-quiet>4.5&&elapsed-quiet<10)show('road',controls('M','羅盤','左搖桿'),controls('開啟旅圖，跟著引路鳥走到戰場','開啟旅圖，跟著引路鳥走到戰場','跟著引路鳥前進'))
    else show()
    return
   }
@@ -117,7 +117,11 @@ const FirstSteps=(()=>{
     if(profile.clears<2)target=route()
    }else show()
   }else if(!el.hidden)hide()
-  Waystar.paint(w,target,frameStep)
+  if(place&&Town.tracking&&!modal&&!showingPanel()){
+   if(!el.hidden)hide()
+   target=Town.postRoute()
+  }
+  Postbird.paint(w,target,frameStep)
  }
  function hintShelf(){
   const b=deals[2]

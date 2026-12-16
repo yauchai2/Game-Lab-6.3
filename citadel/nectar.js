@@ -103,7 +103,7 @@ function paintDrops(){
   ctx.fillStyle=trail;ctx.beginPath();ctx.moveTo(-61,0);ctx.lineTo(-3,-10);ctx.lineTo(-3,10);ctx.closePath();ctx.fill()
   dot(ctx,0,0,13,13,hot);dot(ctx,0,0,11,11,tint)
   dot(ctx,0,0,13,13,'#fff8dd',1.5)
-  if(p.back)star(ctx,0,0,8,'#fdfff6')
+  if(p.back)shine(ctx,0,0,8,'#fdfff6')
   else{dot(ctx,5,-4,3,2.5,'#fffbe4');dot(ctx,-8,1,1.8,2,'#fff289')}
   ctx.restore()
  }

@@ -6,7 +6,7 @@ function drawOne(i){
  ui.save()
  ui.translate(pos.x+w/2,pos.y+h/2);ui.rotate(i.r*PI/2)
  const x=-(i.r%2?h:w)/2,y=-(i.r%2?w:h)/2
- if(!skin){
+ if(!skin||i.skin==='book'){
   ui.shadowColor='#5b230866';ui.shadowBlur=7;ui.shadowOffsetY=5
   ui.drawImage(images[i.id],x,y,-2*x,-2*y)
  }else{
@@ -26,7 +26,7 @@ function drawOne(i){
   shine(ui,p.x+9,p.y+10,8,rare?'#ffdc63':'#84ffea')
  }
  if(i.l>1||i.infused||i.star||i.mate){
-  const status=i.l>1?['','Ⅰ','Ⅱ','Ⅲ'][i.l]:i.mate?'∞':'★'
+  const status=i.l>1?['','Ⅰ','Ⅱ','Ⅲ'][i.l]:i.mate?'∞':'＋'
   dot(ui,p.x+42,p.y+8,11,10,i.mate&&!fusion(i)?'#976077':'#ca780d')
   label(ui,status,p.x+42,p.y+8,15,'#fff4b1','#913909',2)
  }
@@ -189,7 +189,7 @@ function drawShop(){
    }
    if(bought&&j===selectedIndex)label(ui,'已購買',x,550,17,'#6e3b0a','#fff5c7',3)
    else{
-    crop(ui,10,[0,85,32,32],x-32,532)
+    mintToken(ui,x-32,532)
     label(ui,price,x+13,550,22,gold<price?'#bf3420':discount()?'#14814b':'#512b10','#fff0cb',2)
    }
    ui.restore()
@@ -207,7 +207,7 @@ function drawShop(){
  }
  if(lab&&modal!=='backpack')label(ui,'試排',758,608,21,'#884818','#fff2ce',2)
  else{
- crop(ui,11,[0,517,63,52],700,577)
+ coinStack(ui,700,577)
  label(ui,gold,783,608,gold>999?21:28,'#502808','#fff1cf',2)
  }
  if(lab&&modal!=='backpack')label(ui,'清空',989,607,15,'#884818','#fff2ce',2)
@@ -320,7 +320,7 @@ function previewDrag(){
    const s=stats(i,bag)
    return nameOf(i)+'　'+[statLine(s),extraLine(s)].filter(Boolean).join(' · ')
   }).join('　／　')
-  else if(support(d.i))msg=parts(d.i).includes('S12')?'共鳴要同時貼住兩件技能，試試藍色星點':'放到相容技能上下左右的空格，藍光表示連接'
+  else if(support(d.i))msg=parts(d.i).includes('S12')?'共鳴要同時貼住兩件技能，試試藍色標記':'放到相容技能上下左右的空格，藍光表示連接'
   else msg='放開即可上陣　·　按 R 旋轉'
   if(d.valid){
    const delta=!d.host&&layoutDelta(topology(inventory),topology(bag))

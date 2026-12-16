@@ -13,7 +13,7 @@ header{background:linear-gradient(90deg,#062e30e8,#12423cf5 40%,#08443cdd 74%,#1
 .mast,.brand,nav,.tab,.play,.pieceLine,.pill,.pills,.tags,.choice,.title,.sample,.formula,.search label,.axis,.swatches,.swatches button,#categories,.more{display:flex;align-items:center}
 .mast{height:96px;gap:clamp(18px,4vw,80px);padding:0 var(--pad)}
 .brand{gap:12px;flex:1;white-space:nowrap}
-.brand img{width:86px;height:74px;filter:drop-shadow(0 4px 7px #042d32)}
+.brand svg{width:86px;height:74px;filter:drop-shadow(0 4px 7px #042d32)}
 h1{font-size:26px;line-height:1.24;letter-spacing:1.5px}
 h1 small{display:block;color:#ffe5a4;font-size:13px;letter-spacing:5px;margin-bottom:3px}
 nav{align-self:stretch;gap:clamp(12px,2vw,38px)}
@@ -21,7 +21,7 @@ nav{align-self:stretch;gap:clamp(12px,2vw,38px)}
 .tab span{color:#c2ded6;font-size:12px;font-weight:550}
 .tab:hover,.tab[aria-current=page],.tab[aria-current=page] span{color:var(--gold)}
 .tab[aria-current=page]:after{content:"";position:absolute;height:4px;bottom:0;left:0;right:0;border-radius:5px 5px 0 0;background:var(--gold)}
-.tab[aria-current=page]:before{content:"✦";position:absolute;bottom:2px;left:50%;translate:-50% 0;font-size:13px}
+.tab[aria-current=page]:before{content:"◆";position:absolute;bottom:2px;left:50%;translate:-50% 0;font-size:13px}
 .play{color:#203426;gap:10px;background:linear-gradient(#fff2b8,#f8c85c);box-shadow:inset 0 1px #ffffeb,0 3px #a8762b;padding:9px 17px;border-radius:28px;white-space:nowrap;font-size:15px}
 .play:hover{filter:brightness(1.06)}
 main{display:grid;grid-template-columns:clamp(267px,29vw,357px) minmax(0,1fr);padding:0 var(--pad);height:calc(100vh - 99px);height:calc(100dvh - 99px)}
@@ -62,7 +62,7 @@ article p{max-width:47em;margin:7px 0;text-wrap:pretty;line-height:1.73}
 .lead{font-size:17px;margin:0 0 20px;color:#523e28}
 .spread{display:grid;grid-template-columns:minmax(275px,1.15fr) minmax(196px,1fr);gap:clamp(12px,2.1vw,35px);align-items:start}
 section{margin-top:25px;border-top:1px solid var(--rule);padding-top:21px}
-section h3:before{content:"✦";color:#db8532;margin-right:9px}
+section h3:before{content:"◆";color:#db8532;margin-right:9px}
 section .choice{display:inline-flex;width:min(100%,320px);margin-right:4px;vertical-align:top}
 .note{font-size:14px;color:var(--dull);margin:24px 0 5px}
 .return{display:none}
@@ -134,7 +134,7 @@ section .choice{display:inline-flex;width:min(100%,320px);margin-right:4px;verti
  :root{--pad:18px}
  .mast{height:auto;display:grid;grid-template-columns:1fr auto;gap:0;padding-top:9px}
  .brand{gap:7px}
- .brand img{width:58px;height:51px}
+ .brand svg{width:58px;height:51px}
  h1{font-size:21px}
  h1 small{font-size:10px}
  .play{font-size:13px;padding:6px 11px}

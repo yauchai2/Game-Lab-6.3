@@ -102,7 +102,7 @@ function procPath(id,pos){
 }
 function afterStrike(mode,power,d,victims,viaArm=false){
  const h=hero,from={x:h.x,y:h.y}
- if(mode==='heavy'&&victims.length)lightStar()
+ if(mode==='heavy'&&victims.length)gainEnergy()
  if(anim.id==='D01'&&victims.length&&talent('focus'))for(const s of skills)s.cd=Math.max(0,s.cd-.65)
  for(const s of skills){
   if(s.form==='T03'&&s.mine)detonate(s)
@@ -144,7 +144,7 @@ function afterRoll(){
  if(h.inDanger&&!hazards.some(o=>exposed(h,o))){
   if(Relics.has('rime'))grantShield(h.shield+18,Math.max(h.guard,3))
   if(talent('current'))h.dash=Math.max(0,h.dash-h.dashTime*.5)
-  lightStar()
+  gainEnergy()
  }
  if(h.rupture){
   const p={x:h.x,y:h.y}
@@ -169,7 +169,7 @@ function afterParry(perfect){
  FirstSteps.mark('guard')
  for(const s of skills)if(s.form==='T05'&&s.mine)detonate(s,perfect)
  if(perfect){
-  impact(1.3);stageStats.parries++;lightStar(2)
+  impact(1.3);stageStats.parries++;gainEnergy(2)
   if(job==='knight')focusGain()
   if(talent('heart')&&elapsedFight>=(hero.nextHeal||0)){healPlayer(8);hero.nextHeal=elapsedFight+2}
   if(hero.paths.aegis){
@@ -206,7 +206,7 @@ function sweepMoon(p,prev){
   if((m.x-p.start.x)*p.vx+(m.y-p.start.y)*p.vy<0)continue
   if(!p.passed.size){
    if(p.event)learnContact(p.event,m)
-   else if(p.moon==='heavy')lightStar()
+   else if(p.moon==='heavy')gainEnergy()
   }
   p.passed.add(m.uid);victims.push(m)
   hit(m,p.power,p.color,0,null,'弦月')

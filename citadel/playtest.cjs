@@ -15,7 +15,7 @@ async function main(){
   window.requestAnimationFrame=fn=>fn.name==='loop'?0:raf(fn)
   Math.random=()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
  },+(process.env.SEED||7356))
- await page.goto(pathToFileURL(path.resolve(process.env.SRC||path.join(__dirname,'../Star-Knight-City.html'))).href)
+ await page.goto(pathToFileURL(path.resolve(process.env.SRC||path.join(__dirname,'../Wanderers.html'))).href)
  await page.waitForFunction('typeof initialized!=="undefined"&&initialized')
  await page.evaluate(use=>{prefs.audio=false;window.detours=use},!!process.env.SIDES)
  await page.evaluate(([role,branch])=>{
@@ -151,7 +151,7 @@ async function main(){
     const heal=skills.findIndex(x=>x.i.id==='G08'&&x.cd<=0&&hero.hp<hero.max-7)
     const cast=skills.findIndex(x=>x.cd<=0&&x.i.id!=='G08')
     if(heal>=0)action(heal)
-    else if(run.radiance>=fullStar&&mobs.length>=3)action('KeyR')
+    else if(run.radiance>=maxEnergy&&mobs.length>=3)action('KeyR')
     else if(range<=125&&mobs.length>=3&&hero.spin<=0)action('KeyE')
     else if(cast!==-1)action(cast)
     else if(range<141||ranged&&!blocked&&range<483)action('KeyJ')

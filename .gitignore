@@ -4,6 +4,7 @@
 !/.gitignore
 !/README.md
 !/Star-Knight-City.md
+!/Wanderers.md
 !/RELEASES.md
 !/items.js
 !/citadel/
@@ -38,6 +39,7 @@
 **/*.log
 **/*.f32
 **/*.npz
+**/Wanderers-Save-*.json
 **/Star-Knight-Voyage-*.json
 **/Star-Knight-Citadel-*.json
 **/*.local

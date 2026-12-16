@@ -286,16 +286,17 @@ ${shadowKernel}
     float gold=1.-smoothstep(.039,.073,min(abs(r-3.19),abs(r-2.554)));
     float band=(1.-smoothstep(.244,.286,abs(r-2.873)));
     float inset=1.-smoothstep(.053,.095,abs(l.x)+abs(r-2.871)*.731-.086);
-    float star=1.-smoothstep(.212,.261,l.x*.86+l.y*.12);
+    // Rounded petal mosaic in the plaza, fitted between two brass inlays.
+    float petal=1.-smoothstep(.89,1.,length((l-vec2(0.,1.469))*vec2(2.37,1.18)));
     float heart=1.-smoothstep(.49,.558,r);
     vec3 glaze=mix(vec3(1.,.756,.419),vec3(.58,.729,.711),band);
     glaze=mix(glaze,vec3(1.08,.926,.627),step(2.45,r)*inset);
     glaze=mix(glaze,vec3(1.066,.769,.341),gold);
-    glaze=mix(glaze,vec3(.97,.794,.487),star*(1.-heart));
+    glaze=mix(glaze,vec3(.97,.794,.487),petal*(1.-heart));
     float rim=1.-smoothstep(.025,.099,abs(r-.517));
     glaze=mix(glaze,vec3(.556,.762,.737),rim);
     pave=mix(pave,vec3(.984,.833,.678)*(.93+.18*seed.x+.08*(fine.y-.5)),.39);
-    float decor=max(max(gold,band),max(star,rim));
+    float decor=max(max(gold,band),max(petal,rim));
     pave=mix(pave,glaze*(.864+.194*med.g+.079*seed.r),.861*decor);
     moss*=.25;
    }

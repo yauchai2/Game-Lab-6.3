@@ -148,7 +148,7 @@ def main():
     ap.add_argument('--device',default='CPU')
     a=ap.parse_args(sys.argv[sys.argv.index('--')+1:])
     data=np.load(a.source)
-    scene=bpy.data.scenes.new('Starfall • Studio')
+    scene=bpy.data.scenes.new('Wanderers • Studio')
     bpy.context.window.scene=scene
     px=float(data['px'])
     studio(scene,px,a.samples,a.size,a.device)

@@ -1,0 +1,133 @@
+/* The menus use the same scale, light direction and controls across scenes. */
+:root{
+ --type:Travel,"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+ --paper:#ffefd3;--brown:#5b3015;--burnt:#864a1c;--gilt:#a66117;
+ --rule:#f2d4a9;--mint:#098f77;--well:#e4ccab;--gold-green:#84ba21;
+ --panel-shadow:0 5px 0 #cca26d,0 8px 5px #431c1140,0 18px 27px #28130854,inset 0 2px 1px #fffcee,inset 0 -2px 3px #f5cc96a6,inset 0 -19px 36px #ffd39d46;
+ --butter-shadow:inset 0 2px 2px #fff9e4,inset 0 -3px 5px #e1a55961,0 2px 1px #c3945e,0 4px 7px #be813742;
+ --green-shadow:inset 0 3px 1px #d9f76882,inset 0 -5px 7px #44771194,0 3px 0 #4c8214,0 6px 10px #984b234d;
+}
+.ink{display:inline-block;width:1.16em;height:1.16em;flex:none;-webkit-mask:var(--glyph) center center/contain no-repeat;mask:var(--glyph) center center/contain no-repeat;background-color:currentColor;vertical-align:middle;pointer-events:none}
+#guide,.cream,#stats,#book,#stars{font-family:var(--type);color:var(--brown)}
+main .cream:not(#finish){background-color:var(--paper);background-image:none;border:1px solid #ffefcf;box-shadow:var(--panel-shadow)}
+main .cream button.green,main .cream button.active,main .cream .green{background-color:var(--gold-green);background-image:none;border:1px solid #81ac29;box-shadow:var(--green-shadow);color:#fffdea;text-shadow:0 2px 1px #46710f,0 3px 5px #47641370;font-weight:900}
+main .cream button.green:hover{filter:brightness(1.07)}
+main .cream button.green:active{box-shadow:inset 0 2px 6px #477216a3,0 2px #476f13}
+main .cream button.icon,main .cream .settingCircle{border:1px solid #f3d6ad;background-color:#ffe9c3;background-image:none;box-shadow:var(--butter-shadow);color:var(--brown)}
+main.settingScene{overflow:visible}
+main.settingScene #shade{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:var(--whole-width);height:var(--whole-height);background:#1224144d;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+main.settingScene :is(#mountains,#field){transform:translate(calc(var(--whole-offset,600px) - 600px),0) scale(var(--scene-cover));transform-origin:50% 50%;mask-image:none}
+main.narrow.settingScene :is(#mountains,#field){transform:translate(-280px,358px) scale(var(--scene-cover));mask-image:none}
+main.settingScene #guide{
+ --text-size:20px;--setting-pad:23px;--header:65px;--select-height:66px;--sliders:177px;--switches:102px;--links:108px;--actions:93px;
+ position:absolute;inset:50% auto auto 50%;width:435px;height:calc(var(--header) + var(--select-height) + var(--sliders) + var(--switches) + var(--links) + var(--actions) + 2px);
+ transform:translate(-50%,-50%) scale(var(--settings-scale));transform-origin:center;translate:0 -2px;
+ max-height:none;max-width:none;padding:0 var(--setting-pad);border-radius:26px;overflow:hidden;
+ display:grid;grid-template-rows:var(--header) minmax(0,1fr) var(--actions);font-size:var(--text-size);font-weight:780;line-height:1.3;letter-spacing:.018em;isolation:isolate;
+}
+main.narrow.settingScene #guide{--text-size:22px;--header:73px;--select-height:77px;--sliders:212px;--switches:120px;--links:122px;--actions:105px;width:414px;--setting-pad:22px}
+main.settingScene:not(.still) #guide:not([hidden]){animation:openJournal .23s cubic-bezier(.17,.85,.29,1.18)}
+@keyframes openJournal{from{opacity:0;scale:.947}to{opacity:1;scale:1}}
+#guide :where(button,label,select){font-family:inherit;font-weight:inherit;letter-spacing:inherit}
+#guide :where(.settingSwitch,.settingLink,.settingCircle,#restoreZoom){color:var(--brown)}
+#guide .settingHeader{height:var(--header);align-items:center;gap:12px;padding-inline:3px 1px;border-bottom:2px solid var(--rule)}
+#guide .settingHeader h2{font-size:1.53em;letter-spacing:.018em;font-weight:820;flex:1;line-height:1.3;color:#552b10;outline:none}
+#guide #settingBadge{width:40px;height:40px;flex:none;background:linear-gradient(#3ab6d2,#1664a1);margin:0 1px}
+#guide .badgeDepth{flex:none;filter:drop-shadow(0 1px #0e5378) drop-shadow(0 2px 2px #65310742);display:flex}
+#guide .badgeDepth:has([hidden]){display:none}
+#guide .settingCircle{display:grid;place-items:center;flex:none;width:39px;height:39px;border-radius:50%;padding:0;position:relative;font-size:20px}
+#guide .settingCircle .ink{width:23px;height:23px}
+#guide .settingCircle::after{content:"";position:absolute;inset:-6px}
+#guide .setPage{min-height:0}
+#guide [data-settings=settings]{display:grid;grid-template-rows:var(--select-height) var(--sliders) var(--switches) var(--links)}
+#guide :is(.quality,#mixers,.switchStack){border-bottom:2px solid var(--rule)}
+#guide .quality{display:flex;justify-content:space-between;align-items:center;padding:0 5px 0 9px}
+#guide .quality label{align-self:stretch;display:flex;align-items:center;flex:1}
+#guide .detailChoice{position:relative;height:42px;width:122px;display:flex}
+#guide .detailChoice select{cursor:pointer;-webkit-appearance:none;appearance:none;background:#ffeac7;border-radius:24px;border:1px solid #f4d4a9;box-shadow:var(--butter-shadow);padding:1px 31px 3px 17px;text-align:center;text-align-last:center;width:100%;font-size:.97em;color:#5d3317}
+#guide .detailChoice .ink{position:absolute;right:15px;top:50%;transform:translateY(-50%);width:18px;height:18px}
+main.settingScene #guide #mixers{display:grid;grid-template-rows:repeat(4,1fr);grid-template-columns:100%;margin:0;padding:10px 0 12px 6px;border-top:none;font-size:inherit;gap:0}
+main.narrow.settingScene #guide #mixers{padding-block:10px 14px}
+#guide .sliderRow{display:grid;grid-template-columns:113px minmax(0,1fr) 66px;gap:0;align-items:center;width:100%}
+main.settingScene #guide #mixers label{display:flex;align-items:center;gap:13px;font-size:.97em;white-space:nowrap;margin:0;letter-spacing:.03em}
+#guide .sliderRow .ink,#guide .settingLink .ink:first-child{color:var(--gilt);width:30px;height:30px;filter:none}
+main.settingScene #guide #mixers input{
+ display:block;cursor:pointer;width:100%;height:35px;margin:0;padding:0;min-width:0;border:0;-webkit-appearance:none;appearance:none;outline-offset:1px;background:transparent;touch-action:none;border-radius:12px
+}
+#guide input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:12px;background:linear-gradient(to right,var(--mint) 0 var(--level),var(--well) var(--level) 100%);box-shadow:inset 0 1px 2px #63310617,0 1px #fff9}
+#guide input[type=range]::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:19px;height:19px;border-radius:50%;background:#07987f;box-shadow:inset 0 2px 2px #51dabc99,inset 0 -3px 4px #007865,0 2px 3px #88400059;margin-top:-5.5px;border:1px solid #098c71;transition:scale .13s}
+#guide input[type=range]:active::-webkit-slider-thumb{scale:1.16}
+#guide input[type=range]::-moz-range-track{height:8px;border-radius:12px;background:var(--well)}
+#guide input[type=range]::-moz-range-progress{height:8px;border-radius:12px;background:var(--mint)}
+#guide input[type=range]::-moz-range-thumb{height:18px;width:18px;border-radius:50%;background:#07987f;border:1px solid #098c71;box-shadow:inset 0 1px 2px #51dabc99,0 2px 3px #88400059}
+main.settingScene #guide #mixers #restoreZoom{font-size:inherit;margin:0;min-width:0;width:100%;height:100%;padding:0;display:block;background:none;border:0;box-shadow:none}
+#guide .sliderRow output{display:block;font-size:.90em;text-align:right;line-height:1.4;letter-spacing:.005em;font-variant-numeric:tabular-nums;font-weight:730}
+#guide :is(.switchStack,.settingLinks){display:grid;grid-template-rows:repeat(2,minmax(0,1fr));padding:8px 10px 10px 9px}
+#guide :is(.settingSwitch,.settingLink){position:relative;width:100%;padding:0;gap:10px;display:flex;align-items:center;justify-content:flex-start;text-align:left;background:none;box-shadow:none;border:none;font-size:inherit;line-height:1.4;font-weight:780;border-radius:12px;min-height:40px;transition:background-color .12s,color .12s}
+#guide :is(.settingSwitch,.settingLink):hover{color:#874811;translate:none}
+#guide :is(.settingSwitch,.settingLink):active{background-color:#f2c38036;translate:none}
+#guide .settingSwitch>span{margin-left:auto;border-radius:30px;display:block;width:64px;height:32px;background:var(--well);box-shadow:inset 0 1px 3px #83542029;transition:background-color .21s;flex:none}
+#guide .settingSwitch[aria-checked=true]>span{background-color:var(--mint)}
+#guide .settingSwitch>span:before{content:"";display:block;margin:3px;width:26px;height:26px;background:#fffaed;box-shadow:inset 0 -2px 4px #eedfc6,0 2px 3px #65370b75,0 0 0 .5px #9b610930;border-radius:50%;transition:transform .22s cubic-bezier(.2,.87,.25,1.16)}
+#guide .settingSwitch:active>span:before{scale:.93}
+#guide .settingSwitch[aria-checked=true]>span:before{transform:translateX(32px)}
+#guide .settingLinks{padding:6px 7px 10px 8px}
+#guide .settingLinks .settingLink{gap:21px}
+#guide .settingLink .next{margin-left:auto;width:22px;height:22px;color:#784218}
+main.settingScene #guide footer.settingActions{display:flex;padding:0 2px 18px;align-items:center}
+main.settingScene #guide #resume{width:100%;height:56px;border-radius:34px;font-size:1.39em;letter-spacing:.04em;font-weight:810;padding:0 10px 4px;color:#fffef2;background:linear-gradient(#a9d42c,#77a91b 89%)}
+main.narrow.settingScene #guide #resume{height:62px}
+#guide .subSettings{display:flex;flex-direction:column}
+#guide .settingScroll{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:9px 8px 0;scrollbar-width:thin;scrollbar-color:#cd9957 transparent;scroll-padding:6px;touch-action:pan-y}
+#guide .settingScroll>*{touch-action:pan-y}
+#guide #settingTools{display:grid;height:100%;grid-auto-rows:minmax(43px,1fr)}
+#guide #settingTools button{padding-inline:5px;font-size:.96em}
+#guide #settingTools :is(#tips,#inspect,#labButton){border-bottom:1px solid var(--rule);border-radius:0}
+#guide .settingTabs{display:flex;border-radius:23px;margin:14px 2px 5px;padding:4px;background:#f1d6afc2}
+#guide .settingTabs button{flex:1;margin:0;font-size:.85em;border:0;box-shadow:none;background:none;padding:7px;color:#835228}
+#guide .settingTabs [aria-pressed=true]{background:#fff7e6;box-shadow:0 2px 3px #87522438;color:#54290e}
+#guide .settingScroll dl{font-size:.75em;gap:0 15px;grid-template-columns:38% minmax(0,1fr);line-height:1.4}
+#guide .settingScroll :is(dt,dd){display:flex;align-items:center;padding:6px 0;border-bottom:1px solid #e7be8e65}
+#guide .settingScroll dd{font-weight:700}
+#guide .settingScroll h3{font-size:.98em;color:#884917;margin:16px 0 6px}
+#guide .settingScroll h3:first-child{margin-top:5px}
+#guide .settingScroll p{font-size:.84em;line-height:1.63;font-weight:650}
+#guide .settingLink,#guide .settingSwitch,#guide .settingCircle{color:var(--brown)}
+#guide .settingScroll #fieldHelp{min-height:auto}
+#guide #journeyActions{padding-top:18px}
+#guide #saveState{display:flex;flex-wrap:wrap;gap:11px;line-height:1.65;background:none;font-family:var(--type);font-weight:690;font-size:.85em;color:#73401a;justify-content:start;border-radius:0;padding:14px 0 22px;margin:0;border-bottom:2px solid var(--rule)}
+#guide #saveState :is(span,select){flex:1 0 100%;width:100%;white-space:normal}
+#guide #saveState :is(button,select),#guide .journeySafety button{min-width:93px;font-size:1em;padding:8px 16px}
+#guide .journeySafety{display:flex;gap:9px;margin-top:21px}
+#guide .journeySafety #restart:not(.danger){color:#ac4924}
+main.still #guide *,main.still #guide *:before{transition:none}
+@media (prefers-reduced-motion:reduce){#guide *,#guide *:before{transition:none}}
+
+
+/* A landscape phone needs thumb-sized controls, even on short displays. */
+main.settingScene.lowWide #guide{
+ --text-size:18px;--setting-pad:23px;--header:56px;--actions:69px;
+ width:718px;height:366px;grid-template-rows:var(--header) minmax(0,1fr) var(--actions)
+}
+main.lowWide #guide .settingActions{justify-content:center;padding:0 0 9px}
+main.lowWide #guide #resume{width:315px;height:49px;font-size:22px;text-align:center}
+main.lowWide #guide #settingBadge{width:33px;height:33px}
+main.lowWide #guide .settingHeader h2{font-size:25px}
+main.lowWide #guide [data-settings=settings]{grid-template-columns:56% 1fr;grid-template-rows:repeat(4,1fr);column-gap:21px}
+main.lowWide #guide .quality{grid-area:1/1/2/2}
+main.lowWide #guide .detailChoice{height:37px;width:117px}
+main.lowWide #guide #mixers{grid-area:2/1/5/2;padding:3px 5px;grid-template-rows:repeat(4,1fr);border:0}
+main.lowWide #guide .sliderRow{grid-template-columns:96px minmax(0,1fr) 56px}
+main.lowWide #guide .sliderRow .ink{height:25px;width:25px}
+main.lowWide #guide .switchStack{grid-area:1/2/3/3}
+main.lowWide #guide .settingLinks{grid-area:3/2/5/3}
+main.lowWide #guide .settingTabs{margin:6px 1px 0}
+main.lowWide #guide .settingScroll dl{grid-template-columns:22% 1fr 22% 1fr;gap:0 8px}
+main.lowWide #guide .settingScroll dt,main.lowWide #guide .settingScroll dd{padding:5px 0}
+main.lowWide #guide .settingScroll p{line-height:1.4}
+main.lowWide #guide #settingTools{grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:repeat(4,minmax(45px,1fr));gap:0 30px}
+main.lowWide #guide #settingTools button{border-bottom:none}
+main.lowWide #guide #journeyActions{padding-top:7px}
+main.lowWide #guide #saveState{padding:4px 0 12px}
+main.lowWide #guide .journeySafety{margin-top:11px}
+

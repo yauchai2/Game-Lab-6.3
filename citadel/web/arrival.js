@@ -1,17 +1,17 @@
 'use strict'
 ;(()=>{
  const release=/*MANIFEST*/null
- const curtain=document.getElementById('arrival'),progress=document.getElementById('starlight')
+ const curtain=document.getElementById('arrival'),progress=document.getElementById('journeyProgress')
  const cue=document.getElementById('arrivalCue'),again=document.getElementById('resumeArrival')
- const stage=document.querySelector('main'),sky=curtain.querySelector('.dusk')
+ const stage=document.querySelector('main'),sky=curtain.querySelector('.breeze')
  const status=document.getElementById('status')
  const text=new TextDecoder(),loaded={},controller=new AbortController()
  const total=Object.values(release.blocks).reduce((n,item)=>n+item[1],0)
  let done=false,alarm
  stage.inert=true
- for(let j=1;j<64;j++){
+ for(let j=1;j<26;j++){
   const dot=document.createElement('i')
-  dot.style.cssText='left:'+((j*47.49)%100)+'%;top:'+((j*j*32.7)%100)+'%;--pin:'+(1+j%4)+'px;--pause:-'+j*.347+'s'
+  dot.style.cssText='left:'+((j*47.49)%100)+'%;top:'+((j*j*32.7)%100)+'%;--pin:'+(4+j%10)+'px;--pause:-'+j*.347+'s'
   sky.appendChild(dot)
  }
  function meter(n){
@@ -39,7 +39,7 @@
   if(done)return
   done=true;clearTimeout(alarm);stage.inert=false
   meter(100)
-  cue.textContent='歡迎來到星環城'
+  cue.textContent='歡迎來到風渡城'
   curtain.classList.add('found')
   setTimeout(()=>curtain.remove(),470)
  }
@@ -78,16 +78,16 @@
    return
   }
   const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
-  Object.assign(window.starActors,await new Response(stream).json())
+  Object.assign(window.travelModels,await new Response(stream).json())
  }
  async function arrive(){
   if(!('DecompressionStream' in window))return fail('請使用新版 Safari、Chrome、Edge 或 Firefox 開啟遊戲。')
   if(!document.createElement('canvas').getContext('webgl2'))return fail('請開啟瀏覽器的圖形加速，或改用支援 WebGL 2 的瀏覽器。')
   timeout()
-  window.starActors={}
+  window.travelModels={}
   await Promise.all(Object.entries(release.blocks).map(open))
   if(done)return
-  cue.textContent='點亮星環城'
+  cue.textContent='點亮風渡城'
   meter(96)
   const script=document.createElement('script')
   script.src=release.url
@@ -102,5 +102,5 @@
   watcher.observe(status,{attributes:true,attributeFilter:['hidden'],childList:true})
   document.body.appendChild(script)
  }
- arrive().catch(()=>fail('星光小徑暫時中斷，請檢查網絡後再試。'))
+ arrive().catch(()=>fail('載入中斷，請檢查網絡再試。'))
 })()

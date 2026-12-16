@@ -2,23 +2,24 @@
 const list=Object.keys(model.moves).sort()
 const view={id:'A02',dir:'SE',t:0,play:true,slow:false,anchors:false}
 const groups=actionGroupNames
-groups.forEach((name,k)=>$('group').add(new Option(String.fromCharCode(65+k)+'　'+name,String.fromCharCode(65+k))))
+groups.forEach((name,k)=>$('group').add(new Option(name,String.fromCharCode(65+k))))
 const arrows=['→','↘','↓','↙','←','↖','↑','↗']
 for(let d of ['NW','N','NE','W','','E','SW','S','SE']){
  const b=document.createElement(d?'button':'span')
  if(d){
-  b.dataset.dir=d;b.textContent=arrows[compass.indexOf(d)]+'　'+d;b.onclick=()=>choose(view.id,d)
+  b.dataset.dir=d;b.textContent=arrows[compass.indexOf(d)];b.title=b.ariaLabel='朝'+['右','右下','下','左下','左','左上','上','右上'][compass.indexOf(d)];b.onclick=()=>choose(view.id,d)
  }else b.textContent='朝向'
  $('directions').append(b)
 }
 function choose(id,dir=view.dir){
  view.dir=resolveDir(id,dir);view.id=id;view.t=0
  $('group').value=id[0];$('action').replaceChildren()
- for(let k of list)if(k[0]===id[0])$('action').add(new Option(k+'　'+actionName(k,job,discipline().id),k))
+ for(let k of list)if(k[0]===id[0])$('action').add(new Option(actionName(k,job,discipline().id),k))
  $('action').value=id
  const m=model.moves[id]
  for(let btn of $('directions').querySelectorAll('button')){
   btn.classList.toggle('active',btn.dataset.dir===view.dir)
+  btn.setAttribute('aria-pressed',btn.dataset.dir===view.dir)
   btn.disabled=!(btn.dataset.dir in m.dirs)
  }
  $('frame').max=m.n
@@ -29,8 +30,8 @@ $('next').onclick=()=>choose(list[(list.indexOf(view.id)+1)%list.length])
 $('prev').onclick=()=>choose(list[(list.indexOf(view.id)+list.length-1)%list.length])
 function stopPlay(play){view.play=play;$('play').textContent=play?'暫停':'播放'}
 $('play').onclick=()=>stopPlay(!view.play)
-$('slow').onclick=()=>{$('slow').classList.toggle('active',view.slow=!view.slow)}
-$('anchors').onclick=()=>{$('anchors').classList.toggle('active',view.anchors=!view.anchors)}
+$('slow').onclick=()=>{$('slow').classList.toggle('active',view.slow=!view.slow);$('slow').setAttribute('aria-pressed',view.slow)}
+$('anchors').onclick=()=>{$('anchors').classList.toggle('active',view.anchors=!view.anchors);$('anchors').setAttribute('aria-pressed',view.anchors);$('motionDetails').hidden=!view.anchors}
 $('frame').oninput=()=>{stopPlay(false);view.t=(Number($('frame').value)-1)/20}
 function paintViewer(){
  const m=model.moves[view.id],index=bound(Math.floor(view.t*20+.0001),0,m.n-1)
@@ -60,12 +61,12 @@ function paintViewer(){
    if(pulse>0)shine(ctx,chest.x,chest.y,pulse*52,'#ffb314')
   }
  }
- label(ctx,view.id+'  '+actionName(view.id,job,discipline().id)+'  ·  '+view.dir,333,66,29,'#fffbdf','#4d2b15',5)
+ if(view.anchors)label(ctx,view.id+'  '+actionName(view.id,job,discipline().id)+'  ·  '+view.dir,333,66,29,'#fffbdf','#4d2b15',5)
  const msg=view.anchors?'綠色 · 雙足　藍色 · 副手　粉色 · 徽飾　黃色 · 主手':''
  if(msg)label(ctx,msg,333,618,16,'#fff7df','#41290d',4)
  $('frame').value=index+1;$('counter').textContent=(index+1)+' / '+m.n
  const cue=Object.keys(m.events).map(Number).filter(n=>n<=index).pop()
- $('event').textContent=cue==null?'':'第 '+(cue+1)+' 幀　'+m.labels[cue]
+ $('event').textContent=cue==null?'':(view.anchors?'第 '+(cue+1)+' 幀　':'')+m.labels[cue]
 }
 let backTo='',touchId=null
 function openModal(which){
@@ -74,6 +75,7 @@ function openModal(which){
  dismissArchive()
  if(modal==='outfit')Outfit.cancel()
  if(which&&!modal)backTo=''
+ if(which==='guide'&&modal!=='viewer')Settings.reset()
  if(modal==='guide'&&which==='viewer')backTo='guide'
  modal=which;freeHand();touchId=null;resetChoice();restarting=false;plannerGhost=null
  if(which==='atlas')chartStart()
@@ -114,7 +116,7 @@ $('fullscreen').onclick=async()=>{
 syncScreen()
 function syncLens(){
  const ratio=Math.round(100/prefs.zoom)
- $('framing').value=ratio;$('ratio').textContent=ratio+'%'
+ $('framing').value=ratio;Settings.meter('framing')
 }
 $('framing').oninput=e=>{
  prefs.zoom=bound(100/Number(e.target.value),.7,1.59);syncLens()
@@ -127,7 +129,7 @@ $('detail').onchange=e=>{
 }
 $('audio').onclick=()=>{prefs.audio=!prefs.audio;initSound();saveSettings();mixSound();sound('coin');renderGuide()}
 for(const k of ['music','effects','ambience']){
- $(k).oninput=()=>{prefs[k]=Number($(k).value)/100;prefs.audio=true;initSound();mixSound();saveSettings();$('audio').textContent='聲音 開'}
+ $(k).oninput=()=>{prefs[k]=Number($(k).value)/100;prefs.audio=true;initSound();mixSound();saveSettings();Settings.meter(k);Settings.switchValue('audio',true)}
  $(k).onchange=()=>sound('drop')
 }
 for(const k of ['minimal','numbers'])$(k).onclick=()=>{prefs[k]=!prefs[k];saveSettings();renderUI()}
@@ -263,9 +265,11 @@ const attackCodes=['KeyR','KeyJ','KeyK','KeyL','KeyQ','KeyE','KeyF','Space']
 onkeydown=e=>{
  const code=e.code
  if(!initialized||e.isComposing||e.metaKey||e.ctrlKey||e.altKey)return
+ if(modal==='guide'&&code==='Tab'){Settings.tab(e);return}
  if(code==='Escape'){
   e.preventDefault();if(e.repeat)return
-  if(modal)leave()
+  if(modal==='guide')Settings.back()
+  else if(modal)leave()
   else if(drag)cancelDrag()
   else if(selected||storeItem)clearSelection()
   else if(prep()&&lab)exitLab()
@@ -326,6 +330,7 @@ onkeydown=e=>{
  }
  if(prep()){
   if(atCamp()&&moveCodes.includes(code)){keys[code]=true;e.preventDefault()}
+  if(atHome()&&atCamp()&&code==='KeyU'&&!e.repeat){e.preventDefault();Town.toggleMail()}
   if(atCamp()&&code==='KeyF'&&!e.repeat)visitSite(closestSite())
   if(!atCamp()&&code==='KeyZ'&&!e.repeat){e.preventDefault();undo()}
   if(code==='Enter'&&!e.repeat&&e.target?.tagName!=='BUTTON'){e.preventDefault();start()}

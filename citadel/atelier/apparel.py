@@ -59,7 +59,7 @@ def cloth(s,col,keys,ring,n=42,k=1.,step=3):
     s.profile(col,[[-q[0]-center,*q[1:]] for q in keys[::-1]],n=n,k=k,step=step,warp=ring)
 
 def bowtie(s,x,y,d,r,mat=None):
-    s.world(1,'Star clasp')
-    s.roundstar('ffcc27',D(x,y,d),r,mat,pad=.54,loft=.208)
+    s.world(1,'Collar clasp')
+    s.clasp(D(x,y,d),r,mat)
 
 

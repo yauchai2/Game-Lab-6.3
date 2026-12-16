@@ -87,8 +87,8 @@ def dress(s):
     s.cyl(SKIN,D(326,360,7),D(326,445,7),40,43,6,n=24)
     s.cyl(LINING,D(326,427,1),D(326,446,1),63,62,4,n=27)
     belt(s,'713927',87,74,528,566)
-    s.world(1,'Belt star')
-    s.roundstar('ffc23b',D(328,543,75),41,pad=.532,loft=.204,bend=.18)
+    s.world(1,'Belt buckle')
+    s.clasp(D(328,543,75),41)
     # Each soft roll goes all the way from the clasp to the spine.
     for side in (1,-1):
         s.world(1,'Sheepskin collar')

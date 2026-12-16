@@ -278,7 +278,7 @@ function paintDemo(now){
    if(dt<0&&dt>-.46){
     const y=61+dt*163
     line(c,pt(x,0),pt(x,y),'#ffe18877',12)
-    star(c,x,y,11,'#ffca49');star(c,x,y,6,light)
+    dot(c,x,y,9,10,'#ff9340');dot(c,x-1,y-1,5,6,light)
    }
    impact(x,69,35,dt,'#ffce52')
   }

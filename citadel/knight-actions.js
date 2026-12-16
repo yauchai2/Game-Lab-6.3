@@ -85,7 +85,7 @@ function eventAt(key){
  case 'slide_land':afterRoll();break
  case 'charge_on':case 'charge_pulse':case 'tip_charge':{let p=socket(0);sparkle(p.x,p.y);break}
  case 'star_charge':sound('charged',h.x);break
- case 'burst':if(anim.star)starfall();break
+ case 'burst':if(anim.star)releaseUltimate();break
  case 'channel_ready':case 'spawn_bolt':case 'field_spawn':case 'ward_on':if(anim.spell)cast(anim.spell,anim.aim);break
  }
 }
@@ -189,7 +189,7 @@ function action(code,aim,queued=false){
   FirstSteps.mark('roll')
   playAimed('C08',x||y?direction(x,y):a);return
  }
- if(code==='KeyR'&&(trial||!(run.radiance>=fullStar))){if(!trial&&!queued)say('蓄滿五星可發動爆發　'+(run.radiance||0)+' / 5');return}
+ if(code==='KeyR'&&(trial||!(run.radiance>=maxEnergy))){if(!trial&&!queued)say('蓄滿五格可發動奧義　'+(run.radiance||0)+' / 5');return}
  if(code==='KeyJ'&&['B02','C05','C06','C07'].includes(anim.id)){playAimed('D06',a);return}
  const s=typeof code==='number'?skills[code]:null
  if(s){
@@ -215,7 +215,7 @@ function action(code,aim,queued=false){
  switch(code){
   case 'KeyJ':comboHit(a);break
   case 'KeyR':
-   run.radiance=0;if($('toast').textContent?.includes('星徽'))$('toast').hidden=true
+   run.radiance=0;if($('toast').textContent?.includes('奧義'))$('toast').hidden=true
    h.inv=Math.max(h.inv,.95);playAimed('E08',a);anim.star=true
    sound('cast',h.x);break
   case 'KeyL':h.blockTime=elapsedFight;playAimed('B01',a);break

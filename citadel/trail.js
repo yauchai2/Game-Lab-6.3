@@ -2,13 +2,13 @@
 // Short optional routes inside the stone arch. Keep the campaign checkpoint,
 // health, bought item, materials, undo history and cooldowns outside the trial.
 const trails={
- west:{name:'風鈴小徑',time:11,color:'#8dffe0',lock:0,rule:'依序碰觸四顆鈴星',steps:[
+ west:{name:'風鈴小徑',time:11,color:'#8dffe0',lock:0,rule:'依序碰觸四座風鈴',steps:[
   ['step',244,282],['step',571,224],['step',870,406],['step',406,541]]},
  east:{name:'流光渡口',time:16,color:'#8feaff',lock:2,rule:'用閃避依序穿過四個藍環',steps:[
   ['roll',538,310],['roll',779,419],['roll',477,445],['roll',319,267]]},
  dusk:{name:'月影石陣',time:13,color:'#ffc3fc',lock:4,rule:'擊破五顆月晶，避開紅圈',steps:[
   ['hit',569,367],['hit',802,430],['hit',481,238],['hit',240,400],['hit',429,524]]},
- dawn:{name:'曙光天梯',time:18,color:'#ffe992',lock:6,rule:'依序觸星、閃過藍環、擊破月晶',steps:[
+ dawn:{name:'曙光天梯',time:18,color:'#ffe992',lock:6,rule:'依序敲鈴、閃過藍環、擊破月晶',steps:[
   ['step',202,493],['roll',410,337],['hit',643,292],['step',905,415],['roll',633,437],['hit',295,317]]}
 }
 let trial=null,trailMessage=null
@@ -110,7 +110,7 @@ function returnTrail(success=false,cancel=false){
 }
 function routeMeter(cx){
  const t=trial,left=trailLeft(),p=t.point,pass=t.finish!=null
- const copy=pass?t.success?'星門開啟':'時間到了':t.waiting?'移動或攻擊開始計時':p.kind==='roll'?'閃避穿環':p.kind==='step'?'碰觸鈴星':'擊破月晶'
+ const copy=pass?t.success?'通過試煉':'時間到了':t.waiting?'移動或攻擊開始計時':p.kind==='roll'?'閃避穿環':p.kind==='step'?'敲響風鈴':'擊破月晶'
  const y=narrow?142:48
  cx=narrow?320:cx
  rounded(meter,cx-129,y-33,258,77,28,'#102138c9')
@@ -151,8 +151,14 @@ function paintTrail(){
   dot(ctx,0,0,40,41,'#18226355');dot(ctx,0,0,40,41,col,6);dot(ctx,0,0,33,34,'#ffffff',2)
   ctx.drawImage(images.A05,-22,-24,44,48)
  }else{
-  star(ctx,0,0,29,'#ffbe29');star(ctx,-1,-2,21,'#fff496')
-  shine(ctx,-12,-9,10,'#fff789')
+  ctx.rotate(.154*Math.sin(u*4.32))
+  const rim=metal(ctx,-23,0,23,0,'#cc6315','#ffe754','#ffad1e','#dd6c12')
+  dot(ctx,0,-22,7,8,'#ffca44',4);dot(ctx,0,18,6,7,'#ffdc56')
+  ctx.fillStyle=rim;ctx.fill(new Path2D('M-24 13Q-18 9 -17 -4C-16 -27 16 -27 17 -4Q18 9 24 13Z'))
+  rounded(ctx,-25,10,50,6,3,'#ffe876');shine(ctx,-10,-9,10,'#fff789')
+  for(const s of [-1,1]){
+   ctx.beginPath();ctx.arc(0,-6,29,-.48+(s<0?PI:0),.42+(s<0?PI:0));ctx.strokeStyle=col;ctx.lineWidth=3;ctx.stroke()
+  }
  }
  ctx.restore()
  const name=p.kind==='hit'?'擊破':p.kind==='roll'?'閃避':'觸碰'

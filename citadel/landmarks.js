@@ -13,10 +13,11 @@ const Landmarks=(()=>{
  }
  const sideways=(b,x,y,z,fn)=>b.scope(transform(x,y,z,0,PI/2),fn)
  const tilt=(b,x,y,z,a,fn)=>b.scope(transform(x,y,z,0,0,a),fn)
- function medallion(b,x,y,z,r=.6,c=blue){
+ function hubcap(b,x,y,z,r=.6,c=blue){
   b.rod([x,y,z-.16],[x,y,z],r,c,20,r*.96)
   sideways(b,x,y,z,()=>b.ring(0,0,0,r,.084*r,gold,24))
-  b.star(x,y,z+.045,r*.76,gold,r*.26)
+  b.rod([x,y,z],[x,y,z+.163],r*.44,brass,6,r*.426)
+  b.rod([x,y,z+.153],[x,y,z+.181],r*.258,gold,6)
  }
  function archWindow(b,x,y,z,a,r=.45,lit=false){
   b.at(x,y,z,a,()=>{
@@ -41,7 +42,11 @@ const Landmarks=(()=>{
    }
    for(const j of [-1,1])b.box(0,1+j*.54,.238,1.75,.138,.092,'cd7c37',.025)
    b.orb(.51,.98,.31,.112,.106,.11,gold,11,6)
-   b.star(0,1.98,.275,.24,gold)
+   // Small glazed porthole, recessed behind a timber cross.
+   b.rod([0,2.019,.192],[0,2.019,.261],.293,oak,16)
+   b.rod([0,2.019,.257],[0,2.019,.282],.214,'ffcc53',16)
+   b.box(0,2.019,.295,.516,.052,.045,dark,.019)
+   b.box(0,2.019,.295,.051,.494,.041,dark,.019)
    b.box(0,.07,.39,2.16,.22,.94,'d19668',.081)
   })
  }
@@ -71,7 +76,7 @@ const Landmarks=(()=>{
    const col=colors[j%colors.length]
    b.at(x,y,z,b.rand(-.36,.31),()=>{
     b.tube([[0,.024,0],[0,-.1,.035],[.061,-.52,.14],[.12,-.81,.17]],[.057,.061,.038,.011],col,7,t=>.165*t,4.25)
-    b.star(.029,-.22,.131,.105,cream,.032,4)
+    b.box(.029,-.065,.085,.323,.063,.053,cream,.021,.101)
    })
   }
  }
@@ -127,7 +132,7 @@ const Landmarks=(()=>{
    b.box(-.489,3.395,.024,.814,.3,.087,'e84332',.014)
   })
   b.orb(0,0,0,.473,.473,.363,oak,14,7)
-  medallion(b,0,0,.39,.339)
+  hubcap(b,0,0,.39,.339)
  }
  function waterWheel(b){
   for(const j of [-1,1])sideways(b,0,0,j*.67,()=>{
@@ -139,7 +144,7 @@ const Landmarks=(()=>{
    if(u%2===0)for(let j of [-1,1])b.box(0,1,j*.67,.13,2.06,.13,'8a4728',.032)
   })
   b.rod([0,0,-2.6],[0,0,1.14],.24,dark,12)
-  medallion(b,0,0,1.19,.34,tea)
+  hubcap(b,0,0,1.19,.34,tea)
  }
  function basket(b){
   b.tube([[0,-.1,0],[0,.66,0],[0,.82,0]],[.54,.69,.71],(i,t)=>tint('e8a651',i%2?.68+.42*t:.89+.17*t),16)
@@ -178,7 +183,7 @@ const Landmarks=(()=>{
   if(lantern)b.at(0,h,0,a,()=>{
    b.box(.31,-.25,0,1.57,.165,.32,'ae542b')
    light(b,.897,-1,0,.64)
-   medallion(b,0,-.27,.31,.286,blue)
+   b.rod([0,-.25,.07],[0,-.25,.341],.078,brass,7)
   })
  }
  function lifebuoy(b,x,y,z,r){
@@ -211,7 +216,7 @@ const Landmarks=(()=>{
   lifebuoy(b,-2.274,2.02,.55,.648)
   b.at(2.39,.05,.52,.05,()=>shell(b,.606))
   b.at(0,3.874,.215,0,()=>shell(b,.55,'fff1ca'))
-  medallion(b,0,4.13,.513,.49,tea)
+  b.orb(0,4.042,.497,.106,.103,.105,'ffe5ae')
   light(b,1.76,2.871,.11,.628)
  }
  function dockFence(b,n){
@@ -244,7 +249,8 @@ const Landmarks=(()=>{
   }
   b.ring(0,9.14,0,1.86,.063,'fff1ca',24)
   roof(b,9.98,1.86,['c83721','f64a31'],4,1.66)
-  b.star(0,12.61,0,.494,gold)
+  b.orb(0,12.56,0,.147,.169,.147,brass)
+  b.tube([[0,12.335,.01],[.53,12.27,.148],[1.087,12.385,.019],[1.594,12.519,.121]],[.292,.206,.152,.017],'e53820',7,t=>t*.293,.238)
  }
  function skiff(b,wreck=false){
   // Compound hull with a turned-up prow, gunwales and a bowed canvas sail.
@@ -264,9 +270,20 @@ const Landmarks=(()=>{
   for(let j=0;j<(wreck?4:6);j++){
    const a=(j+.5)/6-.5
    b.tube([[a*3.53-.35,4.57,.11],[a*3.65-.27,3.81,.42],[a*3.89-.19,2.78,.58],[a*3.97-.07,2.04+b.rand(-.1,.16),.41]],
-   [.28,.31,.33,.34],wreck?'f1cc84':j%2?'fff3db':'eb4931',9,.041,.31)
+   [.28,.31,.33,.34],wreck?'f1cc84':(j===0||j===5)?'188c87':j%2?'ffefce':'fff8de',9,.041,.31)
   }
-  medallion(b,-.31,3.2,.77,.493,blue)
+  // Tackle, stitched ochre hem and deck cargo, no badge on the sail.
+  if(!wreck){
+   for(let j=0;j<6;j++){
+    const u=(j-2.5)/6
+    b.rod([u*3.53-.35,4.62,-.114],[u*3.53-.35,4.414,.449],.034,'d79341',7)
+    b.rod([u*3.979-.391,2.29,.533],[u*3.979+.229,2.29,.549],.034,'ebb350',7)
+   }
+   for(let i=0;i<3;i++)b.ring(.59,1.354+i*.065,.505,.276,.049,'e4b95e',15,5)
+   b.box(-1.785,1.508,-.373,.665,.547,.652,'bb6020',.052)
+   for(let j of [-1,1])b.box(-1.785+.203*j,1.508,-.373,.076,.572,.674,'eeb469')
+   for(let x of [-2.307,2.166])b.rod([x,1.108,.25],[x,1.512,.25],.081,'77472b')
+  }
   rope(b,[-.7,5.79,0],[2.75,1.53,0],.27,.029,'f0ce79')
   rope(b,[-.7,5.79,0],[-2.63,1.4,0],.21,.026,'eeae52')
   b.tube([[-.69,5.55,0],[.02,5.62,.11],[.64,5.46,.06]],[.377,.262,.017],wreck?'413236':'f7512a',8,.13,.23)
@@ -348,7 +365,10 @@ const Landmarks=(()=>{
    b.orb(x,y-l,.47,.119,.162,.108,j%2?'f1b4f1':'7cffee',8,5,.034,.11)
   }
   sideways(b,0,3.84,.64,()=>b.ring(0,0,0,.579,.081,'e7b6f4',24))
-  b.star(0,3.85,.67,.48,'ffe273',.17,4)
+  b.orb(0,3.77,.664,.121,.223,.097,'ffefbc')
+  b.orb(0,3.958,.68,.356,.202,.207,'fe9578',14,7)
+  b.orb(-.093,4.05,.828,.102,.071,.067,'ffebbb',8,5)
+  b.orb(.163,3.98,.843,.057,.061,.044,'fff6ce',7,5)
  }
  function sporeHut(b){
   b.tube([[0,-.44,0],[0,.46,0],[.26,1.7,0],[.18,3.4,0],[.24,4.37,0]],
@@ -384,7 +404,14 @@ const Landmarks=(()=>{
     [.28,.19,.105,.07,.016],j%3?'cb77e7':'ffefd0',7,.082)
   }
   for(let j=0;j<8;j++)b.leaf(0,.23,0,j*2.4,2.5,.76,.69,.77,j%2?'b34497':'5868b3',.108,.23,5)
-  b.star(.06,2.31,1.89,.62,'fff3b9',.19,4)
+  // The cocoon bears its own moth.
+  for(const d of [-1,1]){
+   b.orb(.06+.264*d,2.47,1.89,.269,.29,.112,'ffed9e',10,6)
+   b.orb(.06+.203*d,2.095,1.88,.209,.191,.102,'ffb960',10,6)
+   b.orb(.06+.31*d,2.48,1.99,.111,.14,.037,'ffd088',9,5)
+   b.rod([.06,2.54,1.99],[.06+.139*d,2.76,1.95],.024,'704466',6)
+  }
+  b.orb(.06,2.31,2.012,.081,.251,.08,'77437a',9,6)
  }
  function frost(b,x,y,z,r=1,col='9ef5ff'){
   b.scope(transform(x,y,z,0,0,0,r),()=>{
@@ -475,7 +502,7 @@ const Landmarks=(()=>{
   tilt(b,0,2.07,0,.221,()=>{
    b.rod([0,0,0],[0,.6,0],.412,'285e9a',14,.56)
    b.ring(0,0,0,.459,.09,'5eace0',18)
-   b.star(0,.32,.532,.187,'ffdf55')
+   b.ring(0,.242,0,.472,.053,'db3021',16)
   })
  }
  function marble(b,k=1,top=true){
@@ -491,7 +518,10 @@ const Landmarks=(()=>{
    b.box(0,4.39,0,1.575,.284,1.575,'ffe9c2',.048)
    if(top){
     b.orb(0,4.51,0,.59,.483,.59,brass,14,7,.017)
-    b.star(0,5.258,0,.58,gold,.21,4)
+    b.rod([0,4.69,0],[0,5.02,0],.19,gold,10,.245)
+    b.orb(0,5.241,0,.367,.571,.367,'7ddedb',8,5)
+    b.ring(0,5.15,0,.37,.061,gold,13)
+    b.orb(0,5.739,0,.118,.159,.118,gold)
    }
   })
  }
@@ -515,8 +545,9 @@ const Landmarks=(()=>{
     b.orb(r*cos(a),0,r*sin(a),r*.087,r*.115,r*.087,j%3?'ffce5b':'56e6e5',8,5)
    }
   })
-  b.star(0,0,0,r*.62,'ffcf4c',r*.26,4)
-  b.orb(0,0,r*.234,r*.201,r*.101,r*.101,'fff6af',9,6)
+  b.rod([.26*r,.39*r,0],[0,0,0],.024*r,'dd6e38',6,.156*r)
+  b.rod([-.26*r,-.39*r,0],[0,0,0],.024*r,'fff3aa',6,.156*r)
+  b.orb(0,0,r*.104,r*.116,r*.116,r*.1,'935228',9,6)
  }
  function sunGate(b){
   for(let j of [-1,1]){
@@ -545,10 +576,13 @@ const Landmarks=(()=>{
    const coords=[[5.78,3.165],[6.54,3.112],[7.92,2.46],[8.85,1.2],[9.39,.13]].map(([y,r])=>[r*sin(a),y,r*cos(a)])
    b.tube(coords,[.083,.12,.139,.143,.112],cream,7)
   }
-  b.star(0,9.99,0,1.07,'ffec77',.414,4)
+  b.rod([0,8.822,0],[0,9.899,0],.186,gold,11,.405)
+  b.orb(0,10.054,0,.592,.736,.592,'9cf4ee',12,7)
+  b.ring(0,10.064,0,.585,.089,gold,21)
+  b.rod([0,10.65,0],[0,11.223,0],.255,gold,9,.049)
   b.orb(0,2.12,0,.93,.93,.93,'76dce9',17,10)
   b.ring(0,2,0,1.22,.09,gold,27)
-  b.star(0,2.19,.952,.563,cream,.12)
+  b.scope(transform(0,2.13,0,.836,.883,.12),()=>b.ring(0,0,0,1.084,.043,cream,26))
  }
  function drifting(b){
   b.orb(0,-.17,0,2.73,.81,2.05,'91c17a',15,7,.081)
@@ -597,11 +631,11 @@ const Landmarks=(()=>{
    add('landmarkPalace',pavilion)
    add('landmarkOrrery',b=>orbit(b,3.14))
    add('landmarkIsle',drifting)
-   add('landmarkWing',b=>{for(let j of [-1,1])wing(b,0,1.41,0,j,1.17);medallion(b,0,1.32,.31,.654)})
+   add('landmarkWing',b=>{for(let j of [-1,1])wing(b,0,1.41,0,j,1.17);b.orb(0,1.47,.277,.497,.631,.312,'8deaff',11,5)})
   }
   return list
  }
  const install=s=>library(s.chapter)
- return {library,install,medallion,archWindow,door,light,streamers,roof,rope,wing,marble,orbit,basket,skiff}
+ return {library,install,hubcap,archWindow,door,light,streamers,roof,rope,wing,marble,orbit,basket,skiff}
 })()
 

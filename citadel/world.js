@@ -145,10 +145,19 @@ class HillWorld{
      const v=p.opened===null?0:this.state.motion===false?1:Math.min(1,Math.max(0,(this.state.time-p.opened)/.48))
      const turnOpen=1+(v-1)*(v-1)*(2.52*(v-1)+1.52)
      a.multiply(turn.makeTranslation(0,.88,-.57)).multiply(turn.makeRotationX(-1.75*turnOpen))
-    }else if(p.spin==='dial'){
-     a.multiply(turn.makeRotationY(.661*t)).multiply(turn.makeRotationZ(.234*Math.sin(t+.36)))
+    }else if(p.spin==='folio'){
+     a.multiply(turn.makeRotationY(.219*Math.sin(.978*t))).multiply(turn.makeRotationZ(.054*Math.sin(t+.36)))
+     a.elements[13]+=.069*Math.sin(t*1.62+p.seed)
+    }else if(p.spin==='gift'){
+     const age=this.state.motion===false?2:Math.max(0,this.state.time-(p.unwrapped??0))
+     const u=Math.min(1,age/.535),k=Math.max(.003,1+Math.pow(u-1,2)*(2.61*(u-1)+1.61))
+     a.multiply(turn.makeScale(k,k,k))
+     a.elements[13]+=.358*Math.sin(Math.PI*u)
+    }else if(p.spin==='spring'){
+     a.multiply(turn.makeRotationZ(.041*Math.sin(2.759*t)))
+     a.elements[13]+=.051*Math.sin(t*2.193)
     }else if(p.spin==='gleam'){
-     a.multiply(turn.makeRotationY(.545*Math.sin(t*1.76+p.seed))).multiply(turn.makeRotationZ(.146*Math.sin(t*2.479+2*p.seed)))
+     a.multiply(turn.makeRotationX(-.535)).multiply(turn.makeRotationY(.413*Math.sin(t*1.76+p.seed))).multiply(turn.makeRotationZ(.146*Math.sin(t*2.479+2*p.seed)))
      a.elements[13]+=.127*Math.sin(t*2.494+p.seed)
     }else if(p.spin==='boat'){
      a.multiply(turn.makeRotationZ(.058*Math.sin(t*1.2+p.seed)))

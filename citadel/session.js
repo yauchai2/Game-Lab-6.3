@@ -5,7 +5,7 @@ const atHome=()=>home&&prep()&&!lab&&!trial
 const slotId=(role,n)=>role+'.'+n
 const guildMap=()=>{profile.berths??={};return profile.berths}
 const lastChapter=k=>Number.isInteger(guildMap()[k])&&Atlas.chapters[guildMap()[k]]?guildMap()[k]:journey.chapter
-let prefs={audio:true,motion:true,best:0,music:.55,effects:.74,ambience:.48,minimal:true,numbers:true,tips:true,zoom:1,detail:'auto',crowns:0,selectedChapter:0},saveOK=true,restarting=false
+let prefs={audio:true,motion:true,best:0,music:.60,effects:.80,ambience:.50,minimal:true,numbers:true,tips:true,zoom:1,detail:'auto',crowns:0,selectedChapter:0},saveOK=true,restarting=false
 function readSettings(){
  try{
   if(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches)prefs.motion=false

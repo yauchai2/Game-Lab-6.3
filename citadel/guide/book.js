@@ -16,7 +16,7 @@ const studies=workshopCatalogue()
 const blueprint=id=>pathPlan(studies[id].key,studies[id].role)
 const whoText=keys=>keys.length===jobs.length?'全職業通用':keys.map(k=>profession(k).name).join('、')
 const sharesClass=(a,b)=>ownerOf(a).some(k=>canWear(b,k))
-const sections={path:['流派',Object.keys(studies)],item:['物品',allItems],recipe:['合成',recipeList.map(r=>r.id)],sky:['星圖',wings]}
+const sections={path:['流派',Object.keys(studies)],item:['物品',allItems],recipe:['合成',recipeList.map(r=>r.id)],sky:['天賦',wings]}
 const recipeFor=k=>recipeList.find(r=>r.id===k)
 const titleFor=id=>db[id].name
 const sources={}
@@ -24,7 +24,7 @@ for(const [id,src] of Object.entries(illustrations)){
  const bytes=Uint8Array.from(atob(src.split(',')[1]),c=>c.charCodeAt(0))
  sources[id]=URL.createObjectURL(new Blob([bytes],{type:'image/png'}))
 }
-const img=(id,cls='')=>'<img class="'+cls+'" src="'+(sources[id]||'../../UI/'+id+'.png')+'" alt="" draggable="false">'
+const img=(id,cls='')=>'<img class="'+cls+'" src="'+(sources[id]||'../'+stockArt(id))+'" alt="" draggable="false">'
 const span=(s,cls='')=>'<span class="'+cls+'">'+s+'</span>'
 const coord=(x,y)=>String.fromCharCode(65+x)+(y+1)
 const joinIds=arr=>arr.filter(Boolean).map(i=>i+' '+titleFor(i)).join(' ')
@@ -70,7 +70,7 @@ for(const k in studies){
 for(const id of allItems)textIndex.item[id]=[id,titleFor(id),whoText(ownerOf(id)),itemDetails(id),types[id[0]],...db[id].tags,cuts[id]?cutDescription(id):''].join(' ')
 for(const r of recipeList)textIndex.recipe[r.id]=[bookNames[r.type],r.name,r.effect,joinIds(allItems.filter(id=>recipeInvolves(r,id)))].join(' ')
 for(const k of wings)textIndex.sky[k]=[sky[k][0],sky[k][4],trails[k].name,trails[k].rule,...zoneInfo(k)].join(' ')
-const packName=r=>r.key==='level'?'同款同級裝備 × 2':r.key==='infuse'?'技能 ＋ 星砂 × 3':r.key==='sew'?'防具 ＋ 金線軸':r.key==='brew'?'露草 × 2':titleFor(r.a)+' ＋ '+titleFor(r.b)
+const packName=r=>r.key==='level'?'同款同級裝備 × 2':r.key==='infuse'?'技能 ＋ 魔晶砂 × 3':r.key==='sew'?'防具 ＋ 金線軸':r.key==='brew'?'露草 × 2':titleFor(r.a)+' ＋ '+titleFor(r.b)
 function row(kind,k){
  let title,txt,art
  if(kind==='path'){
@@ -114,7 +114,7 @@ function go(){
   job=studies[current].role;run.stance=studies[current].stance;bag=fullBag(current)
  }
  query.value=state.term
- query.placeholder={item:'搜尋名稱、編號或標籤',path:'搜尋流派、裝備或技能',recipe:'搜尋成品、原料或效果',sky:'搜尋星區、試煉或天賦'}[page]
+ query.placeholder={item:'搜尋名稱、編號或標籤',path:'搜尋流派、裝備或技能',recipe:'搜尋成品、原料或效果',sky:'搜尋區域、試煉或天賦'}[page]
  tabs();populate()
  if(!listEl.querySelector('[aria-current=true]')&&(previous!==page||!narrowScreen.matches)){
   query.value='';state.kind='';populate()
@@ -143,7 +143,7 @@ function grid(items,k){
  const focusPoints=new Set()
  if(focus)for(const i of cells(focus.i))for(const j of cells(focus.w)){
   if(Math.abs(i[0]-j[0])+Math.abs(i[1]-j[1])!==1)continue
-  focusPoints.add('<span class="bond" style="left:'+((i[0]+j[0]+1)*6.25)+'%;top:'+((i[1]+j[1]+1)*100/14)+'%">✦</span>')
+  focusPoints.add('<span class="bond" style="left:'+((i[0]+j[0]+1)*6.25)+'%;top:'+((i[1]+j[1]+1)*100/14)+'%">◆</span>')
  }
  const slots=Array.from({length:56},(_,j)=>{
   const x=j%8,y=Math.floor(j/8),i=at(x,y,null,items),z=region(x,y)
@@ -154,7 +154,7 @@ function grid(items,k){
    return '<button class="sq tile" '+style+' data-piece="'+p+'" aria-label="'+coord(i.x,i.y)+' '+titleFor(i.id)+'" '+(i.x+leading[0]===x&&i.y+leading[1]===y?'':'tabindex="-1"')+'></button>'
   }
   const tint=!z?'':k===z?'lit':k?'dim':''
-  return '<span class="sq '+tint+'" '+style+'>'+(k===z&&z?'✦':'')+'</span>'
+  return '<span class="sq '+tint+'" '+style+'>'+(k===z&&z?'◆':'')+'</span>'
  }).join('')
  items.forEach((i,p)=>{
   const shape=mask(i),aspect=shape[0].length/shape.length
@@ -175,10 +175,10 @@ function renderPath(k){
  const pair=fusion(bag[0],bag)
  return headline(profession(p.role).name+'　·　'+discipline(p.role,p.stance).name+'　·　'+cat,name, '<button data-default class="restore">還原配置</button>')+
  '<p class="lead">'+desc+'</p><div class="spread"><div>'+layout+
- '<p class="caption">✦ '+titleFor(i.id)+' 與 '+titleFor(w.id)+' 共邊<br>點選拼圖可查看效果</p></div><div id="inspector" aria-live="polite"></div></div>'+
+ '<p class="caption">◆ '+titleFor(i.id)+' 與 '+titleFor(w.id)+' 共邊<br>點選拼圖可查看效果</p></div><div id="inspector" aria-live="polite"></div></div>'+
  group('原配置的試戰手法','<p>'+p.hint+'</p><div class="pills">'+(pair?smallLink('recipe','skill-'+pair.key,'技能融合　'+pair.name):'')+pill(p.reserve)+span('備用拼圖','label')+'</div>')+
  group('在冒險中排出這套配置','<p>可用'+blueprint(k).skillIds.map(titleFor).join('或')+'，搭配下列其中一件裝備。兩件拼圖須共用至少一條格邊。</p>'+pills(blueprint(k).ids)+
- '<p>'+(needs.length?'照圖擺放需開通下列星區。':'這套配置用到的格子已在開局解鎖。')+'</p><div class="pills">'+needs.map(z=>smallLink('sky',z,sky[z][0])).join('')+'</div>')+
+ '<p>'+(needs.length?'照圖擺放需開通下列區域。':'這套配置用到的格子已在開局解鎖。')+'</p><div class="pills">'+needs.map(z=>smallLink('sky',z,sky[z][0])).join('')+'</div>')+
  '<p class="note">在遊戲按 T，選「'+name+'」的「試配」即可借用原配置。這裡的改動只供比較。</p>'
 }
 function selectPiece(p,focus=false){
@@ -227,7 +227,7 @@ function renderItem(id){
  '<p class="note">格形以一般商品為準。起始裝備中，長劍、雷弧等拼圖沿用開場的特別造型。</p>')
 }
 
-const generic={level:'兩件同款、同級的武器、防具或飾物，先取下鑲石。',infuse:'任選一塊未經星砂淬鍊的技能。',sew:'任選一件還沒有星章的防具。',brew:'露草存放在材料庫。這項配方不需要共邊。'}
+const generic={level:'兩件同款、同級的武器、防具或飾物，先取下鑲石。',infuse:'任選一塊未經魔晶砂淬鍊的技能。',sew:'任選一件還沒有護符的防具。',brew:'露草存放在材料庫。這項配方不需要共邊。'}
 const bookIntro={gear:'兩件裝備必須共邊且沒有鑲石。合成後繼承較高的階級。',skill:'保留兩塊技能拼圖。需要共邊才能啟用融合，拆解會歸還虹晶簇。',support:'兩顆單效輔助須共邊。合成後只佔一格，兩種效果分別按相鄰的技能判定。',cut:'兩顆單效輔助須共邊。切割後，將質變寶石直接拖到相容物品上。'}
 const ingredient=(id,n)=>href('item',id,img(id)+span(titleFor(id)+(n>1?' × '+n:'')),'ingredient')
 function renderRecipe(k){
@@ -251,10 +251,10 @@ function renderRecipe(k){
 function renderSkyEntry(k){
  const t=trails[k],info=sky[k],tal=zoneInfo(k)
  const uses=Object.keys(studies).filter(key=>fullBag(key).some(i=>cells(i).some(([x,y])=>region(x,y)===k)))
- return headline('星門試煉',info[0],span('永久增加 5 格','price'))+
- '<p class="lead">'+info[4]+'</p><div class="spread"><div>'+grid([],k)+'<p class="caption">✦ 點亮後開放的格子</p></div>'+
- '<div class="tale"><small>'+(t.lock?'第 '+t.lock+' 波後開放':'開局即可挑戰')+'</small><h3>'+t.name+'</h3><p>'+t.time+' 秒內'+t.rule+'。通過試煉即可永久開通這一區。</p><h4>進階天賦　·　4 星光</h4><p>'+img(tal[1],'inline')+'<b>'+tal[0]+'</b></p><p>'+tal[4]+'</p></div></div>'+
- group('其他開通方式','<p>按 N 進入星圖。優先使用一把鑰匙，沒有鑰匙時，開通第 1 至 4 個星區依次需要 3、4、5、6 星光。在星環城集齊五顆願星，或通過第 3、7、11 波，可得鑰匙。</p>')+
+ return headline('背包試煉',info[0],span('永久增加 5 格','price'))+
+ '<p class="lead">'+info[4]+'</p><div class="spread"><div>'+grid([],k)+'<p class="caption">◆ 解鎖後開放的格子</p></div>'+
+ '<div class="tale"><small>'+(t.lock?'第 '+t.lock+' 波後開放':'開局即可挑戰')+'</small><h3>'+t.name+'</h3><p>'+t.time+' 秒內'+t.rule+'。通過試煉即可永久開通這一區。</p><h4>進階天賦　·　4 天賦點</h4><p>'+img(tal[1],'inline')+'<b>'+tal[0]+'</b></p><p>'+tal[4]+'</p></div></div>'+
+ group('其他開通方式','<p>按 N 進入天賦。優先使用擴充券。沒有券時，擴充四次依次需要 3、4、5、6 點。找回風渡城的五封信，或通過第 3、7、11 波，可得擴充券。</p>')+
  group('用到本區的工房配置',uses.map(p=>row('path',p)).join(''))
 }
 query.addEventListener('input',()=>{listEl.scrollTop=0;populate()})

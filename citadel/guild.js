@@ -5,7 +5,8 @@
 let job='knight'
 const guild={
  knight:{
-  name:'騎士',title:'晨星近衛',color:'#2185c5',glow:'#ffce47',life:190,speed:1,armour:2,dash:1.8,
+  finisher:'星盾誓約',technique:'震退身邊的敵人，獲得 24 點護盾，持續 4 秒。',
+  name:'騎士',title:'星盾近衛',color:'#2185c5',glow:'#ffce47',life:190,speed:1,armour:2,dash:1.8,
   art:'赤羽',trait:'星誓',talent:'精準格擋後，下一次主攻會放出星芒，擊退前方敵人並回復 12 點護盾。',
   skills:'G01 G02 G04 G07 G08 G10 G11 G13 G14 G15',
   signature:['G13','G14','G15'],utility:['盾躍','旋斬','突刺'],extras:'R07',
@@ -16,6 +17,7 @@ const guild={
   ]
  },
  warrior:{
+  finisher:'裂地怒吼',technique:'震裂大地，震暈小怪 1.2 秒。命中時蓄滿怒火。',
   name:'戰士',title:'赤銅先鋒',color:'#bc5031',glow:'#ff9441',life:235,speed:.92,armour:1,dash:2,
   art:'赤銅',trait:'怒火',talent:'每次主攻命中或受傷積一層怒火。三層後下次主攻震裂地面，回復 7 點生命。',
   skills:'G02 G04 G05 G06 G07 G10 G16 G17 G18',signature:['G16','G17','G18'],utility:['撼地','風車','撞陣'],extras:'W12',
@@ -26,16 +28,18 @@ const guild={
   ]
  },
  mage:{
-  name:'法師',title:'星河術士',color:'#8455c4',glow:'#d3a3ff',life:150,speed:1,armour:0,dash:1.55,
-  art:'星河',trait:'祕法輪轉',talent:'每次主攻命中積一枚星符。三枚時施放傷害技能，消耗星符並在落點追加隕星。',
-  skills:'G01 G02 G03 G04 G05 G06 G11 G12 G19 G20 G21',signature:['G19','G20','G21'],utility:['星落','星環','移形'],
+  finisher:'霜月結界',technique:'凍結附近小怪 1.6 秒。法陣命中時獲得一枚符文。',
+  name:'法師',title:'秘法學者',color:'#8455c4',glow:'#d3a3ff',life:150,speed:1,armour:0,dash:1.55,
+  art:'秘法',trait:'祕法輪轉',talent:'每次主攻命中積一枚符文。三枚時施放傷害技能，消耗符文並在落點追加隕石。',
+  skills:'G01 G02 G03 G04 G05 G06 G11 G12 G19 G20 G21',signature:['G19','G20','G21'],utility:['隕落','環爆','移形'],
   kit:[
-   ['wand','法杖','W16 W08 W20','向前送出擴散星彈，在第一個命中點爆開。蓄力時爆風擴大。'],
+   ['wand','法杖','W16 W08 W20','向前送出擴散魔彈，在第一個命中點爆開。蓄力時爆風擴大。'],
    ['orb','法珠','W01 W23','射出電珠，命中後跳往附近另一名敵人。蓄力可多跳兩次。'],
    ['codex','魔導書','W10 W29','在準星處寫下法印，短暫延遲後接連兩次落雷，可越過前排敵人。']
   ]
  },
  ranger:{
+  finisher:'千羽風暴',technique:'向四周射出大範圍箭雨，令敵人減速 45%，持續 2 秒。',
   name:'遊俠',title:'翠羽巡林者',color:'#108765',glow:'#bcf868',life:165,speed:1.1,armour:0,dash:1.5,
   art:'翠羽',trait:'鷹眼',talent:'連續兩次主攻命中後，下一箭分出兩枚側箭。閃避後立即獲得一次鷹眼。',
   skills:'G03 G05 G08 G09 G10 G12 G22 G23 G24',signature:['G22','G23','G24'],utility:['躍射','環射','疾行'],
@@ -46,6 +50,7 @@ const guild={
   ]
  },
  assassin:{
+  finisher:'朧月連斬',technique:'連斬兩次，重置翻滾冷卻並取得一次影襲。',
   name:'刺客',title:'暮影行者',color:'#564886',glow:'#ff8acc',life:155,speed:1.16,armour:0,dash:1.25,
   art:'暮影',trait:'影襲',talent:'每次閃避或突進後 1.8 秒內，下一次主攻由殘影重演，並縮短閃避冷卻。',
   skills:'G03 G04 G05 G06 G11 G12 G25 G26 G27',signature:['G25','G26','G27'],utility:['影落','月舞','穿影'],
@@ -73,6 +78,6 @@ function actionName(code,key,kit){
  return ({
   A03:ranged?'瞄準出招':'踏前突擊', A04:tool+'主攻',A05:tool+'連擊',
   A08:'勝利歡呼',B01:'抬手防禦',B02:'戒備',B04:'解除防禦',D01:'第三段強攻',
-  D06:'震退',D08:role.utility[1],E01:'遠距施放',E03:'星光護罩',H03:'整理裝束'
+  D06:'震退',D08:role.utility[1],E01:'遠距施放',E03:'魔法護罩',H03:'整理裝束'
  })[code]||model.moves[code].name
 }

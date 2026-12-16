@@ -2,9 +2,22 @@
 // Map data is produced on request. Only the active campaign owns a 3D world.
 let chart={chapter:-1,section:0},chartRequest=0
 const scrolls=new Map()
+// One local request and a thank-you from each settlement. Victory flags are
+// shared by the map, the fountain and save import. No new save slot is needed.
+const commissions=[
+ ['替養蜂人打通溪畔的花路','花田又有蜜蜂了','金盞花'],
+ ['護送採珠船穿過暗礁','採珠船平安靠岸','珍珠貝'],
+ ['為迷路的蕈農點亮林道','林間的燈又亮起來了','燈籠菇'],
+ ['為驛站重開山口的郵路','雪線上的郵車又通行了','小雪鴞'],
+ ['敲響雲橋盡頭的晨鐘','雲海傳來久違的鐘聲','羽翼日輪']
+]
+function commissionText(n){
+ const [quest,,gift]=commissions[n]
+ return prefs.crowns>>n&1?gift+'已送到風渡城噴泉':quest
+}
 const chapterNames=['第一章','第二章','第三章','第四章','第五章']
-const waymarks={chest:'藏寶箱',ward:'星岩護盾',trial:'祕徑星燈',spring:'清泉'}
-const waypointText={chest:'消耗一把星紋銅匙，獲得金幣與虹晶簇',ward:'獲得 23 秒護盾',trial:'過關星光 +2',spring:'回復生命，滿血可領金幣'}
+const waymarks={chest:'藏寶箱',ward:'守護石碑',trial:'歷練燈塔',spring:'清泉'}
+const waypointText={chest:'消耗一把寶箱銅匙，獲得金幣與虹晶簇',ward:'獲得 23 秒護盾',trial:'過關天賦點 +2',spring:'回復生命，滿血可領金幣'}
 function chartStart(n=journey.chapter){
  chart={chapter:n,section:n===journey.chapter?stageNumber():0,side:n===journey.chapter?currentDetour()?.i:null}
 }
@@ -42,7 +55,8 @@ function chartMap(){
  focus.replaceChildren()
  target.ariaLabel=mini.book.name+'旅圖。點選數字查看目的地，點選支路地標設置指引'
  const hint=$('routeHint')
- if(active)hint.textContent=currentDetour()?'青色箭頭引路　·　再點地標取消':'點選支路圖示，設置行進指引'
+ if(atHome()&&chart.side==null)hint.textContent=commissionText(n)
+ else if(active)hint.textContent=currentDetour()?'青色箭頭引路　·　再點地標取消':'點選支路圖示，設置行進指引'
  const shrine=mini.shrines[chart.side]
  if(shrine){
   const done=options.used.includes(shrine.i),pin=shrine.i===options.pin
@@ -76,7 +90,7 @@ function renderChart(){
  }
  const side=node('div',grid,null,'destinations')
  const h=node('header',side)
- node('h2',h,'五境旅圖')
+ node('h2',h,'世界地圖')
  closeIcon(h,leave)
  const links=node('nav',side)
  for(const [i,book] of Atlas.chapters.entries()){
@@ -96,8 +110,8 @@ function renderChart(){
  helper.id='routeHint'
  const current=atHome()?'前往'+map.name:'返回'+(phase==='fight'?'戰場':'營地')
  const go=button(side,active?current:'前往'+map.name,active&&!atHome()?leave:()=>beginChapter(n),active&&!atHome()?'teal':'green')
- if(!active&&!atHome()){go.disabled=true;go.textContent='回到星環城後可前往'}
- else if(!active){helper.textContent='攜帶已排好的旅裝，從第一波出發。'}
+ if(!active&&!atHome()){go.disabled=true;go.textContent='回到風渡城後可前往'}
+ else if(!active){helper.textContent=commissionText(n)}
  const serial=++chartRequest
  if(scrolls.has(n))chartMap()
  else{

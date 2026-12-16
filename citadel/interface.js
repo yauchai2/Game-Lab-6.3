@@ -12,6 +12,17 @@ function button(parent,text,fn,cls,icon){
  if(icon)b.insertAdjacentHTML('afterbegin',symbol(icon))
  return b
 }
+function glyph(parent,name){
+ const im=node('i',parent,null,'ink '+name)
+ im.setAttribute('aria-hidden','true')
+ return im
+}
+function heading(parent,name,text){
+ const title=node('h2',parent)
+ glyph(title,name)
+ title.append(text)
+ return title
+}
 function icon(parent,id,cls){
  const im=node('img',parent,null,cls);im.alt=db[id].name;im.src=images[id].src;return im
 }
@@ -48,7 +59,7 @@ function details(){
  if(branch)textLine(box,branch.desc)
  if(skill(i)){
   const current=stats(i,on?inventory:[])
-  textLine(box,db[i.id].tags.join('　')+(i.infused?'　✦ 已淬鍊':''),'subtle')
+  textLine(box,db[i.id].tags.join('　')+(i.infused?'　已淬鍊':''),'subtle')
   textLine(box,'基礎　'+db[i.id].effect)
   textLine(box,(on?'上陣　':'')+statLine(current)+(extraLine(current)?' ／ '+extraLine(current):''),'result')
   const connections=current.links.map(id=>db[id].name).concat(current.equipment.map(nameOf))
@@ -65,7 +76,7 @@ function details(){
    if(on)textLine(box,liked.length?'已連接　'+liked.join('、'):'未連接 · 貼近相容技能的上下左右',liked.length?'result':'subtle')
   }
  }else if(gear(i)){
-  textLine(box,equipmentText(i)+(i.star?'　星章 +10 生命':''))
+  textLine(box,equipmentText(i)+(i.star?'　護符 +10 生命':''))
   const hits=on?inventory.filter(g=>gearLink(i,g)).map(nameOf):[]
   if(hits.length)textLine(box,'已加成　'+hits.join('、'),'result')
   else if(on&&(weaponRules[i.id]||['R01','R02'].includes(i.id)))lines.push('移到相容技能旁，可啟動額外效果。')
@@ -100,7 +111,7 @@ function details(){
  if(on&&(gear(i)||skill(i))){
   for(const [k,o] of Object.entries(pathLinks()))if(o.w===i||o.i===i)textLine(box,paths[k][0]+'　'+paths[k][3],'result')
  }
- if(support(i)&&modal!=='backpack')textLine(box,'棋盤上的藍色星點標出能連接技能的空格。','subtle')
+ if(support(i)&&modal!=='backpack')textLine(box,'棋盤上的藍色標記標出能連接技能的空格。','subtle')
  for(const t of lines)textLine(box,t,'subtle')
  if(modal==='backpack'){
   const used=skills.find(s=>s.i===i)
@@ -151,9 +162,46 @@ function openBook(tab=0){
  bookTab=tab;readyOnly=false;openModal('book')
 }
 const coords=i=>{const [x,y]=cells(i)[0];return String.fromCharCode(x+65)+(y+1)}
+// Tapping a recipe name reveals its effect. Buy, pin, preview and forge
+// buttons keep their own hit targets and continue to support gamepads.
+function foldEntry(row,title,detail,initial){
+ const name=title.firstChild
+ const read=document.createElement('button')
+ read.className='foldEntry'
+ read.append(name.textContent)
+ glyph(read,'down')
+ name.replaceWith(read)
+ const apply=visible=>{
+  read.setAttribute('aria-expanded',String(visible))
+  detail.hidden=!visible
+  row.classList.toggle('expanded',visible)
+ }
+ apply(initial)
+ read.onclick=()=>{
+  const list=row.parentNode
+  const before=row.getBoundingClientRect().top
+  const next=detail.hidden
+  for(const other of list.querySelectorAll('.recipe.expanded')){
+   if(other===row)continue
+   const trigger=other.querySelector('.foldEntry')
+   trigger.setAttribute('aria-expanded','false')
+   other.classList.remove('expanded')
+   other.querySelector('.foldInfo').hidden=true
+  }
+  apply(next)
+  list.scrollTop+=(row.getBoundingClientRect().top-before)/scale
+  if(next){
+   const bottom=row.getBoundingClientRect().bottom-list.getBoundingClientRect().bottom
+   if(bottom>0)list.scrollTop+=bottom/scale+3
+  }
+ }
+ detail.classList.add('foldInfo')
+ row.addEventListener('click',e=>{if(!e.target.closest('button,select'))read.click()})
+}
 function renderBook(keep=false){
  const pouch=$('pouch'),tabs=$('tabs'),recipes=$('recipes')
  const top=keep?recipes.scrollTop:0
+ const expand=keep?recipes.querySelector('.expanded')?.dataset.recipe:null
  pouch.replaceChildren();tabs.replaceChildren();recipes.replaceChildren()
  for(const [id,n] of Object.entries(materials)){
   const el=node('span',pouch);icon(el,id);el.append(db[id].name);node('b',el,n);el.title=db[id].effect
@@ -168,11 +216,11 @@ function renderBook(keep=false){
   t.ariaPressed=String(n===bookTab)
  })
  $('recipeNote').textContent=[
-  '兩件技能共邊，消耗 1 份虹晶簇。保留拼圖，移開暫停聯動。拆開可回收。',
-  '裝備共邊鍛造。保留較稀有的詞綴，同級取前者。放不下會轉入暫存。',
-  '兩顆單效輔助共邊，消耗 2 份星砂。合成後只佔一格，兩種效果各自判定。',
+  '技能共邊後，用 1 份虹晶簇連接。移開會暫停聯動。',
+  '相鄰裝備可鍛造，保留較稀有的詞綴。放不下會暫存。',
+  '相鄰的輔助寶石可合成一格，需 2 份魔晶砂。',
   '素材放在素材袋，不佔格。升階保留較稀有的詞綴，同級取前者。',
-  '兩顆輔助共邊，消耗 2 份星砂。把成品拖到相容的技能或裝備上，即可改變招式。'
+  '消耗 2 份魔晶砂合成。拖到亮框內鑲嵌，改變招式。'
  ][bookTab]
  const entries=findCrafts(bookTab).filter(e=>!readyOnly||!e.reason)
  if(!entries.length){
@@ -190,9 +238,11 @@ function renderBook(keep=false){
   const copy=node('div',row,null,'copy'),title=node('h3',copy,craftName(e))
   if(cuts[r.out])demoButton(title,copy,r.out,true)
   if(e.items.length)node('small',title,e.items.map(coords).join(' + '),'coord')
-  const ingredients=r.key==='level'&&!ids.length?'任意同款同級裝備 × 2':r.key==='infuse'?'星砂 × 3 ＋ 任一技能':r.key==='sew'?'金線軸 × 1 ＋ 任一防具':r.key==='brew'?'露草 × 2':display.map(id=>db[id].name).join(' ＋ ')
+  const ingredients=r.key==='level'&&!ids.length?'任意同款同級裝備 × 2':r.key==='infuse'?'魔晶砂 × 3 ＋ 任一技能':r.key==='sew'?'金線軸 × 1 ＋ 任一防具':r.key==='brew'?'露草 × 2':display.map(id=>db[id].name).join(' ＋ ')
   node('small',copy,ingredients,'ingredients')
-  textLine(copy,r.effect)
+  const detail=textLine(copy,r.effect)
+  row.dataset.recipe=r.key
+  if(detail)foldEntry(row,title,detail,expand?r.key===expand:entries[0]===e)
   const action=node('div',row,null,'craftAction')
   const pin=!lab&&run.tracked===r.key
   const canPin=!atHome()&&!lab&&e.reason&&missingFor(r).length>0
@@ -217,7 +267,7 @@ $('canCraft').onclick=()=>{readyOnly=!readyOnly;renderBook()}
 $('bookButton').onclick=()=>openBook()
 function spellReport(s){
  const title=s.name+(s.form?'・'+db[s.form].name:'')
- return [title,s.casts?'施放 '+s.casts+' 次':'',s.damage?'傷害 '+Math.round(s.damage):'',s.name==='星盾'||s.absorbed?'吸收 '+Math.round(s.absorbed||0):'',s.name==='回春'||s.healed?'回復 '+Math.round(s.healed||0):''].filter(Boolean).join('　')
+ return [title,s.casts?'施放 '+s.casts+' 次':'',s.damage?'傷害 '+Math.round(s.damage):'',s.name==='護壁'||s.absorbed?'吸收 '+Math.round(s.absorbed||0):'',s.name==='回春'||s.healed?'回復 '+Math.round(s.healed||0):''].filter(Boolean).join('　')
 }
 function reportLines(r){
  const others=Object.entries(r.sources||{}).map(([name,damage])=>({name,damage}))
@@ -233,7 +283,7 @@ function renderStats(keep=false){
  markItems=[];plannerGhost=null
  page.replaceChildren()
  const head=node('header',page)
- node('h2',head,reviewing()?'最後配置':'上陣配置');closeIcon(head,leave)
+ heading(head,'chart',reviewing()?'最後配置':'戰力與戰報');closeIcon(head,leave)
  const top=node('div',page);top.id='statTop'
  for(const [name,value] of [['生命',Math.ceil(hero.hp)+' / '+b.max],['主攻',b.power],['受傷減免',b.defense],['移速',(b.speed>=1?'+':'')+round((b.speed-1)*100)+'%']]){
   const n=node('div',top);node('small',n,name);node('strong',n,value)
@@ -265,30 +315,53 @@ function showSpellList(page,n){
   row.onpointerleave=()=>{markItems=[];clearPanel()}
  }
  if(!inventory.some(skill))textLine(n,'目前沒有技能，可以依靠近戰迎敵。')
- node('h3',n,'星徽爆發')
- textLine(n,'每次傷害技能首次命中、重斬命中或閃出預警圈得一星，完美格擋得兩星。蓄滿五星後按 R 或點頭像，'+(equippedCut('T10')?'天河會向前連落四顆星。':'以自身為中心震開星光。'))
+ node('h3',n,'奧義 · '+(equippedCut('T10')?'天河':profession().finisher))
+ textLine(n,'每次傷害技能首次命中、蓄力主攻命中或閃出預警圈獲得一格能量，完美格擋獲得兩格能量。蓄滿五格後按 R 或點頭像。'+(equippedCut('T10')?'天河會向前連落四顆隕石。':profession().technique))
  for(const k of perks){
   const el=node('div',n,null,'total');icon(el,boons[k][1]);el.append(boons[k][0]+'　'+boons[k][2])
  }
  textLine(page,'只計上陣物品。近戰指首段斬擊，受傷減免最低仍會受 1 點傷害。','total')
 }
+let openReport=null
 function renderRecap(){
  const box=$('recap')
  box.hidden=!bagOpen||phase!=='shop'||!!modal||!!selected||!!storeItem||!report
  if(box.hidden)return
  box.replaceChildren()
- node('h2',box,'第 '+report.wave+' 波　清場成功')
- if(report.unlock)textLine(box,report.unlock,'unlocked')
- textLine(box,'擊退 '+report.kills+' 名敵人　·　+'+report.gold+' 金幣'+(report.heal?'　·　回復 '+round(report.heal)+' 生命':''))
- Spring.recap(box)
- FirstSteps.recap(box)
- if(report.supper)textLine(box,'已自動食用一份'+db.C03.name,'meal')
- const line=node('div',box,null,'drops')
+ const summary=node('div',box,null,'waveSummary')
+ const expanded=!prefs.minimal||openReport===report
+ const toggle=button(summary,'',()=>{
+  openReport=expanded?null:report
+  renderRecap()
+  $('showEarnings')?.focus({preventScroll:true})
+ },'waveToggle')
+ toggle.id='showEarnings'
+ toggle.ariaLabel=expanded?'收起戰果':'展開戰果'
+ toggle.setAttribute('aria-expanded',String(expanded))
+ node('b',toggle,'第 '+report.wave+' 波通過')
+ node('span',toggle,'+'+report.gold+' 金幣')
+ if(prefs.minimal)glyph(toggle,expanded?'caret':'down')
+ else toggle.disabled=true
+ const extra=node('div',box,null,'waveDetails')
+ extra.hidden=!expanded
+ const gains=['擊退 '+report.kills+' 名敵人','天賦點 +'+(report.stars||1)]
+ if(report.heal)gains.push('回復 '+round(report.heal)+' 生命')
+ textLine(extra,gains.join('　·　'))
+ const line=node('div',extra,null,'drops')
  for(const [id,n] of Object.entries(report.drops)){icon(line,id);line.append(db[id].name+' +'+n)}
- if(report.key){icon(line,'M02');line.append('星門鑰匙 +1')}
- textLine(box,(isBoss()?'首領來襲　'+bossName():'下一波　'+zoneTitle())+'　·　'+mobCount()+' 名敵人','subtle')
- if(isBoss())textLine(box,bossHint(),'bossHint')
- else if(wave===3)textLine(box,Seasons.profile().archer+'來襲　·　避開虛線，或迎向'+Seasons.profile().shot+'精準格擋來反彈。','bossHint')
+ if(report.key){glyph(line,'ticket');line.append('擴充券 +1')}
+ if(report.supper)textLine(extra,'已使用'+db.C03.name,'meal')
+ Spring.recap(summary,extra)
+ const tips=node('div',box,null,'waveTips')
+ FirstSteps.recap(tips)
+ if(report.unlock)textLine(tips,report.unlock,'unlocked')
+ if(isBoss())textLine(tips,'首領　'+bossName()+'　·　'+bossHint(),'bossHint')
+ else if(wave===3)textLine(tips,Seasons.profile().archer+'來襲，留意虛線，格擋可反彈。','bossHint')
+ if(!tips.children.length)textLine(tips,'下一波　'+zoneTitle()+'　·　'+mobCount()+' 名敵人','subtle')
+ if(prefs.minimal&&!expanded){
+  const keep=tips.querySelector('.bossHint,.trailTip')||tips.firstElementChild
+  for(const el of [...tips.children])if(el!==keep)extra.append(el)
+ }
 }
 let finaleStart=0
 function paintFinale(){
@@ -331,11 +404,15 @@ function renderFinish(){
  const scene=node('canvas',box);scene.id='finale';scene.width=1080;scene.height=582
  finaleStart=elapsed;paintFinale()
  const complete=(prefs.crowns&31)===31
- node('h2',box,win?(complete?'五境重現星光！':'守住了'+terrain.book.name+'！'):'第 '+wave+' 波　'+profession().name+'倒下了')
- if(win)Seals.collection(box)
+ node('h2',box,win?(complete?'旅團踏遍五境！':'守住了'+terrain.book.name+'！'):'第 '+wave+' 波　'+profession().name+'倒下了')
+ if(win){
+  Seals.collection(box)
+  const [,thanks,gift]=commissions[journey.chapter]
+  textLine(box,thanks+'。在主城噴泉找找'+gift+'吧。','returnGift')
+ }
  const secs=Math.floor(run.seconds)
  textLine(box,'通過 '+run.cleared+' 波　·　擊退 '+run.kills+' 名敵人　·　合成 '+run.crafts+' 次')
- textLine(box,Math.floor(secs/60)+' 分 '+String(secs%60).padStart(2,'0')+' 秒　·　最佳 '+prefs.best+' 波　·　星圖 '+capacity()+' 格','legacy')
+ textLine(box,Math.floor(secs/60)+' 分 '+String(secs%60).padStart(2,'0')+' 秒　·　最佳 '+prefs.best+' 波　·　天賦 '+capacity()+' 格','legacy')
  if(win&&report?.treasure?.quantity)textLine(box,'最後一波　·　新圖樣 '+report.treasure.added+'　·　琥珀 +'+report.treasure.amber,'legacy')
  const ft=node('footer',box)
  button(ft,'回看戰報',()=>openModal('stats'),'teal')
@@ -357,34 +434,7 @@ function renderBlessing(){
   icon(b,img);node('b',b,name);node('small',b,desc)
  }
 }
-function renderGuide(){
- layoutControls()
- const touch=touchMode()&&!usingPad
- $('fieldHelp').textContent=touch?'點公會或同伴換職，點地面行走。點「啟程」出城，沿金星前進。兩指開合縮放。':usingPad?'按 RB 啟程，沿金星前往戰場。在設定內調整鏡頭距離。':'城內按 Y 換職，F 互動。Enter 啟程，M 旅圖，P 回城或廣場。滾輪或 − / ＋ 縮放，` 重設。'
- $('packHelp').textContent=(touch?'點選旅裝舖':usingPad?'按 Y':'按 B')+'預排旅裝。每波四選一，放好才扣款。補給與開箱銅匙要放在背包才生效。第二波過後回城可用琥珀許願。'
- $('detail').value=prefs.detail
- syncLens()
- $('saveState').textContent=(saveOK?'自動存檔　·　戰鬥中離開，會從本波整備重新開始。':'無法使用本機存檔，請保持視窗開啟。')+'　最佳 '+prefs.best+' 波'
- $('labButton').hidden=!(lab||prep()&&Voyage.ready('lab'))
- $('labButton').textContent=lab?'返回冒險':'試排工房'
- $('restart').textContent=lab&&phase==='fight'?'結束試戰':lab?'重置試排':restarting?'確認重開':'新冒險'
- $('restart').classList.toggle('danger',restarting)
- for(const id of ['music','effects','ambience'])$(id).value=Math.round(prefs[id]*100)
- $('minimal').textContent=prefs.minimal?'完整顯示':'沉浸顯示'
- $('tips').textContent='引導 '+(prefs.tips?'開':'關')
- $('tips').ariaPressed=String(prefs.tips)
- $('numbers').textContent='數字 '+(prefs.numbers?'開':'關')
- $('audio').textContent='聲音 '+(prefs.audio?'開':'關')
- $('motion').textContent=prefs.motion?'減少動態':'恢復動態'
- if(lab)$('saveState').textContent='試排工房　·　所有改動只在這次試排生效，返回冒險後恢復原有配置。'
- if(phase==='fight'&&!trial)$('saveState').textContent='技能命中、重斬或閃出紅圈得一星，精準格擋得兩星。五星按 R 或點頭像爆發。'
- if(trial){
-  $('restart').textContent='退出試煉'
-  $('saveState').textContent=trial.route.rule+'。紅圈命中扣 1.5 秒，退出會恢復冒險。'
- }
- if(restarting)$('saveState').textContent='確認重開會取代本次冒險。星圖、星光、鑰匙和最佳紀錄會保留。'
- archiveButtons()
-}
+function renderGuide(){Settings.show()}
 function renderUI(){
  background()
  const fight=phase==='fight',check=modal==='backpack',canEdit=prep()&&showingPanel()&&!modal
@@ -402,13 +452,14 @@ function renderUI(){
  $('returnCamp').hidden=!canEdit||!!lab
  $('bookButton').hidden=!Voyage.ready('craft')
  $('map').hidden=!canEdit||!!lab||!Voyage.ready('stars')
- $('map').textContent='✦ 星圖　'+capacity()+'/56'
+ $('map').textContent='天賦　'+capacity()+'/56'
  $('stars').hidden=modal!=='stars'
  $('spells').hidden=!fight||check||!!modal
  $('thumbZone').hidden=!touchMode()||!!modal||!fight
  restStick()
  if(modal==='stars')renderSky()
  main.classList.toggle('cinema',modal==='viewer')
+ main.classList.toggle('settingScene',modal==='guide')
  main.classList.toggle('still',!prefs.motion)
  $('controls').hidden=(!check&&!!modal)||suspended
  main.classList.toggle('inLab',!!lab)
@@ -425,7 +476,7 @@ function renderUI(){
  $('fightButtons').hidden=!fight||check
  $('toggle').hidden=$('pause').hidden=!fight||check
  $('help').hidden=fight
- if(!fight||trial)$('head').title=$('head').ariaLabel=atHome()?'星環公會（Y）':profession().name+'動作預覽（V）'
+ if(!fight||trial)$('head').title=$('head').ariaLabel=atHome()?'冒險公會（Y）':profession().name+'動作預覽（V）'
  $('head').hidden=$('wave').hidden=check||!!lab&&prep()
  $('wave').style.left=showingPanel()?'330px':narrow?'250px':'512px'
  $('refresh').hidden=false
@@ -451,7 +502,7 @@ function renderUI(){
     const image=icon(b,i.id)
     image.classList.add('arriving')
     image.style.transform='rotate('+(i.r*90)+'deg)'
-    if(i.cut||i.extra||i.l>1||i.star||i.infused||i.stamp)node('b',b,i.l>1?'×'+i.l:i.stamp?'✦':'★')
+    if(i.cut||i.extra||i.l>1||i.star||i.infused||i.stamp)node('b',b,i.l>1?'×'+i.l:i.stamp?'◆':'＋')
    }
    b.title=b.ariaLabel=i?'暫存 · '+nameOf(i):'暫存空格 '+(j+1)
   })
@@ -475,10 +526,11 @@ function renderUI(){
   const box=$('returnTrip');box.replaceChildren()
   node('h2',box,'結束這趟冒險？')
   textLine(box,terrain.book.name+'　·　已通過 '+run.cleared+' 波')
-  textLine(box,'今趟的裝備、金幣和未整理的戰利品會清空。已過關的圖樣、琥珀、星光和背包進度保留，下次帶上旅裝從第一波出發。')
+  textLine(box,'下次從第一波出發。旅裝、圖樣、琥珀和天賦都會保留。')
+  textLine(box,'本次裝備、金幣和未整理的戰利品會清空。','returnLoss')
   const ft=node('footer',box)
   button(ft,'繼續冒險',leave,'teal')
-  button(ft,'回星環城',()=>Town.back(true),'green').id='confirmReturn'
+  button(ft,'確認回城',()=>Town.back(true),'green').id='confirmReturn'
  }
  $('guild').hidden=modal!=='guild'
  if(modal==='guild')GuildHall.show()
@@ -504,9 +556,10 @@ function showPathList(page,n,activePaths){
   icon(icons,g?.id||skillIds[0],g?'':'need')
   icon(icons,w?.id||ids.find(id=>missing.includes(id))||ids[0],w?'':'need')
   const copy=node('div',row,null,'copy')
-  node('h3',copy,(pair?'✦ ':'')+name+(pair?'　'+coords(pair.w)+' ＋ '+coords(pair.i):''))
+  const head=node('h3',copy,(pair?'✓ ':'')+name+(pair?'　'+coords(pair.w)+' ＋ '+coords(pair.i):''))
   textLine(copy,tag+'技能與'+ids.map(id=>db[id].name).join('、')+'其中一件共邊。',pair?'value':'')
-  textLine(copy,desc)
+  const detail=textLine(copy,desc)
+  if(detail)foldEntry(row,head,detail,!row.previousElementSibling)
   const action=node('div',row,null,'craftAction')
   const pin=run.tracked===rule.key&&!lab
   if(!pair&&!reviewing()){
@@ -551,7 +604,7 @@ function showWaveLog(page,n){
  node('h3',head,'第 '+r.wave+' 波'+(r.lost?'　失守':''))
  button(head,'下一波 ›',()=>{historyIndex=idx+1;renderStats()},'soft').disabled=idx>=list.length-1
  textLine(n,'擊退 '+r.kills+' 名敵人　·　耗時 '+round(r.seconds)+' 秒　·　受傷 '+Math.round(r.taken)+'　·　金幣 +'+r.gold,'total')
- textLine(n,'精準格擋 '+(r.parries||0)+' 次　·　流派 '+(r.paths||0)+' 次　·　融合 '+r.combos+' 次　·　星徽爆發 '+(r.bursts||0)+' 次','total')
+ textLine(n,'精準格擋 '+(r.parries||0)+' 次　·　流派 '+(r.paths||0)+' 次　·　融合 '+r.combos+' 次　·　奧義 '+(r.bursts||0)+' 次','total')
  textLine(n,'回復 '+Math.round(r.healed||0)+' 生命　·　護盾吸收 '+Math.round(r.absorbed||0)+'　·　成功格擋 '+(r.guards||0)+' 次'+(r.reflects?'　·　反彈 '+r.reflects+' 次':''),'total')
  for(const s of reportLines(r)){
   const row=node('div',n,null,'damageBar'+(!s.casts?' technique':''))

@@ -157,8 +157,8 @@ function hit(m,value,color='#ffb32a',slow=0,s=null,source=profession().utility[a
   stageStats.sources[key]=(stageStats.sources[key]||0)+dealt
  }
  if(s?.i&&s.casts>0&&s.powered!==s.casts){
-  s.powered=s.casts;lightStar()
-  if(Relics.has('moon')&&elapsedFight>=hero.moonProc){hero.moonProc=elapsedFight+4;lightStar()}
+  s.powered=s.casts;gainEnergy()
+  if(Relics.has('moon')&&elapsedFight>=hero.moonProc){hero.moonProc=elapsedFight+4;gainEnergy()}
  }
  if(hero.paths.cinder&&s?.i&&tagged(s.i,'火焰'))m.fire=4
  m.hp-=value;m.flash=.105

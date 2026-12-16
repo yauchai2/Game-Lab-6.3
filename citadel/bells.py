@@ -1,4 +1,4 @@
-"""An original rondo for the Starfall town hub. Same CC0 ensemble as arrange.py.
+"""An original rondo for the Windford town hub. Same CC0 ensemble as arrange.py.
 Pass the VSCO 2 CE sample folder and a scratch folder as arguments.
 """
 import base64

@@ -1,12 +1,12 @@
 {
-  "name": "star-knight-city",
+  "name": "wanderers",
   "private": true,
-  "version": "6.3.0",
+  "version": "6.4.0",
   "engines": {"node": ">=20"},
   "scripts": {
     "build": "python3 -B build.py && node reference.cjs",
     "web": "python3 -B web.py",
-    "test": "node city-check.cjs && node voyage-check.cjs && node relic-check.cjs && node pace-check.cjs",
+    "test": "node city-check.cjs && node voyage-check.cjs && node relic-check.cjs && node pace-check.cjs && node first-check.cjs && node adventure-check.cjs && node menu-check.cjs",
     "test:journey": "node playtest.cjs"
   },
   "devDependencies": {

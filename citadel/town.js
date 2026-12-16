@@ -11,7 +11,7 @@ const Town=(()=>{
   const {s,d}=map
   if(world3D.data!==s){
    world3D.load(s,d);world3D.snap=world3D.dirty=true
-   $('field').setAttribute('aria-label','星環城。點選地面或用 WASD 移動，F 互動，Y 公會，Enter 啟程。')
+   $('field').setAttribute('aria-label','風渡城。點選地面或用 WASD 移動，F 互動，Y 公會，Enter 啟程。')
   }
   if(job!==who){
    who=job;to=focus=null;track=null
@@ -20,8 +20,14 @@ const Town=(()=>{
    }))
   }
   for(const g of gems){
-   const star=d.stars[g.i],gone=!!(profile.shards&(1<<g.i))
-   if(star.hidden!==gone){star.hidden=gone;world3D.dirty=true}
+   const letter=d.stars[g.i],gone=!!(profile.shards&(1<<g.i))
+   if(letter.hidden!==gone){letter.hidden=gone;world3D.dirty=true}
+   const gift=d.souvenirs[g.i],shown=!!(prefs.crowns&(1<<g.i))
+   if(gift.hidden!==!shown){
+    gift.hidden=!shown
+    gift.unwrapped=shown?elapsed:-1
+    world3D.dirty=true
+   }
   }
  }
  function back(approved=false){
@@ -53,10 +59,22 @@ const Town=(()=>{
   if(id==='harbor')openModal('atlas')
   if(id==='font')Spring.ready()?Spring.open():hint()
  }
+ // Walking directions are an opt-in errand, independent of tutorial flags.
+ function postRoute(){
+  if(!track)return null
+  map.walk.hunt.find(track.x,track.z)
+  const q=map.walk.hunt.steer(where.x,where.z,2.74)
+  return {...q,h:1.64,mode:'letter'}
+ }
+ function toggleMail(){
+  if(track){track=null;say('已停止帶路');return}
+  if(count()===5){say('信件已全部找回');return}
+  hint()
+ }
  function hint(){
   track=lost().sort((a,b)=>distance(a,where)-distance(b,where))[0]
   if(!track){visitSky();return}
-  say('願星泉　'+count()+' / 5　·　'+track.name+(expanded()+profile.keys>=4?'　·　集齊得 3 星光':'　·　集齊得一把鑰匙'))
+  say('郵差的委託　'+count()+' / 5　·　'+track.name+(expanded()+profile.keys>=4?'　·　集齊得 3 天賦點':'　·　集齊可得擴充券'))
   sound('pick')
  }
  function nearest(){
@@ -80,8 +98,8 @@ const Town=(()=>{
    const o=world3D.project(q.x,q.z,h)
    return Math.hypot(p.x-o.x,p.y-o.y)<r*world3D.units
   }
-  const star=lost().find(q=>hitAt(q,1.119,.74))
-  if(star)return ()=>aim(star)
+  const letter=lost().find(q=>hitAt(q,1.119,.74))
+  if(letter)return ()=>aim(letter)
   const person=roles.find(q=>hitAt(q,.811,.731))
   if(person)return ()=>GuildHall.open(person.role)
   const sign=sites.find(q=>hitAt(q.obj,q.h+.35,q.id==='guild'?1.956:q.id==='gate'?1.724:1.319))
@@ -95,11 +113,11 @@ const Town=(()=>{
  }
  function collect(p){
   profile.shards=(profile.shards||0)|(1<<p.i)
-  let caption='拾到願星　'+count()+' / 5'
+  let caption='找回信件　'+count()+' / 5'
   const all=count()===5
   if(all){
-   if(expanded()+profile.keys>=4){profile.stars+=3;caption='集齊願星　·　星光 +3'}
-   else{profile.keys++;caption='集齊願星　·　鑰匙 +1　·　在星圖解鎖五格'}
+   if(expanded()+profile.keys>=4){profile.stars+=3;caption='找齊信件　·　天賦點 +3'}
+   else{profile.keys++;caption='找齊信件　·　擴充券 +1　·　可擴充五格'}
   }
   gleams.push({...p,t:0});say(caption);saveGame();ensure();sync()
   if(track)track=lost().sort((a,b)=>distance(a,where)-distance(b,where))[0]
@@ -174,8 +192,7 @@ const Town=(()=>{
   }
   if(track&&!prefs.minimal){
    const p=w.project(where.x,where.z,.125)
-   map.walk.hunt.find(track.x,track.z)
-   const via=map.walk.hunt.steer(where.x,where.z,3)
+   const via=postRoute()
    const q=w.project(via.x,via.z,.125)
    const a=Math.atan2(q.y-p.y,q.x-p.x)
    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(a)
@@ -231,7 +248,7 @@ const Town=(()=>{
   if(!$('home').hidden&&$('home').dataset.mode!==(away?'plaza':'home')){
    const b=$('home')
    b.dataset.mode=away?'plaza':'home';b.lastChild.data=away?'廣場':'回城'
-   b.ariaLabel=away?'回到中央廣場':'回到星環城';b.title=b.ariaLabel+'（P）'
+   b.ariaLabel=away?'回到中央廣場':'回到風渡城';b.title=b.ariaLabel+'（P）'
   }
   if(!active||!map)return
   const q=nearest(),w=world3D,unit=w.units,group=[]
@@ -268,8 +285,8 @@ const Town=(()=>{
    el.hidden=!visible
    if(!visible)continue
    group.push({x,y,s:size})
-   const caption=small?Spring.ready()?'星願池':count()===5?'願星泉':'✦ '+count()+'/5':p.name
-   if(small)el.ariaLabel=(Spring.ready()?'星願池':'願星泉')+' F'
+   const caption=small?Spring.ready()?'許願池':count()===5?'廣場噴泉':'信件 '+count()+'/5':p.name
+   if(small)el.ariaLabel=(Spring.ready()?'許願池':'廣場噴泉')+' F'
    if(word.textContent!==caption)word.textContent=caption
    key.hidden=small&&!lit||touchMode()
    const pos=[Math.round(x),Math.round(y),+lit,+narrow].join()
@@ -280,6 +297,6 @@ const Town=(()=>{
    }
   }
  }
- return {setup,sync,step,paint,tap,hit,unhover,visit,back,ensure,hint,get where(){return where},get map(){return map},get people(){return roles}}
+ return {setup,sync,step,paint,tap,hit,unhover,visit,back,ensure,hint,toggleMail,postRoute,get tracking(){return !!track},get where(){return where},get map(){return map},get people(){return roles}}
 })()
 Town.setup()

@@ -41,7 +41,7 @@ function makeFrame(signals){
  for(let j=fx.length-1;j>=0;j--){
   const f=fx[j]
   if(f.type==='vanish')actors.push(enemyModel(f.body,f.t/f.life))
-  else if(!lit&&prefs.motion&&['contact','burst','thrust','slash','spark','spin','heavy','reverse','starlight'].includes(f.type)){
+  else if(!lit&&prefs.motion&&['contact','burst','thrust','slash','spark','spin','heavy','reverse','finisher'].includes(f.type)){
    lit=true
    const p=toMetres(f),col=typeof f.color==='string'&&/^#[a-f0-9]{6}$/i.test(f.color)?f.color:'#ffc066'
    uHit.value.set(p.x,terrain.height(p.x,p.z)+.95,p.z)
@@ -128,13 +128,18 @@ function paintState(m){
   rounded(ctx,-w/2-1,-3,w+2,6,3,'#341a0dd4')
   rounded(ctx,-w/2,-2,Math.max(2,w*m.hp/m.max),4,2,m.elite?'#ffb334':'#ff6c55')
  }
- if(m.elite)star(ctx,-w*.5-6,0,7,'#ffe169')
+ if(m.elite){
+  ctx.save();ctx.translate(-w*.5-7,1)
+  ctx.fillStyle='#ffc438';ctx.lineWidth=1;ctx.strokeStyle='#682b14'
+  const crown=new Path2D('M-5 3L-7-5L-3-2 0-7 3-2 7-5 5 3ZM-5 4H5V6H-5Z')
+  ctx.fill(crown);ctx.stroke(crown);ctx.restore()
+ }
  if(m.wind||m.charge&&!m.flow||m.draw){
   label(ctx,'!',0,-16,25,'#fff1aa','#bb2d08',4)
  }else if(showStatus){
   if(m.stun>.18)for(let i=0;i<3;i++){
    const a=i*TAU/3+world3D.clock*6
-   star(ctx,Math.cos(a)*13,-13+Math.sin(a)*3.3,4,'#fff087')
+   dot(ctx,Math.cos(a)*13,-13+Math.sin(a)*3.3,3.8,3,'#fff087')
   }
   else if(m.frozen>0)ctx.drawImage(images.S11,-10,-24,20,20)
   else if(m.fire>0)shine(ctx,0,-11,11,'#ff4811')
@@ -159,7 +164,7 @@ function paintDiscovery(){
    ctx.drawImage(images.C07,p.x-13,q-30,26,26)
    ctx.restore()
   }else if(Math.hypot(world3D.x-s.x,world3D.z-s.z)<6.7&&!prefs.minimal){
-   const name={chest:'藏寶箱',ward:'星岩',spring:'清泉',trial:'祕徑星燈'}[s.kind]
+   const name={chest:'藏寶箱',ward:'石碑',spring:'清泉',trial:'歷練燈塔'}[s.kind]
    label(ctx,name,p.x,q-26,16,'#fffee9','#483320',3.4)
   }
  }
@@ -212,7 +217,7 @@ function bearingMarkers(){
   if(trial.finish==null&&trial.point)guide(trial.point)
   return
  }
- if(leg.guide&&(!leg.active||leg.guide.site)&&(!Waystar.visible||leg.guide.site))guide(toGame(leg.guide))
+ if(leg.guide&&(!leg.active||leg.guide.site)&&(!Postbird.visible||leg.guide.site))guide(toGame(leg.guide))
  let count=0
  for(const m of mobs){
   if(count===4)break
@@ -277,7 +282,7 @@ function paintField(){
   ctx.translate(f.x+f.side*Math.sqrt(u)*37,f.y-43-h*Math.sin(PI*u))
   if(f.side){
    ctx.rotate(f.side*.3*u);ctx.scale(.13+.87*Math.abs(Math.cos(3*PI*u)),1)
-   crop(ctx,10,[0,85,32,32],-12,-12,24,24)
+   mintToken(ctx,-12,-12,24,24)
   }else{
    shine(ctx,0,0,23,'#ffe478');ctx.drawImage(images.M02,-22,-23,44,46)
   }
@@ -298,7 +303,7 @@ function paintField(){
   dot(ctx,c.x,c.y,18,7,'#65320880')
   const u=world3D.clock*2.7
   ctx.translate(c.x,c.y-lift-16+2.6*Math.cos(u));ctx.rotate(-.24+2.05*(1-age));ctx.scale(k*(.2+.8*Math.abs(Math.cos(TAU*age))),k)
-  crop(ctx,10,[0,85,32,32],-17,-14,34,28)
+  mintToken(ctx,-17,-14,34,28)
   shine(ctx,-8,-7,5+4*Math.sin(u*2),'#ffcc00')
  })
  for(const s of skills){

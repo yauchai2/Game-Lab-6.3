@@ -73,8 +73,8 @@ def body(s):
     s.joint(1,label='Wide belt')
     with s.local((0,0,148)):
         seam(s,LEATH,155,122,0,71,12)
-    s.world(1,'Belt star')
-    s.roundstar('ffb437',D(548,948,146),73,rot(-.03,-.043,.17),pad=.537,loft=.226)
+    s.world(1,'Belt buckle')
+    s.clasp(D(548,948,146),73,rot(-.03,-.043,.17))
     s.world(1,'Fur collar')
     s.cyl(SKIN,D(573,777,49),D(601,652,43),70,69,10)
     s.ell(COLLAR,D(461,739,149),(96,111,56),rot(-.342),n=30,m=15)

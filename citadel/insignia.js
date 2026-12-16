@@ -29,7 +29,7 @@ const Seals=(()=>{
   if(n===0){
    for(let i=0;i<5;i++){dot(c,0,-9,5.45,7.1,paint);c.rotate(TAU/5)}
    dot(c,0,0,6.3,6.3,earned?'#ff9742':'#526169')
-   star(c,0,-.42,4.3,'#fff8dd')
+   dot(c,-1.1,-2,2.1,1.9,'#fff8dd');dot(c,2,1,.85,.85,'#ffe994')
   }else if(n===1){
    curve('M-16 1 Q-10 5 -6 -5 C0 -19 16 -14 14 -1 Q5 -9 3 -1 Q2 5 11 4 C6 13 -9 11 -16 1',paint)
    curve('M-10 11 Q-2 16 10 10',paint,2.2)
@@ -47,7 +47,11 @@ const Seals=(()=>{
    dot(c,0,0,3.5,3.5,earned?'#ffdf79':paint)
   }else{
    curve('M-16 -4 Q0 14 16 -4 C14 6 9 11 0 10 Q-12 9 -16 -4',paint)
-   star(c,0,-2,12.2,paint)
+   dot(c,0,-4,7.3,7.3,paint)
+   for(let j=-2;j<=2;j++){
+    c.save();c.translate(0,-4);c.rotate(j*.7)
+    curve('M0 -10V-13',paint,2);c.restore()
+   }
    dot(c,0,-2.4,2.4,2.2,earned?'#fff':'#49647b')
   }
   c.restore()

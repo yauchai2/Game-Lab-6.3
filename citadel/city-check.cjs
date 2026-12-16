@@ -34,6 +34,7 @@ async function main(){
   await click('#tryTrail')
   assert(await s('!!trial&&world3D.data===terrain&&phase==="fight"'))
   await key('Escape')
+  await click('#moreOptions');await click('#journeyOptions')
   await click('#restart')
   assert.equal(await s('modal'), 'stars')
   assert(await s('!trial&&world3D.data.city&&atHome()'))

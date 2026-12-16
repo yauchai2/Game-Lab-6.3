@@ -125,7 +125,7 @@ function inspectSites(pos){
    // The untouched chest remains on the chart for a return visit.
    const pinned=journey.pin===a.i
    if(pinned)journey.pin=null
-   if(prior!==a.i||pinned){say('寶箱上了鎖　·　整備時帶上星紋銅匙再來');sound('tap')}
+   if(prior!==a.i||pinned){say('寶箱上了鎖　·　整備時帶上寶箱銅匙再來');sound('tap')}
    continue
   }
   journey.used.push(a.i)
@@ -134,13 +134,13 @@ function inspectSites(pos){
   let text=''
   if(a.kind==='ward'){
    const amount=38+wave
-   grantShield(amount,23);text='星岩祝福　護盾 +'+amount
+   grantShield(amount,23);text='石碑祝福　護盾 +'+amount
   }else if(a.kind==='spring'){
    const got=gainHealth(54)
    text=got>0?'清泉　回復 '+got:'清泉　獲得 6 金幣'
    if(!got){gold+=6;stageStats.coins+=6}
   }else if(a.kind==='trial'){
-   journey.totems++;text='祕徑星燈　通關星光 +2'
+   journey.totems++;text='歷練燈塔　通關天賦點 +2'
    hero.fast=8
   }else{
    const chest=island.trinkets.find(t=>t.key==='chest'&&t.from===a.from)

@@ -1,4 +1,4 @@
-/* Starfall Guild. The portrait stage uses a real-time transparent WebGL model. */
+/* Adventurers’ Guild. The portrait stage uses a real-time transparent WebGL model. */
 #guild{width:1002px;height:601px;display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:443px 1fr;overflow:hidden;padding:0;background:linear-gradient(130deg,#fff9e7 43%,#ffe8c8);border-width:5px}
 #guild .litStage{position:relative;display:grid;grid-template-rows:112px 1fr;isolation:isolate;background:radial-gradient(circle at 54% 56%,#ffffff7a 1%,transparent 63%),linear-gradient(to bottom,#ffffff29 17%,transparent 74%,#ffeeba4a),var(--back);overflow:hidden}
 #guild .litStage:before{content:'';position:absolute;top:145px;left:38px;width:368px;height:368px;border:2px solid #fff5;border-radius:50%;box-shadow:0 0 0 18px #fff1,0 0 0 42px #fff1;z-index:-1}

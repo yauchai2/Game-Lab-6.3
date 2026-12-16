@@ -130,8 +130,8 @@ def scarf(s):
     muffler(s,'1bbfc2',384,92,84,20,4,8)
     muffler(s,'1fc3c4',391,91,87,18,4,-11,4)
     s.lock('1bcac8',[(223,399,43,3,4),(249,404,79,13,15),(277,409,95,12,16),(318,403,99,13,15),(369,387,86,13,14),(397,382,49,5,5)],n=21)
-    s.name_part('Star clasp')
-    s.roundstar('ffce34',D(309,415,107),37,rot(.005,-.105,.03),loft=.248,pad=.53,bend=.135)
+    s.name_part('Collar clasp')
+    s.clasp(D(309,415,107),37,rot(.005,-.105,.03))
     # Two cloth ends are directed diagonally away from the shoulder,
     # with the upper end partly overlapping the lower one.
     for index,keys in enumerate([

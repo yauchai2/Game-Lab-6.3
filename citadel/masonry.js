@@ -32,7 +32,7 @@ const Masonry=(()=>{
    b.at(b.rand(-.021,.021),y,0,b.rand(-.035,.035),()=>stoneBlock(b,0,0,0,1.1,u,1.06,p,b.rand(-.18,.32)))
    if(ornate&&j===n-1){
     b.scope(transform(0,y,.52,0,0,.785),()=>b.box(0,0,0,.46,.46,.09,p.dark,.029))
-    b.star(0,y,.62,.226,p.gold,.076,4)
+    b.box(0,y,.621,.307,.079,.058,p.gold,.019)
    }
   }
   stoneBlock(b,0,h-.252,0,1.25,.192,1.18,p,-.11)
@@ -59,7 +59,9 @@ const Masonry=(()=>{
     }
    })
   }
-  b.star(0,5.46,.788,.28,p.gold)
+  b.box(0,5.46,.763,.529,.783,.192,p.light,.073)
+  b.rod([0,5.52,.849],[0,5.52,.894],.176,p.gold,12)
+  b.rod([0,5.52,.892],[0,5.52,.916],.113,p.gem,8)
   if(plant){
    for(let i=0;i<9;i++){
     const a=i*.21+.31,x=2.65*cos(a),y=3.13+2.65*sin(a)
@@ -70,7 +72,7 @@ const Masonry=(()=>{
    }
   }else{
    b.scope(transform(0,3.08,0,0,pi*.5),()=>b.ring(0,.05,0,1.8,.072,p.gold,32))
-   for(let s of [-1,1])b.star(2.32*s,3.76,.62,.268,p.gold,.12,4)
+   for(let s of [-1,1])b.orb(2.32*s,3.76,.62,.155,.222,.087,p.gem,6,4)
   }
  }
  function wall(b,p,h){
@@ -87,7 +89,7 @@ const Masonry=(()=>{
  function spire(b,p){
   pillar(b,p,3.85,true,false)
   b.rod([0,4,0],[0,5.4,0],.54,p.gold,6,.061)
-  for(let side of [-1,1])b.star(side*.32,4.38,.44,.137,p.gem,.051,4)
+  b.ring(0,4.38,0,.502,.067,p.gold,14,6)
   b.ring(0,4.33,0,.67,.045,p.gold)
  }
  function pot(b,p){
@@ -96,7 +98,7 @@ const Masonry=(()=>{
   b.ring(0,.57,0,.47,.031,'ffdb96',14)
   b.ring(0,.45,0,.479,.023,'ffdb96',14)
   b.ring(0,.16,0,.397,.037,'8c331c',14)
-  b.star(0,.535,.51,.146,'ffce52')
+  b.ring(0,.526,0,.477,.038,p.gold,13,5)
  }
  function box(b,p){
   b.box(0,.568,0,1,1.1,1,'a55929',.082)
@@ -123,7 +125,9 @@ const Masonry=(()=>{
    for(let j of [-.61,.61])b.box(j,.185,.575,.151,.58,1.29,p.gold,.065)
   })
   b.box(0,.794,.63,.487,.46,.09,'6d2d31',.067)
-  b.star(0,.79,.704,.215,p.gold)
+  b.box(0,.792,.698,.391,.406,.089,p.gold,.078)
+  b.rod([0,.838,.726],[0,.838,.758],.082,'492b21',12)
+  b.box(0,.754,.751,.073,.151,.032,'492b21',.016)
   if(open)for(let i=0;i<10;i++)b.orb(b.rand(-.66,.66),b.rand(.91,1.056),b.rand(-.42,.42),.16,.09,.16,p.gold,7,3)
  }
  function crystal(b,p){
@@ -142,14 +146,16 @@ const Masonry=(()=>{
   b.box(.615,2.76,0,1.074,1.434,.059,col,.019,.076)
   b.box(.615,2.116,0,1.085,.08,.07,p.gold,.02,.076)
   b.box(.615,3.385,0,1.084,.06,.07,p.gold,.02,.076)
-  b.star(.615,2.78,.06,.357,p.gold,.061)
+  for(const d of [-1,1]){
+   b.scope(transform(.615+d*.232,2.817,.051,0,0,d*.572),()=>b.box(0,0,0,.581,.151,.034,'fff6d3',.015,.078))
+  }
  }
  function signpost(b,p){
   b.rod([0,-.1,0],[0,1.81,0],.101,p.wood)
   b.box(0,1.39,0,1.59,.55,.221,'d88131',.066,0,.022)
   for(let s of [-1,1])b.scope(transform(.315,1.39+s*.066,.119,0,0,-s*.7),()=>b.box(0,0,0,.33,.096,.045,'fff2bc',.021))
   b.box(.17,1.39,.124,.518,.095,.052,'fff2bc',.02)
-  b.star(-.426,1.385,.133,.206,p.gold,.092)
+  for(let d of [-1,1])b.orb(.642*d,1.384,.116,.057,.057,.033,'82452b',7,4)
  }
  function library(ch){
   const p=themes[ch],list={}
@@ -164,7 +170,7 @@ const Masonry=(()=>{
    b.rod([0,0,-.036],[0,0,.84],.073,'ffc132',10)
    for(const z of [.05,.254])b.box(.129,0,z,.227,.119,.102,'fff087',.025)
    b.ring(0,0,1.045,.302,.081,'ffc132',20,7)
-   b.scope(transform(0,0,1.045,0,-pi/2),()=>b.star(0,0,0,.233,'fff492',.08))
+   b.ring(0,0,1.045,.237,.029,'ffe688',20,5)
   })
   obj('chest',b=>treasure(b,p,'base'));obj('lid',b=>treasure(b,p,'lid'))
   obj('block',b=>b.box(0,0,0,1,1,1,p.stone,.096,0,.025))
@@ -179,7 +185,7 @@ const Masonry=(()=>{
    b.tube([[0,0,0],[0,-.256,0],[0,-1.32,0]],[.393,.4,.021],(j,t)=>mix('e7a521','66f1f9',t),6)
    b.ring(0,-.24,0,.43,.044,'ffdc7b',12,4)
   })
-  obj('coin',b=>{b.rod([0,0,-.08],[0,0,.08],.35,'ffad08',18);b.star(0,0,.097,.258,'ffe05a',.05);b.scope(transform(0,0,.064,0,pi*.5),()=>b.ring(0,0,0,.31,.039,'ffef94',18))})
+  obj('coin',b=>{b.rod([0,0,-.08],[0,0,.08],.35,'ffad08',18);b.box(0,0,.083,.293,.293,.026,'fff18c',.014);b.box(0,0,.104,.178,.178,.038,'bc5b0e',.018);b.scope(transform(0,0,.064,0,pi*.5),()=>b.ring(0,0,0,.31,.039,'ffef94',18))})
   for(let j=0;j<4;j++)obj('rock'+j,b=>{
    const c=ch===3?mix(p.dark,p.stone,.67):mix(p.dark,p.light,.37)
    b.orb(0,.33,0,1,.78,.846,(x,y,z,w)=>tint(c,.85+.24*y+.23*(w-1)),8+j,5,.158,0,.62)

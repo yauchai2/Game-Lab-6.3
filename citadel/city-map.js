@@ -1,5 +1,5 @@
 'use strict'
-// Starfall. Local XZ layout is centred on the bell court. All entry points
+// Windcross. Local XZ layout is centred on the bell court. All entry points
 // have a separate interaction anchor on walkable ground in front of the prop.
 const CityMap=(()=>{
  const {N,H,Q,smooth,noise,lerp,index,sample,clamp}=Atlas
@@ -8,21 +8,21 @@ const CityMap=(()=>{
  const gate=pt(6.17,-2.8),van=pt(6.58,5.684),dial=pt(-6.445,5.83)
  const guild=pt(-6.965,-2.436),forge=pt(-13.62,-.486),harbor=pt(14.381,7.2)
  const sites=[
-  ['guild','星環公會','Y',-6.295,.859,guild,1.458],
+  ['guild','冒險公會','Y',-6.295,.859,guild,1.458],
   ['gate','啟程','Enter',6.17,-1.876,gate,1.206],
-  ['stars','背包星圖','N',-4.613,7.21,dial,1.06],
-  ['shop','旅裝舖','B',4.839,6.921,van,1.043],
-  ['smith','試排工房','L',-12.831,2.355,forge,1.111],
+  ['stars','旅團天賦','N',-4.613,7.21,dial,1.06],
+  ['shop','旅裝店','B',4.839,6.921,van,1.043],
+  ['smith','試裝工坊','L',-12.831,2.355,forge,1.111],
   ['harbor','航海圖','M',13.43,8.512,harbor,.763],
-  ['font','願星泉','F',-.595,.376,source,1.93]
+  ['font','廣場噴泉','F',-.595,.376,source,1.93]
  ].map(([id,name,key,x,z,obj,h])=>({id,name,key,...pt(x,z),obj,h}))
  const gems=[
-  [-13.487,7.181,'工房南面的小花園'],[-7.428,-10.91,'公會後方的風車園'],[6.199,-13.77,'星門北面的橋頭'],
+  [-13.487,7.181,'工房南面的小花園'],[-7.428,-10.91,'公會後方的風車園'],[6.199,-13.77,'城門北面的橋頭'],
   [16.763,7.15,'東面木棧橋'],[-1.431,15.642,'南岸長椅旁']
  ].map(([x,z,name],i)=>({...pt(x,z),name,i}))
  const company=[[-3.65,1.831,'SE'],[2.231,-1.339,'SW'],[3.012,5.941,'SW'],[-2.841,5.812,'SE']].map(([x,z,dir])=>({...pt(x,z),dir}))
  function create(){
-  const book={name:'星環城',seed:64721,sea:false,abyss:false,falls:[]}
+  const book={name:'風渡城',seed:64721,sea:false,abyss:false,falls:[]}
   const zones=Array.from({length:13},(_,i)=>i?{x:6,z:6,r:1}:{...spawn,r:11,name:book.name})
   const fieldOf=v=>new Float32Array(N*H).fill(v)
   const land=fieldOf(50),water=fieldOf(18),track=fieldOf(10),stone=fieldOf(11),deck=fieldOf(-100)
@@ -132,10 +132,10 @@ const CityMap=(()=>{
   }
   const font=put('landmarkFont',source.x,source.z)
   bulk(font,0,0,1.879)
-  put('lucky',font.x,font.z,0,1.124,1.124,1.124,font.y+2.388,'gleam')
-  const astro=put('landmarkDial',dial.x,dial.z,.167)
-  bulk(astro,0,0,1.711)
-  put('landmarkAstral',dial.x,dial.z,.167,1,1,1,astro.y+1.961,'dial')
+  put('carp',font.x,font.z,-.237,1.13,1.13,1.13,font.y+2.193,'spring')
+  const shelf=put('landmarkLibrary',dial.x,dial.z,.167)
+  bulk(shelf,0,0,1.711)
+  put('landmarkBook',dial.x,dial.z,.224,1,1,1,shelf.y+2.41,'folio')
   const arch=put('landmarkArch',gate.x,gate.z,-.097,.879)
   for(const t of [-1,1])bulk(arch,2.365*t,0,.728)
   for(let j=-1;j<=1;j++)solid(van.x+j,van.z+.237*j,.94,'shop')
@@ -165,7 +165,7 @@ const CityMap=(()=>{
    const b=place(key,x,z,rnd(-1,1),k)
    bulk(b,0,0,.393)
   }
-  const stars=gems.map(g=>put('lucky',g.x,g.z,.076,.876,.876,.876,s.height(g.x,g.z)+1.12,'gleam'))
+  const stars=gems.map(g=>put('letter',g.x,g.z,.076,.876,.876,.876,s.height(g.x,g.z)+1.12,'gleam'))
   const mill=place('landmarkMill',-8.14,-21.082,.14,.989,.989,.989,1.249)
   put('sails',...offset(mill,0,2.915),.14,.989,.989,.989,mill.y+5.071,'mill')
   put('wheel',...offset(mill,3.215,.044),1.711,.818,.818,.818,1.539,'wheel')
@@ -221,7 +221,11 @@ const CityMap=(()=>{
    const a=TAU*j/60,r=20.32+rnd(-1.273,2.213)
    ponds.push({x:100+sin(a)*r/.934,z:90+cos(a)*r,y:0})
   }
-  return {batches,obstacles,dapple,nearby,clear,stars,gems,sites,smoke,ponds,source,gate,van,company,
+  const souvenirs=gems.map((_,j)=>{
+   const a=(j-2)*.679
+   return put('souvenir'+j,font.x+1.824*sin(a),font.z+1.824*cos(a),a*.28,.848,.848,.848,font.y+.624,'gift')
+  })
+  return {batches,obstacles,dapple,nearby,clear,stars,gems,souvenirs,sites,smoke,ponds,source,gate,van,company,
    trinkets:[],sparks:[],ambience:[],banners:[],trail:[],dressing:[],west:1}
  }
  return {create,spawn,sites,gems,company,gate,van,source}

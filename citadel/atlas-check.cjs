@@ -2,7 +2,7 @@
 'use strict'
 const fs=require('node:fs'),assert=require('node:assert/strict'),path=require('node:path'),{pathToFileURL}=require('node:url')
 const pw=require(process.env.PW||'playwright'),webkit=!!process.env.WEBKIT
-const filename=path.resolve(process.argv[2]||path.join(__dirname,'../Star-Knight-City-Atlas.html'))
+const filename=path.resolve(process.argv[2]||path.join(__dirname,'../Wanderers-Atlas.html'))
 const root=process.env.PLANS
 if(root)fs.mkdirSync(root,{recursive:true})
 ;(async()=>{

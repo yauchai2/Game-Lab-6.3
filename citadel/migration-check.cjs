@@ -35,6 +35,7 @@ async function main(){
    const old=await read('[previousCity,previousCity+".knight.1",previousCity+".Options"].map(k=>localStorage.getItem(k))')
    const local=await read('makeArchive()')
    await p.keyboard.press('h')
+   await click('moreOptions');await click('journeyOptions')
    await preview()
    await click('cancelLoad')
    assert.equal(await read('makeArchive()'),local)

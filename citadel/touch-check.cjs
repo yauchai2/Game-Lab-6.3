@@ -1,7 +1,7 @@
 // Exercise the actual Pointer Events using an isolated touch-enabled Chrome profile.
 const {chromium}=require('playwright'),assert=require('node:assert/strict')
 const path=require('node:path'),{pathToFileURL}=require('node:url')
-const url=pathToFileURL(path.resolve(process.argv[2]||process.env.SRC||path.join(__dirname,'../Star-Knight-City.html'))).href
+const url=pathToFileURL(path.resolve(process.argv[2]||process.env.SRC||path.join(__dirname,'../Wanderers.html'))).href
 ;(async()=>{
  const browser=await chromium.launch({channel:'chrome'})
  try{

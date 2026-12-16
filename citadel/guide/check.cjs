@@ -5,8 +5,8 @@ const wk = Boolean(process.env.WK)
 const pw = require(process.env.PW||'playwright')
 const assert = require('node:assert/strict')
 const file = name => pathToFileURL(resolve(__dirname,'..','..',name)).href
-const game = file('Star-Knight-City.html')
-const handbook = file('Star-Knight-City-Codex.html')
+const game = file('Wanderers.html')
+const handbook = file('Wanderers-Codex.html')
 ;(async()=>{
  const browser=await (wk?pw.webkit.launch():pw.chromium.launch({channel:'chrome'}))
  const errors=[]

@@ -3,10 +3,10 @@ const Guidebook=(()=>{
  const $=id=>document.getElementById(id)
  const el={preview:$('preview'),dialog:$('large'),cart:$('cart'),profile:$('profile'),view:$('view')}
  const roman=['I','II','III','IV','V'],names=['第一章','第二章','第三章','第四章','第五章']
- const shrineLabels={chest:'星紋寶箱',trial:'祕徑星燈',ward:'星岩祝福',spring:'清泉'}
+ const shrineLabels={chest:'上鎖寶箱',trial:'歷練燈塔',ward:'石碑祝福',spring:'清泉'}
  const prizes={
   chest:'靠近後取得虹晶簇和金幣。金幣數目隨波次提升。',
-  trial:'點亮星燈，清場時額外獲得 2 點星光。',
+  trial:'點亮燈塔，清場時額外獲得 2 點天賦點。',
   ward:'靠近後獲得持續 23 秒的護盾，可帶到前方戰區。',
   spring:'回復最多 54 點生命。生命已滿時可取得 6 枚金幣。'
  }
@@ -41,7 +41,7 @@ const Guidebook=(()=>{
  function panel(){
   const p=selected||s.zones[section],camp=!section,prev=s.zones[Math.max(0,section-1)]
   $('spot').textContent=side?shrineLabels[side.kind]:p.name
-  $('locator').textContent=side?'✦':section||'★'
+  $('locator').textContent=side?'◆':section||'＋'
   $('tag').textContent=(side?'支路 '+(side.i+1):camp?'起點':p.boss?'首領戰':'第 '+section+' 波')+'　·　海拔 '+(side? s.height(side.x,side.z):p.h).toFixed(1)+' m'
   $('largeTitle').textContent=s.book.name+'　·　'+$('spot').textContent
   const via=section>0?s.routes[section-1]:null
@@ -128,7 +128,7 @@ const Guidebook=(()=>{
    const x=xx(k),y=yy(s.zones[j].h)
    const color=j===section?'#e26827':s.zones[j].boss?'#a34e24':'#1d685e'
    Cartographer.circle(c,x,y,j===section?6.36:3.95,color,'#fffae7',1.7)
-   Cartographer.word(c,j||'★',x,81,14,color)
+   Cartographer.word(c,j||'＋',x,81,14,color)
   }
   if(running||!selected){
    c.fillStyle='#eb8826';c.fillRect(xx(walk)-1.21,5,2.42,64)
@@ -303,22 +303,31 @@ const Guidebook=(()=>{
    c.font=weight+' '+size+'px "Avenir Next","PingFang TC",system-ui,sans-serif'
    c.fillStyle=col;c.textAlign=align;c.textBaseline='middle';c.fillText(text,x,y)
   }
-  Cartographer.star(c,120,86,48,'#ffd360',5)
-  title(204,63,'星盾騎士　 /　 五境地圖冊　　'+names[s.chapter],28,'#ffdc92')
+  c.save();c.translate(120,86)
+  Cartographer.circle(c,0,0,49,'#214e46','#ffd360',5)
+  for(let i=0;i<12;i++){
+   Cartographer.circle(c,0,-38,i%3?1.5:2.5,'#fff0b0')
+   c.rotate(Math.PI/6)
+  }
+  c.rotate(.55);c.fillStyle='#ff9263';c.fill(new Path2D('M0 -38L-11 0H11Z'))
+  c.fillStyle='#ffefbd';c.fill(new Path2D('M0 38L-11 0H11Z'))
+  Cartographer.circle(c,0,0,5,'#785732')
+  c.restore()
+  title(204,63,'遠境旅團　 /　 五境地圖冊　　'+names[s.chapter],28,'#ffdc92')
   title(204,117,s.book.name+'　'+m,55,'#fff8dc')
   title(2080,66,'主路 '+Math.round(levels.at(-1))+' m　·　'+s.shrines.length+' 條支路　·　'+s.bridges.length+' 座橋',34,'#ffedbc','right')
   title(2080,116,'戰區 12　 /　 首領 3　 /　 200 × 180 m',32,'#ccdcd0','right',550)
   const map=document.createElement('canvas');map.width=2000;map.height=1800
   Cartographer.map(map,s,Cartographer.base(s,d,mode,10),{cleared:-1,selected:-1,current:-1,labels,battles})
   c.fillStyle=pal[9];c.fillRect(76,206,2008,1808);c.drawImage(map,80,210)
-  title(80,2070,mode==='walk'?'淺青為可通行地面，棕色為障礙物':mode==='relief'?'藍綠為低地，淺黃為高地。格距 10 m':'星號為營地　·　皇冠為首領　·　沿細路可到達支路據點',31,'#30514a')
+  title(80,2070,mode==='walk'?'淺青為可通行地面，棕色為障礙物':mode==='relief'?'藍綠為低地，淺黃為高地。格距 10 m':'旗幟為營地　·　皇冠為首領　·　沿細路可到達支路據點',31,'#30514a')
   c.strokeStyle='#173f40';c.lineWidth=5;c.beginPath();c.moveTo(1880,2063);c.lineTo(1880,2085);c.lineTo(2080,2085);c.lineTo(2080,2063);c.stroke()
   title(1980,2060,'20 m',28,'#173f40','center')
   return out
  }
  $('download').onclick=()=>{
   if(!s||loading)return
-  const file='Star-Knight-'+(s.chapter+1)+'-'+s.book.id+'-'+style+'.png'
+  const file='Wanderers-Map-'+(s.chapter+1)+'-'+s.book.id+'-'+style+'.png'
   poster().toBlob(blob=>{
    if(!blob)return
    const a=document.createElement('a')

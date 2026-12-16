@@ -3,7 +3,7 @@
 const GuildHall=(()=>{
  const faces=new Map(),tonic=['#ffb05b','#77d3de','#bd9df0','#ffcb6c','#79d2c0']
  const hue=role=>tonic[jobs.indexOf(role)]
- let role='knight',branch=0,ability=0,readout=null,rotation=2,drift=0,lastFrame=-1,act=null,hold=null,records={}
+ let section=0,role='knight',branch=0,ability=0,readout=null,rotation=2,drift=0,lastFrame=-1,act=null,hold=null,records={}
  const dirs=['E','SE','S','SW','W','NW','N','NE']
  function portrait(k){
   if(faces.has(k))return faces.get(k)
@@ -39,7 +39,7 @@ const GuildHall=(()=>{
  }
  function open(k=job){
   if(!atHome()||drag||!jobs.includes(k))return
-  readRecords();select(k,false)
+  section=0;readRecords();select(k,false)
   openModal('guild')
  }
  function select(k,signal=true){
@@ -49,7 +49,7 @@ const GuildHall=(()=>{
  }
  function switchBranch(j){
   if(!guild[role].kit[j])return
-  branch=j;records[role].stance=j
+  section=0;branch=j;records[role].stance=j
   sound('socket');lastFrame=-1;act=null;rotation=2
   fillInfo();play()
  }
@@ -129,13 +129,25 @@ const GuildHall=(()=>{
   area.replaceChildren()
   const h=node('header',area)
   const text=node('div',h)
-  const sub=node('p',text,'星環公會  /  '+k.title,'eyebrow')
+  node('p',text,k.title,'eyebrow')
   const title=node('h2',text,k.name)
   node('span',title,'♥ '+k.life,'heartTag').title='基礎生命'
   closeIcon(h,leave)
   const trait=node('p',area,null,'giftText')
   node('strong',trait,k.trait+'　');trait.append(k.talent)
+  const switcher=node('div',area,null,'careerSwitch')
+  switcher.setAttribute('role','group')
+  switcher.ariaLabel='查看職業資料'
+  for(const [n,label] of ['武器','技能','奧義'].entries()){
+   const b=button(switcher,label,()=>{
+    if(section===n)return
+    section=n;sound('pick');fillInfo()
+    readout.querySelector('.careerSwitch button[aria-pressed=true]').focus({preventScroll:true})
+   })
+   b.setAttribute('aria-pressed',section===n)
+  }
   const rail=node('div',area,null,'rail')
+  rail.hidden=section!==0
   for(const t of k.kit){
    const b=button(rail,null,()=>switchBranch(t.n))
    b.ariaLabel='選用'+t.name
@@ -143,8 +155,9 @@ const GuildHall=(()=>{
    icon(b,t.items[0]);node('span',b,t.name)
   }
   const info=node('div',area,null,'armText')
-  node('strong',info,kit.name+'　');info.append(kit.desc)
+  info.hidden=section!==0;info.textContent=kit.desc
   const spells=node('div',area,null,'emblems')
+  spells.hidden=section!==1
   for(const [j,id] of k.signature.entries()){
    const b=button(spells,null,()=>{ability=j;sound('pick');fillInfo();play(['E01','E02','E08'][j])})
    b.setAttribute('aria-pressed',j===ability)
@@ -152,14 +165,19 @@ const GuildHall=(()=>{
    icon(b,id);node('span',b,db[id].name)
   }
   const detail=node('p',area,classAbilities[k.signature[ability]][4],'spellInfo')
-  detail.setAttribute('aria-live','polite')
+  detail.hidden=section!==1;detail.setAttribute('aria-live','polite')
+  if(section===2){
+   const feat=button(area,null,()=>{play('E08');sound('cast')},'finisher')
+   glyph(feat,'skills');node('b',feat,k.finisher);node('span',feat,'試招')
+   node('p',area,k.technique,'spellInfo')
+  }
   const prof=node('div',area,null,'continuity')
   const name=Atlas.chapters[s.chapter]?.name||'花溪遺跡'
   node('span',prof,name+' · 旅裝 '+pack.length+' 件')
   const copy=db[kit.items[0]].name
   node('span',prof,copy).title='可在背包替換同系裝備。各職業與章節的冒險進度分開保留。'
   const ft=node('footer',area)
-  if(Voyage.ready('lab'))button(ft,'試排工房',()=>chooseRole(true),'testKit')
+  if(Voyage.ready('lab'))button(ft,'試裝工坊',()=>chooseRole(true),'testKit')
   const apply=button(ft,role===job&&branch===run.stance?'返回主城':'選用'+k.name,()=>chooseRole(false),'green')
   apply.insertAdjacentHTML('beforeend',symbol('next'))
  }

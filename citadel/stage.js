@@ -11,6 +11,15 @@ onresize=()=>{
  const portrait=h>w*1.15
  scale=portrait?Math.min(w/640,h/1392):Math.min(w/1200,h/676)
  main.style.setProperty('--scale',scale)
+ const compact=h<535&&w>h*1.39
+ main.classList.toggle('lowWide',compact)
+ const unit=portrait?Math.min(w/449,h/795):compact?Math.min(w/758,h/396):Math.min(w/484,h/684)
+ // Let the paused scene run all the way under the menu even on wider screens.
+ const cover=Math.max(w/1200,h/676)/scale
+ main.style.setProperty('--scene-cover',cover)
+ main.style.setProperty('--settings-scale',unit/scale)
+ main.style.setProperty('--whole-width',w/scale+'px')
+ main.style.setProperty('--whole-height',h/scale+'px')
  // Leave the HUD at 2×. Match the more expensive action surface to the
  // actual pixel density so an ordinary 1200 px screen avoids 4× overdraw.
  const factor=portrait?2:bound(Math.ceil(scale*(window.devicePixelRatio||1)*4)/4,1,2)
@@ -54,7 +63,7 @@ function load(key,url){
 layers.forEach((k,j)=>j>=5&&load(j,'../scene/layers/_7__'+k+'.png'))
 
 const db=Object.fromEntries(catalog.items.map(i=>[i.id,i]))
-for(let id of Object.keys(db))load(id,'../UI/'+id+'.png')
+for(let id of Object.keys(db))load(id,stockArt(id))
 function crop(c,id,rect,x,y,w=rect[2],h=rect[3]){
  c.drawImage(images[id],...rect,x,y,w,h)
 }
@@ -159,7 +168,7 @@ function hud(){
  if(hero.chill>0)label(meter,'緩速',132,92,15,'#9affff')
  }
  meter.restore()
- if(fight&&showVitals>0){meter.save();meter.globalAlpha=showVitals;starGauge();traitMeter();meter.restore()}
+ if(fight&&showVitals>0){meter.save();meter.globalAlpha=showVitals;energyBar();traitMeter();meter.restore()}
  if(fight)bearingMarkers()
  if(trial&&fight){routeMeter(cx);meter.restore();return}
  const boss=fight&&mobs.find(m=>m.k===3&&m.hp>0)
@@ -169,7 +178,7 @@ function hud(){
   const g=meter.createLinearGradient(cx-w,0,cx+w,0)
   g.addColorStop(0,'#2f262000');g.addColorStop(.25,'#27190e74');g.addColorStop(.75,'#27190e74');g.addColorStop(1,'#2f262000')
   meter.fillStyle=g;meter.beginPath();meter.ellipse(cx,38,w,25,0,0,TAU);meter.fill()
-  label(meter,atHome()?'星環城':boss?bossName():camp||showingPanel()?zoneTitle():roadCaption(),cx,34,camp?24:21,'#fffee9','#492d18',3.2)
+  label(meter,atHome()?'風渡城':boss?bossName():camp||showingPanel()?zoneTitle():roadCaption(),cx,34,camp?24:21,'#fffee9','#492d18',3.2)
   if(fight){
    const f=boss?boss.hp/boss.max:stageStats.kills/waveSize
    const w=boss?205:122
@@ -182,7 +191,7 @@ function hud(){
   if(camp||fight&&!prefs.minimal){
    const x=narrow?528:941,y=narrow?108:40
    rounded(meter,x-41,y-15,82,30,15,'#3c210a8a')
-   crop(meter,10,[0,85,32,32],x-38,y-13,26,26);label(meter,gold,x+12,y,18,'#fff1b2','#633201',2)
+   mintToken(meter,x-38,y-13,26,26);label(meter,gold,x+12,y,18,'#fff1b2','#633201',2)
   }
  }
  meter.restore()

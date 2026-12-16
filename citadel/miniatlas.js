@@ -255,7 +255,12 @@ const Cartographer=(()=>{
    if(selected===v.i)circle(c,0,0,r+1.44,'#fff2a53d','#fffbdc',.55)
    circle(c,.06,.65,r+.34,'#35221452')
    circle(c,0,0,r,color,here?'#ffde69':'#fff3d6',.57)
-   if(v.i===0)star(c,0,0,r*.74,'#ffdc57',5)
+   if(v.i===0){
+    c.scale(r/4,r/4)
+    polygon(c,[[-1.28,-2.47],[2.4,-1.4],[-1.28,.25]],'#ffdc57')
+    lozenge(c,-1.27,-.05,.59,5.32,.23,'#fff9de')
+    lozenge(c,0,2.1,4.37,.56,.21,'#fff9de')
+   }
    else word(c,v.i,0,.23,v.i<10?4.71:4.23,'#fffbeb')
    if(v.boss){
     polygon(c,[[-2.24,-r+.42],[-2.88,-r-2.33],[-.92,-r-1.4],[0,-r-3.3],[1.12,-r-1.36],[2.93,-r-2.45],[2.22,-r+.4]],'#ffca39','#995025',.26)

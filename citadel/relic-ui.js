@@ -16,12 +16,12 @@ const Spring=(()=>{
   b.title=b.ariaLabel=n+' 顆琥珀'
   return b
  }
- function recap(p){
+ function recap(p,more){
   const q=haul().at(-1),r=report.treasure
   if(!r&&!q)return
-  const row=node('div',p,null,'haulSummary')
+  const row=node('div',more,null,'haulSummary')
   if(q){
-   const b=button(row,'',()=>open(),'lootButton')
+   const b=button(p,'',()=>open(),'lootButton')
    b.id='openHaul';b.title='檢視今趟拾獲的裝備和補給（I）'
    icon(b,q.id).alt=''
    node('b',b,'戰利品 '+haul().length)
@@ -34,7 +34,7 @@ const Spring=(()=>{
  }
  function open(){
   if(lab||trial||!prep()||drag)return
-  if(town()&&!ready()){say('再過 '+(2-profile.clears)+' 波，願星泉就會亮起來。');return}
+  if(town()&&!ready()){say('再過 '+(2-profile.clears)+' 波，許願池就會開放。');return}
   if(!town()&&!haul().length){say('戰利品已收好。下一波還有新發現！');return}
   shelf=town()&&!R.pool().length?'kept':'found'
   index=town()?Math.max(0,view().indexOf(usingKey())):Math.max(0,haul().findIndex(q=>q.wave===report?.wave))
@@ -75,7 +75,7 @@ const Spring=(()=>{
   root.classList.toggle('revealing',unveiling)
   const hd=node('header',root)
   const head=node('div',hd)
-  node('h2',head,town()?'星願池':'戰利品')
+  node('h2',head,town()?'許願池':'戰利品')
   node('small',head,town()?profession().name+'　·　'+discipline().name+'　只列出可用圖樣':'只限這趟冒險　·　裝備圖樣已寄回主城')
   pill(hd,R.balance());closeIcon(hd,leave)
   const duo=node('div',root,null,'wishDuo')
@@ -103,7 +103,7 @@ const Spring=(()=>{
    tile.dataset.loot=town()?entry:v.id
    sample(tile,v,'wishArt').alt=''
    node('span',tile,v.stamp?R.describe(v)[0][0]:db[v.id].name.slice(0,4))
-   if(R.rare(v))node('i',tile,'✦')
+   if(R.rare(v))node('i',tile,'◆')
    if(town()&&usingKey()===entry)node('b',tile,'✓')
    if(arrival&&prefs.motion&&n<15){
     tile.classList.add('wishEnter');tile.style.setProperty('--delay',Math.min(n,7)*28+'ms')
@@ -111,7 +111,7 @@ const Spring=(()=>{
   }
   // Empty recesses hint at room for the next finds, without adding buttons.
   if(list.length)for(let n=list.length;n<(narrow?8:12);n++){
-   const d=node('div',grid,'✦','wishSocket')
+   const d=node('div',grid,'◆','wishSocket')
    d.setAttribute('aria-hidden','true')
   }
   if(!list.length)textLine(grid,shelf==='kept'?'許願後，取得的圖樣會留在這裏。':'擊倒敵人，過關後就能收集新圖樣。','wishEmpty')

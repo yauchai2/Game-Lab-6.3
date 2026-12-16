@@ -67,10 +67,10 @@ const Outfit=(()=>{
   const again=button(tools,'復原',undo,'soft','back')
   again.id='kitUndo';again.title='復原上一步（Z）'
   button(tools,'預設',()=>storePack(Voyage.standard(),'已換回基本配置'),'soft')
-  if(Spring.ready())button(tools,'星願池',()=>Spring.open(),'teal').id='visitSpring'
+  if(Spring.ready())button(tools,'許願池',()=>Spring.open(),'teal').id='visitSpring'
   const note=node('small',tools,null,'growthHint')
   const nw=[...Array(6)].map((_,n)=>Voyage.growth({...profile,clears:n})).find(a=>a.n>g.n&&(a.count>g.count||a.max>g.max))
-  note.textContent=nw?'再過 '+(nw.n-g.n)+' 波　'+(nw.count>g.count?'背包 '+nw.count+' 格':'可帶 '+nw.max+' 件'):g.count===56?'背包已全開':'在星圖開通側袋'
+  note.textContent=nw?'再過 '+(nw.n-g.n)+' 波　'+(nw.count>g.count?'背包 '+nw.count+' 格':'可帶 '+nw.max+' 件'):g.count===56?'背包已全開':'在天賦頁擴充側袋'
   const go=button(tools,'整備完成',leave,'green','next')
   go.id='kitDone'
   paint(null,entering);entering=false
@@ -122,7 +122,7 @@ const Outfit=(()=>{
   const i={id:focus,l:1,...Relics.imprint(focus)}
   node('b',h,Relics.title(i))
   node('small',h,current?skill(current)&&current===pack.find(skill)?'首招':'已攜帶':db[focus].category)
-  textLine(info,(gear(i)?equipmentText(i):db[focus].effect)+(i.stamp?'　✦ '+Relics.lines(i):''))
+  textLine(info,(gear(i)?equipmentText(i):db[focus].effect)+(i.stamp?'　◆ '+Relics.lines(i):''))
   const actions=node('div',info,null,'kitAct')
   supplySwitch(actions,focus,()=>paint())
   if(db[focus].area>1)button(actions,'旋轉',rotate,'soft','rotate').title='旋轉（R）'

@@ -1,14 +1,17 @@
 <!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='49' fill='%2318779f'/%3E%3Cpath fill='%23ffd047' d='M50 6 63 35 95 38 71 59 78 91 50 74 21 91 29 59 5 38 37 35Z'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20x%3D%226%22%20y%3D%2210%22%20width%3D%2252%22%20height%3D%2252%22%20rx%3D%2212%22%20fill%3D%22%23753e1c%22%2F%3E%3Crect%20x%3D%229%22%20y%3D%228%22%20width%3D%2246%22%20height%3D%2248%22%20rx%3D%2210%22%20fill%3D%22%23d67328%22%2F%3E%3Cpath%20fill%3D%22%23ffbe47%22%20d%3D%22M9%2017h46v14Q32%2044%209%2031Z%22%2F%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23703917%22%20stroke-width%3D%227%22%20d%3D%22M32%2034v11%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2242%22%20r%3D%225%22%20fill%3D%22%23fff28a%22%2F%3E%3Crect%20x%3D%223%22%20y%3D%223%22%20width%3D%2258%22%20height%3D%2217%22%20rx%3D%228%22%20fill%3D%22%2315948e%22%2F%3E%3Cpath%20stroke%3D%22%23ffed97%22%20stroke-width%3D%226%22%20d%3D%22M18%203v17m28%200V3%22%2F%3E%3C%2Fsvg%3E">
 <meta name="theme-color" content="#183527">
-<title>星盾騎士 · 星環城</title>
+<title>遠境旅團</title>
 <link rel="stylesheet" href="game.css">
 <link rel="stylesheet" href="city.css">
 <link rel="stylesheet" href="voyage.css">
 <link rel="stylesheet" href="relic.css">
 <link rel="stylesheet" href="first-steps.css">
+<link rel="stylesheet" href="vendor/interface.css">
+<link rel="stylesheet" href="menu.css">
+<link rel="stylesheet" href="journals.css">
 </head>
 <body>
 <canvas id="surround" aria-hidden="true" width="280" height="158"></canvas>
@@ -35,14 +38,14 @@
  </svg>
 </button>
  <div id="townSigns" hidden></div>
- <button id="home" title="回到星環城（P）" aria-label="回到星環城" hidden><svg viewBox="0 0 24 24"><path d="M2 11L12 3l10 8M5 10v11h5v-6h4v6h5V10" stroke-width="2.3"/></svg>回城</button>
+ <button id="home" title="回到風渡城（P）" aria-label="回到風渡城" hidden><svg viewBox="0 0 24 24"><path d="M2 11L12 3l10 8M5 10v11h5v-6h4v6h5V10" stroke-width="2.3"/></svg>回城</button>
  <div id="sites" hidden>
-  <button class="site" id="visit" aria-label="星圖 N"><span>星圖<kbd>N</kbd></span></button>
+  <button class="site" id="visit" aria-label="天賦 N"><span>天賦<kbd>N</kbd></span></button>
   <button class="site" id="depart" aria-label="啟程 Enter"><span>啟程<kbd>↵</kbd></span></button>
   <button class="site" id="vendor" aria-label="背包商店 B"><span>背包商店<kbd>B</kbd></span></button>
  </div>
  <button id="returnCamp" class="round" title="收起背包（B）" aria-label="收起背包"><svg><use href="#i-x"/></svg></button>
- <button id="map" aria-label="星圖">✦ 星圖</button>
+ <button id="map" aria-label="天賦">天賦</button>
  <button id="worldMap" class="round" title="旅圖與章節（M）" aria-label="旅圖與章節"><svg viewBox="0 0 24 24"><path d="M3 5l6-3 6 3 6-3v17l-6 3-6-3-6 3V5M9 2v17m6-14v17" stroke-width="2"/></svg></button>
  <button id="mix" class="round" title="音樂及音效（H）" aria-label="音樂及音效"><svg><path d="M8 17V6L19 3V15M8 9L19 6"/><ellipse cx="5.5" cy="17.6" rx="2.5" ry="2"/><ellipse cx="16.5" cy="15" rx="2.5" ry="2"/></svg></button>
  <div id="lesson" role="status" aria-live="polite" hidden></div>
@@ -51,7 +54,7 @@
  <div id="joystick" hidden><i></i></div>
  <button class="hot" id="head" title="角色動作預覽（V）" aria-label="角色動作預覽"></button>
  <button class="hot" id="wave" title="操作說明及暫停（Esc）" aria-label="操作說明及暫停"></button>
- <button class="round" id="help" aria-label="操作說明" title="操作說明（H）"><svg><use href="#i-info"/></svg></button>
+ <button class="round" id="help" aria-label="設定" title="設定（H）"><i aria-hidden="true" class="ink gear"></i></button>
  <button class="round" id="pause" aria-label="暫停" title="暫停（Esc）"><svg><use href="#i-pause"/></svg></button>
  <button class="round" id="toggle" title="查看背包（B）" aria-label="查看背包"><svg><use href="#i-bag"/></svg></button>
  <div id="panelControls">
@@ -65,7 +68,7 @@
   <div class="stowLabel">暫存<small id="used"></small></div>
   <div id="slots"></div>
   <button id="undo" aria-label="復原" title="復原（Z）"><svg><use href="#i-back"/></svg>復原</button>
-  <button id="bookButton" class="teal" title="查看合成表（C）"><img data-icon="W10" alt="">合成表<span id="readyCount"></span></button>
+  <button id="bookButton" class="teal" title="查看合成表（C）"><i class="ink book" aria-hidden="true"></i>合成表<span id="readyCount"></span></button>
  </div>
  <section id="lab" class="cream" hidden></section>
  <div id="fightButtons"></div>
@@ -75,7 +78,7 @@
  <div id="hint" hidden></div>
 </div>
 <section id="book" class="cream wide" hidden aria-label="合成表">
- <header><h2><img data-icon="W10" alt="">合成表</h2><button id="tryLab">試排工房</button><button id="canCraft">只看可合成</button>
+ <header><h2><i class="ink book" aria-hidden="true"></i>合成表</h2><button id="tryLab">試裝工坊</button><button id="canCraft">可合成</button>
  <button id="closeBook" class="icon" aria-label="關閉合成表"><svg><use href="#i-x"/></svg></button></header>
  <div id="pouch"></div><nav id="tabs"></nav>
  <p id="recipeNote"></p><div id="recipes"></div>
@@ -84,65 +87,123 @@
 <div id="shade" hidden></div>
 <section id="compass" class="cream center" aria-modal="true" role="dialog" aria-label="旅人選單" hidden></section>
 <section id="returnTrip" class="cream center" hidden role="dialog" aria-modal="true" aria-label="結束冒險"></section>
-<section id="relics" class="cream center" hidden role="dialog" aria-modal="true" aria-label="星願與戰利品"></section>
+<section id="relics" class="cream center" hidden role="dialog" aria-modal="true" aria-label="許願池與戰利品"></section>
 <section id="outfit" class="cream center" hidden role="dialog" aria-modal="true" aria-label="出發旅裝"></section>
-<section id="guild" class="cream center" hidden role="dialog" aria-modal="true" aria-label="星環公會"></section>
-<section id="stars" class="center" hidden aria-label="永久天賦星圖"></section>
-<section id="guide" class="cream center" hidden>
-<header><h2>星盾騎士　·　星環城</h2><button id="fullscreen" class="soft" hidden>全螢幕</button><button class="icon" id="closeGuide" aria-label="關閉說明"><svg><use href="#i-x"/></svg></button></header>
-<div class="guideCols">
- <div><h3>探索與整備</h3>
- <p id="fieldHelp">按 Enter 啟程，沿金星找下一處戰場。M 開地圖，滾輪或 − / ＋ 縮放，按 ` 重設。</p>
- <p>輔助寶石與技能共邊會發光。質變寶石要拖到亮框的技能或裝備上。可在合成表試看招式，在流派頁借用整套裝備試戰。</p>
- <p id="packHelp">按 B 打開背包。每波四選一，放好才扣款。橙光寶箱是支線獎勵，靠近即可領取。</p>
- <p>在石門用星光、鑰匙或試煉開通背包。第 4、8、12 波有首領，通關後可挑戰無盡模式。</p>
- <div class="optics">
-  <label>鏡頭<input type="range" id="framing" min="63" max="143" step="1"><output id="ratio" for="framing"></output></label>
-  <button id="restoreZoom" class="soft">重設</button>
-  <label class="pixels">畫質<select id="detail" aria-label="畫質"><option value="auto">自動</option><option value="high">精細</option><option value="low">流暢</option></select></label>
+<section id="guild" class="cream center" hidden role="dialog" aria-modal="true" aria-label="冒險公會"></section>
+<section id="stars" class="cream center" hidden role="dialog" aria-modal="true" aria-label="旅團天賦"></section>
+<section id="guide" class="cream center" role="dialog" aria-modal="true" aria-labelledby="settingTitle" data-view="settings" hidden>
+ <header class="settingHeader">
+  <span class="badgeDepth"><i id="settingBadge" class="ink gear" aria-hidden="true"></i></span>
+  <button type="button" id="settingBack" class="settingCircle" aria-label="上一頁" hidden><i class="ink back" aria-hidden="true"></i></button>
+  <h2 id="settingTitle" tabindex="-1">設定</h2>
+  <button type="button" id="closeGuide" class="settingCircle" aria-label="關閉設定"><i class="ink close" aria-hidden="true"></i></button>
+ </header>
+ <div class="setPage" data-settings="settings">
+  <div class="quality">
+   <label for="detail">畫質</label>
+   <span class="detailChoice"><select id="detail" aria-label="畫質"><option value="auto">自動</option><option value="high">精細</option><option value="low">流暢</option></select><i class="ink down" aria-hidden="true"></i></span>
+  </div>
+  <div id="mixers">
+   <div class="sliderRow">
+    <label for="framing"><i class="ink camera" aria-hidden="true"></i>鏡頭</label>
+    <input type="range" id="framing" min="63" max="143" step="1">
+    <button type="button" id="restoreZoom" title="重設鏡頭" aria-label="重設鏡頭為 100%"><output id="ratio" for="framing"></output></button>
+   </div>
+   <div class="sliderRow">
+    <label for="music"><i class="ink music" aria-hidden="true"></i>音樂</label>
+    <input type="range" id="music" min="0" max="100"><output for="music"></output>
+   </div>
+   <div class="sliderRow">
+    <label for="effects"><i class="ink sound" aria-hidden="true"></i>音效</label>
+    <input type="range" id="effects" min="0" max="100"><output for="effects"></output>
+   </div>
+   <div class="sliderRow">
+    <label for="ambience"><i class="ink leaf" aria-hidden="true"></i>環境</label>
+    <input type="range" id="ambience" min="0" max="100"><output for="ambience"></output>
+   </div>
+  </div>
+  <div class="switchStack">
+   <button id="numbers" class="settingSwitch" role="switch" aria-checked="true">傷害數字<span aria-hidden="true"></span></button>
+   <button id="motion" class="settingSwitch" role="switch" aria-checked="false">減少動態<span aria-hidden="true"></span></button>
+  </div>
+  <nav class="settingLinks" aria-label="其他選項">
+   <button id="manual" class="settingLink" data-route="manual"><i class="ink book" aria-hidden="true"></i>遊戲指南<i class="ink next" aria-hidden="true"></i></button>
+   <button id="moreOptions" class="settingLink" data-route="more"><i class="ink adjust" aria-hidden="true"></i>更多設定<i class="ink next" aria-hidden="true"></i></button>
+  </nav>
  </div>
+ <div class="setPage subSettings" data-settings="manual" hidden>
+  <div class="settingTabs" role="group" aria-label="指南分類">
+   <button data-topic="control">操作</button><button data-topic="expedition">冒險</button><button data-topic="gear">配搭</button>
+  </div>
+  <div id="manualBody" class="settingScroll" tabindex="0">
+   <div data-manual="control">
+    <dl><dt>WASD／方向鍵</dt><dd>移動，Shift 奔跑，G 慢走</dd>
+    <dt>左鍵／J</dt><dd>主攻，按住可連擊</dd>
+    <dt>右鍵／1–0</dt><dd>施法，Tab 換技能</dd>
+    <dt>空白鍵</dt><dd>翻滾，按住接續奔跑</dd>
+    <dt>K／L</dt><dd>蓄力／格擋</dd>
+    <dt>Q／E／F</dt><dd>三個職業招式</dd>
+    <dt>R／點頭像</dt><dd>施放奧義</dd>
+    <dt>Z／X</dt><dd>魔力藥水／薄荷糖</dd>
+    <dt>B／I</dt><dd>背包／戰利品或許願池</dd>
+    <dt>R／Z</dt><dd>整備時旋轉／復原</dd>
+    <dt>C／T／N</dt><dd>合成表／戰報／天賦</dd>
+    <dt>Esc／H</dt><dd>暫停、設定與返回</dd></dl>
+   </div>
+   <div data-manual="expedition" hidden>
+    <h3>跟著引路精靈走</h3><p id="fieldHelp"></p>
+    <h3>避開預警</h3><p>敵人出手前會先停下蓄力。翻滾離開紅圈，或迎著攻擊格擋。</p>
+    <h3>蓄滿五格</h3><p>技能命中、重擊或閃出紅圈獲得一格能量，精準格擋獲得兩格能量。蓄滿後點頭像爆發。</p>
+    <h3>挑戰首領</h3><p>每章第 4、8、12 波有首領。通關後，可繼續挑戰無盡模式。</p>
+   </div>
+   <div data-manual="gear" hidden>
+    <h3>選好旅裝</h3><p id="packHelp"></p>
+    <h3>拼出招式</h3><p>輔助寶石與技能共邊就會發光。把質變寶石拖到亮框的技能或裝備上，可改變招式。用合成表預覽配方。</p>
+    <h3>帶上補給</h3><p>藥水與開箱銅匙要放進背包才生效。暫存物品不會提供加成。</p>
+    <h3>收集圖樣</h3><p>清場後保留裝備圖樣。過兩波後回城，用三顆琥珀許願，從未收藏的圖樣抽取一件。</p>
+   </div>
+  </div>
  </div>
- <div><h3>手動戰鬥</h3>
- <dl><dt>WASD／方向鍵</dt><dd>移動　Shift 直接奔跑　G 慢走預瞄</dd>
- <dt>左鍵／J</dt><dd>攻擊，按住連斬</dd>
- <dt>右鍵／1–0</dt><dd>瞄準施法，Tab 切換</dd>
- <dt>K／L</dt><dd>蓄力斬／舉盾反擊</dd>
- <dt>空白鍵</dt><dd>按下翻滾，按住接跑</dd>
- <dt>Q／E／F</dt><dd>職業招式</dd>
- <dt>Z／X</dt><dd>星泉藥水／薄荷糖</dd>
- <dt>R／點頭像</dt><dd>五星蓄滿時發動星徽爆發</dd>
- <dt>R／Z</dt><dd>整備時旋轉／復原</dd>
- <dt>C／T／I</dt><dd>合成表／戰報／戰利品或星願池</dd>
- <dt>Esc／H</dt><dd>暫停、設定與返回</dd></dl>
+ <div class="setPage subSettings" data-settings="more" hidden>
+  <div class="settingScroll" id="settingTools">
+   <button id="audio" class="settingSwitch" role="switch" aria-checked="true">遊戲聲音<span aria-hidden="true"></span></button>
+   <button id="minimal" class="settingSwitch" role="switch" aria-checked="true">沉浸顯示<span aria-hidden="true"></span></button>
+   <button id="tips" class="settingSwitch" role="switch" aria-checked="true">新手引導<span aria-hidden="true"></span></button>
+   <button id="fullscreen" class="settingLink" hidden>全螢幕</button>
+   <button id="inspect" class="settingLink">角色動作<i class="ink next" aria-hidden="true"></i></button>
+   <button id="labButton" class="settingLink">試裝工坊</button>
+   <button id="journeyOptions" class="settingLink" data-route="files">存檔與旅程<i class="ink next" aria-hidden="true"></i></button>
+  </div>
  </div>
-</div>
-<div id="mixers">
- <label>音樂<input type="range" id="music" min="0" max="100"></label>
- <label>音效<input type="range" id="effects" min="0" max="100"></label>
- <label>環境<input type="range" id="ambience" min="0" max="100"></label>
- <button id="minimal"></button><button id="numbers"></button><button id="tips"></button>
-</div>
-<div id="saveState" role="status"></div>
-<footer><button id="audio"></button><button id="motion"></button><button id="inspect">角色動作</button><button id="labButton">試排工房</button><button id="restart">新冒險</button><button id="resume" class="green">返回</button></footer>
+ <div class="setPage subSettings" data-settings="files" hidden>
+  <div class="settingScroll" id="journeyActions">
+   <h3 id="slotName"></h3>
+   <div id="saveState" role="status"></div>
+   <div class="journeySafety">
+    <button id="restart">新冒險</button>
+    <button id="keepGoing" hidden>取消</button>
+   </div>
+  </div>
+ </div>
+ <footer class="settingActions"><button id="resume" class="green">返回遊戲</button></footer>
 </section>
 <section id="finish" class="cream center" hidden></section>
 <section id="blessing" class="cream center" hidden></section>
 <div id="viewer" class="cream" hidden>
-<h2>角色動作 <button id="exit">返回戰場　×</button></h2>
-<p>64 個動作　／　397 組方向　／　20 幀每秒</p>
+<h2>角色動作 <button id="exit" class="icon" aria-label="返回">×</button></h2>
 <section><select id="group" aria-label="動作類別"></select><select id="action" aria-label="動作"></select></section>
-<section><button id="prev">‹ 上一個</button><button id="next">下一個 ›</button><button id="slow">0.5 ×</button><button id="anchors">掛點</button></section>
-<div id="directions"></div>
+<section class="motionRow"><button id="prev">‹ 上一個</button><button id="next">下一個 ›</button><button id="slow" aria-pressed="false">0.5 ×</button></section>
+<div id="directions" role="group" aria-label="角色朝向"></div>
 <section class="rule"><button id="play">暫停</button><input id="frame" type="range" min="1" aria-label="動畫幀"><output id="counter"></output></section>
-<p id="event"></p>
-<p>方向鍵切換朝向，空白鍵暫停或播放。</p>
-<p>拖動時間軸逐幀查看。灰色方向未收錄在原動作中。</p>
+<section class="motionFoot"><p id="event"></p><button id="anchors" aria-pressed="false" aria-controls="motionDetails">詳細模式</button></section>
+<div id="motionDetails" hidden>64 個動作　／　397 組方向　／　每秒 20 幀</div>
+<p class="motionHelp">方向鍵轉身，按空白鍵暫停或播放。</p>
 </div>
 <section id="atlas" class="cream center" hidden aria-label="旅圖"></section>
 <div id="pointerGuide" hidden aria-hidden="true"><i></i></div>
 <div id="cellSpeech" role="status" aria-live="polite"></div>
 <div id="toast" role="status" aria-live="polite" hidden></div>
-<div id="status">正在鋪設星光小徑…</div>
+<div id="status">正在準備旅裝…</div>
 </main>
 <script src="../items.js"></script>
 <script src="vendor/three.js"></script>
@@ -167,6 +228,7 @@
 <script src="city-map.js"></script>
 <script src="weather.js"></script>
 <script src="world.js"></script>
+<script src="common/stock.js"></script>
 <script src="stage.js"></script>
 <script src="common/rules.js"></script>
 <script src="common/gems.js"></script>
@@ -222,5 +284,6 @@
 <script src="compass.js"></script>
 <script src="wisp.js"></script>
 <script src="first-steps.js"></script>
+<script src="settings.js"></script>
 <script src="controls.js"></script>
 </body></html>

@@ -26,7 +26,7 @@ const {pathToFileURL}=require('node:url')
    const moving=(u,v)=>u.some((k,i)=>Math.abs(v[i]-k)>.001)
    const age=()=>world3D.uniform.uSceneAge.value
    const sprout=width(),counter=vendor().scale.x
-   const orbit=world3D.pieces.flatMap(p=>p.moving).map(row=>row[1]).find(p=>p.spin==='dial'||p.spin==='gleam')
+   const orbit=world3D.pieces.flatMap(p=>p.moving).map(row=>row[1]).find(p=>p.spin==='folio'||p.spin==='gleam')
    const dials=orbit.animated.elements.slice()
    tick(10)
    check(width()>sprout*4&&vendor().scale.x===counter&&age()>.1,'hero before counter')

@@ -2,7 +2,7 @@
 let touchMode=()=>narrow||matchMedia('(pointer:coarse)').matches
 let aimingTouch=null,stickId=null,stickCenter=null,gamepadSeen=false,heldPad=[]
 const manoeuvres=[
- ['KeyJ','連斬','J','','W03'],['KeyK','蓄力','K','','W18'],['KeyL','格擋','L','','W09'],
+ ['KeyJ','主攻','J','','W03'],['KeyK','蓄力','K','','W18'],['KeyL','格擋','L','','W09'],
  ['KeyQ','躍擊','Q','leap','W05'],['KeyE','迴旋','E','spin','W13'],['KeyF','突進','F','lunge','W04'],['Space','翻滾','␣','dash','A05']
 ]
 const maxCooldown={lunge:1.45,spin:2.6,leap:4.5,dash:1.8}
@@ -102,7 +102,7 @@ function updateCombatButtons(create=false){
   for(const [id,key] of [['C02','Z'],['C04','X']]){
    if(!active(id))continue
    const b=button(bar,null,()=>activate(id),'supply '+id);icon(b,id)
-   node('small',b,usingPad?id==='C02'?'←':'→':touchMode()?id==='C02'?'星泉':'薄荷':key);b.ariaLabel=db[id].name
+   node('small',b,usingPad?id==='C02'?'←':'→':touchMode()?id==='C02'?'魔力':'薄荷':key);b.ariaLabel=db[id].name
   }
   for(const [j,s] of skills.entries()){
    const name=db[s.i.id].name+(s.form?' · '+db[s.form].name:'')
@@ -152,7 +152,7 @@ function updateCombatButtons(create=false){
   showCooldown(b,s.mine?0:s.cd,s.c)
  }
  if(phase==='fight'&&!trial){
-  const tip=(run.radiance||0)>=fullStar?'發動星徽爆發（R）':'星徽 '+(run.radiance||0)+' / 5（R）'
+  const tip=(run.radiance||0)>=maxEnergy?'發動奧義（R）':'奧義 '+(run.radiance||0)+' / 5（R）'
   if($('head').title!==tip)$('head').title=$('head').ariaLabel=tip
  }
 }

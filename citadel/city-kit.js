@@ -3,12 +3,72 @@
 // The game and the Blender assembly share these local meshes and pivots.
 const CityKit=(()=>{
  const {Form,transform,tint,mix,V}=Sculpt,{sin,cos,PI,sqrt}=Math,turn=PI*2
- const {door,archWindow,medallion,streamers,light,wing,roof}=Landmarks
+ const {door,archWindow,light,roof,streamers}=Landmarks
  const oak='b36939',beam='793e27',deep='4d3030',white='fff7d9',plaster='ffe0a9',brass='d6802a',gold='ffbe28',lightGold='fff092',jade='12a585',sea='137590',iris='5845ab'
  const colors=[['c12d27','ef4436','f86c37'],['187686','23aea5','32b7a9'],['395ba4','327ec9','458ed5'],['883d6e','bc4d79','de7188'],['86552f','cc7134','fa9138']]
  const cloth=['ff4a33','12ad90','ffd43a','3374d7','fe7335']
  const spin=(b,x,y,z,rz,draw)=>b.scope(transform(x,y,z,0,0,rz),draw)
  const plate=(b,x,y,z,r,t,c)=>b.scope(transform(x,y,z,0,PI/2),()=>b.ring(0,0,0,r,t,c,32,7))
+ // The guild keeps the route book. The smith hangs a working hammer.
+ // The other gables have casements so no two roofs read as service signs.
+ function eaves(b,x,y,z,n=7,side=1){
+  let a=[x,y,z]
+  for(let j=0;j<n;j++){
+   const u=j/n,d=j%2?1:-1
+   const p=[x+side*(.12*sin(j*1.1)-.21*u),y-.165*(j+1),z+.095*cos(j)]
+   b.rod(a,p,.032,'566821',5)
+   spin(b,...p,.66*d,()=>b.orb(.144*d,0,.051,.216-.036*u,.101,.094,b.pick(['578625','82b739','c5d84a']),7,4,.037,.12))
+   if(j===2||j===5)Botany.bloom(b,p[0],p[1],p[2]+.078,.107,'ffeeb6',6)
+   a=p
+  }
+ }
+ function gableSign(b,y,z,big,smith){
+  if(!big&&!smith){
+   b.rod([0,y,z-.272],[0,y,z],.383,beam,18)
+   b.rod([0,y,z],[0,y,z+.043],.291,'ffc24a',18)
+   b.box(0,y,z+.076,.634,.069,.055,oak,.022)
+   b.box(0,y,z+.076,.069,.634,.055,oak,.022)
+   return
+  }
+  const h=big?.904:.679,w=big?1.726:1.148
+  b.box(0,y,z,w,h,.236,beam,.102)
+  b.box(0,y,z+.097,w-.124,h-.141,.124,big?'126953':'79322c',.052)
+  for(const j of [-1,1]){
+   b.box(j*w*.444,y,z+.166,.06,h*.7,.067,brass,.018)
+   for(const k of [-1,1])b.orb(j*w*.441,y+k*h*.323,z+.196,.062,.062,.052,lightGold,7,4)
+  }
+  if(smith){
+   spin(b,.03,y,z+.211,-.572,()=>{
+    b.box(0,-.07,0,.108,.749,.093,'ffd185',.034)
+    b.box(0,.209,.019,.685,.267,.172,'b9ced1',.034)
+    b.box(0,.273,.098,.644,.083,.047,white,.016)
+   })
+   return
+  }
+  for(const s of [-1,1]){
+   spin(b,0,y-.025,z+.202,.133*s,()=>{
+    b.box(.283*s,-.037,0,.568,.571,.086,brass,.037)
+    b.box(.265*s,0,.059,.524,.53,.063,white,.03)
+    for(let k=0;k<3;k++)b.box(.252*s,.143-.125*k,.096,.311-k*.035,.033,.017,'bd8543',.006)
+   })
+  }
+  b.box(0,y-.089,z+.311,.087,.617,.047,'d03923',.017)
+  spin(b,.408,y+.195,z+.36,-.699,()=>{
+   b.orb(0,.133,0,.138,.47,.078,'3ccdc0',11,6)
+   b.rod([0,-.452,.043],[0,.46,.088],.033,lightGold,7,.012)
+  })
+ }
+ function bell(b,x,y,z,k){
+  b.scope(transform(x,y,z,0,0,0,k),()=>{
+   b.rod([0,.237,0],[0,.795,0],.073,beam,8)
+   b.ring(0,.355,0,.146,.062,brass,16)
+   b.orb(0,.098,0,.388,.332,.388,gold,16,7)
+   b.rod([0,-.418,0],[0,.106,0],.49,gold,22,.377)
+   b.ring(0,-.377,0,.49,.071,lightGold,22)
+   b.ring(0,-.241,0,.455,.023,brass,22)
+   b.orb(0,-.513,0,.142,.166,.142,brass,10,6)
+  })
+ }
  function lanternPost(b,s=1){
   b.box(0,.178,0,.593,.44,.574,'c19e74',.103)
   b.rod([0,.26,0],[0,2.91,0],.149,beam,10,.114)
@@ -17,7 +77,7 @@ const CityKit=(()=>{
   b.rod([0,2.338,0],[-.558*s,2.91,0],.058,oak)
   b.orb(0,3.129,0,.138,.15,.138,gold)
   light(b,-.764*s,2.326,0,.46)
-  b.star(.037,2.891,.136,.186,gold)
+  b.rod([0,2.906,.051],[0,2.906,.134],.064,brass,7)
   for(let j=0;j<5;j++)b.leaf(b.rand(-.18,.18),.081,b.rand(-.13,.13),j*1.26,.338,.117,.339,.158,'659e2f')
  }
  function planter(b,x,y,z,c='dc573d',w=1.2){
@@ -94,7 +154,7 @@ const CityKit=(()=>{
   }
   gable(b,size,depth,h,rise,set)
   chimney(b,-size*.32,h+.491,-.68)
-  if(!smith)door(b,0,front+.034,big?1.08:.826,big?'156791':set[0])
+  if(!smith)door(b,0,front+.034,big?1.08:.826,big?'167868':set[0])
   else{
    b.rod([0,1.018,front],[0,1.018,front+.16],1.066,'61333a',26)
    b.box(0,.568,front+.074,2.133,1.122,.222,deep)
@@ -114,19 +174,18 @@ const CityKit=(()=>{
    if(big){
     light(b,x*1.349,2.311,front+.493,.502)
     b.box(x*1.349,2.978,front+.233,.126,.116,.823,beam,.024)
-    b.box(x*.713,h+.14,front+.171,.784,1.238,.224,sea,.067)
-    b.star(x*.713,h+.11,front+.31,.293,'fff185')
+    b.box(x*.735,h-.072,front+.181,.505,.934,.126,'187262',.041)
+    b.box(x*.735,h-.435,front+.244,.505,.085,.061,'ffd660',.013)
    }
   }
-  const crest=big?.784:.429
-  medallion(b,0,h+.429,front+.327,crest,smith?'b23626':big?'196dbe':set[0])
+  gableSign(b,h+(big?.439:.284),front+.316,big,smith)
   if(big){
-   for(let s of [-1,1])wing(b,0,h+.484,front+.351,s,.779)
+   for(let s of [-1,1])eaves(b,s*2.58,h+.139,front+.448,4,s)
    b.box(0,.033,front+.891,3.17,.264,1.487,'e4bd99',.084)
    b.box(0,.168,front+.521,2.766,.187,1.206,'ffe5bf',.086)
    b.box(0,.169,front+1.576,1.536,.027,1.19,'d14831',.012)
    for(const x of [-.718,.718])b.box(x,.192,front+1.576,.064,.022,1.19,gold,.008)
-   b.star(0,h+rise+.36,front+.529,.336,gold)
+   b.rod([0,h+rise+.133,front+.46],[0,h+rise+.138,front+.607],.105,brass,9)
   }
  }
  function tower(b,i=2){
@@ -142,7 +201,7 @@ const CityKit=(()=>{
   door(b,0,1.596,.869,jade)
   roof(b,4.495,2.102,colors[i],7,2.705)
   b.rod([0,7.05,0],[0,8.52,0],.057,brass,8)
-  b.star(0,8.542,0,.276,lightGold)
+  b.orb(0,8.542,0,.116,.138,.116,gold)
   b.tube([[0,8.212,0],[.331,8.08,.084],[.777,7.922,.166],[1.221,8.126,.278]],[.337,.281,.214,.003],'ed3336',9,t=>.381*t,.195)
  }
  function font(b){
@@ -158,7 +217,7 @@ const CityKit=(()=>{
   }
   b.ring(0,1.525,0,.85,.093,white,36,7)
   b.ring(0,.722,0,.469,.099,gold,29,6)
-  b.orb(0,1.538,0,.277,.208,.276,gold)
+  b.orb(-.482,1.568,0,.286,.408,.254,'7ff8fc')
   for(let j=0;j<8;j++){
    const t=j*turn/8
    b.at(0,0,0,t,()=>{
@@ -167,35 +226,82 @@ const CityKit=(()=>{
    })
   }
  }
- function starDial(b){
-  b.rod([0,-.152,0],[0,.192,0],1.757,'b78d68',24)
-  b.rod([0,.162,0],[0,.407,0],1.615,'edc893',24)
-  b.ring(0,.431,0,1.449,.089,gold,36)
-  b.rod([0,.349,0],[0,.671,0],.883,sea,14,.73)
-  b.rod([0,.655,0],[0,.835,0],.829,gold,14,1.014)
-  b.rod([0,.81,0],[0,.912,0],1.042,'274183',18,.98)
-  for(let j=0;j<8;j++){
-   const t=turn*j/8
-   b.at(0,0,0,t,()=>{
-    b.box(0,.368,1.535,.359,.469,.405,'ffdea7',.073)
-    b.orb(0,.596,1.535,.132,.158,.138,j%2?'47dce4':lightGold)
-   })
+ function readingDesk(b){
+  // A tiny outdoor reading room. Books and bottles sit on the lower shelf.
+  b.rod([0,-.141,0],[0,.161,0],1.693,'c19571',24)
+  b.rod([0,.123,0],[0,.265,0],1.551,'efd4aa',24)
+  b.box(0,.841,0,2.143,1.185,1.148,beam,.104)
+  b.box(0,.811,.561,1.929,.932,.073,'493332',.027)
+  for(let j=0;j<2;j++){
+   b.box(0,.396+.433*j,.346,2.324,.086,.852,oak,.034)
+   for(let i=-5;i<6;i++){
+    if(j===1&&i< -1)continue
+    const h=b.rand(.274,.392),x=.164*i
+    const c=b.pick(['ab3d2a','f6a132','32725f','229879','6c527e','435c9a','d95b31'])
+    b.box(x,.444+.433*j+h*.5,.687,.146,h,.294,c,.027)
+    b.box(x,.477+.433*j,.834,.127,.046,.025,'e4ba77',.009)
+   }
   }
+  for(let j=0;j<3;j++)b.box(-.581,.931+j*.113,.681,.605,.105,.338,[jade,brass,'ed9458'][j],.025)
   for(let s of [-1,1]){
-   b.rod([1.374*s,.354,0],[1.294*s,1.946,0],.174,brass,8,.123)
-   b.orb(1.31*s,1.973,0,.189,.18,.187,lightGold)
+   b.box(.986*s,.852,.67,.151,1.089,.177,'ac552c',.028)
+   b.box(1.022*s,.411,0,.321,.251,1.39,brass)
+  }
+  b.box(0,1.363,0,2.629,.212,1.739,'99532e',.091)
+  b.box(0,1.456,0,2.579,.108,1.71,'e99147',.038)
+  b.box(0,1.49,0,1.543,.073,1.737,'0b816b',.032)
+  for(let s of [-1,1]){
+   b.rod([s*1.27,.179,.549],[s*1.27,.66,.549],.266,'bf5524',11,.364)
+   b.ring(s*1.27,.651,.549,.332,.049,'ffb845',14)
+   for(let j=0;j<9;j++)b.leaf(s*1.27,.625,.549,j*2.4,.422,.149,b.rand(.163,.562),.149,b.pick(['4f9022','168844','84bb2a']),.153)
+   Botany.bloom(b,s*1.263,1.158,.591,.174,s<0?'ffe13d':'ff7a4e',7)
+  }
+  // Wax lights and a little blue ink pot.
+  b.orb(-1.057,1.59,.364,.151,.118,.151,'165c7b')
+  b.ring(-1.057,1.693,.364,.089,.034,gold,12)
+  for(let j=0;j<2;j++){
+   const y=1.829+j*.253,z=.508-j*.334
+   b.rod([1.071,1.469,z],[1.071,y,z],.089,white,10)
+   b.orb(1.071,y+.105,z,.058,.119,.058,'ffb824',8,5,0,.154)
   }
  }
- function astrolabe(b){
-  plate(b,0,0,0,1.243,.066,brass)
-  b.scope(transform(0,0,0,-.64,.39,.673),()=>b.ring(0,0,0,1.32,.058,gold,42))
-  b.scope(transform(0,0,0,.82,-.625,-.108),()=>b.ring(0,0,0,1.42,.058,'8efefe',38))
-  b.orb(0,0,0,.811,.811,.811,'2499df',22,12)
-  for(let j=0;j<7;j++){
-   const t=j*turn/7
-   b.at(0,0,0,t,()=>b.star(0,.244*sin(t*2),.802,j===0?.392:.249,j%2?white:lightGold,.089,j%2?4:5))
-   b.orb(1.246*sin(t),1.246*cos(t),0,.122,.122,.122,j%2?gold:white)
+ function spellbook(b){
+  // Local spine is horizontal to the desk, the page normal points at the camera.
+  b.scope(transform(0,0,0,0,-.697,.038),()=>{
+   for(const s of [-1,1]){
+    b.at(0,0,0,-s*.367,()=>{
+     b.box(s*.609,0,-.093,1.236,1.654,.18,'7e2e24',.071)
+     b.box(s*.601,0,-.025,1.201,1.613,.097,gold,.047)
+     b.box(s*.564,0,.109,1.128,1.487,.237,'ffcf7a',.089)
+     b.box(s*.562,0,.227,1.102,1.446,.076,white,.038)
+     for(let j=0;j<5;j++){
+      if(s<0&&j<3)continue
+      const width=j===4?.44:j===0?.53:.776
+      b.box(s*(.196+width*.5),.392-j*.197,.271,width,.051,.015,j?'d3985d':'c74427',.006)
+     }
+     if(s<0){
+      for(let side of [-1,1])spin(b,-.558,.189,.269,-.729*side,()=>b.orb(0,.158,0,.101,.23,.04,side>0?'129f76':'67bc39'))
+      b.rod([-.559,.111,.28],[-.536,.501,.29],.025,'27885a')
+     }
+     if(s===1)b.box(.884,-.716,.29,.173,.514,.052,'ec4425',.018)
+    })
+   }
+   b.rod([0,-.889,-.078],[0,.886,-.078],.124,'ba4c2e',11)
+   for(const s of [-1,1])b.orb(0,s*.832,-.073,.124,.116,.132,gold)
+  })
+ }
+ function carp(b){
+  // Curved bronze fish breaching above the spring. +X is the head.
+  b.tube([[-.687,-.424,0],[-.51,-.154,0],[-.288,.111,0],[.097,.201,0],[.373,.172,0],[.58,.055,0],[.652,-.087,0]],
+   [.13,.217,.312,.366,.322,.223,.076],(i,t,n)=>mix('f39119','ffe488',.43+.41*n.y),13,0,.79)
+  for(const d of [-1,1]){
+   b.tube([[-.586,-.287,0],[-.723,-.435,.139*d],[-.801,-.488,.29*d],[-.864,-.409,.491*d]],[.124,.211,.147,.022],'f68526',9,0,.61)
+   b.orb(.376,.214,d*.26,.082,.083,.04,'533624')
+   b.orb(.401,.245,d*.287,.027,.026,.021,white)
+   b.tube([[.029,.133,d*.214],[-.188,.089,d*.372],[-.357,.09,d*.414]],[.102,.11,.025],'f47a13',8)
   }
+  b.tube([[-.391,.311,0],[-.193,.562,0],[.049,.528,0]],[.06,.117,.019],'f46a1c',7)
+  b.tube([[.628,-.08,0],[.705,-.219,0],[.771,-.421,0],[.78,-.761,0]],[.071,.075,.058,.077],'81f6ff',7)
  }
  function compassArch(b){
   for(const d of [-1,1]){
@@ -204,9 +310,8 @@ const CityKit=(()=>{
     for(const [y,r,c] of [[.107,.728,oak],[.431,.699,plaster],[.72,.489,brass],[2.606,.496,brass],[2.849,.619,plaster]]){
      b.box(0,y,0,r*1.835,.267,r*1.84,c,.064)
     }
-    b.star(0,1.681,.466,.306,brass)
-    b.box(.229*d,2.518,.334,.648,1.6,.109,'2673c7',.065)
-    b.star(.222*d,2.111,.446,.214,gold)
+    b.box(.229*d,2.518,.334,.648,1.6,.109,'cf3922',.065)
+    b.box(.229*d,1.888,.398,.648,.082,.064,gold,.021)
     light(b,-d*.646,2.363,.318,.439)
     b.rod([0,2.97,0],[0,3.87,0],.404,'1779a0',12,.026)
     b.orb(0,3.891,0,.107,.111,.115,gold)
@@ -219,10 +324,21 @@ const CityKit=(()=>{
     b.box(0,.244,0,.585,.103,.896,brass,.039)
    })
   }
-  medallion(b,0,4.058,.507,.724,'17aa95')
-  for(let d of [-1,1])wing(b,0,4.071,.532,d,.767)
+  // The old city bell is visible from either side of the covered pass.
+  for(const d of [-1,1]){
+   eaves(b,1.92*d,3.761,.458,d<0?9:6,d)
+   eaves(b,1.55*d,3.948,.468,d<0?4:6,d)
+   b.rod([.721*d,4.34,0],[1.438*d,3.824,0],.134,beam,8)
+  }
+  b.box(0,4.33,0,2.19,.191,1.063,beam,.038)
+  for(const d of [-1,1])spin(b,d*.568,4.645,0,-.343*d,()=>{
+   b.box(0,0,0,1.296,.158,1.498,'74402a',.039)
+   for(let i=-3;i<=3;i++)b.box(0,.133,.221*i,1.227,.23,.233,i%2?'199c88':'168d79',.099)
+  })
+  b.box(0,4.981,0,.236,.195,1.71,'41b395',.089)
+  b.rod([0,4.381,.185],[0,4.381,1.123],.072,oak,9)
+  bell(b,0,3.693,.924,.901)
  }
-
  function bunting(b){
   for(let side of [-1,1]){
    const x=side*3.46
@@ -260,12 +376,17 @@ const CityKit=(()=>{
    Landmarks.rope(b,[s*1.551,.416,-1.877],[s*1.551,.416,1.877],.316,.043,'f3bc73')
   }
  }
- function lostStar(b){
-  b.star(0,0,0,.536,'e87e0c',.214)
-  b.star(0,0,.058,.476,'ffcc1d',.216)
-  b.star(0,0,.128,.306,'ffed52',.188)
-  for(let i of [-1,1])b.orb(i*.081,.018,.262,.031,.086,.034,deep)
-  b.orb(-.178,.17,.214,.071,.042,.035,'fffdea')
+ function letter(b){
+  b.box(0,0,0,1.177,.82,.124,'b67536',.082)
+  b.box(0,0,.048,1.118,.762,.121,'ffe7a7',.052)
+  for(const d of [-1,1]){
+   b.rod([d*.509,-.338,.102],[d*.032,.059,.113],.017,'eeaa59',5)
+   b.rod([d*.501,.332,.114],[0,-.021,.111],.037,'c5853a',6)
+   b.rod([d*.48,.358,.141],[0,.012,.135],.034,'fffce4',6)
+  }
+  b.rod([0,-.047,.093],[0,-.047,.174],.145,'b91f28',13)
+  plate(b,0,-.047,.161,.109,.027,'eb3a1a')
+  b.orb(0,-.034,.18,.056,.059,.019,gold)
  }
  function billboard(b){
   for(let s of [-.765,.765]){
@@ -278,10 +399,10 @@ const CityKit=(()=>{
   for(let i=-1;i<=1;i++)spin(b,i*.562,1.346,.175,b.rand(-.12,.12),()=>{
    b.box(0,0,0,.477,.753,.043,white,.015)
    b.orb(0,.325,.027,.044,.044,.032,'d53227')
-   b.star(0,.087,.03,.162,i===0?gold:jade)
+   b.orb(0,.086,.043,.116,.112,.016,i===0?gold:jade)
    for(let j of [0,1])b.box(0,-.142-j*.12,.031,.272+j*.061,.038,.044,'d78040',.011)
   })
-  medallion(b,0,2.137,.259,.317,jade)
+  b.box(0,2.144,0,2.366,.098,.659,'259e82',.032)
  }
  function anvil(b){
   b.rod([0,-.075,0],[0,.561,0],.517,oak,12,.471)
@@ -291,7 +412,59 @@ const CityKit=(()=>{
   b.box(0,1.074,0,1.334,.388,.638,'596484')
   b.box(0,1.263,0,1.349,.126,.651,'7989a2')
   b.tube([[-.53,1.064,0],[-.876,1.114,0],[-1.263,1.268,0]],[.263,.169,.039],'5f7186',10,0,1.081)
-  b.star(0,1.087,.323,.143,lightGold)
+  for(let s of [-1,1])b.orb(.515*s,1.074,.318,.041,.041,.045,'8a98a7',7,4)
+ }
+ // Tokens brought back from the regions sit on the fountain's stone lip.
+ // They have their own meshes so only gifts actually earned need a draw call.
+ function gift(b,n){
+  b.rod([0,0,0],[0,.173,0],.32,brass,15,.27)
+  b.ring(0,.175,0,.264,.047,gold,16)
+  if(n===0){
+   // A marigold from the returning beekeeper.
+   b.rod([0,.14,0],[0,.621,.025],.061,'528835',9)
+   for(const j of [-1,1])spin(b,j*.193,.328,0,j*.68,()=>b.orb(0,0,0,.221,.119,.113,'8ec432'))
+   for(let j=0;j<8;j++)spin(b,0,.711,0,j*turn/8,()=>b.orb(0,.248,0,.149,.223,.163,j%2?'ffdb34':'ffac17',9,6))
+   b.orb(0,.697,.091,.242,.23,.181,'ba5a0e',11,7)
+   b.orb(-.081,.78,.238,.042,.04,.032,lightGold)
+  }else if(n===1){
+   // Fan shell, coral flutes, pearl.
+   b.orb(0,.254,0,.46,.157,.341,'fe887b',12,6)
+   for(let j=-3;j<=3;j++)spin(b,0,.28,-.099,j*.363,()=>{
+    b.orb(0,.361,0,.147,.391,.149,j%2?'f66c64':'ffa37e',10,7)
+    b.orb(0,.446,.118,.057,.271,.046,'ffd7aa',8,4)
+   })
+   b.orb(0,.506,.175,.25,.244,.241,'fff7d9',13,8)
+   b.orb(-.068,.593,.38,.071,.065,.038,'ffffff')
+  }else if(n===2){
+   // A lantern mushroom with luminous turquoise spots.
+   b.orb(0,.456,0,.302,.38,.268,'fff4ba')
+   b.orb(0,.721,0,.514,.273,.466,'bb57c7',13,8)
+   b.orb(0,.806,0,.457,.338,.447,'d462b8',13,8)
+   for(const [x,y,z,r] of [[-.23,.942,.306,.11],[.191,.826,.397,.085],[.096,1.099,.187,.093]]){
+    b.orb(x,y,z,r,r,r,'7cf9eb')
+   }
+   for(const d of [-1,1])b.orb(d*.098,.461,.25,.033,.061,.021,deep)
+  }else if(n===3){
+   // A little snow owl.
+   b.orb(0,.548,0,.402,.437,.365,'adc9dc',12,8)
+   b.orb(0,.729,.046,.386,.362,.33,'f7fcff',12,7)
+   for(const j of [-1,1]){
+    b.rod([j*.243,.918,0],[j*.335,1.17,0],.147,'c3e6f3',9,.014)
+    b.orb(j*.166,.816,.333,.157,.164,.059,'e3eef3')
+    b.orb(j*.161,.821,.376,.074,.09,.042,deep)
+    b.orb(j*.365,.429,0,.126,.212,.151,'68a4d1')
+   }
+   b.rod([0,.698,.364],[0,.625,.49],.083,'ffb928',7,.024)
+  }else{
+   // A winged sun from the cloud harbour.
+   for(const j of [-1,1])for(let k=0;k<3;k++){
+    spin(b,j*(.285+k*.072),.443+k*.151,0,j*.49,()=>b.orb(0,0,0,.304,.119,.127,white))
+   }
+   b.orb(0,.624,.066,.346,.362,.194,'fc7f0a',15,8)
+   b.orb(0,.662,.159,.31,.312,.181,'ffca27',15,8)
+   b.orb(-.101,.769,.31,.07,.06,.021,lightGold)
+   for(let j=-1;j<=1;j++)spin(b,0,.643,.07,j*.665,()=>b.rod([0,.334,0],[0,.56,0],.073,gold,6,.028))
+  }
  }
  function library(){
   const list={}
@@ -302,14 +475,16 @@ const CityKit=(()=>{
   add('landmarkTower',tower)
   add('landmarkArch',compassArch)
   add('landmarkBunting',bunting)
-  add('landmarkDial',starDial)
-  add('landmarkAstral',astrolabe)
+  add('landmarkLibrary',readingDesk)
+  add('landmarkBook',spellbook)
+  add('carp',carp)
+  for(let i=0;i<5;i++)add('souvenir'+i,b=>gift(b,i))
   add('landmarkFont',font)
   add('landmarkLamp',lanternPost)
   add('landmarkNotice',billboard)
   add('landmarkSeat',seat)
   add('landmarkSkiff',Landmarks.skiff)
-  add('pier',quay);add('anvil',anvil);add('lucky',lostStar)
+  add('pier',quay);add('anvil',anvil);add('letter',letter)
   return list
  }
  return {library}
