@@ -171,7 +171,9 @@ function planMove(choices,want=''){
     const test=other.concat(q)
     if(want&&!pathLinks(test)[want])continue
     const after=topology(test)
+    const bond=skill(i)&&!i.mate&&Voyage.ready('craft')&&other.some(o=>skill(o)&&!o.mate&&edge(o,q)&&skillPairs.some(r=>r.key===pairKey(o.id,q.id)))
     let score=inside(i)?-Math.hypot(i.x-x,i.y-y)*.012:.25
+    if(bond)score+=40
     for(const [k,v] of before)if(!after.has(k))score-=2*v.weight
     for(const [k,v] of after)if(!before.has(k))score+=v.weight+(run.tracked===k?60:0)
     if(!best||score>best.score)best={score,i,q:{...q},delta:layoutDelta(before,after)}

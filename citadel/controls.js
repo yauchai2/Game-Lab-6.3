@@ -522,17 +522,29 @@ const FieldTools=(()=>{
   if(bot&&!modal&&e.target!==$('takeOver'))stop()
  },true)
  window.addEventListener('pagehide',()=>save())
+ let provision=null
  function drive(dt){
   if(!bot||modal||drag)return
   if(padMove||padAim){stop();return}
   if(ended()||trial||lab){stop();return}
   const key=phase+wave
-  if(stage!==key){stage=key;age=0;next=0;autoStride=null}
+  if(stage!==key){
+   stage=key;age=0;next=0;autoStride=null
+   provision=phase==='shop'?Quartermaster.camp():null
+   $('takeOver').textContent=provision?'AI 整備 · 接手':'AI 遊玩中 · 接手'
+  }
   age+=dt
-  if(phase==='blessing'){if(age>3)chooseBoon(run.choices[0]);return}
+  if(phase==='blessing'){if(age>3)chooseBoon(Quartermaster.boon());return}
   if(prep()){
-   if(phase==='shop'&&wave===2&&!bought&&age>1.2&&!next&&FirstSteps.enabled()&&costs[2]<=gold){
-    next=1;chooseShop(2);autoPlace(storeItem)
+   if(provision){
+    if(age<Math.max(.8,next))return
+    const note=provision()
+    if(note){
+     $('takeOver').textContent=note+'　· 接手'
+     next=age+(profile.clears<4?1.35:.95)
+     return
+    }
+    provision=null
    }
    if(age>(home?1.4:4))start()
    return
@@ -543,15 +555,16 @@ const FieldTools=(()=>{
   const m=nearest()[0],d=m?dist(m,hero):Infinity
   const target=m&&(leg.active||d<380)&&clearShot(hero,m,.13)
   const a=target?direction(m.x-hero.x,m.y-hero.y,d):null
-  const reach=['mage','ranger'].includes(job)?250:76
+  const reach=hero.moon?245:({axe:131,maul:137,fist:84,lance:151,buckler:211,stars:210,wand:224,orb:225,codex:245,longbow:268,shortbow:217,crossbow:250})[discipline().id]||78
   const p=toMetres(hero),q=leg.guide||destination()
   autoStride=a?d>reach?a:null:leg.active?m?direction(m.x-hero.x,m.y-hero.y):null:direction(q.x-p.x,q.z-p.z)
   if(!a)return
+  if(hero.ray){hero.ray.a=a;return}
   if(!hero.dash&&hazards.some(o=>exposed(hero,o)&&o.life-o.t<.35)){
    autoStride={x:a.y,y:-a.x};action('Space',autoStride);return
   }
   if(!readyMove())return
-  const n=skills.findIndex(s=>s.cd<=0&&(s.i.id!=='G08'||canHeal(s)))
+  const n=Quartermaster.castIndex(d)
   if(run.radiance>=maxEnergy)action('KeyR',a)
   else if(n>=0&&d<300&&(!FirstSteps.opening()||stageStats.damage))action(n,a)
   else if(d<reach+32)action('KeyJ',a)
@@ -568,5 +581,5 @@ const FieldTools=(()=>{
   const p=home?Town.where:toMetres(hero)
   $('telemetry').textContent=(rookieSlot?'試玩':'正式')+' · '+fps+' FPS · '+(home?'主城':'第 '+wave+' 波')+' · '+(saveOK?'存檔正常':'存檔失敗')+'\n位置 '+p.x.toFixed(1)+' / '+p.z.toFixed(1)+' · '+anim.id+' · 敵人 '+mobs.length+' · 傷害 '+Math.round(stageStats?.damage||0)
  }
- return {sync,save,restore,tick}
+ return {sync,save,restore,tick,get playing(){return bot&&!modal}}
 })()

@@ -172,7 +172,7 @@
    <button id="tips" class="settingSwitch" role="switch" aria-checked="true">新手引導<span aria-hidden="true"></span></button>
    <button id="autoPlay" class="settingSwitch" role="switch" aria-checked="false">AI 自動遊玩<span aria-hidden="true"></span></button>
    <button id="diagnostics" class="settingSwitch" role="switch" aria-checked="false">除錯模式<span aria-hidden="true"></span></button>
-   <p id="pilotNote">AI 會出發、戰鬥、購買首顆寶石和選擇祝福。操作即可接手。進度會存入目前存檔。</p>
+   <p id="pilotNote">AI 會按職業購物、重排背包、消耗材料合成、追蹤配方和選祝福，進度會自動保存。點「接手」可停止。</p>
    <button id="slotSwap" class="settingLink">新手試玩存檔</button>
    <button id="fullscreen"  class="settingLink" hidden>全螢幕</button>
    <button id="inspect" class="settingLink">角色動作<i class="ink next" aria-hidden="true"></i></button>
@@ -292,5 +292,6 @@
 <aside id="fieldTools" hidden><button id="takeOver" hidden>AI 遊玩中 · 接手</button><output id="telemetry" hidden></output></aside>
 <dialog id="recover"><strong id="recoverTitle"></strong><p id="recoverText"></p><button class="green" id="recoverGo">繼續冒險</button></dialog>
 <script src="settings.js"></script>
+<script src="quartermaster.js"></script>
 <script src="controls.js"></script>
 </body></html>

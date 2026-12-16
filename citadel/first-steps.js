@@ -12,12 +12,12 @@ const FirstSteps=(()=>{
  const controls=(desktop,touch,pad)=>usingPad?pad:touchMode()?touch:desktop
  const el=$('lesson')
  let last='',since=0,seen=0,cityAt=0,chapter=null,quiet=0,roadAt=null
- let resumedUntil=0
+ let resumedUntil=0,chainSlot=-1
  let progress=0,bestDistance=Infinity,lastSite=-1,targetButton=null,lessonEnd=0
  function guideButton(cue){
   const k={attack:'KeyJ',guard:'KeyL',roll:'Space',charge:'KeyK'}[cue]
   const next=k&&touchMode()&&!usingPad?$('fightButtons').querySelector('[data-key="'+k+'"]'):
-   cue==='spell'?$('spells').querySelector('[data-number="'+skillSlot+'"]'):cue==='burst'&&touchMode()?$('head'):null
+   cue==='chain'?$('spells').querySelector('[data-number="'+chainSlot+'"]'):cue==='spell'?$('spells').querySelector('[data-number="'+skillSlot+'"]'):cue==='burst'&&touchMode()?$('head'):null
   if(targetButton===next)return
   targetButton?.classList.remove('teaching')
   targetButton=next
@@ -44,7 +44,7 @@ const FirstSteps=(()=>{
    last=''
    return
   }
-  if(!el.hidden&&last&&elapsed-since<1.42&&cue!=='roll'&&cue!=='burst'&&cue!=='spring')return
+  if(!el.hidden&&last&&elapsed-since<1.42&&cue!=='roll'&&cue!=='burst'&&cue!=='spring'&&cue!=='chain')return
   guideButton(cue)
   last=all;since=elapsed;el.hidden=false;el.dataset.cue=cue
   for(const animation of el.getAnimations())animation.cancel()
@@ -158,6 +158,15 @@ const FirstSteps=(()=>{
   }
   if(elapsed<lessonEnd&&!done('roll')&&closest<225&&h.dash<=0)return
   const s=skills[skillSlot]||skills[0]
+  // Show the second button while the four-second combo window is live.
+  if(!stageStats.combos&&profile.clears>=2&&closest<320){
+   chainSlot=skills.findIndex(t=>t.cd<=0&&related(t)?.weaveUntil>elapsedFight+.2)
+   if(chainSlot>=0&&chainSlot<10){
+    const next=skills[chainSlot]
+    show('chain',controls(String((chainSlot+1)%10),'點亮起的技能',skillSlot===chainSlot?'RT':'切換技能後按 RT'),'接「'+nameOf(next.i)+'」觸發連招')
+    return
+   }
+  }
   const practice=profile.clears===1&&s?.links.length&&s.casts===0&&done('join')
   if(s&&s.cd<=0&&closest<310&&done('attack')&&elapsed-seen>1.4&&(!done('spell')||practice)){
    const copy=practice?nameOf(s.i)+'　＋　'+db[s.links[0]].name:'施放「'+nameOf(s.i)+'」'
@@ -239,7 +248,12 @@ const FirstSteps=(()=>{
   ui.restore()
  }
  const hasLink=()=>inventory.find(g=>skill(g)&&inventory.some(i=>supports(i,g)))
+ function partnerOffer(){
+  if(!preparing()||profile.clears!==2||bought||!materials.M02||payable(1)>gold||!Relics.has('heart'))return
+  return guildBonds.find(r=>inventory.some(i=>!i.mate&&r.key===pairKey(i.id,offers[1])))
+ }
  function hintShelf(){
+  deals[1]?.classList.toggle('firstGem',!!partnerOffer()&&!selected&&!storeItem)
   const b=deals[2]
   preview=null
   if(!b)return
@@ -306,6 +320,10 @@ const FirstSteps=(()=>{
    if(bonus&&!Relics.has('heart')){
     textLine(box,'戰利品有同款武器，套用可加 20 點生命','trailTip')
     $('openHaul')?.classList.add('firstAward')
+   }else if(partnerOffer()){
+    textLine(box,'選「'+db[offers[1]].name+'」自動放置，試合成職業連招','trailTip')
+   }else if(inventory.some(i=>i.mate&&fusion(i))){
+    textLine(box,'4 秒內各用一次配對技能，觸發連招','trailTip')
    }
    return
   }

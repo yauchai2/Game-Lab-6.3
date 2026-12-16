@@ -30,13 +30,13 @@ function stopRay(){
  if(anim.id==='E05')playMove('E06')
 }
 function holdingRay(slot){
- return slot>=0&&!!(holding('cast'+slot)||slot<10&&keys['Digit'+((slot+1)%10)])
+ return slot>=0&&(typeof FieldTools!=='undefined'&&FieldTools.playing||!!(holding('cast'+slot)||slot<10&&keys['Digit'+((slot+1)%10)]))
 }
 function tickRay(dt){
  const r=hero.ray
  if(!r)return
  if(!['E04','E05'].includes(anim.id)||!holdingRay(r.slot)||r.count>=6){stopRay();return}
- const a=manualAim()
+ const a=typeof FieldTools!=='undefined'&&FieldTools.playing?r.a:manualAim()
  r.a=a;anim.aim=a;anim.dir=hero.dir=facing(a.x,a.y)
  r.left-=dt
  if(r.left<=.00001){

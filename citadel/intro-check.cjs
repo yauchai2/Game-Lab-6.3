@@ -42,6 +42,18 @@ const {pathToFileURL}=require('node:url')
     check(validate({...snapshot(),profile}),'invalid save')
     start()
     check(skills[0].links.includes(assist),'no effect in wave two')
+    for(let i=0;i<9;i++)hit(mob(1,hero.x+90,hero.y),1000)
+    finishWave();$('openHaul').click();$('inscribe').click();clearSelection()
+    check(deals[1].classList.contains('firstGem'),'missing partner hint')
+    chooseShop(1)
+    const companion=storeItem
+    autoPlace(companion)
+    const recipe=findCrafts(0,companion).find(e=>!e.reason)
+    check(recipe&&recipe.rule.weave,'no legal bond '+JSON.stringify([inventory,findCrafts(0,companion).map(e=>e.reason),companion,gold]))
+    performCraft(recipe)
+    check(fusion(companion)?.key===recipe.rule.key&&materials.M02===0,'failed to weave')
+    undo()
+    check(!byId(companion.uid).mate,'cannot undo bond')
     cases.push([role,n,first,assist,plan.description])
    }
    return cases

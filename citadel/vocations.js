@@ -88,6 +88,11 @@ Object.assign(paths,{
  canopy:['風林獵手','鷹眼','W19 W26 W07','施放鷹眼技能後，下一次主攻必定分出側箭。','#6aedb9'],
  duskfall:['月下雙生','潛影','W02 W13 W15','施放潛影技能令殘影就緒，同時縮短閃避冷卻一秒。','#f297da']
 })
+// A forged class weapon retains the signature link of its original branch.
+for(const [n,key] of ['oath','furnace','glyph','canopy','duskfall'].entries()){
+ const arms=guild[jobs[n]].kit.flatMap(kit=>kit.items)
+ paths[key][2]=[...new Set([...paths[key][2].split(' '),...arms])].join(' ')
+}
 const signaturePath=()=>['oath','furnace','glyph','canopy','duskfall'][jobs.indexOf(job)]
 const brassKey=newEntry('C07','寶箱銅匙','1','補給',{},'背包中帶一把，靠近藏寶箱時自動開鎖。每個寶箱用一把，暫存中的鑰匙不生效。','補給')
 if(typeof document!=='undefined')load('C07',keyStamp(brassKey))

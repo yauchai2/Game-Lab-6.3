@@ -259,6 +259,14 @@ function roll(){
     available.includes(id)&&compatible(id,null,lead,inventory)&&!ids.includes(id))||offers[2]
   }
  }
+ // After the first support and the stamped weapon, demonstrate a real
+ // class bond. A manual wish below always wins, and rerolls stay random.
+ if(!marketRoll&&wave===3&&profile.clears===2){
+  const lead=orderedSpells()[0]
+  const mate=guildBonds.filter(r=>usableRule(r)&&[r.a,r.b].includes(lead?.id))
+   .flatMap(r=>[r.a,r.b]).find(id=>!ids.includes(id)&&vacancy({id,r:0}))
+  if(mate)offers[1]=mate
+ }
  if(!marketRoll&&wave===4&&gems.includes('T09'))offers[3]='T09'
  if(!marketRoll&&wave===6&&gems.includes('T10'))offers[3]='T10'
  const wished=wishedId()

@@ -229,8 +229,8 @@ const Spring=(()=>{
   const hold=button(act,'暫存',()=>claim(q,'hold'),'soft');hold.id='holdLoot';hold.disabled=!stash.includes(null)
   const sell=button(act,'售出 +4',()=>claim(q,'gold'),'soft');sell.id='sellLoot'
  }
- function claim(q,where){
-  if(modal!=='relics'||!prep()||town()||lab||trial||!['pack','gold','hold','inscribe'].includes(where))return
+ function claim(q,where,fromCamp=false){
+  if((fromCamp?modal!==''||phase!=='shop':modal!=='relics')||!prep()||town()||lab||trial||!['pack','gold','hold','inscribe'].includes(where))return
   const list=haul(),n=list.indexOf(q),pos=vacancy({id:q.id,r:0}),same=match(q),slot=stash.indexOf(null)
   if(n<0||where==='pack'&&!pos||where==='hold'&&slot<0||where==='inscribe'&&!same)return
   const before=hero.max

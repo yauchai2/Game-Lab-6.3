@@ -128,6 +128,13 @@ function details(){
  }
  if(shop){
   if(i.id===wishedId())textLine(box,'追蹤中　·　'+trackedRule().name,'result')
+  if(skill(i)&&FirstSteps.enabled()&&Voyage.ready('craft')){
+   const partner=inventory.find(o=>skill(o)&&!o.mate&&guildBonds.some(r=>r.key===pairKey(i.id,o.id)))
+   if(partner){
+    const bond=guildBonds.find(r=>r.key===pairKey(i.id,partner.id))
+    textLine(box,'和'+nameOf(partner)+'共邊可合成「'+bond.name+'」。4 秒內接連使出兩招即可觸發。','craftText')
+   }
+  }
   const fee=payable(offer)
   textLine(box,fee>gold?'還差 '+(fee-gold)+' 金幣':preview?'把寶石拖到亮格，或直接買入並連接。每波限一件。':'拖到棋盤或點一下空格購買。每波限買一件。',fee>gold?'conflict':'subtle')
   const ft=node('footer',box)

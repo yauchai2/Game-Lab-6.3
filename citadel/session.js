@@ -202,6 +202,9 @@ function commitPlacement(i,q,slot=-1){
   if(q)i.r=q.r
   stash[slot]=i
  }
+ return finishPlacement(i,buy,slot)
+}
+function finishPlacement(i,buy,slot){
  resetChoice();selected=lab?.held===i?null:i
  const linked=inside(i)&&inventory.some(g=>supports(i,g)||supports(g,i)||gearLink(i,g)||gearLink(g,i)||pathHint(i,g)||pathHint(g,i)||i.mate===g.uid&&edge(i,g))
  if(linked&&(support(i)||skill(i))&&inventory.some(o=>supports(i,o)||supports(o,i)))FirstSteps.mark('join')
@@ -221,6 +224,25 @@ function sendToStash(i){
 function autoPlace(i){
  const q=planMove([i])?.q
  if(!q)return say('棋盤沒有合適的空位，請先整理')
+ // On the tutorial purchase, make room for a shared edge by moving one
+ // consumable. Keep this in the same undo step as the purchase.
+ if(i===storeItem&&profile.clears===2&&skill(i)&&buyAllowed()&&!modal&&prep()&&!atHome()){
+  const partner=inventory.find(g=>!g.mate&&guildBonds.some(r=>r.key===pairKey(g.id,i.id)))
+  if(partner&&!edge(q,partner)){
+   for(const spare of inventory.filter(g=>g.id[0]==='C')){
+    const rest=inventory.filter(g=>g!==spare)
+    for(let r=0;r<4;r++)for(let y=0;y<rows;y++)for(let x=0;x<columns;x++){
+     const spot={...i,r,x,y}
+     if(!fits(spot,i,rest)||!edge(spot,partner))continue
+     const move=vacancy(spare,rest.concat(spot))
+     if(!move)continue
+     checkpoint();pay();Object.assign(spare,{x:move.x,y:move.y,r:move.r})
+     Object.assign(i,{x,y,r});inventory.push(i)
+     return finishPlacement(i,true,-1)
+    }
+   }
+  }
+ }
  commitPlacement(i,q)
 }
 function sell(i){
