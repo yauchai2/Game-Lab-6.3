@@ -1477,9 +1477,9 @@ main.narrow #guild .member button.finisher{font-size:24px;min-height:80px}
 
 
 </style>
-<meta name="application-version" content="6.5.0">
+<meta name="application-version" content="6.5.1">
 <meta name="description" content="和五位冒險者一起出發。自由移動、閃避和戰鬥，在背包拼出專屬招式，探索五個國度。">
-<link rel="preload" href="assets/city.5ae226dc0c73206b.js" as="script">
+<link rel="preload" href="assets/city.9823002bbce05d7b.js" as="script">
 <style>#arrival{position:fixed;inset:0;z-index:1000;color:#fff7d9;background:radial-gradient(ellipse at 49% 100%,#ffe695 20%,#edc981 29%,#67baa7 51%,#286865 74%,#154143 100%);overflow:hidden;display:grid;place-items:center;transition:opacity .36s;pointer-events:auto;text-align:center}
 #arrival.found{opacity:0;pointer-events:none}
 #arrival .foothills,#arrival .breeze{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -1804,14 +1804,14 @@ main.narrow #guild .member button.finisher{font-size:24px;min-height:80px}
 
 <script>'use strict'
 ;(()=>{
- const release={"blocks":{"motion":["assets/motion.a645c02944a3caf2.bin",2424259],"heroes":["assets/heroes.fa5d4d742511e4f0.bin",4029265],"friends":["assets/friends.efaee9468afcb2aa.bin",1266465],"visitors":["assets/visitors.2c854d062ffd5b4a.bin",2469431],"items":["assets/items.d7a0814e25a5bec4.bin",1505048]},"url":"assets/city.5ae226dc0c73206b.js","version":"6.5.0"}
+ const release={"blocks":{"motion":["assets/motion.5b16c208436e8ef4.bin",1785696],"heroes":["assets/heroes.0ec9dbf9bc3cecd6.bin",1003377],"friends":["assets/friends.bed95f682220da6c.bin",365584],"visitors":["assets/visitors.fc8aa658cdfca360.bin",826648],"items":["assets/items.d7a0814e25a5bec4.bin",1505048]},"url":"assets/city.9823002bbce05d7b.js","version":"6.5.1"}
  const curtain=document.getElementById('arrival'),progress=document.getElementById('journeyProgress')
  const cue=document.getElementById('arrivalCue'),again=document.getElementById('resumeArrival')
  const stage=document.querySelector('main'),sky=curtain.querySelector('.breeze')
  const status=document.getElementById('status')
  const text=new TextDecoder(),loaded={},controller=new AbortController()
  const total=Object.values(release.blocks).reduce((n,item)=>n+item[1],0)
- let done=false,alarm
+ let done=false,alarm,high=0
  stage.inert=true
  for(let j=1;j<26;j++){
   const dot=document.createElement('i')
@@ -1825,7 +1825,10 @@ main.narrow #guild .member button.finisher{font-size:24px;min-height:80px}
  function received(id,n){
   if(done)return
   loaded[id]=n
-  meter(Math.min(94,Math.floor(Object.values(loaded).reduce((a,b)=>a+b,0)/total*94)))
+  const percent=Math.floor(Object.values(loaded).reduce((a,b)=>a+b,0)/total*94)
+  // A retry of a single file should not rewind the whole progress bar.
+  high=Math.max(high,Math.min(94,percent))
+  meter(high)
   timeout()
  }
  function timeout(){
@@ -1863,12 +1866,49 @@ main.narrow #guild .member button.finisher{font-size:24px;min-height:80px}
      pos+=part.value.length;received(id,pos)
     }
     if(pos!==length)throw Error('partial')
+    // The URL already contains the first eight bytes of the build hash.
+    // Even a full-sized, damaged cache entry can be repaired on this try.
+    if(window.crypto?.subtle){
+     const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',data),0,8)
+     const tag=Array.from(hash,x=>x.toString(16).padStart(2,'0')).join('')
+     if(!url.endsWith('.'+tag+'.bin'))throw Error('bad cache entry')
+    }
     return data
    }catch(e){
     if(attempt||controller.signal.aborted)throw e
+    cue.textContent='正在重新載入旅裝'
     received(id,0)
    }
   }
+ }
+ // Reverse the column deltas in web.py. Each view owns a fresh buffer,
+ // so downstream readers can safely use offset 0 for the original mesh.
+ function models(bytes){
+  const cut=bytes.indexOf(10)
+  if(cut<0)throw Error('missing model index')
+  const [bank,fields]=JSON.parse(text.decode(bytes.subarray(0,cut)))
+  let at=cut+1
+  for(const [path,stride,size] of fields){
+   if(!Number.isInteger(stride)||stride<1||!Number.isInteger(size)||size<1||size%stride||at+size>bytes.length)throw Error('model layout')
+   let part=bank
+   for(const key of path.slice(0,-1)){
+    if(!Object.hasOwn(part,key))throw Error('missing model')
+    part=part[key]
+   }
+   const field=path[path.length-1]
+   if(!Object.hasOwn(part,field)||part[field]!==null)throw Error('model field')
+   const out=new Uint8Array(size)
+   for(let i=0;i<stride;i++){
+    let value=0
+    for(let j=i;j<size;j+=stride){
+     value=(value+bytes[at++])&255
+     out[j]=value
+    }
+   }
+   part[field]=out
+  }
+  if(at!==bytes.length)throw Error('model length')
+  return bank
  }
  async function open([id,file]){
   const bytes=await read(id,file)
@@ -1882,7 +1922,8 @@ main.narrow #guild .member button.finisher{font-size:24px;min-height:80px}
    return
   }
   const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
-  Object.assign(window.travelModels,await new Response(stream).json())
+  const buffer=await new Response(stream).arrayBuffer()
+  Object.assign(window.travelModels,models(new Uint8Array(buffer)))
  }
  async function arrive(){
   if(!('DecompressionStream' in window))return fail('請使用新版 Safari、Chrome、Edge 或 Firefox 開啟遊戲。')
