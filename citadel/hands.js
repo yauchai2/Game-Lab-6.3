@@ -25,13 +25,13 @@ function addTouch(b,code){
    if(skills[code]?.form==='T09'){
     touchKeys['cast'+code]=true
     aimingTouch.channel=true
-    action(code,manualAim(true))
+    action(code,touchAim())
    }
   }else{
    if(code==='KeyJ')thumbStrike={id:e.pointerId,x:e.clientX,y:e.clientY,aim:null}
    touchKeys[code]=true
    if(code==='Space')Stride.begin('touch',manualAim(true))
-   else action(code,manualAim(true))
+   else action(code,touchAim())
   }
  }
  b.onpointermove=e=>{
@@ -61,7 +61,7 @@ function addTouch(b,code){
   b.classList.remove('held','withdrawing','steering')
   if(aimingTouch?.id===e.pointerId){
    delete touchKeys['cast'+code]
-   if(!aimingTouch.channel&&e.type==='pointerup'&&(!aimingTouch.dragged||virtualAim))action(code,virtualAim||manualAim(false))
+   if(!aimingTouch.channel&&e.type==='pointerup'&&(!aimingTouch.dragged||virtualAim))action(code,touchAim())
    virtualAim=aimingTouch=null
   }else if(typeof code!=='number'){
    if(code==='Space')Stride.end('touch')

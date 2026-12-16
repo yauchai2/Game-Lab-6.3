@@ -138,7 +138,7 @@ const FirstSteps=(()=>{
   if(!done('attack')&&closest<332){
    const far=closest>133&&!['mage','ranger'].includes(job)&&!['buckler','stars'].includes(discipline().id)
    const k=elapsed-seen>5.8?'按住 J':'左鍵'
-   show('attack',controls(k,discipline().name,'按住 X'),far?controls('走近一點，再按住連擊','靠近敵人再出招','右搖桿瞄準，靠近再攻擊'):controls(k==='左鍵'?'瞄準敵人，按住連擊':'面向敵人連擊','按住連擊，滑動轉向','右搖桿瞄準連擊'))
+   show('attack',controls(k,discipline().name,'按住 X'),far?controls('走近一點，再按住連擊','靠近敵人再出招','右搖桿瞄準，靠近再攻擊'):controls(k==='左鍵'?'瞄準敵人，按住連擊':'面向敵人連擊','輕點瞄準近敵，按住連擊','右搖桿瞄準連擊'))
    return
   }
   const inRed=foes.some(m=>m.wind&&dist(m,h)<120||m.charge&&dist(m,h)<262)||hazards.some(a=>exposed(h,a))
@@ -161,7 +161,7 @@ const FirstSteps=(()=>{
   const practice=profile.clears===1&&s?.links.length&&s.casts===0&&done('join')
   if(s&&s.cd<=0&&closest<310&&done('attack')&&elapsed-seen>1.4&&(!done('spell')||practice)){
    const copy=practice?nameOf(s.i)+'　＋　'+db[s.links[0]].name:'施放「'+nameOf(s.i)+'」'
-   show('spell',controls('右鍵','拖動技能','RT'),copy);return
+   show('spell',controls('右鍵','點技能鎖敵','RT'),copy);return
   }
   if(!done('burst')&&run.radiance===maxEnergy&&closest<(job==='ranger'?270:176)){
    show('burst',controls('R','點頭像','按下右搖桿'),'釋放「'+profession().finisher+'」');return

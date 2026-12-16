@@ -199,5 +199,7 @@ const Relics=(()=>{
  }
  return {traits,gifts,rare,has,describe,lines,title,toKey,fromKey,baseId,imprint,price,limit,
   read,balance,availableKeys,pool,equipped,draw,preview,choose,merge,markOK,validProfile,validRun,
-  prepare,begin,drop,tick,sweep,settle,get ground(){return pickups},get secured(){return secured}}
+  prepare,begin,drop,tick,sweep,settle,
+  packField:()=>({pickups,secured,schedule}),
+  unpackField:data=>{({pickups,secured,schedule}=data)},get ground(){return pickups},get secured(){return secured}}
 })()

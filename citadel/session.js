@@ -1,5 +1,7 @@
 'use strict'
-const storageKey='StarKnight.Voyage.v5',prefsKey=storageKey+'.Options'
+// A separate, bookmarkable trial slot leaves the normal party and options intact.
+const rookieSlot=typeof location!=='undefined'&&new URLSearchParams(location.search).get('slot')==='rookie'
+const storageKey='StarKnight.Voyage.v5'+(rookieSlot?'.Rookie':''),prefsKey=storageKey+'.Options'
 let home=true
 const atHome=()=>home&&prep()&&!lab&&!trial
 const slotId=(role,n)=>role+'.'+n
@@ -16,7 +18,7 @@ function readSettings(){
 function saveSettings(){
  try{localStorage.setItem(prefsKey,JSON.stringify(prefs))}catch{saveOK=false}
 }
-// Only stable preparation states are saved. Interrupting combat restarts that wave.
+// Keep a validated preparation record under every live checkpoint.
 function snapshot(){
  return JSON.parse(JSON.stringify({version:5,job,journey:journeySave(),phase,wave,gold,nextId,inventory,stash,materials,perks,offers,costs,bought,originalDeals,marketRoll,report,run,hp:hero.hp,max:hero.max}))
 }
@@ -57,7 +59,11 @@ function saveGame(){
  const s=snapshot()
  guildMap()[job]=s.journey.chapter
  saveOK=true
- try{localStorage.setItem(storageKey,JSON.stringify({...s,profile,home}))}catch{saveOK=false}
+ try{
+  const record={...s,profile,home}
+  if(home&&typeof Town!=='undefined')record.city=Town.where
+  localStorage.setItem(storageKey,JSON.stringify(record))
+ }catch{saveOK=false}
 }
 function loadGame(){
  readSettings()
@@ -66,7 +72,14 @@ function loadGame(){
  if(state){job=state.job;prefs.selectedChapter=state.journey.chapter;home=state.home!==false&&['ready','shop'].includes(state.phase)}
  reset(false)
  if(!state){saveGame();renderUI();return}
- if(home){journey.pin=state.journey.pin;saveGame()}else applySnapshot(state)
+ if(home){
+  journey.pin=state.journey.pin
+  if(state.city&&Number.isFinite(state.city.x)&&Number.isFinite(state.city.z)){
+   Town.ensure()
+   Object.assign(Town.where,Town.map.walk.push(state.city.x,state.city.z))
+  }
+  saveGame()
+ }else applySnapshot(state)
  if(phase==='shop'||phase==='blessing')playMove('A01',home?'S':'SE')
  if(phase==='victory')playMove('A08','SE')
  if(phase==='lose')playMove('A07','SE')

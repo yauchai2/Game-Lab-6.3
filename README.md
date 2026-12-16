@@ -1,5 +1,9 @@
 # 遠境旅團
 
+[新手試玩](https://yauchai2.github.io/Game-Lab-6.3/?slot=rookie) 有獨立存檔，可從「設定 → 更多設定」切回原有角色。手機輕點主攻或技能會朝最近的可見敵人出招，拖動可以指定方向。空地翻滾約 4.9 米。
+
+在「更多設定」可選擇 AI 自動遊玩或除錯模式。AI 會推進戰鬥、購買首顆輔助寶石及選擇祝福，使用目前存檔。點「接手」或自行走動可停止。重開遊戲時兩者都會關閉。
+
 [開始遊戲](https://yauchai2.github.io/Game-Lab-6.3/)　｜　[旅人手冊](Wanderers.md)　｜　[版本管理](RELEASES.md)　｜　[製作與素材](citadel/CREDITS.md)
 
 在風渡城的噴泉前選一位同伴，帶著三件旅裝，穿越花溪、群島、菌森、雪嶺和雲海。五個職業各有三種武器。每次出戰都由玩家決定走位和出招，沿途撿到的裝備可以在背包重新組合。
@@ -42,7 +46,7 @@ npm run web -- --out ../dist
 
 ### 驗證
 
-`node intro-check.cjs` 驗證 15 套開局裝備、連接、掉落、存檔和營地重試。用 `node touch-check.cjs` 驗證瀏覽器觸控事件。用 `npm run test:opening` 測試五個職業各自的首十分鐘，或執行 `SLOW=1 SEED=9241 npm run test:opening` 增加閱讀時間與操作偏差。這是固定步長的輸入模擬。它把選購、閱讀、移動與戰鬥分開計時，記錄實際抵達各節點的遊戲時間。它不量度真人學習時間或裝置幀率。
+`node intro-check.cjs` 驗證 15 套開局裝備、連接、掉落、存檔和營地重試。用 `node touch-check.cjs` 驗證瀏覽器觸控事件。用 `node field-check.cjs` 測試手機轉向、翻滾、戰鬥續玩、AI 和雙存檔。用 `npm run test:opening` 測試五個職業各自的首十分鐘，或執行 `SLOW=1 SEED=9241 npm run test:opening` 增加閱讀時間與操作偏差。這是固定步長的輸入模擬。它把選購、閱讀、移動與戰鬥分開計時，記錄實際抵達各節點的遊戲時間。它不量度真人學習時間或裝置幀率。
 
 在 `citadel` 安裝依賴並建置離線版後，使用已安裝的 Chrome 執行 `npm test`。執行 `SIDES=1 npm run test:journey` 可模擬完整五章戰鬥和支線。更換職業可指定 `ROLE=ranger STANCE=2`。先執行 `npx playwright install webkit`，即可用 `WEBKIT=1 node voyage-check.cjs` 驗證另一個瀏覽器引擎。
 

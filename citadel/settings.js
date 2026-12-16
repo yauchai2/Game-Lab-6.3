@@ -68,12 +68,13 @@ const Settings=(()=>{
   }
   for(const id of ['minimal','numbers','tips','audio'])switchValue(id,prefs[id])
   switchValue('motion',!prefs.motion)
+  if(typeof FieldTools!=='undefined')FieldTools.sync()
   $('labButton').hidden=!(lab||prep()&&Voyage.ready('lab'))
   $('labButton').textContent=lab?'返回冒險':'試裝工坊'
   $('journeyOptions').firstChild.data=trial?'試煉選項':lab?'試排選項':'存檔與旅程'
   $('slotName').textContent=trial?'背包試煉':lab?'試裝工坊':(atHome()?'風渡城':terrain.book.name+'　第 '+wave+' 波')+'　·　'+profession().name
   const restore=saveOK?'已自動存檔，最佳紀錄 '+prefs.best+' 波。':'目前無法自動存檔，請匯出備份。'
-  let copy=prep()?restore+' 換裝置前，請先匯出存檔。':'離開後會從本波整備重新開始。回到整備畫面可匯出或載入存檔。'
+  let copy=prep()?restore+' 換裝置前，請先匯出存檔。':saveOK?'自動保存位置與戰況。用同一瀏覽器和連結重開後，點繼續再出發。':'未能自動存檔，請在營地匯出備份。'
   if(lab)copy='試排只在工房內生效。離開時會恢復原有配置。'
   if(trial)copy=trial.route.rule+'。紅圈命中扣 1.5 秒，退出會恢復冒險。'
   if(restarting)copy='確定放棄這趟冒險？本次裝備與金幣會重設。主城旅裝、收藏、天賦和最佳紀錄會保留。'

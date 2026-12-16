@@ -128,7 +128,7 @@ function advance(dt){
 }
 // Movement and aim are independent. No cursor position is ever taken from a monster.
 let stick=null,padMove=null,padAim=null,cursor=null,virtualAim=null,padKeys={},mouseKeys={},touchKeys={}
-let thumbStrike=null
+let thumbStrike=null,autoStride=null
 let hitPause=0,cameraKick=0,skillSlot=0,screenPulse=0
 function holding(code){return keys[code]||padKeys[code]||mouseKeys[code]||touchKeys[code]}
 function clearActions(){
@@ -139,16 +139,27 @@ function clearActions(){
 }
 function axis(){
  const x=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),y=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)
- return x||y?{x,y}:stick||padMove||{x:0,y:0}
+ return x||y?{x,y}:stick||padMove||autoStride||{x:0,y:0}
 }
 function direction(dx,dy,range=300){
  const r=Math.hypot(dx,dy)
  return r<.001?{...vector(hero.dir),range}:{x:dx/r,y:dy/r,range}
 }
+function nearbyAim(){
+ const m=nearest().find(m=>!m.crystal&&dist(hero,m)<=560&&clearShot(hero,m,.13))
+ if(m)return direction(m.x-hero.x,m.y-hero.y,dist(hero,m))
+}
+function touchAim(){
+ return virtualAim||thumbStrike?.aim||nearbyAim()||manualAim(true)
+}
 function manualAim(keyboard=false){
  const {x,y}=axis()
  if(virtualAim)return {...virtualAim}
  if(thumbStrike?.aim&&touchKeys.KeyJ)return {...thumbStrike.aim}
+ if(touchKeys.KeyJ||touchKeys.KeyK||aimingTouch?.channel){
+  const aim=nearbyAim()
+  if(aim)return aim
+ }
  if(padAim)return {...padAim}
  if(!keyboard&&cursor){
   if(cursor.screen)return viewAim(cursor)
@@ -295,10 +306,11 @@ function moveHero(dt){
  if(['C08','A03','E07'].includes(anim.id)){
   const v=anim.aim||vector(anim.dir);x=v.x;y=v.y
   if(anim.id==='C08'){
-   // Integrate the travel curve, preserving the original 139 pixel reach.
+   // Integrate roll distance independently of frame rate. Keep the invulnerability window.
    const progress=t=>{const u=bound(t/.36,0,1);return .29*u+.71*u*u*(3-2*u)}
    const travel=progress(anim.t),before=anim.travel||0
-   speed=139*(travel-before)/Math.max(.00001,dt);anim.travel=travel
+   if(prefs.motion&&Math.floor(travel*5)>Math.floor(before*5))dust(h.x,h.y)
+   speed=230*(travel-before)/Math.max(.00001,dt);anim.travel=travel
   }else speed=anim.id==='A03'?(anim.index>=2&&anim.index<=4?655:0):anim.index>=3&&anim.index<12?278:0
  }else if(!walking.includes(anim.id))speed*=discipline().id==='shortbow'&&['A04','A05','D01'].includes(anim.id)?1:.77
  const r=Math.hypot(x,y)||1

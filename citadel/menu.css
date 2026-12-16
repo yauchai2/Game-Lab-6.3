@@ -131,3 +131,12 @@ main.lowWide #guide #journeyActions{padding-top:7px}
 main.lowWide #guide #saveState{padding:4px 0 12px}
 main.lowWide #guide .journeySafety{margin-top:11px}
 
+#fieldTools{position:fixed;z-index:70;top:calc(66px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);text-align:center;pointer-events:none;width:max-content;max-width:96vw}
+#fieldTools button,#telemetry{padding:7px 13px;border-radius:16px;font:700 12px/1.5 system-ui;color:#fff6df;background:#19332ee8;white-space:pre-line}
+#fieldTools button{pointer-events:auto;cursor:pointer;border:1px solid #ffdc86}
+#telemetry:not([hidden]){display:block;margin-top:5px}
+#pilotNote{font-size:14px;line-height:1.6;color:#85572f;margin:0 0 10px}
+#recover{border:2px solid #fff4d4;border-radius:25px;background:#ffedce;color:#532c16;padding:24px;text-align:center;max-width:94vw;font:700 16px/1.6 system-ui;margin:auto;box-shadow:0 6px 0 #d3a774}
+#recover strong{font-size:21px}
+#recover::backdrop{background:#10252680;backdrop-filter:blur(4px)}
+#recoverGo{padding:11px 34px;border-radius:22px;background:#618e18;color:white;font:bold 18px system-ui}
