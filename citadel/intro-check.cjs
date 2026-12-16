@@ -192,6 +192,60 @@ const {pathToFileURL}=require('node:url')
   assert.match(replay.market,/第 2 波/)
   assert(replay.hidden&&replay.turn&&replay.locked,JSON.stringify(replay))
   console.log('Verified field and market resume, attack wind-up and contact lock')
+  // The first purchase should never cover the next action, even on the
+  // smallest portrait screen or with a live gem demonstration in the card.
+  for(const [width,height] of [[1280,720],[390,844],[320,568],[844,390]]){
+   await page.setViewportSize({width,height})
+   const plan=await page.evaluate(()=>{
+    onresize();prefs.tips=prefs.minimal=true;prefs.motion=false
+    function market(role){
+     home=true;profile=blankSky();job=role;modal=''
+     Voyage.set(role,0);reset(false);start();finishWave()
+    }
+    function check(note){
+     const rect=el=>el.getBoundingClientRect()
+     const tip=rect($('toast'))
+     if(!tip.width||tip.left<0||tip.right>innerWidth||tip.top<0||tip.bottom>innerHeight)throw Error(note+' toast bounds')
+     for(const el of document.querySelectorAll('#card,#workbench,#recap,#returnCamp,#go,#head,#help')){
+      if(getComputedStyle(el).visibility==='hidden')continue
+      const r=rect(el)
+      if(Math.min(tip.right,r.right)>Math.max(tip.left,r.left)&&Math.min(tip.bottom,r.bottom)>Math.max(tip.top,r.top))throw Error(note+' hides '+el.id)
+     }
+     const card=$('card'),demo=card.querySelector('.demoView')
+     if(card.hidden)return
+     const footer=rect(card.querySelector('footer:last-child'))
+     if(footer.bottom>rect(card).bottom+1||demo&&footer.top<rect(demo).bottom)throw Error(note+' obscured controls')
+    }
+    for(const role of Object.keys(guild)){
+     market(role)
+     chooseShop(2);renderUI();$('buyLink').click();check(role+' linked')
+     undo();check(role+' undo')
+     chooseShop(0);renderUI();$('card').querySelector('button.green').click();check(role+' auto')
+    }
+    market('knight')
+    for(const id of Object.keys(cuts)){
+     offers[2]=id;chooseShop(2);renderUI()
+     say('棋盤沒有合適的空位，請先整理')
+     check(id)
+    }
+    market('knight')
+    const {x,y}=FirstSteps.suggestion({id:offers[2],uid:-1,r:0,l:1}).spot
+    return {x,y,id:offers[2],balance:gold,fee:payable(2)}
+   })
+   // Drag with a captured pointer rather than calling commitPlacement.
+   const slot=page.locator('.deal').nth(2),bag=await page.locator('#bag').boundingBox()
+   await slot.hover()
+   await page.mouse.down()
+   await page.mouse.move(bag.x+bag.width*(plan.x+.5)/8,bag.y+bag.height*(plan.y+.5)/7,{steps:3})
+   const hint=await page.locator('#hint').boundingBox()
+   const bench=await page.locator('#workbench').boundingBox()
+   assert(hint&&hint.y>=0&&hint.y+hint.height<=bench.y,width+'px drag preview')
+   await page.mouse.up()
+   assert.deepEqual(await page.evaluate(()=>[bought,gold,at(selected.x,selected.y)?.id]),[plan.id,plan.balance-plan.fee,plan.id])
+   await page.locator('#undo').click()
+   assert(await page.evaluate(before=>!bought&&before===gold,plan.balance))
+  }
+  console.log('Verified first shop, drag and undo, purchase feedback and gem previews on 4 screens')
   assert.deepEqual(errors,[])
  }finally{await browser.close()}
 })().catch(e=>{console.error(String(e.stack||e).slice(0,620));process.exitCode=1})

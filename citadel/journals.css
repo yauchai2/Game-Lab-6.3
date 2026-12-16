@@ -99,8 +99,20 @@ main.minimal.packed #recap .waveTips .trailTip{color:#a6fbe8}
 main.minimal.packed #recap .waveTips .bossHint{color:#ffda8c}
 main.minimal.packed.narrow #recap :is(.waveToggle,.lootButton){height:55px;font-size:21px}
 main.minimal.packed.narrow #recap .waveTips p{font-size:20px}
-main.packed:not(.inLab):not(.narrow) #toast{top:496px;max-width:600px;pointer-events:none}
-main.packed.narrow #toast{top:441px;max-width:490px;pointer-events:none}
+/* Leave item actions in place when purchase feedback appears or expires. */
+main.packed #toast,main.packed #hint{text-wrap:balance;pointer-events:none;background:#192d27ee;border-color:#ffefa077}
+main.packed:not(.inLab):not(.narrow) #toast{top:496px;max-width:600px}
+main.packed:not(.narrow):has(#card:not([hidden])) #toast{left:138px;top:126px;max-width:236px;padding:8px 12px;line-height:1.35}
+main.packed.narrow #toast{top:auto;bottom:calc(100% - 525px);max-width:456px;line-height:1.22;padding:6px 12px}
+main.packed.narrow #hint{top:auto;bottom:calc(100% - 446px);max-width:580px;line-height:1.26}
+main.packed.narrow:has(#card:not([hidden])) #toast{max-width:598px}
+main.packed.narrow #card{max-height:446px}
+main.packed.narrow #card:has(.demoView){padding-top:12px;line-height:1.32}
+main.packed.narrow #card:has(.demoView) header{margin-bottom:5px}
+main.packed.narrow #card:has(.demoView) .subtle{line-height:1.28}
+main.packed.narrow #card .demoView{max-width:322px;margin-block:5px}
+main.packed.narrow #card footer.sockets{margin-block:4px}
+main.packed.narrow #card:has(.demoView)>footer:last-child{margin-top:7px}
 main.packed #help .ink{width:26px;height:26px}
 main #bookButton .ink{height:26px;width:26px}
 main .wide{padding:19px 23px;gap:10px}
