@@ -4,8 +4,8 @@ window.soundBank={"wood":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYyLjEyLjEwMAAAAAAAAA
 ;
 window.realmMusic={"realm1_camp":"assets/realm1_camp.8700d5c9c05d755a.mp3","realm1_battle":"assets/realm1_battle.2c8e49eef003f65a.mp3","realm1_boss":"assets/realm1_boss.ba020340ae4aa033.mp3","realm2_camp":"assets/realm2_camp.c26beaf5fc5a6cb3.mp3","realm2_battle":"assets/realm2_battle.a470ddf5f60fc3f1.mp3","realm2_boss":"assets/realm2_boss.b0b952864e79f58e.mp3","realm3_camp":"assets/realm3_camp.f17c819aefefa91f.mp3","realm3_battle":"assets/realm3_battle.b18c58ef46e520dc.mp3","realm3_boss":"assets/realm3_boss.3ea5a8985f067d4e.mp3","realm4_camp":"assets/realm4_camp.88a5b76dfe1b63c5.mp3","realm4_battle":"assets/realm4_battle.896e0afb86083311.mp3","realm4_boss":"assets/realm4_boss.78524a90ad65aa93.mp3","town":"assets/town.3c5c49b3688b2119.mp3"}
 ;
-const {model,Gallery,Wardrobe,figures3D,realmFigures}=window.starActors
-delete window.starActors
+const {model,Gallery,Wardrobe,figures3D,realmFigures}=window.travelModels
+delete window.travelModels
 ;
 const catalog={"board": {"width": 8, "height": 7}, "pixelsPerCell": 256, "items": [{"id": "W01", "name": "星砂法珠", "category": "武器", "shape": "單格", "width": 1, "height": 1, "area": 1, "mask": ["1"], "rotations": [["1"], ["1"], ["1"], ["1"]], "tags": ["法器"], "art": "藍色珠體包住一顆立體黃星，金圈跟隨珠面。", "fit": "可嵌進星環中央，亦適合填一格缺口。", "stats": {}, "stack": 1, "image": "W01.png", "files": {"hd": "HD/W01.png", "ui": "UI/W01.png", "model": "GLB/W01.glb", "atlasHD": "Atlas/Weapons-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "W02", "name": "露芽短劍", "category": "武器", "shape": "短條", "width": 1, "height": 2, "area": 2, "mask": ["1", "1"], "rotations": [["1", "1"], ["11"], ["1", "1"], ["11"]], "tags": ["劍刃"], "art": "薄荷綠劍身收成嫩芽，金色護手完全留在一格寬內。", "fit": "剛好插入大 T 字鎚左右兩條空隙。", "stats": {}, "stack": 1, "image": "W02.png", "files": {"hd": "HD/W02.png", "ui": "UI/W02.png", "model": "GLB/W02.glb", "atlasHD": "Atlas/Weapons-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "W03", "name": "晨星長劍", "category": "武器", "shape": "長條", "width": 1, "height": 3, "area": 3, "mask": ["1", "1", "1"], "rotations": [["1", "1", "1"], ["111"], ["1", "1", "1"], ["111"]], "tags": ["劍刃"], "art": "象牙銀劍身佔上方兩格，藍金星章連到紅色圓尾。", "fit": "靠邊直排可保留中間的整片空間。", "stats": {}, "stack": 1, "image": "W03.png", "files": {"hd": "HD/W03.png", "ui": "UI/W03.png", "model": "GLB/W03.glb", "atlasHD": "Atlas/Weapons-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "W04", "name": "流星長槍", "category": "武器", "shape": "長條", "width": 1, "height": 4, "area": 4, "mask": ["1", "1", "1", "1"], "rotations": [["1", "1", "1", "1"], ["1111"], ["1", "1", "1", "1"], ["1111"]], "tags": ["長兵"], "art": "藍白菱星接上細長藍色直身，尾端以金珠收束。", "fit": "可沿背包最外列擺放，或旋轉平放在頂行。", "stats": {}, "stack": 1, "image": "W04.png", "files": {"hd": "HD/W04.png", "ui": "UI/W04.png", "model": "GLB/W04.glb", "atlasHD": "Atlas/Weapons-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "W05", "name": "麥芽木鎚", "category": "武器", "shape": "短 T 形", "width": 3, "height": 2, "area": 4, "mask": ["111", "010"], "rotations": [["111", "010"], ["01", "11", "01"], ["010", "111"], ["10", "11", "10"]], "tags": ["重擊"], "art": "木紋橫跨三格，兩端是圓厚蜂蜜色，正中只向下延伸一格。", "fit": "左右下角各留一格，可放兩顆法珠。", "stats": {}, "stack": 1, "image": "W05.png", "files": {"hd": "HD/W05.png", "ui": "UI/W05.png", "model": "GLB/W05.glb", "atlasHD": "Atlas/Weapons-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "W06", "name": "天雷戰鎚", "category": "武器", "shape": "長 T 形", "width": 3, "height": 3, "area": 5, "mask": ["111", "010", "010"], "rotations": [["111", "010", "010"], ["001", "111", "001"], ["010", "010", "111"], ["100", "111", "100"]], "tags": ["重擊"], "art": "藍銀鎚頭完整橫跨三格，中央深藍直身下伸兩格。", "fit": "左右各容納一把露芽短劍，三件合成完整的 3 × 3。", "stats": {}, "stack": 1, "image": "W06.png", "files": {"hd": "HD/W06.png", "ui": "UI/W06.png", "model": "GLB/W06.glb", "atlasHD": "Atlas/Weapons-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "W07", "name": "海風翼弩", "category": "武器", "shape": "短 T 形", "width": 3, "height": 2, "area": 4, "mask": ["111", "010"], "rotations": [["111", "010"], ["01", "11", "01"], ["010", "111"], ["10", "11", "10"]], "tags": ["遠程"], "art": "兩片薄荷色翼向左右展開，紅色圓尾朝正下方。", "fit": "與木鎚同形，可以原位替換，兩翼下方可放單格物品。", "stats": {}, "stack": 1, "image": "W07.png", "files": {"hd": "HD/W07.png", "ui": "UI/W07.png", "model": "GLB/W07.glb", "atlasHD": "Atlas/Weapons-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "W08", "name": "潮汐三叉杖", "category": "武器", "shape": "長 T 形", "width": 3, "height": 3, "area": 5, "mask": ["111", "010", "010"], "rotations": [["111", "010", "010"], ["001", "111", "001"], ["010", "010", "111"], ["100", "111", "100"]], "tags": ["法器"], "art": "三瓣水晶排成同一橫列，金色弧線在中央匯入碧綠杖身。", "fit": "與天雷戰鎚共用佔格，兩邊各可留一條兩格直槽。", "stats": {}, "stack": 1, "image": "W08.png", "files": {"hd": "HD/W08.png", "ui": "UI/W08.png", "model": "GLB/W08.glb", "atlasHD": "Atlas/Weapons-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "W09", "name": "星木飛盾", "category": "武器", "shape": "田字形", "width": 2, "height": 2, "area": 4, "mask": ["11", "11"], "rotations": [["11", "11"], ["11", "11"], ["11", "11"], ["11", "11"]], "tags": ["投擲"], "art": "圓形木盾以四格交點為圓心，金邊及星徽都屬於盾面。", "fit": "圓周四角露出的空白不足一格，四格全部保留。", "stats": {}, "stack": 1, "image": "W09.png", "files": {"hd": "HD/W09.png", "ui": "UI/W09.png", "model": "GLB/W09.glb", "atlasHD": "Atlas/Weapons-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "W10", "name": "星夜魔導書", "category": "武器", "shape": "田字形", "width": 2, "height": 2, "area": 4, "mask": ["11", "11"], "rotations": [["11", "11"], ["11", "11"], ["11", "11"], ["11", "11"]], "tags": ["法器"], "art": "紫色厚書、金色護角和短紅書籤都收進正方形。", "fit": "可以填滿新月鐮內側留下的四格空位。", "stats": {}, "stack": 1, "image": "W10.png", "files": {"hd": "HD/W10.png", "ui": "UI/W10.png", "model": "GLB/W10.glb", "atlasHD": "Atlas/Weapons-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "W11", "name": "赤熊拳套", "category": "武器", "shape": "田字形", "width": 2, "height": 2, "area": 4, "mask": ["11", "11"], "rotations": [["11", "11"], ["11", "11"], ["11", "11"], ["11", "11"]], "tags": ["重擊"], "art": "飽滿紅色拳套配奶白掌印，拇指與深藍袖口共同撐起四格輪廓。", "fit": "可跟飛盾或魔導書原位替換。", "stats": {}, "stack": 1, "image": "W11.png", "files": {"hd": "HD/W11.png", "ui": "UI/W11.png", "model": "GLB/W11.glb", "atlasHD": "Atlas/Weapons-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "W12", "name": "咚咚戰鼓", "category": "武器", "shape": "長方形", "width": 2, "height": 3, "area": 6, "mask": ["11", "11", "11"], "rotations": [["11", "11", "11"], ["111", "111"], ["11", "11", "11"], ["111", "111"]], "tags": ["音律"], "art": "米白鼓邊各佔一行，紅色鼓腹及藍金徽章撐滿兩列。", "fit": "旋轉後為三格寬、兩格高，可接在三格橫排之下。", "stats": {}, "stack": 1, "image": "W12.png", "files": {"hd": "HD/W12.png", "ui": "UI/W12.png", "model": "GLB/W12.glb", "atlasHD": "Atlas/Weapons-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "W13", "name": "旋葉飛刃", "category": "武器", "shape": "小 L 形", "width": 2, "height": 2, "area": 3, "mask": ["10", "11"], "rotations": [["10", "11"], ["11", "10"], ["11", "01"], ["01", "11"]], "tags": ["投擲"], "art": "兩片綠葉以金星相接，沿左邊向下再轉向右方。", "fit": "右上角可嵌一顆法珠，補成田字。", "stats": {}, "stack": 1, "image": "W13.png", "files": {"hd": "HD/W13.png", "ui": "UI/W13.png", "model": "GLB/W13.glb", "atlasHD": "Atlas/Weapons-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "W14", "name": "珊瑚手斧", "category": "武器", "shape": "長 L 形", "width": 2, "height": 3, "area": 4, "mask": ["11", "10", "10"], "rotations": [["11", "10", "10"], ["111", "001"], ["01", "01", "11"], ["100", "111"]], "tags": ["重擊"], "art": "紅珊瑚色斧面只向右伸一格，左邊木色直身延續至底部。", "fit": "右下空出一條兩格直槽，適合露芽短劍。", "stats": {}, "stack": 1, "image": "W14.png", "files": {"hd": "HD/W14.png", "ui": "UI/W14.png", "model": "GLB/W14.glb", "atlasHD": "Atlas/Weapons-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "W15", "name": "新月鐮", "category": "武器", "shape": "大 L 形", "width": 3, "height": 3, "area": 5, "mask": ["111", "100", "100"], "rotations": [["111", "100", "100"], ["111", "001", "001"], ["001", "001", "111"], ["100", "100", "111"]], "tags": ["長兵"], "art": "紫銀月弧沿頂排收尖，左側垂下兩格，內彎完整留空。", "fit": "右下角正好放星夜魔導書或赤熊拳套。", "stats": {}, "stack": 1, "image": "W15.png", "files": {"hd": "HD/W15.png", "ui": "UI/W15.png", "model": "GLB/W15.glb", "atlasHD": "Atlas/Weapons-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "W16", "name": "潮聲鈴杖", "category": "武器", "shape": "P 形", "width": 2, "height": 3, "area": 5, "mask": ["11", "11", "10"], "rotations": [["11", "11", "10"], ["111", "011"], ["01", "11", "11"], ["110", "111"]], "tags": ["音律"], "art": "紅杖沿左列，金色拱頂與右側薄荷鈴構成上方田字。", "fit": "右下只缺一格，嵌入法珠可補成 2 × 3。", "stats": {}, "stack": 1, "image": "W16.png", "files": {"hd": "HD/W16.png", "ui": "UI/W16.png", "model": "GLB/W16.glb", "atlasHD": "Atlas/Weapons-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "W17", "name": "日耀星鏢", "category": "武器", "shape": "十字形", "width": 3, "height": 3, "area": 5, "mask": ["010", "111", "010"], "rotations": [["010", "111", "010"], ["010", "111", "010"], ["010", "111", "010"], ["010", "111", "010"]], "tags": ["投擲"], "art": "四瓣奶白金芒正向展開，中央一顆紅寶石。", "fit": "四角各可放一顆法珠，避開 45 度斜放造成的模糊佔格。", "stats": {}, "stack": 1, "image": "W17.png", "files": {"hd": "HD/W17.png", "ui": "UI/W17.png", "model": "GLB/W17.glb", "atlasHD": "Atlas/Weapons-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "W18", "name": "極光大劍", "category": "武器", "shape": "長十字形", "width": 3, "height": 4, "area": 6, "mask": ["010", "010", "111", "010"], "rotations": [["010", "010", "111", "010"], ["0100", "1111", "0100"], ["010", "111", "010", "010"], ["0010", "1111", "0010"]], "tags": ["劍刃"], "art": "冰藍劍脊連續兩格，第三行的金翼橫跨三格，下方一格是深藍握柄。", "fit": "上方兩側可各放短劍，最底左右角各留一格。", "stats": {}, "stack": 1, "image": "W18.png", "files": {"hd": "HD/W18.png", "ui": "UI/W18.png", "model": "GLB/W18.glb", "atlasHD": "Atlas/Weapons-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "W19", "name": "翠羽月弓", "category": "武器", "shape": "C 形", "width": 2, "height": 3, "area": 5, "mask": ["11", "10", "11"], "rotations": [["11", "10", "11"], ["111", "101"], ["11", "01", "11"], ["101", "111"]], "tags": ["遠程"], "art": "上下兩片翠羽右展，木弧沿左列相連，弓弦以魔法隱去。", "fit": "右側缺口可嵌入一顆法珠，弦光只在戰鬥時顯示。", "stats": {}, "stack": 1, "image": "W19.png", "files": {"hd": "HD/W19.png", "ui": "UI/W19.png", "model": "GLB/W19.glb", "atlasHD": "Atlas/Weapons-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "W20", "name": "雙星音叉", "category": "武器", "shape": "U 形", "width": 3, "height": 2, "area": 5, "mask": ["101", "111"], "rotations": [["101", "111"], ["11", "10", "11"], ["111", "101"], ["11", "01", "11"]], "tags": ["音律"], "art": "紫色弧底連成三格，兩端各一顆圓晶，頂部中央開口。", "fit": "一顆法珠可放在兩顆晶球之間，三者各佔一格。", "stats": {}, "stack": 1, "image": "W20.png", "files": {"hd": "HD/W20.png", "ui": "UI/W20.png", "model": "GLB/W20.glb", "atlasHD": "Atlas/Weapons-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "W21", "name": "海蛇雙刃", "category": "武器", "shape": "S 形", "width": 3, "height": 2, "area": 4, "mask": ["011", "110"], "rotations": [["011", "110"], ["10", "11", "01"], ["011", "110"], ["10", "11", "01"]], "tags": ["劍刃"], "art": "兩片水綠彎刃在中央錯開，上排靠右、下排靠左。", "fit": "左上、右下各留一格。與 Z 形方向相反，旋轉無法互換。", "stats": {}, "stack": 1, "image": "W21.png", "files": {"hd": "HD/W21.png", "ui": "UI/W21.png", "model": "GLB/W21.glb", "atlasHD": "Atlas/Weapons-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "W22", "name": "霹靂雷刃", "category": "武器", "shape": "Z 形", "width": 3, "height": 2, "area": 4, "mask": ["110", "011"], "rotations": [["110", "011"], ["01", "11", "10"], ["110", "011"], ["01", "11", "10"]], "tags": ["劍刃"], "art": "兩片橘黃閃電在中心接合，上排靠左、下排靠右。", "fit": "右上、左下可各嵌一顆法珠。保留方向可增加拼排選擇。", "stats": {}, "stack": 1, "image": "W22.png", "files": {"hd": "HD/W22.png", "ui": "UI/W22.png", "model": "GLB/W22.glb", "atlasHD": "Atlas/Weapons-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "W23", "name": "彗尾星鏈", "category": "武器", "shape": "W 階梯形", "width": 3, "height": 3, "area": 5, "mask": ["100", "110", "011"], "rotations": [["100", "110", "011"], ["011", "110", "100"], ["110", "011", "001"], ["001", "011", "110"]], "tags": ["法器"], "art": "五顆紅橙星節串成連續兩次轉折，從左上走到右下。", "fit": "右上三格可放入旋轉 180° 的旋葉飛刃，左下再補一顆法珠。", "stats": {}, "stack": 1, "image": "W23.png", "files": {"hd": "HD/W23.png", "ui": "UI/W23.png", "model": "GLB/W23.glb", "atlasHD": "Atlas/Weapons-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "W24", "name": "黎明星環", "category": "武器", "shape": "中空口字形", "width": 3, "height": 3, "area": 8, "mask": ["111", "101", "111"], "rotations": [["111", "101", "111"], ["111", "101", "111"], ["111", "101", "111"], ["111", "101", "111"]], "tags": ["投擲"], "art": "深藍星環穿過外圈八格，四顆水晶與四枚小星交錯，中央完整鏤空。", "fit": "先放星環再把法珠放進中心，兩件可分別移動。", "stats": {}, "stack": 1, "image": "W24.png", "files": {"hd": "HD/W24.png", "ui": "UI/W24.png", "model": "GLB/W24.glb", "atlasHD": "Atlas/Weapons-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "G01", "name": "火球", "category": "技能寶石", "shape": "短直條", "width": 1, "height": 2, "area": 2, "mask": ["1", "1"], "rotations": [["1", "1"], ["11"], ["1", "1"], ["11"]], "tags": ["傷害", "飛射", "火焰"], "effect": "向最近敵人發射 1 枚火球，每枚造成 40 傷害。", "art": "朱紅火苗沿橙色晶柱上升", "fit": "先接分裂，再用連鎖清理分散的小怪。", "stats": {"v": 40, "c": 1.2, "p": 1}, "stack": 1, "image": "G01.png", "files": {"hd": "HD/G01.png", "ui": "UI/G01.png", "model": "GLB/G01.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "G02", "name": "熾焰地帶", "category": "技能寶石", "shape": "倒 L", "width": 2, "height": 2, "area": 3, "mask": ["11", "10"], "rotations": [["11", "10"], ["11", "01"], ["01", "11"], ["10", "11"]], "tags": ["傷害", "範圍", "持續", "火焰"], "effect": "在敵群腳下留火圈，每秒造成 18 傷害，持續 4 秒。", "art": "熔橙岩芯配三瓣火舌", "fit": "右下凹位放延時，一顆即可覆蓋兩條邊。", "stats": {"v": 18, "c": 6, "r": 2, "t": 4}, "stack": 1, "image": "G02.png", "files": {"hd": "HD/G02.png", "ui": "UI/G02.png", "model": "GLB/G02.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "G03", "name": "冰晶箭", "category": "技能寶石", "shape": "橫長條", "width": 3, "height": 1, "area": 3, "mask": ["111"], "rotations": [["111"], ["1", "1", "1"], ["111"], ["1", "1", "1"]], "tags": ["傷害", "飛射", "寒冰"], "effect": "射出 1 枚冰晶，造成 32 傷害，減速 25% 共 2 秒。", "art": "湖藍冰晶向右伸出", "fit": "橫排兩側留位給分裂和迅捷。", "stats": {"v": 32, "c": 1.4, "p": 1}, "stack": 1, "image": "G03.png", "files": {"hd": "HD/G03.png", "ui": "UI/G03.png", "model": "GLB/G03.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "G04", "name": "雷弧", "category": "技能寶石", "shape": "S 形", "width": 3, "height": 2, "area": 4, "mask": ["011", "110"], "rotations": [["011", "110"], ["10", "11", "01"], ["011", "110"], ["10", "11", "01"]], "tags": ["傷害", "連鎖", "雷電"], "effect": "電擊首個敵人後再跳 2 次，每次造成 35 傷害，優先跳向未命中目標。", "art": "紫晶上嵌金色折電", "fit": "兩端的凹位適合連鎖和增幅。", "stats": {"v": 35, "c": 2, "b": 2}, "stack": 1, "image": "G04.png", "files": {"hd": "HD/G04.png", "ui": "UI/G04.png", "model": "GLB/G04.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "G05", "name": "旋風", "category": "技能寶石", "shape": "T 形", "width": 3, "height": 2, "area": 4, "mask": ["111", "010"], "rotations": [["111", "010"], ["01", "11", "01"], ["010", "111"], ["10", "11", "10"]], "tags": ["傷害", "範圍", "持續", "風"], "effect": "環繞角色，每秒造成 24 傷害，持續 3 秒。", "art": "青綠氣旋捲起奶白風尾", "fit": "把擴域卡進翼下，另側可接延時。", "stats": {"v": 24, "c": 5, "r": 1.8, "t": 3}, "stack": 1, "image": "G05.png", "files": {"hd": "HD/G05.png", "ui": "UI/G05.png", "model": "GLB/G05.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "G06", "name": "隕星", "category": "技能寶石", "shape": "田字", "width": 2, "height": 2, "area": 4, "mask": ["11", "11"], "rotations": [["11", "11"], ["11", "11"], ["11", "11"], ["11", "11"]], "tags": ["傷害", "範圍", "星光"], "effect": "鎖定最密集的敵群，0.6 秒後落下，造成 110 傷害。", "art": "桃紅彗尾包住金星", "fit": "外側長邊可靠近擴域或迴響。", "stats": {"v": 110, "c": 5, "r": 2.4}, "stack": 1, "image": "G06.png", "files": {"hd": "HD/G06.png", "ui": "UI/G06.png", "model": "GLB/G06.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "G07", "name": "星盾", "category": "技能寶石", "shape": "L 形", "width": 2, "height": 2, "area": 3, "mask": ["10", "11"], "rotations": [["10", "11"], ["11", "10"], ["11", "01"], ["01", "11"]], "tags": ["守護", "持續", "星光"], "effect": "獲得 55 點護盾，最多維持 4 秒。重複施放刷新護盾。", "art": "皇家藍盾面鑲金星", "fit": "把厚壁放在右上角，長邊貼住回春。", "stats": {"v": 55, "c": 7, "t": 4}, "stack": 1, "image": "G07.png", "files": {"hd": "HD/G07.png", "ui": "UI/G07.png", "model": "GLB/G07.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "G08", "name": "回春", "category": "技能寶石", "shape": "十字", "width": 3, "height": 3, "area": 5, "mask": ["010", "111", "010"], "rotations": [["010", "111", "010"], ["010", "111", "010"], ["010", "111", "010"], ["010", "111", "010"]], "tags": ["回復", "範圍", "自然"], "effect": "恢復範圍內自己和友方各 26 點生命。全員滿血時保留。", "art": "草綠嫩芽圍繞白十字", "fit": "四角能放輔助，也能讓其他技能靠近。", "stats": {"v": 26, "c": 6, "r": 2.5}, "stack": 1, "image": "G08.png", "files": {"hd": "HD/G08.png", "ui": "UI/G08.png", "model": "GLB/G08.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "G09", "name": "芽靈", "category": "技能寶石", "shape": "U 形", "width": 3, "height": 2, "area": 5, "mask": ["101", "111"], "rotations": [["101", "111"], ["11", "10", "11"], ["111", "101"], ["11", "01", "11"]], "tags": ["召喚", "持續", "自然"], "effect": "召出 2 隻芽靈，各每秒造成 12 傷害，存在 8 秒。再召時替換舊群。", "art": "青檸色雙葉在兩翼冒出", "fit": "中間放共生，一顆接觸三邊仍只加一隻。", "stats": {"v": 12, "c": 10, "t": 8, "n": 2}, "stack": 1, "image": "G09.png", "files": {"hd": "HD/G09.png", "ui": "UI/G09.png", "model": "GLB/G09.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "G10", "name": "星衛", "category": "技能寶石", "shape": "P 形", "width": 2, "height": 3, "area": 5, "mask": ["11", "11", "10"], "rotations": [["11", "11", "10"], ["111", "011"], ["01", "11", "11"], ["110", "111"]], "tags": ["召喚", "持續", "星光"], "effect": "召出 1 名星衛，每秒造成 25 傷害，存在 9 秒。再召時替換舊星衛。", "art": "靛藍小騎士帶金冠", "fit": "右下角留給延時，左側可貼芽靈共用共生。", "stats": {"v": 25, "c": 12, "t": 9, "n": 1}, "stack": 1, "image": "G10.png", "files": {"hd": "HD/G10.png", "ui": "UI/G10.png", "model": "GLB/G10.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "G11", "name": "潮汐", "category": "技能寶石", "shape": "Z 形", "width": 3, "height": 2, "area": 4, "mask": ["110", "011"], "rotations": [["110", "011"], ["01", "11", "10"], ["110", "011"], ["01", "11", "10"]], "tags": ["傷害", "範圍", "水"], "effect": "以自身為中心推出潮浪，造成 38 傷害並擊退 1 米。", "art": "海藍波峰捲成白浪", "fit": "兩個缺口分別放擴域和霜緩。", "stats": {"v": 38, "c": 3.5, "r": 2.8}, "stack": 1, "image": "G11.png", "files": {"hd": "HD/G11.png", "ui": "UI/G11.png", "model": "GLB/G11.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "G12", "name": "霜環", "category": "技能寶石", "shape": "回字", "width": 3, "height": 3, "area": 8, "mask": ["111", "101", "111"], "rotations": [["111", "101", "111"], ["111", "101", "111"], ["111", "101", "111"], ["111", "101", "111"]], "tags": ["傷害", "範圍", "持續", "寒冰"], "effect": "周圍形成冰霧，每秒造成 20 傷害及 25% 減速，持續 5 秒。", "art": "藍白雪花分布在冰環四角", "fit": "環心是真空格。把延時放進中心，只會支援霜環。", "stats": {"v": 20, "c": 8, "r": 3, "t": 5}, "stack": 1, "image": "G12.png", "files": {"hd": "HD/G12.png", "ui": "UI/G12.png", "model": "GLB/G12.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "S01", "name": "分裂", "category": "輔助寶石", "shape": "單格", "width": 1, "height": 1, "area": 1, "mask": ["1"], "rotations": [["1"], ["1"], ["1"], ["1"]], "tags": ["飛射"], "effect": "額外 2 枚，每枚傷害 ×0.75。", "art": "翡翠三芒", "fit": "火球可同時覆蓋三個方向。", "stats": {}, "stack": 1, "image": "S01.png", "files": {"hd": "HD/S01.png", "ui": "UI/S01.png", "model": "GLB/S01.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "S02", "name": "連鎖", "category": "輔助寶石", "shape": "單格", "width": 1, "height": 1, "area": 1, "mask": ["1"], "rotations": [["1"], ["1"], ["1"], ["1"]], "tags": ["飛射", "連鎖"], "effect": "每枚或每道多跳 2 次，同一次跳躍不重複命中。", "art": "靛藍雙環", "fit": "雷弧由 2 跳變 4 跳。", "stats": {}, "stack": 1, "image": "S02.png", "files": {"hd": "HD/S02.png", "ui": "UI/S02.png", "model": "GLB/S02.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "S03", "name": "增幅", "category": "輔助寶石", "shape": "單格", "width": 1, "height": 1, "area": 1, "mask": ["1"], "rotations": [["1"], ["1"], ["1"], ["1"]], "tags": ["傷害"], "effect": "傷害 ×1.30，冷卻 ×1.10。", "art": "琥珀上箭", "fit": "高單次傷害換取較長空檔。", "stats": {}, "stack": 1, "image": "S03.png", "files": {"hd": "HD/S03.png", "ui": "UI/S03.png", "model": "GLB/S03.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "S04", "name": "迅捷", "category": "輔助寶石", "shape": "單格", "width": 1, "height": 1, "area": 1, "mask": ["1"], "rotations": [["1"], ["1"], ["1"], ["1"]], "tags": ["通用"], "effect": "冷卻 ×0.80。", "art": "青色雙箭", "fit": "用在冷卻偏長的防守技能亦有效。", "stats": {}, "stack": 1, "image": "S04.png", "files": {"hd": "HD/S04.png", "ui": "UI/S04.png", "model": "GLB/S04.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "S05", "name": "擴域", "category": "輔助寶石", "shape": "單格", "width": 1, "height": 1, "area": 1, "mask": ["1"], "rotations": [["1"], ["1"], ["1"], ["1"]], "tags": ["範圍"], "effect": "半徑 ×1.25。", "art": "金黃四向芒", "fit": "旋風半徑由 1.8 米增至 2.25 米。", "stats": {}, "stack": 1, "image": "S05.png", "files": {"hd": "HD/S05.png", "ui": "UI/S05.png", "model": "GLB/S05.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "S06", "name": "延時", "category": "輔助寶石", "shape": "單格", "width": 1, "height": 1, "area": 1, "mask": ["1"], "rotations": [["1"], ["1"], ["1"], ["1"]], "tags": ["持續"], "effect": "持續時間 ×1.50。重疊的同源區域只刷新。", "art": "紫晶沙漏", "fit": "芽靈可覆蓋整段冷卻。", "stats": {}, "stack": 1, "image": "S06.png", "files": {"hd": "HD/S06.png", "ui": "UI/S06.png", "model": "GLB/S06.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "S07", "name": "迴響", "category": "輔助寶石", "shape": "單格", "width": 1, "height": 1, "area": 1, "mask": ["1"], "rotations": [["1"], ["1"], ["1"], ["1"]], "tags": ["傷害"], "effect": "0.4 秒後追加一次，傷害為主效果的 40%。", "art": "粉晶雙星", "fit": "延後的副本不再觸發迴響或融合。", "stats": {}, "stack": 1, "image": "S07.png", "files": {"hd": "HD/S07.png", "ui": "UI/S07.png", "model": "GLB/S07.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "S08", "name": "共生", "category": "輔助寶石", "shape": "單格", "width": 1, "height": 1, "area": 1, "mask": ["1"], "rotations": [["1"], ["1"], ["1"], ["1"]], "tags": ["召喚"], "effect": "召喚數量 +1，每隻傷害 ×0.85。", "art": "綠晶雙芽", "fit": "放於兩個召喚技能之間，可各多一隻。", "stats": {}, "stack": 1, "image": "S08.png", "files": {"hd": "HD/S08.png", "ui": "UI/S08.png", "model": "GLB/S08.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "S09", "name": "厚壁", "category": "輔助寶石", "shape": "單格", "width": 1, "height": 1, "area": 1, "mask": ["1"], "rotations": [["1"], ["1"], ["1"], ["1"]], "tags": ["守護"], "effect": "護盾量 ×1.35。", "art": "深藍盾紋", "fit": "星盾由 55 增至 74.25。", "stats": {}, "stack": 1, "image": "S09.png", "files": {"hd": "HD/S09.png", "ui": "UI/S09.png", "model": "GLB/S09.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "S10", "name": "滋養", "category": "輔助寶石", "shape": "單格", "width": 1, "height": 1, "area": 1, "mask": ["1"], "rotations": [["1"], ["1"], ["1"], ["1"]], "tags": ["回復"], "effect": "直接回復量 ×1.40。", "art": "紅晶心紋", "fit": "回春由 26 增至 36.4。", "stats": {}, "stack": 1, "image": "S10.png", "files": {"hd": "HD/S10.png", "ui": "UI/S10.png", "model": "GLB/S10.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "S11", "name": "霜緩", "category": "輔助寶石", "shape": "單格", "width": 1, "height": 1, "area": 1, "mask": ["1"], "rotations": [["1"], ["1"], ["1"], ["1"]], "tags": ["傷害"], "effect": "命中附加 20% 減速 2 秒。只取最強減速。", "art": "冰藍雪花", "fit": "配潮汐，擊退後延緩敵人回來。", "stats": {}, "stack": 1, "image": "S11.png", "files": {"hd": "HD/S11.png", "ui": "UI/S11.png", "model": "GLB/S11.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "S12", "name": "共鳴", "category": "輔助寶石", "shape": "單格", "width": 1, "height": 1, "area": 1, "mask": ["1"], "rotations": [["1"], ["1"], ["1"], ["1"]], "tags": ["通用"], "effect": "須同時貼住至少兩件不同的技能實體，各自主數值 ×1.15。", "art": "桃金四星", "fit": "放在兩件技能之間。貼同一個凹位不會啟動。", "stats": {}, "stack": 1, "image": "S12.png", "files": {"hd": "HD/S12.png", "ui": "UI/S12.png", "model": "GLB/S12.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "A01", "name": "星羽頭盔", "category": "防具", "shape": "田字", "width": 2, "height": 2, "area": 4, "mask": ["11", "11"], "rotations": [["11", "11"], ["11", "11"], ["11", "11"], ["11", "11"]], "tags": ["頭部"], "effect": "最大生命 +25。", "art": "象牙盔、黑色 T 面罩和紅羽", "fit": "放在角落，讓長邊留給技能。", "stats": {}, "stack": 1, "image": "A01.png", "files": {"hd": "HD/A01.png", "ui": "UI/A01.png", "model": "GLB/A01.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "A02", "name": "林間兜帽", "category": "防具", "shape": "田字", "width": 2, "height": 2, "area": 4, "mask": ["11", "11"], "rotations": [["11", "11"], ["11", "11"], ["11", "11"], ["11", "11"]], "tags": ["頭部"], "effect": "每波第一次受擊後，移速提高 25%，持續 3 秒。", "art": "草綠帽簷包住深綠內襯", "fit": "可原位替換星羽頭盔。", "stats": {}, "stack": 1, "image": "A02.png", "files": {"hd": "HD/A02.png", "ui": "UI/A02.png", "model": "GLB/A02.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "A03", "name": "星紋胸甲", "category": "防具", "shape": "橫 P", "width": 3, "height": 2, "area": 5, "mask": ["111", "011"], "rotations": [["111", "011"], ["01", "11", "11"], ["110", "111"], ["11", "11", "10"]], "tags": ["身體"], "effect": "每次受傷減少 3 點，最低仍受 1 點。", "art": "大肩甲向左凸出，藍胸甲綴金星", "fit": "左肩下方空位可塞一粒藥水。", "stats": {}, "stack": 1, "image": "A03.png", "files": {"hd": "HD/A03.png", "ui": "UI/A03.png", "model": "GLB/A03.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "A04", "name": "暮光法袍", "category": "防具", "shape": "直方形", "width": 2, "height": 3, "area": 6, "mask": ["11", "11", "11"], "rotations": [["11", "11", "11"], ["111", "111"], ["11", "11", "11"], ["111", "111"]], "tags": ["身體"], "effect": "每波首次施放的技能，該次冷卻縮短 40%。", "art": "紫袍下襬微張，金領扣連到裙襬", "fit": "靠邊放，別隔開兩組寶石。", "stats": {}, "stack": 1, "image": "A04.png", "files": {"hd": "HD/A04.png", "ui": "UI/A04.png", "model": "GLB/A04.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "A05", "name": "飛翼靴", "category": "防具", "shape": "L 形", "width": 2, "height": 2, "area": 3, "mask": ["10", "11"], "rotations": [["10", "11"], ["11", "10"], ["11", "01"], ["01", "11"]], "tags": ["足部"], "effect": "移動速度 +12%。", "art": "啡靴筒帶白翼，鞋尖向右", "fit": "右上角適合放單格戒指。", "stats": {}, "stack": 1, "image": "A05.png", "files": {"hd": "HD/A05.png", "ui": "UI/A05.png", "model": "GLB/A05.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "A06", "name": "雲棉手套", "category": "防具", "shape": "短橫條", "width": 2, "height": 1, "area": 2, "mask": ["11"], "rotations": [["11"], ["1", "1"], ["11"], ["1", "1"]], "tags": ["手部"], "effect": "每拾取 5 枚金幣回復 3 點生命。", "art": "一對奶白圓手套配藍袖口", "fit": "兩隻合為一件，旋轉可填直縫。", "stats": {}, "stack": 1, "image": "A06.png", "files": {"hd": "HD/A06.png", "ui": "UI/A06.png", "model": "GLB/A06.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "A07", "name": "緋星披風", "category": "防具", "shape": "反 P", "width": 2, "height": 3, "area": 5, "mask": ["11", "11", "01"], "rotations": [["11", "11", "01"], ["011", "111"], ["10", "11", "11"], ["111", "110"]], "tags": ["背部"], "effect": "每波第一次生命低於 30% 時，獲得 30 點護盾 4 秒。", "art": "紅布由金星扣垂下，右側較長", "fit": "左下角可放紅莓藥水。", "stats": {}, "stack": 1, "image": "A07.png", "files": {"hd": "HD/A07.png", "ui": "UI/A07.png", "model": "GLB/A07.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "A08", "name": "藤葉護腕", "category": "防具", "shape": "短直條", "width": 1, "height": 2, "area": 2, "mask": ["1", "1"], "rotations": [["1", "1"], ["11"], ["1", "1"], ["11"]], "tags": ["手部"], "effect": "每波開始時獲得 12 點護盾 6 秒。", "art": "深綠皮革上纏一條金藤", "fit": "與雲棉手套共用手部欄位。", "stats": {}, "stack": 1, "image": "A08.png", "files": {"hd": "HD/A08.png", "ui": "UI/A08.png", "model": "GLB/A08.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "R01", "name": "赤曜戒", "category": "飾物", "shape": "單格", "width": 1, "height": 1, "area": 1, "mask": ["1"], "rotations": [["1"], ["1"], ["1"], ["1"]], "tags": ["戒指"], "effect": "相鄰的火焰技能傷害 +10%。", "art": "金圈托紅寶石", "fit": "夾在火球和熾焰地帶之間可同時生效。", "stats": {}, "stack": 1, "image": "R01.png", "files": {"hd": "HD/R01.png", "ui": "UI/R01.png", "model": "GLB/R01.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "R02", "name": "月露戒", "category": "飾物", "shape": "單格", "width": 1, "height": 1, "area": 1, "mask": ["1"], "rotations": [["1"], ["1"], ["1"], ["1"]], "tags": ["戒指"], "effect": "相鄰的寒冰技能減速額外提高 5 個百分點。", "art": "銀圈托藍水滴", "fit": "可置於霜環中央，與延時競爭。", "stats": {}, "stack": 1, "image": "R02.png", "files": {"hd": "HD/R02.png", "ui": "UI/R02.png", "model": "GLB/R02.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "R03", "name": "星願墜", "category": "飾物", "shape": "短直條", "width": 1, "height": 2, "area": 2, "mask": ["1", "1"], "rotations": [["1", "1"], ["11"], ["1", "1"], ["11"]], "tags": ["項鍊"], "effect": "每波首次回復生命時額外回復 12 點。", "art": "金鏈下垂一顆圓角金星", "fit": "沿背包邊緣垂直放置。", "stats": {}, "stack": 1, "image": "R03.png", "files": {"hd": "HD/R03.png", "ui": "UI/R03.png", "model": "GLB/R03.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "R04", "name": "四葉幸運草", "category": "飾物", "shape": "單格", "width": 1, "height": 1, "area": 1, "mask": ["1"], "rotations": [["1"], ["1"], ["1"], ["1"]], "tags": ["護符"], "effect": "每波結算額外獲得 2 金幣。", "art": "四枚翠葉圍金珠", "fit": "毋須貼邊，適合零碎角位。", "stats": {}, "stack": 1, "image": "R04.png", "files": {"hd": "HD/R04.png", "ui": "UI/R04.png", "model": "GLB/R04.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "R05", "name": "晴雨耳墜", "category": "飾物", "shape": "短橫條", "width": 2, "height": 1, "area": 2, "mask": ["11"], "rotations": [["11"], ["1", "1"], ["11"], ["1", "1"]], "tags": ["耳飾"], "effect": "同時攜帶水及雷電技能時，兩類技能傷害 +8%。", "art": "一對金耳環懸青藍露珠", "fit": "無需相鄰，保留中間位置給共鳴。", "stats": {}, "stack": 1, "image": "R05.png", "files": {"hd": "HD/R05.png", "ui": "UI/R05.png", "model": "GLB/R05.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "R06", "name": "餘暉懷錶", "category": "飾物", "shape": "短直條", "width": 1, "height": 2, "area": 2, "mask": ["1", "1"], "rotations": [["1", "1"], ["11"], ["1", "1"], ["11"]], "tags": ["護符"], "effect": "每波一次，首次啟動一個冷卻至少 5 秒的技能時，該次冷卻減 1 秒。", "art": "金色短鏈垂下奶白錶面", "fit": "與四葉幸運草二選一。", "stats": {}, "stack": 1, "image": "R06.png", "files": {"hd": "HD/R06.png", "ui": "UI/R06.png", "model": "GLB/R06.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "C01", "name": "紅莓藥水", "category": "消耗品", "shape": "單格", "width": 1, "height": 1, "area": 1, "mask": ["1"], "rotations": [["1"], ["1"], ["1"], ["1"]], "tags": ["自動"], "effect": "生命首次低於 35% 時回復 35 點，每波最多一瓶。", "art": "紅瓶身、白心、木塞", "fit": "缺血量不足時溢出部分失效。", "stats": {}, "stack": 3, "image": "C01.png", "files": {"hd": "HD/C01.png", "ui": "UI/C01.png", "model": "GLB/C01.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "C02", "name": "星泉藥水", "category": "消耗品", "shape": "單格", "width": 1, "height": 1, "area": 1, "mask": ["1"], "rotations": [["1"], ["1"], ["1"], ["1"]], "tags": ["主動"], "effect": "戰鬥中使用，所有技能剩餘冷卻減 1.5 秒，最低為零。", "art": "藍瓶身、金星、木塞", "fit": "若全數就緒則不消耗。", "stats": {}, "stack": 3, "image": "C02.png", "files": {"hd": "HD/C02.png", "ui": "UI/C02.png", "model": "GLB/C02.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "C03", "name": "蜂蜜麵包", "category": "消耗品", "shape": "短橫條", "width": 2, "height": 1, "area": 2, "mask": ["11"], "rotations": [["11"], ["1", "1"], ["11"], ["1", "1"]], "tags": ["整備"], "effect": "整備時回復最大生命的 30%。", "art": "金黃麵包上有三道奶油紋", "fit": "滿血時不可使用。", "stats": {}, "stack": 2, "image": "C03.png", "files": {"hd": "HD/C03.png", "ui": "UI/C03.png", "model": "GLB/C03.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "C04", "name": "薄荷糖", "category": "消耗品", "shape": "單格", "width": 1, "height": 1, "area": 1, "mask": ["1"], "rotations": [["1"], ["1"], ["1"], ["1"]], "tags": ["主動"], "effect": "解除自身減速，並免疫減速 3 秒。", "art": "青綠糖球，左右扭結", "fit": "戰鬥中可預先使用。", "stats": {}, "stack": 4, "image": "C04.png", "files": {"hd": "HD/C04.png", "ui": "UI/C04.png", "model": "GLB/C04.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "C05", "name": "不死鳥之羽", "category": "消耗品", "shape": "短直條", "width": 1, "height": 2, "area": 2, "mask": ["1", "1"], "rotations": [["1", "1"], ["11"], ["1", "1"], ["11"]], "tags": ["自動"], "effect": "受到致命傷時消耗，回復至 25% 生命並無敵 1 秒。每場冒險一次。", "art": "金橙長羽、紅羽梗", "fit": "優先於低血量觸發，該次不耗藥水。", "stats": {}, "stack": 1, "image": "C05.png", "files": {"hd": "HD/C05.png", "ui": "UI/C05.png", "model": "GLB/C05.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "C06", "name": "市集券", "category": "消耗品", "shape": "短橫條", "width": 2, "height": 1, "area": 2, "mask": ["11"], "rotations": [["11"], ["1", "1"], ["11"], ["1", "1"]], "tags": ["商店"], "effect": "本次購買便宜 5 金幣，最低價 1。", "art": "奶黃雙缺口票根，紅色印章", "fit": "每次限用一張，確認付款才消耗。", "stats": {}, "stack": 3, "image": "C06.png", "files": {"hd": "HD/C06.png", "ui": "UI/C06.png", "model": "GLB/C06.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "M01", "name": "星砂", "category": "素材", "shape": "單格", "width": 1, "height": 1, "area": 1, "mask": ["1"], "rotations": [["1"], ["1"], ["1"], ["1"]], "tags": ["升級"], "effect": "3 份可讓一顆技能的主數值提高 10%，一顆限一次。", "art": "綁紅繩的小袋繡金星", "fit": "升級保留形狀及原有融合。", "stats": {}, "stack": 9, "image": "M01.png", "files": {"hd": "HD/M01.png", "ui": "UI/M01.png", "model": "GLB/M01.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "M02", "name": "虹晶簇", "category": "素材", "shape": "單格", "width": 1, "height": 1, "area": 1, "mask": ["1"], "rotations": [["1"], ["1"], ["1"], ["1"]], "tags": ["融合"], "effect": "每次融合消耗 1 份。", "art": "同一晶根長出紅黃藍三晶", "fit": "只要在背包內，毋須貼住配方。", "stats": {}, "stack": 3, "image": "M02.png", "files": {"hd": "HD/M02.png", "ui": "UI/M02.png", "model": "GLB/M02.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "M03", "name": "露草", "category": "素材", "shape": "單格", "width": 1, "height": 1, "area": 1, "mask": ["1"], "rotations": [["1"], ["1"], ["1"], ["1"]], "tags": ["合成"], "effect": "2 份合成 1 瓶紅莓藥水。", "art": "成雙嫩葉夾一滴晨露", "fit": "優先疊入現有藥水，無位時保留原料。", "stats": {}, "stack": 6, "image": "M03.png", "files": {"hd": "HD/M03.png", "ui": "UI/M03.png", "model": "GLB/M03.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}, {"id": "M04", "name": "金線軸", "category": "素材", "shape": "短直條", "width": 1, "height": 2, "area": 2, "mask": ["1", "1"], "rotations": [["1", "1"], ["11"], ["1", "1"], ["11"]], "tags": ["改造"], "effect": "花 1 軸為一件防具縫星章，最大生命 +10，每件限一次。", "art": "橙木線軸纏上金絲", "fit": "用於已裝備的防具，收起防具即暫停加成。", "stats": {}, "stack": 3, "image": "M04.png", "files": {"hd": "HD/M04.png", "ui": "UI/M04.png", "model": "GLB/M04.glb", "atlasHD": "Atlas/Items-HD.json", "atlasUI": "Atlas/All-UI.json"}}], "pairs": [{"a": "G01", "b": "G02", "name": "流火花園", "effect": "火球首次命中火圈內敵人時，在該處引發半徑 1.5 米、30 傷害的爆裂。每秒最多一次。"}, {"a": "G03", "b": "G12", "name": "冰鏡", "effect": "冰晶箭首次命中冰霧內的敵人，令其凍結 0.8 秒。每個敵人每 4 秒最多一次。"}, {"a": "G04", "b": "G11", "name": "雷潮", "effect": "潮浪為敵人加上 3 秒濕潤。雷弧命中濕潤敵人後額外跳一次，每次施放限一次。"}, {"a": "G05", "b": "G06", "name": "星塵風暴", "effect": "隕星落在旋風內時，沿旋風外圈散出 4 顆星塵，每顆造成 15 傷害。"}, {"a": "G07", "b": "G08", "name": "晨光結界", "effect": "星盾存在期間，回春將自身溢出的治療轉成護盾，最多補回 20 點，不超過本次盾量上限。"}, {"a": "G09", "b": "G10", "name": "森林近衛", "effect": "每名星衛首次出現時，讓場上所有芽靈加快攻擊 25%，維持 4 秒。重複觸發只刷新時間。"}], "presets": [{"name": "流火花園", "items": [{"id": "G01", "x": 1, "y": 3, "r": 0}, {"id": "G02", "x": 2, "y": 2, "r": 0}, {"id": "S01", "x": 0, "y": 3, "r": 0}, {"id": "S04", "x": 1, "y": 5, "r": 0}, {"id": "S12", "x": 1, "y": 2, "r": 0}, {"id": "S06", "x": 3, "y": 3, "r": 0}, {"id": "S05", "x": 4, "y": 2, "r": 0}, {"id": "M02", "x": 4, "y": 5, "r": 0}, {"id": "W06", "x": 5, "y": 0, "r": 0}, {"id": "A01", "x": 5, "y": 4, "r": 0}, {"id": "R01", "x": 2, "y": 4, "r": 0}, {"id": "C01", "x": 7, "y": 5, "r": 0}]}, {"name": "冰鏡", "items": [{"id": "G12", "x": 3, "y": 2, "r": 0}, {"id": "G03", "x": 2, "y": 1, "r": 0}, {"id": "S06", "x": 4, "y": 3, "r": 0}, {"id": "S01", "x": 1, "y": 1, "r": 0}, {"id": "S02", "x": 2, "y": 0, "r": 0}, {"id": "S05", "x": 6, "y": 3, "r": 0}, {"id": "R02", "x": 2, "y": 2, "r": 0}, {"id": "M02", "x": 6, "y": 5, "r": 0}, {"id": "W03", "x": 0, "y": 2, "r": 0}, {"id": "A02", "x": 1, "y": 5, "r": 0}, {"id": "C02", "x": 6, "y": 1, "r": 0}]}, {"name": "雷潮", "items": [{"id": "G04", "x": 1, "y": 2, "r": 0}, {"id": "G11", "x": 4, "y": 2, "r": 0}, {"id": "S02", "x": 1, "y": 2, "r": 0}, {"id": "S05", "x": 4, "y": 3, "r": 0}, {"id": "S03", "x": 3, "y": 1, "r": 0}, {"id": "S11", "x": 6, "y": 4, "r": 0}, {"id": "M02", "x": 4, "y": 5, "r": 0}, {"id": "R05", "x": 2, "y": 5, "r": 0}, {"id": "W10", "x": 0, "y": 0, "r": 0}, {"id": "A08", "x": 6, "y": 0, "r": 0}]}, {"name": "星塵風暴", "items": [{"id": "G05", "x": 2, "y": 2, "r": 0}, {"id": "G06", "x": 4, "y": 3, "r": 0}, {"id": "S12", "x": 3, "y": 4, "r": 0}, {"id": "S06", "x": 2, "y": 3, "r": 0}, {"id": "S07", "x": 5, "y": 2, "r": 0}, {"id": "S05", "x": 3, "y": 1, "r": 0}, {"id": "M02", "x": 1, "y": 5, "r": 0}, {"id": "W03", "x": 0, "y": 1, "r": 0}, {"id": "A07", "x": 5, "y": 0, "r": 0}, {"id": "C01", "x": 6, "y": 4, "r": 0}]}, {"name": "晨光結界", "items": [{"id": "G07", "x": 1, "y": 2, "r": 0}, {"id": "G08", "x": 3, "y": 2, "r": 0}, {"id": "S09", "x": 2, "y": 2, "r": 0}, {"id": "S10", "x": 4, "y": 1, "r": 0}, {"id": "S05", "x": 3, "y": 4, "r": 0}, {"id": "S06", "x": 1, "y": 1, "r": 0}, {"id": "M02", "x": 1, "y": 5, "r": 0}, {"id": "W09", "x": 6, "y": 0, "r": 0}, {"id": "R03", "x": 6, "y": 4, "r": 0}, {"id": "C01", "x": 2, "y": 4, "r": 0}]}, {"name": "森林近衛", "items": [{"id": "G09", "x": 1, "y": 2, "r": 0}, {"id": "G10", "x": 4, "y": 2, "r": 0}, {"id": "S08", "x": 2, "y": 2, "r": 0}, {"id": "S06", "x": 5, "y": 4, "r": 0}, {"id": "S04", "x": 4, "y": 1, "r": 0}, {"id": "M02", "x": 1, "y": 5, "r": 0}, {"id": "W02", "x": 6, "y": 2, "r": 0}, {"id": "A02", "x": 0, "y": 0, "r": 0}, {"id": "R04", "x": 3, "y": 4, "r": 0}, {"id": "C01", "x": 4, "y": 5, "r": 0}]}, {"name": "共鳴失效示範", "items": [{"id": "G12", "x": 3, "y": 2, "r": 0}, {"id": "S12", "x": 4, "y": 3, "r": 0}, {"id": "S05", "x": 6, "y": 3, "r": 0}, {"id": "W24", "x": 0, "y": 2, "r": 0}, {"id": "R02", "x": 1, "y": 3, "r": 0}, {"id": "M02", "x": 1, "y": 5, "r": 0}, {"id": "A01", "x": 6, "y": 0, "r": 0}, {"id": "C02", "x": 6, "y": 5, "r": 0}]}], "version": "2.0", "uiPixelsPerCell": 144, "rotationDegrees": [0, 90, 180, 270], "coordinates": "Top left, x right, y down. Mask is row-major, 1 occupied, 0 empty. Rotate clockwise.", "statsKey": {"v": "primary value", "c": "cooldown in seconds", "r": "radius in metres", "p": "projectiles", "b": "extra jumps", "t": "duration in seconds", "n": "summoned units"}}
 ;
@@ -4631,12 +4631,12 @@ const Knight=(()=>{
  */
 const Atlas=(()=>{
  const chapters=[
-  {id:'brook',name:'花溪遺跡',mark:'星門',land:'溪流與古樹',boss:['赤焰守衛','潮晶領主','炎冠魔王'],seed:2846,
+  {id:'brook',name:'花溪遺跡',mark:'城門',land:'溪流與古樹',boss:['赤焰守衛','潮晶領主','炎冠魔王'],seed:2846,
    zones:[
     [84,151,11,.85,'花溪營地'],[112,136,13,2.4,'石門小徑'],[151,145,18,.9,'花溪草原'],
     [165,105,14,2.6,'日光果園'],[126,97,19,5.2,'破曉廣場'],[87,111,14,3.55,'蘑菇林地'],
     [47,129,16,1.2,'河畔遺跡'],[29,90,15,3.55,'森林祭壇'],[67,72,19,5.9,'古樹平原'],
-    [32,37,15,2.1,'瀑布秘境'],[74,23,14,4.3,'雲階花園'],[113,49,15,5.65,'古代石橋'],[161,36,21,7.3,'星落神殿']],
+    [32,37,15,2.1,'瀑布秘境'],[74,23,14,4.3,'雲階花園'],[113,49,15,5.65,'古代石橋'],[161,36,21,7.3,'浮空神殿']],
    via:[[[95,144]],[[130,139]],[[162,127]],[[146,99]],[[105,104]],[[66,120]],[[36,108]],[[50,82]],[[52,55]],[[52,28]],[[93,35]],[[136,43]]],
    loops:[[1,2,2.8,[123,156],[132,162]],[3,4,3.5,[154,81],[139,78]],[5,6,3,[68,105],[52,111]],[7,8,3.1,[36,64],[46,68]],[9,10,3,[55,44],[69,39]],[10,11,3.4,[101,18],[114,28]]],
    water:[[3.9,[97,183],[96,160],[95,144],[90,132],[66,120],[44,108],[12,111],[-5,118]],
@@ -4668,7 +4668,7 @@ const Atlas=(()=>{
    water:[[4.2,[40,-5],[62,11],[67,31],[80,55],[109,67],[133,55],[154,68],[176,57],[204,29]],[5,[20,179],[41,128],[62,113],[79,91],[103,103],[127,120],[123,150],[131,185]]],
    spans:[[4,.53,13,'timber'],[6,.51,15,'timber'],[8,.49,14,'timber'],[11,.48,14,'stone']],
    falls:[[49,4.7,4.4]],pools:[[60,131,4.2],[71,73,4.6],[161,58,3.4]],
-   details:['夜燈','傘蓋','菌床','靈草','紫傘','露水','盤根','朽木','星繭','螢火','晶簇','絨簾','夢蕈']
+   details:['夜燈','傘蓋','菌床','靈草','紫傘','露水','盤根','朽木','光繭','螢火','晶簇','絨簾','夢蕈']
   },
   {id:'snow',name:'霜晶雪嶺',mark:'冰晶',land:'針葉林、雪峰與冰宮',boss:['雪角巨獸','凜霜守將','極光女王'],seed:684,
    zones:[
@@ -4682,16 +4682,16 @@ const Atlas=(()=>{
    falls:[[159.5,40.4,5.5]],pools:[[93,151,6.3],[62,86,4.3],[139,32,5.1]],
    details:['炭爐','雪松','冰湖','晶礦','冰牙','關口','暖屋','銀杉','冰牆','冰河','晶廊','尖塔','雪宮']
   },
-  {id:'sky',name:'雲海神域',mark:'天環',land:'浮島、星軌與黃金穹頂',boss:['晨星衛士','鳴雷巨像','日輪之主'],seed:7725,
+  {id:'sky',name:'雲海神域',mark:'天環',land:'浮島、雲橋與黃金穹頂',boss:['神殿衛士','鳴雷巨像','日輪之主'],seed:7725,
    zones:[
     [36,147,11,2.5,'曦光台'],[23,111,13,4.5,'浮島邊境'],[63,119,15,3.5,'雲澗廊'],[99,147,14,6.15,'流雲花園'],
-    [146,140,19,8.25,'日耀祭場'],[173,100,13,6.85,'飛翼之門'],[131,87,15,8.9,'星軌台'],[89,82,14,10.25,'天使迴廊'],
+    [146,140,19,8.25,'日耀祭場'],[173,100,13,6.85,'飛翼之門'],[131,87,15,8.9,'雲橋台'],[89,82,14,10.25,'天使迴廊'],
     [44,74,19,12.45,'雷音聖所'],[29,31,13,10.7,'破曉浮亭'],[75,28,15,12.75,'光輪環廊'],[116,40,14,14.5,'凌空長橋'],[163,33,21,16.8,'太陽之心']],
    via:[[[29,130]],[[43,115]],[[81,133]],[[122,144]],[[159,120]],[[151,94]],[[110,84]],[[66,78]],[[36,52]],[[52,30]],[[95,34]],[[140,36]]],
    loops:[[1,2,3,[37,105],[54,105]],[3,4,3,[110,120],[127,119]],[5,6,2.85,[150,69],[131,66]],[7,8,3.4,[70,59],[55,48]],[9,10,3,[44,15],[60,11]],[10,11,3,[83,52],[99,60]]],
    water:[],abyss:true,spans:Array.from({length:12},(_,j)=>[j,.5,j===0?13:16,'sky']),
    falls:[],pools:[[65,122,4],[93,81,4.6],[102,143,4.5]],
-   details:['曦光','天梯','雲廊','金枝','光輪','飛翼','星軌','白羽','雷印','浮亭','月環','金橋','日輪']
+   details:['曦光','天梯','雲廊','金枝','光輪','飛翼','雲橋','白羽','雷印','浮亭','月環','金橋','日輪']
   }
  ]
  const clamp=(x,l=0,h=1)=>Math.max(l,Math.min(h,x))
@@ -5344,7 +5344,7 @@ const Masonry=(()=>{
    b.at(b.rand(-.021,.021),y,0,b.rand(-.035,.035),()=>stoneBlock(b,0,0,0,1.1,u,1.06,p,b.rand(-.18,.32)))
    if(ornate&&j===n-1){
     b.scope(transform(0,y,.52,0,0,.785),()=>b.box(0,0,0,.46,.46,.09,p.dark,.029))
-    b.star(0,y,.62,.226,p.gold,.076,4)
+    b.box(0,y,.621,.307,.079,.058,p.gold,.019)
    }
   }
   stoneBlock(b,0,h-.252,0,1.25,.192,1.18,p,-.11)
@@ -5371,7 +5371,9 @@ const Masonry=(()=>{
     }
    })
   }
-  b.star(0,5.46,.788,.28,p.gold)
+  b.box(0,5.46,.763,.529,.783,.192,p.light,.073)
+  b.rod([0,5.52,.849],[0,5.52,.894],.176,p.gold,12)
+  b.rod([0,5.52,.892],[0,5.52,.916],.113,p.gem,8)
   if(plant){
    for(let i=0;i<9;i++){
     const a=i*.21+.31,x=2.65*cos(a),y=3.13+2.65*sin(a)
@@ -5382,7 +5384,7 @@ const Masonry=(()=>{
    }
   }else{
    b.scope(transform(0,3.08,0,0,pi*.5),()=>b.ring(0,.05,0,1.8,.072,p.gold,32))
-   for(let s of [-1,1])b.star(2.32*s,3.76,.62,.268,p.gold,.12,4)
+   for(let s of [-1,1])b.orb(2.32*s,3.76,.62,.155,.222,.087,p.gem,6,4)
   }
  }
  function wall(b,p,h){
@@ -5399,7 +5401,7 @@ const Masonry=(()=>{
  function spire(b,p){
   pillar(b,p,3.85,true,false)
   b.rod([0,4,0],[0,5.4,0],.54,p.gold,6,.061)
-  for(let side of [-1,1])b.star(side*.32,4.38,.44,.137,p.gem,.051,4)
+  b.ring(0,4.38,0,.502,.067,p.gold,14,6)
   b.ring(0,4.33,0,.67,.045,p.gold)
  }
  function pot(b,p){
@@ -5408,7 +5410,7 @@ const Masonry=(()=>{
   b.ring(0,.57,0,.47,.031,'ffdb96',14)
   b.ring(0,.45,0,.479,.023,'ffdb96',14)
   b.ring(0,.16,0,.397,.037,'8c331c',14)
-  b.star(0,.535,.51,.146,'ffce52')
+  b.ring(0,.526,0,.477,.038,p.gold,13,5)
  }
  function box(b,p){
   b.box(0,.568,0,1,1.1,1,'a55929',.082)
@@ -5435,7 +5437,9 @@ const Masonry=(()=>{
    for(let j of [-.61,.61])b.box(j,.185,.575,.151,.58,1.29,p.gold,.065)
   })
   b.box(0,.794,.63,.487,.46,.09,'6d2d31',.067)
-  b.star(0,.79,.704,.215,p.gold)
+  b.box(0,.792,.698,.391,.406,.089,p.gold,.078)
+  b.rod([0,.838,.726],[0,.838,.758],.082,'492b21',12)
+  b.box(0,.754,.751,.073,.151,.032,'492b21',.016)
   if(open)for(let i=0;i<10;i++)b.orb(b.rand(-.66,.66),b.rand(.91,1.056),b.rand(-.42,.42),.16,.09,.16,p.gold,7,3)
  }
  function crystal(b,p){
@@ -5454,14 +5458,16 @@ const Masonry=(()=>{
   b.box(.615,2.76,0,1.074,1.434,.059,col,.019,.076)
   b.box(.615,2.116,0,1.085,.08,.07,p.gold,.02,.076)
   b.box(.615,3.385,0,1.084,.06,.07,p.gold,.02,.076)
-  b.star(.615,2.78,.06,.357,p.gold,.061)
+  for(const d of [-1,1]){
+   b.scope(transform(.615+d*.232,2.817,.051,0,0,d*.572),()=>b.box(0,0,0,.581,.151,.034,'fff6d3',.015,.078))
+  }
  }
  function signpost(b,p){
   b.rod([0,-.1,0],[0,1.81,0],.101,p.wood)
   b.box(0,1.39,0,1.59,.55,.221,'d88131',.066,0,.022)
   for(let s of [-1,1])b.scope(transform(.315,1.39+s*.066,.119,0,0,-s*.7),()=>b.box(0,0,0,.33,.096,.045,'fff2bc',.021))
   b.box(.17,1.39,.124,.518,.095,.052,'fff2bc',.02)
-  b.star(-.426,1.385,.133,.206,p.gold,.092)
+  for(let d of [-1,1])b.orb(.642*d,1.384,.116,.057,.057,.033,'82452b',7,4)
  }
  function library(ch){
   const p=themes[ch],list={}
@@ -5476,7 +5482,7 @@ const Masonry=(()=>{
    b.rod([0,0,-.036],[0,0,.84],.073,'ffc132',10)
    for(const z of [.05,.254])b.box(.129,0,z,.227,.119,.102,'fff087',.025)
    b.ring(0,0,1.045,.302,.081,'ffc132',20,7)
-   b.scope(transform(0,0,1.045,0,-pi/2),()=>b.star(0,0,0,.233,'fff492',.08))
+   b.ring(0,0,1.045,.237,.029,'ffe688',20,5)
   })
   obj('chest',b=>treasure(b,p,'base'));obj('lid',b=>treasure(b,p,'lid'))
   obj('block',b=>b.box(0,0,0,1,1,1,p.stone,.096,0,.025))
@@ -5491,7 +5497,7 @@ const Masonry=(()=>{
    b.tube([[0,0,0],[0,-.256,0],[0,-1.32,0]],[.393,.4,.021],(j,t)=>mix('e7a521','66f1f9',t),6)
    b.ring(0,-.24,0,.43,.044,'ffdc7b',12,4)
   })
-  obj('coin',b=>{b.rod([0,0,-.08],[0,0,.08],.35,'ffad08',18);b.star(0,0,.097,.258,'ffe05a',.05);b.scope(transform(0,0,.064,0,pi*.5),()=>b.ring(0,0,0,.31,.039,'ffef94',18))})
+  obj('coin',b=>{b.rod([0,0,-.08],[0,0,.08],.35,'ffad08',18);b.box(0,0,.083,.293,.293,.026,'fff18c',.014);b.box(0,0,.104,.178,.178,.038,'bc5b0e',.018);b.scope(transform(0,0,.064,0,pi*.5),()=>b.ring(0,0,0,.31,.039,'ffef94',18))})
   for(let j=0;j<4;j++)obj('rock'+j,b=>{
    const c=ch===3?mix(p.dark,p.stone,.67):mix(p.dark,p.light,.37)
    b.orb(0,.33,0,1,.78,.846,(x,y,z,w)=>tint(c,.85+.24*y+.23*(w-1)),8+j,5,.158,0,.62)
@@ -6707,16 +6713,17 @@ ${shadowKernel}
     float gold=1.-smoothstep(.039,.073,min(abs(r-3.19),abs(r-2.554)));
     float band=(1.-smoothstep(.244,.286,abs(r-2.873)));
     float inset=1.-smoothstep(.053,.095,abs(l.x)+abs(r-2.871)*.731-.086);
-    float star=1.-smoothstep(.212,.261,l.x*.86+l.y*.12);
+    // Rounded petal mosaic in the plaza, fitted between two brass inlays.
+    float petal=1.-smoothstep(.89,1.,length((l-vec2(0.,1.469))*vec2(2.37,1.18)));
     float heart=1.-smoothstep(.49,.558,r);
     vec3 glaze=mix(vec3(1.,.756,.419),vec3(.58,.729,.711),band);
     glaze=mix(glaze,vec3(1.08,.926,.627),step(2.45,r)*inset);
     glaze=mix(glaze,vec3(1.066,.769,.341),gold);
-    glaze=mix(glaze,vec3(.97,.794,.487),star*(1.-heart));
+    glaze=mix(glaze,vec3(.97,.794,.487),petal*(1.-heart));
     float rim=1.-smoothstep(.025,.099,abs(r-.517));
     glaze=mix(glaze,vec3(.556,.762,.737),rim);
     pave=mix(pave,vec3(.984,.833,.678)*(.93+.18*seed.x+.08*(fine.y-.5)),.39);
-    float decor=max(max(gold,band),max(star,rim));
+    float decor=max(max(gold,band),max(petal,rim));
     pave=mix(pave,glaze*(.864+.194*med.g+.079*seed.r),.861*decor);
     moss*=.25;
    }
@@ -7226,10 +7233,11 @@ const Landmarks=(()=>{
  }
  const sideways=(b,x,y,z,fn)=>b.scope(transform(x,y,z,0,PI/2),fn)
  const tilt=(b,x,y,z,a,fn)=>b.scope(transform(x,y,z,0,0,a),fn)
- function medallion(b,x,y,z,r=.6,c=blue){
+ function hubcap(b,x,y,z,r=.6,c=blue){
   b.rod([x,y,z-.16],[x,y,z],r,c,20,r*.96)
   sideways(b,x,y,z,()=>b.ring(0,0,0,r,.084*r,gold,24))
-  b.star(x,y,z+.045,r*.76,gold,r*.26)
+  b.rod([x,y,z],[x,y,z+.163],r*.44,brass,6,r*.426)
+  b.rod([x,y,z+.153],[x,y,z+.181],r*.258,gold,6)
  }
  function archWindow(b,x,y,z,a,r=.45,lit=false){
   b.at(x,y,z,a,()=>{
@@ -7254,7 +7262,11 @@ const Landmarks=(()=>{
    }
    for(const j of [-1,1])b.box(0,1+j*.54,.238,1.75,.138,.092,'cd7c37',.025)
    b.orb(.51,.98,.31,.112,.106,.11,gold,11,6)
-   b.star(0,1.98,.275,.24,gold)
+   // Small glazed porthole, recessed behind a timber cross.
+   b.rod([0,2.019,.192],[0,2.019,.261],.293,oak,16)
+   b.rod([0,2.019,.257],[0,2.019,.282],.214,'ffcc53',16)
+   b.box(0,2.019,.295,.516,.052,.045,dark,.019)
+   b.box(0,2.019,.295,.051,.494,.041,dark,.019)
    b.box(0,.07,.39,2.16,.22,.94,'d19668',.081)
   })
  }
@@ -7284,7 +7296,7 @@ const Landmarks=(()=>{
    const col=colors[j%colors.length]
    b.at(x,y,z,b.rand(-.36,.31),()=>{
     b.tube([[0,.024,0],[0,-.1,.035],[.061,-.52,.14],[.12,-.81,.17]],[.057,.061,.038,.011],col,7,t=>.165*t,4.25)
-    b.star(.029,-.22,.131,.105,cream,.032,4)
+    b.box(.029,-.065,.085,.323,.063,.053,cream,.021,.101)
    })
   }
  }
@@ -7340,7 +7352,7 @@ const Landmarks=(()=>{
    b.box(-.489,3.395,.024,.814,.3,.087,'e84332',.014)
   })
   b.orb(0,0,0,.473,.473,.363,oak,14,7)
-  medallion(b,0,0,.39,.339)
+  hubcap(b,0,0,.39,.339)
  }
  function waterWheel(b){
   for(const j of [-1,1])sideways(b,0,0,j*.67,()=>{
@@ -7352,7 +7364,7 @@ const Landmarks=(()=>{
    if(u%2===0)for(let j of [-1,1])b.box(0,1,j*.67,.13,2.06,.13,'8a4728',.032)
   })
   b.rod([0,0,-2.6],[0,0,1.14],.24,dark,12)
-  medallion(b,0,0,1.19,.34,tea)
+  hubcap(b,0,0,1.19,.34,tea)
  }
  function basket(b){
   b.tube([[0,-.1,0],[0,.66,0],[0,.82,0]],[.54,.69,.71],(i,t)=>tint('e8a651',i%2?.68+.42*t:.89+.17*t),16)
@@ -7391,7 +7403,7 @@ const Landmarks=(()=>{
   if(lantern)b.at(0,h,0,a,()=>{
    b.box(.31,-.25,0,1.57,.165,.32,'ae542b')
    light(b,.897,-1,0,.64)
-   medallion(b,0,-.27,.31,.286,blue)
+   b.rod([0,-.25,.07],[0,-.25,.341],.078,brass,7)
   })
  }
  function lifebuoy(b,x,y,z,r){
@@ -7424,7 +7436,7 @@ const Landmarks=(()=>{
   lifebuoy(b,-2.274,2.02,.55,.648)
   b.at(2.39,.05,.52,.05,()=>shell(b,.606))
   b.at(0,3.874,.215,0,()=>shell(b,.55,'fff1ca'))
-  medallion(b,0,4.13,.513,.49,tea)
+  b.orb(0,4.042,.497,.106,.103,.105,'ffe5ae')
   light(b,1.76,2.871,.11,.628)
  }
  function dockFence(b,n){
@@ -7457,7 +7469,8 @@ const Landmarks=(()=>{
   }
   b.ring(0,9.14,0,1.86,.063,'fff1ca',24)
   roof(b,9.98,1.86,['c83721','f64a31'],4,1.66)
-  b.star(0,12.61,0,.494,gold)
+  b.orb(0,12.56,0,.147,.169,.147,brass)
+  b.tube([[0,12.335,.01],[.53,12.27,.148],[1.087,12.385,.019],[1.594,12.519,.121]],[.292,.206,.152,.017],'e53820',7,t=>t*.293,.238)
  }
  function skiff(b,wreck=false){
   // Compound hull with a turned-up prow, gunwales and a bowed canvas sail.
@@ -7477,9 +7490,20 @@ const Landmarks=(()=>{
   for(let j=0;j<(wreck?4:6);j++){
    const a=(j+.5)/6-.5
    b.tube([[a*3.53-.35,4.57,.11],[a*3.65-.27,3.81,.42],[a*3.89-.19,2.78,.58],[a*3.97-.07,2.04+b.rand(-.1,.16),.41]],
-   [.28,.31,.33,.34],wreck?'f1cc84':j%2?'fff3db':'eb4931',9,.041,.31)
+   [.28,.31,.33,.34],wreck?'f1cc84':(j===0||j===5)?'188c87':j%2?'ffefce':'fff8de',9,.041,.31)
   }
-  medallion(b,-.31,3.2,.77,.493,blue)
+  // Tackle, stitched ochre hem and deck cargo, no badge on the sail.
+  if(!wreck){
+   for(let j=0;j<6;j++){
+    const u=(j-2.5)/6
+    b.rod([u*3.53-.35,4.62,-.114],[u*3.53-.35,4.414,.449],.034,'d79341',7)
+    b.rod([u*3.979-.391,2.29,.533],[u*3.979+.229,2.29,.549],.034,'ebb350',7)
+   }
+   for(let i=0;i<3;i++)b.ring(.59,1.354+i*.065,.505,.276,.049,'e4b95e',15,5)
+   b.box(-1.785,1.508,-.373,.665,.547,.652,'bb6020',.052)
+   for(let j of [-1,1])b.box(-1.785+.203*j,1.508,-.373,.076,.572,.674,'eeb469')
+   for(let x of [-2.307,2.166])b.rod([x,1.108,.25],[x,1.512,.25],.081,'77472b')
+  }
   rope(b,[-.7,5.79,0],[2.75,1.53,0],.27,.029,'f0ce79')
   rope(b,[-.7,5.79,0],[-2.63,1.4,0],.21,.026,'eeae52')
   b.tube([[-.69,5.55,0],[.02,5.62,.11],[.64,5.46,.06]],[.377,.262,.017],wreck?'413236':'f7512a',8,.13,.23)
@@ -7561,7 +7585,10 @@ const Landmarks=(()=>{
    b.orb(x,y-l,.47,.119,.162,.108,j%2?'f1b4f1':'7cffee',8,5,.034,.11)
   }
   sideways(b,0,3.84,.64,()=>b.ring(0,0,0,.579,.081,'e7b6f4',24))
-  b.star(0,3.85,.67,.48,'ffe273',.17,4)
+  b.orb(0,3.77,.664,.121,.223,.097,'ffefbc')
+  b.orb(0,3.958,.68,.356,.202,.207,'fe9578',14,7)
+  b.orb(-.093,4.05,.828,.102,.071,.067,'ffebbb',8,5)
+  b.orb(.163,3.98,.843,.057,.061,.044,'fff6ce',7,5)
  }
  function sporeHut(b){
   b.tube([[0,-.44,0],[0,.46,0],[.26,1.7,0],[.18,3.4,0],[.24,4.37,0]],
@@ -7597,7 +7624,14 @@ const Landmarks=(()=>{
     [.28,.19,.105,.07,.016],j%3?'cb77e7':'ffefd0',7,.082)
   }
   for(let j=0;j<8;j++)b.leaf(0,.23,0,j*2.4,2.5,.76,.69,.77,j%2?'b34497':'5868b3',.108,.23,5)
-  b.star(.06,2.31,1.89,.62,'fff3b9',.19,4)
+  // The cocoon bears its own moth.
+  for(const d of [-1,1]){
+   b.orb(.06+.264*d,2.47,1.89,.269,.29,.112,'ffed9e',10,6)
+   b.orb(.06+.203*d,2.095,1.88,.209,.191,.102,'ffb960',10,6)
+   b.orb(.06+.31*d,2.48,1.99,.111,.14,.037,'ffd088',9,5)
+   b.rod([.06,2.54,1.99],[.06+.139*d,2.76,1.95],.024,'704466',6)
+  }
+  b.orb(.06,2.31,2.012,.081,.251,.08,'77437a',9,6)
  }
  function frost(b,x,y,z,r=1,col='9ef5ff'){
   b.scope(transform(x,y,z,0,0,0,r),()=>{
@@ -7688,7 +7722,7 @@ const Landmarks=(()=>{
   tilt(b,0,2.07,0,.221,()=>{
    b.rod([0,0,0],[0,.6,0],.412,'285e9a',14,.56)
    b.ring(0,0,0,.459,.09,'5eace0',18)
-   b.star(0,.32,.532,.187,'ffdf55')
+   b.ring(0,.242,0,.472,.053,'db3021',16)
   })
  }
  function marble(b,k=1,top=true){
@@ -7704,7 +7738,10 @@ const Landmarks=(()=>{
    b.box(0,4.39,0,1.575,.284,1.575,'ffe9c2',.048)
    if(top){
     b.orb(0,4.51,0,.59,.483,.59,brass,14,7,.017)
-    b.star(0,5.258,0,.58,gold,.21,4)
+    b.rod([0,4.69,0],[0,5.02,0],.19,gold,10,.245)
+    b.orb(0,5.241,0,.367,.571,.367,'7ddedb',8,5)
+    b.ring(0,5.15,0,.37,.061,gold,13)
+    b.orb(0,5.739,0,.118,.159,.118,gold)
    }
   })
  }
@@ -7728,8 +7765,9 @@ const Landmarks=(()=>{
     b.orb(r*cos(a),0,r*sin(a),r*.087,r*.115,r*.087,j%3?'ffce5b':'56e6e5',8,5)
    }
   })
-  b.star(0,0,0,r*.62,'ffcf4c',r*.26,4)
-  b.orb(0,0,r*.234,r*.201,r*.101,r*.101,'fff6af',9,6)
+  b.rod([.26*r,.39*r,0],[0,0,0],.024*r,'dd6e38',6,.156*r)
+  b.rod([-.26*r,-.39*r,0],[0,0,0],.024*r,'fff3aa',6,.156*r)
+  b.orb(0,0,r*.104,r*.116,r*.116,r*.1,'935228',9,6)
  }
  function sunGate(b){
   for(let j of [-1,1]){
@@ -7758,10 +7796,13 @@ const Landmarks=(()=>{
    const coords=[[5.78,3.165],[6.54,3.112],[7.92,2.46],[8.85,1.2],[9.39,.13]].map(([y,r])=>[r*sin(a),y,r*cos(a)])
    b.tube(coords,[.083,.12,.139,.143,.112],cream,7)
   }
-  b.star(0,9.99,0,1.07,'ffec77',.414,4)
+  b.rod([0,8.822,0],[0,9.899,0],.186,gold,11,.405)
+  b.orb(0,10.054,0,.592,.736,.592,'9cf4ee',12,7)
+  b.ring(0,10.064,0,.585,.089,gold,21)
+  b.rod([0,10.65,0],[0,11.223,0],.255,gold,9,.049)
   b.orb(0,2.12,0,.93,.93,.93,'76dce9',17,10)
   b.ring(0,2,0,1.22,.09,gold,27)
-  b.star(0,2.19,.952,.563,cream,.12)
+  b.scope(transform(0,2.13,0,.836,.883,.12),()=>b.ring(0,0,0,1.084,.043,cream,26))
  }
  function drifting(b){
   b.orb(0,-.17,0,2.73,.81,2.05,'91c17a',15,7,.081)
@@ -7810,12 +7851,12 @@ const Landmarks=(()=>{
    add('landmarkPalace',pavilion)
    add('landmarkOrrery',b=>orbit(b,3.14))
    add('landmarkIsle',drifting)
-   add('landmarkWing',b=>{for(let j of [-1,1])wing(b,0,1.41,0,j,1.17);medallion(b,0,1.32,.31,.654)})
+   add('landmarkWing',b=>{for(let j of [-1,1])wing(b,0,1.41,0,j,1.17);b.orb(0,1.47,.277,.497,.631,.312,'8deaff',11,5)})
   }
   return list
  }
  const install=s=>library(s.chapter)
- return {library,install,medallion,archWindow,door,light,streamers,roof,rope,wing,marble,orbit,basket,skiff}
+ return {library,install,hubcap,archWindow,door,light,streamers,roof,rope,wing,marble,orbit,basket,skiff}
 })()
 
 
@@ -7825,12 +7866,72 @@ const Landmarks=(()=>{
 // The game and the Blender assembly share these local meshes and pivots.
 const CityKit=(()=>{
  const {Form,transform,tint,mix,V}=Sculpt,{sin,cos,PI,sqrt}=Math,turn=PI*2
- const {door,archWindow,medallion,streamers,light,wing,roof}=Landmarks
+ const {door,archWindow,light,roof,streamers}=Landmarks
  const oak='b36939',beam='793e27',deep='4d3030',white='fff7d9',plaster='ffe0a9',brass='d6802a',gold='ffbe28',lightGold='fff092',jade='12a585',sea='137590',iris='5845ab'
  const colors=[['c12d27','ef4436','f86c37'],['187686','23aea5','32b7a9'],['395ba4','327ec9','458ed5'],['883d6e','bc4d79','de7188'],['86552f','cc7134','fa9138']]
  const cloth=['ff4a33','12ad90','ffd43a','3374d7','fe7335']
  const spin=(b,x,y,z,rz,draw)=>b.scope(transform(x,y,z,0,0,rz),draw)
  const plate=(b,x,y,z,r,t,c)=>b.scope(transform(x,y,z,0,PI/2),()=>b.ring(0,0,0,r,t,c,32,7))
+ // The guild keeps the route book. The smith hangs a working hammer.
+ // The other gables have casements so no two roofs read as service signs.
+ function eaves(b,x,y,z,n=7,side=1){
+  let a=[x,y,z]
+  for(let j=0;j<n;j++){
+   const u=j/n,d=j%2?1:-1
+   const p=[x+side*(.12*sin(j*1.1)-.21*u),y-.165*(j+1),z+.095*cos(j)]
+   b.rod(a,p,.032,'566821',5)
+   spin(b,...p,.66*d,()=>b.orb(.144*d,0,.051,.216-.036*u,.101,.094,b.pick(['578625','82b739','c5d84a']),7,4,.037,.12))
+   if(j===2||j===5)Botany.bloom(b,p[0],p[1],p[2]+.078,.107,'ffeeb6',6)
+   a=p
+  }
+ }
+ function gableSign(b,y,z,big,smith){
+  if(!big&&!smith){
+   b.rod([0,y,z-.272],[0,y,z],.383,beam,18)
+   b.rod([0,y,z],[0,y,z+.043],.291,'ffc24a',18)
+   b.box(0,y,z+.076,.634,.069,.055,oak,.022)
+   b.box(0,y,z+.076,.069,.634,.055,oak,.022)
+   return
+  }
+  const h=big?.904:.679,w=big?1.726:1.148
+  b.box(0,y,z,w,h,.236,beam,.102)
+  b.box(0,y,z+.097,w-.124,h-.141,.124,big?'126953':'79322c',.052)
+  for(const j of [-1,1]){
+   b.box(j*w*.444,y,z+.166,.06,h*.7,.067,brass,.018)
+   for(const k of [-1,1])b.orb(j*w*.441,y+k*h*.323,z+.196,.062,.062,.052,lightGold,7,4)
+  }
+  if(smith){
+   spin(b,.03,y,z+.211,-.572,()=>{
+    b.box(0,-.07,0,.108,.749,.093,'ffd185',.034)
+    b.box(0,.209,.019,.685,.267,.172,'b9ced1',.034)
+    b.box(0,.273,.098,.644,.083,.047,white,.016)
+   })
+   return
+  }
+  for(const s of [-1,1]){
+   spin(b,0,y-.025,z+.202,.133*s,()=>{
+    b.box(.283*s,-.037,0,.568,.571,.086,brass,.037)
+    b.box(.265*s,0,.059,.524,.53,.063,white,.03)
+    for(let k=0;k<3;k++)b.box(.252*s,.143-.125*k,.096,.311-k*.035,.033,.017,'bd8543',.006)
+   })
+  }
+  b.box(0,y-.089,z+.311,.087,.617,.047,'d03923',.017)
+  spin(b,.408,y+.195,z+.36,-.699,()=>{
+   b.orb(0,.133,0,.138,.47,.078,'3ccdc0',11,6)
+   b.rod([0,-.452,.043],[0,.46,.088],.033,lightGold,7,.012)
+  })
+ }
+ function bell(b,x,y,z,k){
+  b.scope(transform(x,y,z,0,0,0,k),()=>{
+   b.rod([0,.237,0],[0,.795,0],.073,beam,8)
+   b.ring(0,.355,0,.146,.062,brass,16)
+   b.orb(0,.098,0,.388,.332,.388,gold,16,7)
+   b.rod([0,-.418,0],[0,.106,0],.49,gold,22,.377)
+   b.ring(0,-.377,0,.49,.071,lightGold,22)
+   b.ring(0,-.241,0,.455,.023,brass,22)
+   b.orb(0,-.513,0,.142,.166,.142,brass,10,6)
+  })
+ }
  function lanternPost(b,s=1){
   b.box(0,.178,0,.593,.44,.574,'c19e74',.103)
   b.rod([0,.26,0],[0,2.91,0],.149,beam,10,.114)
@@ -7839,7 +7940,7 @@ const CityKit=(()=>{
   b.rod([0,2.338,0],[-.558*s,2.91,0],.058,oak)
   b.orb(0,3.129,0,.138,.15,.138,gold)
   light(b,-.764*s,2.326,0,.46)
-  b.star(.037,2.891,.136,.186,gold)
+  b.rod([0,2.906,.051],[0,2.906,.134],.064,brass,7)
   for(let j=0;j<5;j++)b.leaf(b.rand(-.18,.18),.081,b.rand(-.13,.13),j*1.26,.338,.117,.339,.158,'659e2f')
  }
  function planter(b,x,y,z,c='dc573d',w=1.2){
@@ -7916,7 +8017,7 @@ const CityKit=(()=>{
   }
   gable(b,size,depth,h,rise,set)
   chimney(b,-size*.32,h+.491,-.68)
-  if(!smith)door(b,0,front+.034,big?1.08:.826,big?'156791':set[0])
+  if(!smith)door(b,0,front+.034,big?1.08:.826,big?'167868':set[0])
   else{
    b.rod([0,1.018,front],[0,1.018,front+.16],1.066,'61333a',26)
    b.box(0,.568,front+.074,2.133,1.122,.222,deep)
@@ -7936,19 +8037,18 @@ const CityKit=(()=>{
    if(big){
     light(b,x*1.349,2.311,front+.493,.502)
     b.box(x*1.349,2.978,front+.233,.126,.116,.823,beam,.024)
-    b.box(x*.713,h+.14,front+.171,.784,1.238,.224,sea,.067)
-    b.star(x*.713,h+.11,front+.31,.293,'fff185')
+    b.box(x*.735,h-.072,front+.181,.505,.934,.126,'187262',.041)
+    b.box(x*.735,h-.435,front+.244,.505,.085,.061,'ffd660',.013)
    }
   }
-  const crest=big?.784:.429
-  medallion(b,0,h+.429,front+.327,crest,smith?'b23626':big?'196dbe':set[0])
+  gableSign(b,h+(big?.439:.284),front+.316,big,smith)
   if(big){
-   for(let s of [-1,1])wing(b,0,h+.484,front+.351,s,.779)
+   for(let s of [-1,1])eaves(b,s*2.58,h+.139,front+.448,4,s)
    b.box(0,.033,front+.891,3.17,.264,1.487,'e4bd99',.084)
    b.box(0,.168,front+.521,2.766,.187,1.206,'ffe5bf',.086)
    b.box(0,.169,front+1.576,1.536,.027,1.19,'d14831',.012)
    for(const x of [-.718,.718])b.box(x,.192,front+1.576,.064,.022,1.19,gold,.008)
-   b.star(0,h+rise+.36,front+.529,.336,gold)
+   b.rod([0,h+rise+.133,front+.46],[0,h+rise+.138,front+.607],.105,brass,9)
   }
  }
  function tower(b,i=2){
@@ -7964,7 +8064,7 @@ const CityKit=(()=>{
   door(b,0,1.596,.869,jade)
   roof(b,4.495,2.102,colors[i],7,2.705)
   b.rod([0,7.05,0],[0,8.52,0],.057,brass,8)
-  b.star(0,8.542,0,.276,lightGold)
+  b.orb(0,8.542,0,.116,.138,.116,gold)
   b.tube([[0,8.212,0],[.331,8.08,.084],[.777,7.922,.166],[1.221,8.126,.278]],[.337,.281,.214,.003],'ed3336',9,t=>.381*t,.195)
  }
  function font(b){
@@ -7980,7 +8080,7 @@ const CityKit=(()=>{
   }
   b.ring(0,1.525,0,.85,.093,white,36,7)
   b.ring(0,.722,0,.469,.099,gold,29,6)
-  b.orb(0,1.538,0,.277,.208,.276,gold)
+  b.orb(-.482,1.568,0,.286,.408,.254,'7ff8fc')
   for(let j=0;j<8;j++){
    const t=j*turn/8
    b.at(0,0,0,t,()=>{
@@ -7989,35 +8089,82 @@ const CityKit=(()=>{
    })
   }
  }
- function starDial(b){
-  b.rod([0,-.152,0],[0,.192,0],1.757,'b78d68',24)
-  b.rod([0,.162,0],[0,.407,0],1.615,'edc893',24)
-  b.ring(0,.431,0,1.449,.089,gold,36)
-  b.rod([0,.349,0],[0,.671,0],.883,sea,14,.73)
-  b.rod([0,.655,0],[0,.835,0],.829,gold,14,1.014)
-  b.rod([0,.81,0],[0,.912,0],1.042,'274183',18,.98)
-  for(let j=0;j<8;j++){
-   const t=turn*j/8
-   b.at(0,0,0,t,()=>{
-    b.box(0,.368,1.535,.359,.469,.405,'ffdea7',.073)
-    b.orb(0,.596,1.535,.132,.158,.138,j%2?'47dce4':lightGold)
-   })
+ function readingDesk(b){
+  // A tiny outdoor reading room. Books and bottles sit on the lower shelf.
+  b.rod([0,-.141,0],[0,.161,0],1.693,'c19571',24)
+  b.rod([0,.123,0],[0,.265,0],1.551,'efd4aa',24)
+  b.box(0,.841,0,2.143,1.185,1.148,beam,.104)
+  b.box(0,.811,.561,1.929,.932,.073,'493332',.027)
+  for(let j=0;j<2;j++){
+   b.box(0,.396+.433*j,.346,2.324,.086,.852,oak,.034)
+   for(let i=-5;i<6;i++){
+    if(j===1&&i< -1)continue
+    const h=b.rand(.274,.392),x=.164*i
+    const c=b.pick(['ab3d2a','f6a132','32725f','229879','6c527e','435c9a','d95b31'])
+    b.box(x,.444+.433*j+h*.5,.687,.146,h,.294,c,.027)
+    b.box(x,.477+.433*j,.834,.127,.046,.025,'e4ba77',.009)
+   }
   }
+  for(let j=0;j<3;j++)b.box(-.581,.931+j*.113,.681,.605,.105,.338,[jade,brass,'ed9458'][j],.025)
   for(let s of [-1,1]){
-   b.rod([1.374*s,.354,0],[1.294*s,1.946,0],.174,brass,8,.123)
-   b.orb(1.31*s,1.973,0,.189,.18,.187,lightGold)
+   b.box(.986*s,.852,.67,.151,1.089,.177,'ac552c',.028)
+   b.box(1.022*s,.411,0,.321,.251,1.39,brass)
+  }
+  b.box(0,1.363,0,2.629,.212,1.739,'99532e',.091)
+  b.box(0,1.456,0,2.579,.108,1.71,'e99147',.038)
+  b.box(0,1.49,0,1.543,.073,1.737,'0b816b',.032)
+  for(let s of [-1,1]){
+   b.rod([s*1.27,.179,.549],[s*1.27,.66,.549],.266,'bf5524',11,.364)
+   b.ring(s*1.27,.651,.549,.332,.049,'ffb845',14)
+   for(let j=0;j<9;j++)b.leaf(s*1.27,.625,.549,j*2.4,.422,.149,b.rand(.163,.562),.149,b.pick(['4f9022','168844','84bb2a']),.153)
+   Botany.bloom(b,s*1.263,1.158,.591,.174,s<0?'ffe13d':'ff7a4e',7)
+  }
+  // Wax lights and a little blue ink pot.
+  b.orb(-1.057,1.59,.364,.151,.118,.151,'165c7b')
+  b.ring(-1.057,1.693,.364,.089,.034,gold,12)
+  for(let j=0;j<2;j++){
+   const y=1.829+j*.253,z=.508-j*.334
+   b.rod([1.071,1.469,z],[1.071,y,z],.089,white,10)
+   b.orb(1.071,y+.105,z,.058,.119,.058,'ffb824',8,5,0,.154)
   }
  }
- function astrolabe(b){
-  plate(b,0,0,0,1.243,.066,brass)
-  b.scope(transform(0,0,0,-.64,.39,.673),()=>b.ring(0,0,0,1.32,.058,gold,42))
-  b.scope(transform(0,0,0,.82,-.625,-.108),()=>b.ring(0,0,0,1.42,.058,'8efefe',38))
-  b.orb(0,0,0,.811,.811,.811,'2499df',22,12)
-  for(let j=0;j<7;j++){
-   const t=j*turn/7
-   b.at(0,0,0,t,()=>b.star(0,.244*sin(t*2),.802,j===0?.392:.249,j%2?white:lightGold,.089,j%2?4:5))
-   b.orb(1.246*sin(t),1.246*cos(t),0,.122,.122,.122,j%2?gold:white)
+ function spellbook(b){
+  // Local spine is horizontal to the desk, the page normal points at the camera.
+  b.scope(transform(0,0,0,0,-.697,.038),()=>{
+   for(const s of [-1,1]){
+    b.at(0,0,0,-s*.367,()=>{
+     b.box(s*.609,0,-.093,1.236,1.654,.18,'7e2e24',.071)
+     b.box(s*.601,0,-.025,1.201,1.613,.097,gold,.047)
+     b.box(s*.564,0,.109,1.128,1.487,.237,'ffcf7a',.089)
+     b.box(s*.562,0,.227,1.102,1.446,.076,white,.038)
+     for(let j=0;j<5;j++){
+      if(s<0&&j<3)continue
+      const width=j===4?.44:j===0?.53:.776
+      b.box(s*(.196+width*.5),.392-j*.197,.271,width,.051,.015,j?'d3985d':'c74427',.006)
+     }
+     if(s<0){
+      for(let side of [-1,1])spin(b,-.558,.189,.269,-.729*side,()=>b.orb(0,.158,0,.101,.23,.04,side>0?'129f76':'67bc39'))
+      b.rod([-.559,.111,.28],[-.536,.501,.29],.025,'27885a')
+     }
+     if(s===1)b.box(.884,-.716,.29,.173,.514,.052,'ec4425',.018)
+    })
+   }
+   b.rod([0,-.889,-.078],[0,.886,-.078],.124,'ba4c2e',11)
+   for(const s of [-1,1])b.orb(0,s*.832,-.073,.124,.116,.132,gold)
+  })
+ }
+ function carp(b){
+  // Curved bronze fish breaching above the spring. +X is the head.
+  b.tube([[-.687,-.424,0],[-.51,-.154,0],[-.288,.111,0],[.097,.201,0],[.373,.172,0],[.58,.055,0],[.652,-.087,0]],
+   [.13,.217,.312,.366,.322,.223,.076],(i,t,n)=>mix('f39119','ffe488',.43+.41*n.y),13,0,.79)
+  for(const d of [-1,1]){
+   b.tube([[-.586,-.287,0],[-.723,-.435,.139*d],[-.801,-.488,.29*d],[-.864,-.409,.491*d]],[.124,.211,.147,.022],'f68526',9,0,.61)
+   b.orb(.376,.214,d*.26,.082,.083,.04,'533624')
+   b.orb(.401,.245,d*.287,.027,.026,.021,white)
+   b.tube([[.029,.133,d*.214],[-.188,.089,d*.372],[-.357,.09,d*.414]],[.102,.11,.025],'f47a13',8)
   }
+  b.tube([[-.391,.311,0],[-.193,.562,0],[.049,.528,0]],[.06,.117,.019],'f46a1c',7)
+  b.tube([[.628,-.08,0],[.705,-.219,0],[.771,-.421,0],[.78,-.761,0]],[.071,.075,.058,.077],'81f6ff',7)
  }
  function compassArch(b){
   for(const d of [-1,1]){
@@ -8026,9 +8173,8 @@ const CityKit=(()=>{
     for(const [y,r,c] of [[.107,.728,oak],[.431,.699,plaster],[.72,.489,brass],[2.606,.496,brass],[2.849,.619,plaster]]){
      b.box(0,y,0,r*1.835,.267,r*1.84,c,.064)
     }
-    b.star(0,1.681,.466,.306,brass)
-    b.box(.229*d,2.518,.334,.648,1.6,.109,'2673c7',.065)
-    b.star(.222*d,2.111,.446,.214,gold)
+    b.box(.229*d,2.518,.334,.648,1.6,.109,'cf3922',.065)
+    b.box(.229*d,1.888,.398,.648,.082,.064,gold,.021)
     light(b,-d*.646,2.363,.318,.439)
     b.rod([0,2.97,0],[0,3.87,0],.404,'1779a0',12,.026)
     b.orb(0,3.891,0,.107,.111,.115,gold)
@@ -8041,10 +8187,21 @@ const CityKit=(()=>{
     b.box(0,.244,0,.585,.103,.896,brass,.039)
    })
   }
-  medallion(b,0,4.058,.507,.724,'17aa95')
-  for(let d of [-1,1])wing(b,0,4.071,.532,d,.767)
+  // The old city bell is visible from either side of the covered pass.
+  for(const d of [-1,1]){
+   eaves(b,1.92*d,3.761,.458,d<0?9:6,d)
+   eaves(b,1.55*d,3.948,.468,d<0?4:6,d)
+   b.rod([.721*d,4.34,0],[1.438*d,3.824,0],.134,beam,8)
+  }
+  b.box(0,4.33,0,2.19,.191,1.063,beam,.038)
+  for(const d of [-1,1])spin(b,d*.568,4.645,0,-.343*d,()=>{
+   b.box(0,0,0,1.296,.158,1.498,'74402a',.039)
+   for(let i=-3;i<=3;i++)b.box(0,.133,.221*i,1.227,.23,.233,i%2?'199c88':'168d79',.099)
+  })
+  b.box(0,4.981,0,.236,.195,1.71,'41b395',.089)
+  b.rod([0,4.381,.185],[0,4.381,1.123],.072,oak,9)
+  bell(b,0,3.693,.924,.901)
  }
-
  function bunting(b){
   for(let side of [-1,1]){
    const x=side*3.46
@@ -8082,12 +8239,17 @@ const CityKit=(()=>{
    Landmarks.rope(b,[s*1.551,.416,-1.877],[s*1.551,.416,1.877],.316,.043,'f3bc73')
   }
  }
- function lostStar(b){
-  b.star(0,0,0,.536,'e87e0c',.214)
-  b.star(0,0,.058,.476,'ffcc1d',.216)
-  b.star(0,0,.128,.306,'ffed52',.188)
-  for(let i of [-1,1])b.orb(i*.081,.018,.262,.031,.086,.034,deep)
-  b.orb(-.178,.17,.214,.071,.042,.035,'fffdea')
+ function letter(b){
+  b.box(0,0,0,1.177,.82,.124,'b67536',.082)
+  b.box(0,0,.048,1.118,.762,.121,'ffe7a7',.052)
+  for(const d of [-1,1]){
+   b.rod([d*.509,-.338,.102],[d*.032,.059,.113],.017,'eeaa59',5)
+   b.rod([d*.501,.332,.114],[0,-.021,.111],.037,'c5853a',6)
+   b.rod([d*.48,.358,.141],[0,.012,.135],.034,'fffce4',6)
+  }
+  b.rod([0,-.047,.093],[0,-.047,.174],.145,'b91f28',13)
+  plate(b,0,-.047,.161,.109,.027,'eb3a1a')
+  b.orb(0,-.034,.18,.056,.059,.019,gold)
  }
  function billboard(b){
   for(let s of [-.765,.765]){
@@ -8100,10 +8262,10 @@ const CityKit=(()=>{
   for(let i=-1;i<=1;i++)spin(b,i*.562,1.346,.175,b.rand(-.12,.12),()=>{
    b.box(0,0,0,.477,.753,.043,white,.015)
    b.orb(0,.325,.027,.044,.044,.032,'d53227')
-   b.star(0,.087,.03,.162,i===0?gold:jade)
+   b.orb(0,.086,.043,.116,.112,.016,i===0?gold:jade)
    for(let j of [0,1])b.box(0,-.142-j*.12,.031,.272+j*.061,.038,.044,'d78040',.011)
   })
-  medallion(b,0,2.137,.259,.317,jade)
+  b.box(0,2.144,0,2.366,.098,.659,'259e82',.032)
  }
  function anvil(b){
   b.rod([0,-.075,0],[0,.561,0],.517,oak,12,.471)
@@ -8113,7 +8275,59 @@ const CityKit=(()=>{
   b.box(0,1.074,0,1.334,.388,.638,'596484')
   b.box(0,1.263,0,1.349,.126,.651,'7989a2')
   b.tube([[-.53,1.064,0],[-.876,1.114,0],[-1.263,1.268,0]],[.263,.169,.039],'5f7186',10,0,1.081)
-  b.star(0,1.087,.323,.143,lightGold)
+  for(let s of [-1,1])b.orb(.515*s,1.074,.318,.041,.041,.045,'8a98a7',7,4)
+ }
+ // Tokens brought back from the regions sit on the fountain's stone lip.
+ // They have their own meshes so only gifts actually earned need a draw call.
+ function gift(b,n){
+  b.rod([0,0,0],[0,.173,0],.32,brass,15,.27)
+  b.ring(0,.175,0,.264,.047,gold,16)
+  if(n===0){
+   // A marigold from the returning beekeeper.
+   b.rod([0,.14,0],[0,.621,.025],.061,'528835',9)
+   for(const j of [-1,1])spin(b,j*.193,.328,0,j*.68,()=>b.orb(0,0,0,.221,.119,.113,'8ec432'))
+   for(let j=0;j<8;j++)spin(b,0,.711,0,j*turn/8,()=>b.orb(0,.248,0,.149,.223,.163,j%2?'ffdb34':'ffac17',9,6))
+   b.orb(0,.697,.091,.242,.23,.181,'ba5a0e',11,7)
+   b.orb(-.081,.78,.238,.042,.04,.032,lightGold)
+  }else if(n===1){
+   // Fan shell, coral flutes, pearl.
+   b.orb(0,.254,0,.46,.157,.341,'fe887b',12,6)
+   for(let j=-3;j<=3;j++)spin(b,0,.28,-.099,j*.363,()=>{
+    b.orb(0,.361,0,.147,.391,.149,j%2?'f66c64':'ffa37e',10,7)
+    b.orb(0,.446,.118,.057,.271,.046,'ffd7aa',8,4)
+   })
+   b.orb(0,.506,.175,.25,.244,.241,'fff7d9',13,8)
+   b.orb(-.068,.593,.38,.071,.065,.038,'ffffff')
+  }else if(n===2){
+   // A lantern mushroom with luminous turquoise spots.
+   b.orb(0,.456,0,.302,.38,.268,'fff4ba')
+   b.orb(0,.721,0,.514,.273,.466,'bb57c7',13,8)
+   b.orb(0,.806,0,.457,.338,.447,'d462b8',13,8)
+   for(const [x,y,z,r] of [[-.23,.942,.306,.11],[.191,.826,.397,.085],[.096,1.099,.187,.093]]){
+    b.orb(x,y,z,r,r,r,'7cf9eb')
+   }
+   for(const d of [-1,1])b.orb(d*.098,.461,.25,.033,.061,.021,deep)
+  }else if(n===3){
+   // A little snow owl.
+   b.orb(0,.548,0,.402,.437,.365,'adc9dc',12,8)
+   b.orb(0,.729,.046,.386,.362,.33,'f7fcff',12,7)
+   for(const j of [-1,1]){
+    b.rod([j*.243,.918,0],[j*.335,1.17,0],.147,'c3e6f3',9,.014)
+    b.orb(j*.166,.816,.333,.157,.164,.059,'e3eef3')
+    b.orb(j*.161,.821,.376,.074,.09,.042,deep)
+    b.orb(j*.365,.429,0,.126,.212,.151,'68a4d1')
+   }
+   b.rod([0,.698,.364],[0,.625,.49],.083,'ffb928',7,.024)
+  }else{
+   // A winged sun from the cloud harbour.
+   for(const j of [-1,1])for(let k=0;k<3;k++){
+    spin(b,j*(.285+k*.072),.443+k*.151,0,j*.49,()=>b.orb(0,0,0,.304,.119,.127,white))
+   }
+   b.orb(0,.624,.066,.346,.362,.194,'fc7f0a',15,8)
+   b.orb(0,.662,.159,.31,.312,.181,'ffca27',15,8)
+   b.orb(-.101,.769,.31,.07,.06,.021,lightGold)
+   for(let j=-1;j<=1;j++)spin(b,0,.643,.07,j*.665,()=>b.rod([0,.334,0],[0,.56,0],.073,gold,6,.028))
+  }
  }
  function library(){
   const list={}
@@ -8124,14 +8338,16 @@ const CityKit=(()=>{
   add('landmarkTower',tower)
   add('landmarkArch',compassArch)
   add('landmarkBunting',bunting)
-  add('landmarkDial',starDial)
-  add('landmarkAstral',astrolabe)
+  add('landmarkLibrary',readingDesk)
+  add('landmarkBook',spellbook)
+  add('carp',carp)
+  for(let i=0;i<5;i++)add('souvenir'+i,b=>gift(b,i))
   add('landmarkFont',font)
   add('landmarkLamp',lanternPost)
   add('landmarkNotice',billboard)
   add('landmarkSeat',seat)
   add('landmarkSkiff',Landmarks.skiff)
-  add('pier',quay);add('anvil',anvil);add('lucky',lostStar)
+  add('pier',quay);add('anvil',anvil);add('letter',letter)
   return list
  }
  return {library}
@@ -8139,7 +8355,7 @@ const CityKit=(()=>{
 
 ;
 'use strict'
-// Starfall. Local XZ layout is centred on the bell court. All entry points
+// Windcross. Local XZ layout is centred on the bell court. All entry points
 // have a separate interaction anchor on walkable ground in front of the prop.
 const CityMap=(()=>{
  const {N,H,Q,smooth,noise,lerp,index,sample,clamp}=Atlas
@@ -8148,21 +8364,21 @@ const CityMap=(()=>{
  const gate=pt(6.17,-2.8),van=pt(6.58,5.684),dial=pt(-6.445,5.83)
  const guild=pt(-6.965,-2.436),forge=pt(-13.62,-.486),harbor=pt(14.381,7.2)
  const sites=[
-  ['guild','星環公會','Y',-6.295,.859,guild,1.458],
+  ['guild','冒險公會','Y',-6.295,.859,guild,1.458],
   ['gate','啟程','Enter',6.17,-1.876,gate,1.206],
-  ['stars','背包星圖','N',-4.613,7.21,dial,1.06],
-  ['shop','旅裝舖','B',4.839,6.921,van,1.043],
-  ['smith','試排工房','L',-12.831,2.355,forge,1.111],
+  ['stars','旅團天賦','N',-4.613,7.21,dial,1.06],
+  ['shop','旅裝店','B',4.839,6.921,van,1.043],
+  ['smith','試裝工坊','L',-12.831,2.355,forge,1.111],
   ['harbor','航海圖','M',13.43,8.512,harbor,.763],
-  ['font','願星泉','F',-.595,.376,source,1.93]
+  ['font','廣場噴泉','F',-.595,.376,source,1.93]
  ].map(([id,name,key,x,z,obj,h])=>({id,name,key,...pt(x,z),obj,h}))
  const gems=[
-  [-13.487,7.181,'工房南面的小花園'],[-7.428,-10.91,'公會後方的風車園'],[6.199,-13.77,'星門北面的橋頭'],
+  [-13.487,7.181,'工房南面的小花園'],[-7.428,-10.91,'公會後方的風車園'],[6.199,-13.77,'城門北面的橋頭'],
   [16.763,7.15,'東面木棧橋'],[-1.431,15.642,'南岸長椅旁']
  ].map(([x,z,name],i)=>({...pt(x,z),name,i}))
  const company=[[-3.65,1.831,'SE'],[2.231,-1.339,'SW'],[3.012,5.941,'SW'],[-2.841,5.812,'SE']].map(([x,z,dir])=>({...pt(x,z),dir}))
  function create(){
-  const book={name:'星環城',seed:64721,sea:false,abyss:false,falls:[]}
+  const book={name:'風渡城',seed:64721,sea:false,abyss:false,falls:[]}
   const zones=Array.from({length:13},(_,i)=>i?{x:6,z:6,r:1}:{...spawn,r:11,name:book.name})
   const fieldOf=v=>new Float32Array(N*H).fill(v)
   const land=fieldOf(50),water=fieldOf(18),track=fieldOf(10),stone=fieldOf(11),deck=fieldOf(-100)
@@ -8272,10 +8488,10 @@ const CityMap=(()=>{
   }
   const font=put('landmarkFont',source.x,source.z)
   bulk(font,0,0,1.879)
-  put('lucky',font.x,font.z,0,1.124,1.124,1.124,font.y+2.388,'gleam')
-  const astro=put('landmarkDial',dial.x,dial.z,.167)
-  bulk(astro,0,0,1.711)
-  put('landmarkAstral',dial.x,dial.z,.167,1,1,1,astro.y+1.961,'dial')
+  put('carp',font.x,font.z,-.237,1.13,1.13,1.13,font.y+2.193,'spring')
+  const shelf=put('landmarkLibrary',dial.x,dial.z,.167)
+  bulk(shelf,0,0,1.711)
+  put('landmarkBook',dial.x,dial.z,.224,1,1,1,shelf.y+2.41,'folio')
   const arch=put('landmarkArch',gate.x,gate.z,-.097,.879)
   for(const t of [-1,1])bulk(arch,2.365*t,0,.728)
   for(let j=-1;j<=1;j++)solid(van.x+j,van.z+.237*j,.94,'shop')
@@ -8305,7 +8521,7 @@ const CityMap=(()=>{
    const b=place(key,x,z,rnd(-1,1),k)
    bulk(b,0,0,.393)
   }
-  const stars=gems.map(g=>put('lucky',g.x,g.z,.076,.876,.876,.876,s.height(g.x,g.z)+1.12,'gleam'))
+  const stars=gems.map(g=>put('letter',g.x,g.z,.076,.876,.876,.876,s.height(g.x,g.z)+1.12,'gleam'))
   const mill=place('landmarkMill',-8.14,-21.082,.14,.989,.989,.989,1.249)
   put('sails',...offset(mill,0,2.915),.14,.989,.989,.989,mill.y+5.071,'mill')
   put('wheel',...offset(mill,3.215,.044),1.711,.818,.818,.818,1.539,'wheel')
@@ -8361,7 +8577,11 @@ const CityMap=(()=>{
    const a=TAU*j/60,r=20.32+rnd(-1.273,2.213)
    ponds.push({x:100+sin(a)*r/.934,z:90+cos(a)*r,y:0})
   }
-  return {batches,obstacles,dapple,nearby,clear,stars,gems,sites,smoke,ponds,source,gate,van,company,
+  const souvenirs=gems.map((_,j)=>{
+   const a=(j-2)*.679
+   return put('souvenir'+j,font.x+1.824*sin(a),font.z+1.824*cos(a),a*.28,.848,.848,.848,font.y+.624,'gift')
+  })
+  return {batches,obstacles,dapple,nearby,clear,stars,gems,souvenirs,sites,smoke,ponds,source,gate,van,company,
    trinkets:[],sparks:[],ambience:[],banners:[],trail:[],dressing:[],west:1}
  }
  return {create,spawn,sites,gems,company,gate,van,source}
@@ -8918,10 +9138,19 @@ class HillWorld{
      const v=p.opened===null?0:this.state.motion===false?1:Math.min(1,Math.max(0,(this.state.time-p.opened)/.48))
      const turnOpen=1+(v-1)*(v-1)*(2.52*(v-1)+1.52)
      a.multiply(turn.makeTranslation(0,.88,-.57)).multiply(turn.makeRotationX(-1.75*turnOpen))
-    }else if(p.spin==='dial'){
-     a.multiply(turn.makeRotationY(.661*t)).multiply(turn.makeRotationZ(.234*Math.sin(t+.36)))
+    }else if(p.spin==='folio'){
+     a.multiply(turn.makeRotationY(.219*Math.sin(.978*t))).multiply(turn.makeRotationZ(.054*Math.sin(t+.36)))
+     a.elements[13]+=.069*Math.sin(t*1.62+p.seed)
+    }else if(p.spin==='gift'){
+     const age=this.state.motion===false?2:Math.max(0,this.state.time-(p.unwrapped??0))
+     const u=Math.min(1,age/.535),k=Math.max(.003,1+Math.pow(u-1,2)*(2.61*(u-1)+1.61))
+     a.multiply(turn.makeScale(k,k,k))
+     a.elements[13]+=.358*Math.sin(Math.PI*u)
+    }else if(p.spin==='spring'){
+     a.multiply(turn.makeRotationZ(.041*Math.sin(2.759*t)))
+     a.elements[13]+=.051*Math.sin(t*2.193)
     }else if(p.spin==='gleam'){
-     a.multiply(turn.makeRotationY(.545*Math.sin(t*1.76+p.seed))).multiply(turn.makeRotationZ(.146*Math.sin(t*2.479+2*p.seed)))
+     a.multiply(turn.makeRotationX(-.535)).multiply(turn.makeRotationY(.413*Math.sin(t*1.76+p.seed))).multiply(turn.makeRotationZ(.146*Math.sin(t*2.479+2*p.seed)))
      a.elements[13]+=.127*Math.sin(t*2.494+p.seed)
     }else if(p.spin==='boat'){
      a.multiply(turn.makeRotationZ(.058*Math.sin(t*1.2+p.seed)))
@@ -9008,6 +9237,15 @@ class HillWorld{
 
 ;
 'use strict'
+// 3D props re-sculpted for the guild share their paths across game and codex.
+// The replay prototypes can still use the original unmodified 72-piece set.
+const newWares='W01 W02 W05 W06 W07 W10 W11 W12 W13 W14 W15 W16 W19 W20 W21 W22 W23 W24 A02 A03 A04 A05 A06 A07 R03 C02 C06 M01 M04 S09'
+const goods=new Set(newWares.split(' '))
+const stockArt=id=>(goods.has(id)?'wares/':'../UI/')+id+'.png'
+
+
+;
+'use strict'
 const $=id=>document.getElementById(id),main=document.querySelector('main'),deals=[...document.querySelectorAll('.deal')]
 const C=id=>{const c=$(id).getContext('2d');c.scale(2,2);c.imageSmoothingQuality='high';return c}
 const ctx=C('field'),ui=C('ui'),PI=Math.PI,TAU=2*PI
@@ -9020,6 +9258,15 @@ onresize=()=>{
  const portrait=h>w*1.15
  scale=portrait?Math.min(w/640,h/1392):Math.min(w/1200,h/676)
  main.style.setProperty('--scale',scale)
+ const compact=h<535&&w>h*1.39
+ main.classList.toggle('lowWide',compact)
+ const unit=portrait?Math.min(w/449,h/795):compact?Math.min(w/758,h/396):Math.min(w/484,h/684)
+ // Let the paused scene run all the way under the menu even on wider screens.
+ const cover=Math.max(w/1200,h/676)/scale
+ main.style.setProperty('--scene-cover',cover)
+ main.style.setProperty('--settings-scale',unit/scale)
+ main.style.setProperty('--whole-width',w/scale+'px')
+ main.style.setProperty('--whole-height',h/scale+'px')
  // Leave the HUD at 2×. Match the more expensive action surface to the
  // actual pixel density so an ordinary 1200 px screen avoids 4× overdraw.
  const factor=portrait?2:bound(Math.ceil(scale*(window.devicePixelRatio||1)*4)/4,1,2)
@@ -9063,7 +9310,7 @@ function load(key,url){
 layers.forEach((k,j)=>j>=5&&load(j,'../scene/layers/_7__'+k+'.png'))
 
 const db=Object.fromEntries(catalog.items.map(i=>[i.id,i]))
-for(let id of Object.keys(db))load(id,'../UI/'+id+'.png')
+for(let id of Object.keys(db))load(id,stockArt(id))
 function crop(c,id,rect,x,y,w=rect[2],h=rect[3]){
  c.drawImage(images[id],...rect,x,y,w,h)
 }
@@ -9168,7 +9415,7 @@ function hud(){
  if(hero.chill>0)label(meter,'緩速',132,92,15,'#9affff')
  }
  meter.restore()
- if(fight&&showVitals>0){meter.save();meter.globalAlpha=showVitals;starGauge();traitMeter();meter.restore()}
+ if(fight&&showVitals>0){meter.save();meter.globalAlpha=showVitals;energyBar();traitMeter();meter.restore()}
  if(fight)bearingMarkers()
  if(trial&&fight){routeMeter(cx);meter.restore();return}
  const boss=fight&&mobs.find(m=>m.k===3&&m.hp>0)
@@ -9178,7 +9425,7 @@ function hud(){
   const g=meter.createLinearGradient(cx-w,0,cx+w,0)
   g.addColorStop(0,'#2f262000');g.addColorStop(.25,'#27190e74');g.addColorStop(.75,'#27190e74');g.addColorStop(1,'#2f262000')
   meter.fillStyle=g;meter.beginPath();meter.ellipse(cx,38,w,25,0,0,TAU);meter.fill()
-  label(meter,atHome()?'星環城':boss?bossName():camp||showingPanel()?zoneTitle():roadCaption(),cx,34,camp?24:21,'#fffee9','#492d18',3.2)
+  label(meter,atHome()?'風渡城':boss?bossName():camp||showingPanel()?zoneTitle():roadCaption(),cx,34,camp?24:21,'#fffee9','#492d18',3.2)
   if(fight){
    const f=boss?boss.hp/boss.max:stageStats.kills/waveSize
    const w=boss?205:122
@@ -9191,7 +9438,7 @@ function hud(){
   if(camp||fight&&!prefs.minimal){
    const x=narrow?528:941,y=narrow?108:40
    rounded(meter,x-41,y-15,82,30,15,'#3c210a8a')
-   crop(meter,10,[0,85,32,32],x-38,y-13,26,26);label(meter,gold,x+12,y,18,'#fff1b2','#633201',2)
+   mintToken(meter,x-38,y-13,26,26);label(meter,gold,x+12,y,18,'#fff1b2','#633201',2)
   }
  }
  meter.restore()
@@ -9277,12 +9524,49 @@ const variants={
  boots:['A05',['11','11'],[5,245,111,85],-2,-15],
  book:['W10',['11','11'],[166,260,104,100],0,1]
 }
+// The supplied 72-piece pack also serves the older prototypes. Localise it
+// here, before recipes, the codex and passive rules read the same item records.
+const travelItems={
+ W01:['潮汐法珠','金圈包住透明的海藍法珠。','放入晶輪中央，正好填滿一格缺口。'],
+ W07:['海風翼弩','薄荷色的弓臂向兩側展開，中央鑲著海藍寶石。'],
+ W12:['咚咚戰鼓','紅鼓纏著交叉的米白綁繩，收納時鼓槌放在下方。'],
+ W03:['晨曦長劍','象牙銀劍刃，金色護手和紅色圓尾。'],W04:['藍鋼長槍','藍晶槍尖，細長握柄。'],W09:['橡木飛盾'],
+ W10:['紫晶魔導書','書頁以黃金包角，封面鑲著寶石。'],
+ W13:['旋葉飛刃','兩片嫩葉以綠寶石相接。'],
+ W17:['日耀飛鏢'],W20:['雙音叉'],W23:['熔火鎖鏈','五枚紅橙色鏈節連成兩次轉折。'],
+ W24:['黎明晶輪','深藍晶輪繞過八格，中央鏤空。','中央可放進一顆法珠。'],
+ A01:['赤羽頭盔'],A03:['鎖甲背心','凸出的肩甲保護左肩。'],A07:['緋紅披風','金扣繫著紅布，右側較長。'],
+ R03:['琥珀吊墜','金鏈垂下一顆切面琥珀。'],
+ C02:['魔力藥水','水滴形瓶子，裝著清澈藍液。'],M01:['魔晶砂','裝滿晶砂的小布袋。'],
+ G06:['隕石','帶著焰尾的隕石。'],G07:['護壁','琉璃結界。'],G10:['石衛'],
+ S09:['厚壁','深藍底上鑲著銀色護壁。'],S07:['迴響','粉晶與波紋。'],S12:['共鳴','四枚共鳴晶片。']
+}
+for(const [id,[name,art,fit]] of Object.entries(travelItems)){
+ const item=db[id]
+ item.name=name
+ if(art)item.art=art
+ if(fit)item.fit=fit
+}
+for(const id of ['G06','G07','G10'])db[id].tags=db[id].tags.map((tag,j)=>j===2?'奧術':tag)
+db.G10.effect='召喚 1 名石衛，每秒造成 25 傷害，持續 9 秒。重新召喚會替換原有石衛。'
+db.W15.fit='右下方可放紫晶魔導書或赤熊拳套。'
+db.S09.fit='護壁的盾量從 55 提高到 74.25。'
+db.A02.fit='可原位替換赤羽頭盔。'
+db.M04.effect='縫上護符，最大生命 +10。每件防具限一次。'
+for(const pair of catalog.pairs){
+ if(pair.a==='G05'&&pair.b==='G06'){
+  pair.name='碎岩風暴'
+  pair.effect='隕石落在旋風內，向外濺出 4 顆碎岩，每顆造成 15 傷害。'
+ }
+ if(pair.a==='G07'&&pair.b==='G08')pair.effect='護壁生效時，回春把溢出的治療轉為護盾。最多補回 20 點，不超過本次盾量上限。'
+ if(pair.a==='G09'&&pair.b==='G10')pair.effect='石衛登場時，芽靈攻速提高 25%，持續 4 秒。重複觸發會刷新時間。'
+}
 // This adventure is manually aimed. Keep the supplied catalogue file intact.
 for(const [id,effect] of Object.entries({
  G01:'朝瞄準方向發射火球，基礎傷害 40。',
  G02:'在瞄準處點燃火圈，落地及其後每秒造成 18 傷害，維持 4 秒。',
  G04:'向瞄準方向放電，擊中首名敵人後再跳 2 次，每次造成 35 傷害。',
- G06:'在瞄準處標出落點，0.55 秒後隕星落下，造成 110 傷害。',
+ G06:'在瞄準處標出落點，0.55 秒後隕隕落下，造成 110 傷害。',
  G12:'展開跟隨自己的冰霧，每秒造成 20 傷害及 25% 減速，維持 5 秒。',
  S06:'持續時間 ×1.50。再次施放時，重疊的同源法陣會刷新。'
 }))db[id]={...db[id],effect}
@@ -9356,12 +9640,12 @@ function linksTo(s,g,bag=inventory){
 const supports=(s,g,bag=inventory)=>linksTo(s,g,bag).length>0
 // Every weapon has a real effect. The second component is applied only along a shared edge.
 const weaponRules={
- W01:[0,'星光','v',.22], W02:[8,'自然','v',.18], W03:[15,'傷害','v',.06],
+ W01:[0,'奧術','v',.22], W02:[8,'自然','v',.18], W03:[15,'傷害','v',.06],
  W04:[18,'飛射','v',.19], W05:[24,'範圍','r',.16], W06:[31,'雷電','v',.35],
  W07:[12,'飛射','c',.18], W08:[15,'水','v',.42], W09:[0,'守護','v',.25],
  W10:[0,'傷害','v',.24], W11:[21,'守護','c',.12], W12:[10,'召喚','v',.36],
  W13:[13,'風','c',.22], W14:[21,'火焰','v',.16], W15:[24,'持續','t',.24],
- W16:[4,'回復','v',.38], W17:[20,'星光','v',.38], W18:[36,'寒冰','v',.32],
+ W16:[4,'回復','v',.38], W17:[20,'奧術','v',.38], W18:[36,'寒冰','v',.32],
  W19:[17,'飛射','v',.42], W20:[9,'通用','c',.14], W21:[28,'水','c',.24],
  W22:[26,'雷電','c',.25], W23:[8,'連鎖','v',.48], W24:[16,'通用','v',.36]
 }
@@ -9441,9 +9725,9 @@ function equipmentText(i){
  })[i.id]||db[i.id].effect
 }
 const boons={
- sword:['晨星之鋒','W18','主攻威力提高 35%。'],
+ sword:['淬鋼之鋒','W18','主攻威力提高 35%。'],
  oak:['古樹之心','A01','生命上限 +45，受傷減少 2 點。'],
- arcane:['星火燎原','W01','所有傷害技能的威力加成提高 18%。'],
+ arcane:['魔力湧動','W01','所有傷害技能的威力加成提高 18%。'],
  breeze:['疾風步','A05','移速 +15%，閃避冷卻縮短三分之一。'],
  harvest:['滿載而歸','R04','每波多得 5 金幣，清場額外回復 20 生命。'],
  dawn:['破曉之光','W24','每波首 8 秒獲得 50 護盾。']
@@ -9530,16 +9814,16 @@ function applyWish(rule){
 // Draw small transparent sprites locally. The source catalogue remains unchanged.
 const cuts={
  T01:['回梭','G01 G03','飛彈穿透敵人，到準星後折返追上你。去回程各可命中一次，回程威力 85%。','#39dace','#085aa5','M29 48H60C80 48 80 24 61 24H29M41 12L28 24L41 36','S01','S07'],
- T02:['環星','G01 G03 G04','改成環繞自身的星體，持續 2.4 秒。每次命中造成 78% 威力。靠走位控制半徑。','#f993eb','#5a2ba2','M28 52C11 40 47 9 65 24C80 39 43 66 28 52ZM46 38L49 40','S05','S12'],
- T03:['星錨','G02 G05 G06 G11 G12','在瞄準處埋下印記。再按同一技能或主攻引爆，最多保留 6 秒。可遠距放置原本跟身的範圍技。','#97ebff','#1654b6','M47 14V61M33 28H61M23 43Q46 75 70 43M47 18V18','S06','S07'],
+ T02:['環繞','G01 G03 G04','改成環繞自身的法球，持續 2.4 秒。每次命中造成 78% 威力。靠走位控制半徑。','#f993eb','#5a2ba2','M28 52C11 40 47 9 65 24C80 39 43 66 28 52ZM46 38L49 40','S05','S12'],
+ T03:['伏印','G02 G05 G06 G11 G12','在瞄準處埋下印記。再按同一技能或主攻引爆，最多保留 6 秒。可遠距放置原本跟身的範圍技。','#97ebff','#1654b6','M47 14V61M33 28H61M23 43Q46 75 70 43M47 18V18','S06','S07'],
  T04:['流痕','G02 G05 G11 G12','朝準星滑行最多 3.7 米，沿路留下四道縮小的法陣。每道造成 55% 威力，持續型仍會脈衝。','#ffd75e','#bd3023','M20 45H49L36 60L75 31H45L59 16Z','S04','S05'],
  T05:['鏡心','G07 G08','把治療或盾量封在鏡中 6 秒。再次施放或成功格擋時釋放原技能，並向周圍反震。完美格擋的反震加倍。','#7df4af','#0c777c','M46 13L67 25V39Q64 52 46 62Q28 52 25 39V25ZM46 27V46M36 36H56','S09','S12'],
  T06:['合靈','G09 G10','把同伴合成一隻巨靈。牠會模仿你的每次主攻，造成相當於全隊 1.25 倍的範圍傷害。','#bffa60','#217840','M46 59V32Q44 13 21 18Q19 41 46 40Q65 45 72 24Q52 17 46 40','S08','S03'],
  T07:['幻鋒','W','鑲在武器上，主攻第三擊和蓄力重擊會留下一道殘影，0.36 秒後在原地再攻擊一次，威力 70%。同類不疊加。','#ffaf83','#bc286a','M22 56L53 20L63 18L60 29L28 58M44 59L70 33','S04','S07'],
- T08:['裂地','A W09','鑲在防具或星木飛盾上。閃避落地時向四周擊退敵人，地面預警中起步可多震一次。同類不疊加。','#ffe277','#b46518','M19 49L34 34L46 47L57 23L74 49M25 57H69','S09','S05'],
+ T08:['裂地','A W09','鑲在防具或橡木飛盾上。閃避落地時向四周擊退敵人，地面預警中起步可多震一次。同類不疊加。','#ffe277','#b46518','M19 49L34 34L46 47L57 23L74 49M25 57H69','S09','S05'],
  T09:['光織','G01 G03 G04','按住技能引導光束，移動準星可掃射。每 0.28 秒穿透一次，共六次，每次威力 65%。鬆開提早收招。','#f9ff7c','#168ebe','M17 40H56M28 24L52 32M28 56L52 48M67 26L71 36L80 40L71 44L67 54L63 44L54 40L63 36Z','S03','S06'],
- T10:['天河','R','鑲在飾物上。星徽爆發改成朝瞄準方向接連落下四顆星，每顆威力 74%。同類不疊加。','#fff5d3','#6f36a9','M22 55L48 29M41 58L65 34M24 33L42 15M62 11V27M54 19H70','S02','S12'],
- T11:['弦月','W','鑲在武器上。主攻及蓄力重擊轉為向前飛行 7.5 米的月牙波。穿透敵群，每名敵人受原本 76% 傷害。保留重斬與流派效果。','#aeb4ff','#393098','M69 55Q13 59 37 15Q35 44 69 55ZM63 18V33M56 25H70','S01','S05'],
+ T10:['天河','R','鑲在飾物上。奧義改成朝瞄準方向接連落下四顆隕石，每顆威力 74%。同類不疊加。','#fff5d3','#6f36a9','M22 55L48 29M41 58L65 34M24 33L42 15M62 11V27M54 19H70','S02','S12'],
+ T11:['弦月','W','鑲在武器上。主攻及蓄力重擊轉為向前飛行 7.5 米的月牙波。穿透敵群，每名敵人受原本 76% 傷害。保留蓄力與流派效果。','#aeb4ff','#393098','M69 55Q13 59 37 15Q35 44 69 55ZM63 18V33M56 25H70','S01','S05'],
  T12:['折躍','A','鑲在防具上。閃避落地後，冷卻期間最多 1.2 秒內再按閃避，可瞬間返回起點一次。回程不觸發落地效果。','#7afff1','#34409e','M30 12Q11 36 30 60M63 60Q83 36 63 12M32 36H60M48 25L60 36L48 47','S04','S09']
 }
 const isCut=i=>i?.id?.[0]==='T'
@@ -9598,7 +9882,7 @@ function socketGem(gem,host){
  resetChoice();selected=host
  shopAction('G03');sound('socket');changed()
  if(typeof ringPlacement==='function')ringPlacement(host,true)
- say(nameOf(host)+'　✦　'+nameOf(gem));return true
+ say(nameOf(host)+'　◆　'+nameOf(gem));return true
 }
 function removeGem(i){
  if(!i?.cut||!prep()||modal||!owned().includes(i))return
@@ -9617,10 +9901,10 @@ const paths={
  glacier:['白霜封庭','寒冰','W18 R02 A05','打中緩速敵人的第三擊或蓄力攻擊會碎冰，凍結附近敵人 1 秒。','#83edff'],
  storm:['踏雷行者','雷電','W22 W06 R05','施放雷弧儲起電荷。下次閃避時沿路留下電流，擊中沿途敵人。','#dc94ff'],
  grove:['森之盟約','召喚','W12 W02 A02','每次完成三連擊，召回同伴到身旁，為自己及同伴回復 6 生命。','#b1ef65'],
- aegis:['星盾誓約','守護','W09 A03 W24','完美格擋補回 15 點盾量，並刷新星盾冷卻。','#83bdff'],
- zephyr:['風眼聚流','風','W13 W07 A07','旋風每次脈衝前，將外圈 1.5 米內的小怪捲向中心。可配星錨遠距聚怪。','#64ffdc'],
+ aegis:['堅壁誓約','守護','W09 A03 W24','完美格擋補回 15 點盾量，並重置護壁冷卻。','#83bdff'],
+ zephyr:['風眼聚流','風','W13 W07 A07','旋風每次脈衝前，將外圈 1.5 米內的小怪捲向中心。可配伏印遠距聚怪。','#64ffdc'],
  spring:['花露之約','回復','W16 R03 A08','施放回春後留下一朵花。4 秒內，站在花旁的你和同伴每秒回復 6 生命。','#b5ff66'],
- aurora:['星雨使者','星光','W01 W17 R06','爆發後 5 秒內，每次手動施放星光技能，會在準星處追加一顆 66 傷害的小隕星。','#ffd550'],
+ aurora:['隕石使者','奧術','W01 W17 R06','發動奧義後 5 秒內，每次手動施放奧術技能，會在準星處追加一顆 66 傷害的小隕石。','#ffd550'],
  tide:['潮風逐浪','水','W08 W21 R05','潮汐推開敵人後，3 秒內突進可拉回附近沾水的敵人，首領除外。','#4afcec']
 }
 function pathLinks(bag=inventory){
@@ -9749,6 +10033,8 @@ function guildEmblem(i,sign,colour){
   positions.push([X+50,Y+48])
  }
  const marks={
+  meteor:'M-29 5Q-21 -12 1 -23L-6 -10L30 -33L15 -5L32 -14Q23 7 7 24Q-24 41 -29 5ZM-16 12A10 10 0 1 0 4 9A10 10 0 1 0 -16 12',
+  wall:'M-33 24V-2L-21 -2V-13H-32V-28H-19V-20H-7V-28H7V-20H19V-28H32V-13H21V-2H33V24H11V12A11 11 0 0 0 -11 12V24Z',
   ward:'M1 15L15 3L29 15L27 53L7 68L-12 62L-23 48L-24 14Z M-17 21L-16 44L3 57L17 45L17 21L0 14Z',
   sun:'M0 -33L7 -15L23 -25L16 -7L35 0L16 7L23 25L7 15L0 34L-7 15L-23 25L-16 7L-35 0L-16 -7L-23 -25L-7 -15Z M-8 0A8 8 0 1 0 8 0A8 8 0 1 0 -8 0',
   spear:'M0 -34L15 -6L5 3V30H-5V3L-15 -6Z M-24 1L-16 10V23L-28 10ZM24 1L16 10V23L28 10Z',
@@ -9765,7 +10051,6 @@ function guildEmblem(i,sign,colour){
   mist:'M-31 -8Q-34 -22 -15 -18Q-8 -37 8 -22Q17 -20 12 -10H-24Q-29 -9 -31 -8 M-32 9Q-32 -5 -15 -4H15Q19 -21 29 -8Q39 9 18 9Z M-21 16H26Q24 28 6 23H-18Z',
   twin:'M-32 28L-15 -4L18 -31L0 -1ZM-12 31L3 5L32 -19L19 8Z'
  }
- const dot=(x,y)=>{c.beginPath();c.arc(x,y,4,0,7);c.fill()}
  positions.sort((p,q)=>Math.hypot(p[0]-a.width/(2*c.getTransform().a),p[1]-50*i.height)-Math.hypot(q[0]-50*i.width,q[1]-50*i.height))
  for(const [n,[x,y]] of positions.entries()){
   c.save();c.translate(x,y)
@@ -9774,9 +10059,10 @@ function guildEmblem(i,sign,colour){
   if(!n&&sign==='rain')c.rotate(.3)
   c.fillStyle=metal(c,0,-28,14,34,'#fffffa','#fffbd7',n?'#ffcc36':'#ffdb48')
   c.shadowColor='#51122585';c.shadowBlur=11;c.shadowOffsetY=7
-  const star='M-27 0Q-4 -4 0 -27Q4 -4 27 0Q4 4 0 27Q-4 4 -27 0'
-  c.fill(new Path2D(n?star:marks[sign]),'evenodd')
-  if(n)dot(-22,21)
+  if(n){
+   c.beginPath();c.arc(0,0,12,0,Math.PI*2);c.fill()
+   c.shadowColor='transparent';c.fillStyle=teaTone(colour,-.13);c.beginPath();c.arc(0,0,6,0,Math.PI*2);c.fill()
+  }else c.fill(new Path2D(marks[sign]),'evenodd')
   c.restore()
  }
  return a.toDataURL()
@@ -9787,7 +10073,6 @@ function guildGear(i,type,colour){
  const tint=metal(c,-29,-69,32,57,teaTone(colour,.55),colour,teaTone(colour,-.28),colour)
  const stroke=(s,col,w=9)=>{c.strokeStyle=col;c.lineWidth=w;c.stroke(new Path2D(s))}
  const fill=(s,col=tint)=>{c.fillStyle=col;c.fill(new Path2D(s))}
- const star=(x,y,r=1)=>{c.save();c.translate(x,y);c.scale(r,r);fill('M0 -23L7 -9L23 -6L11 5L14 21L0 14L-14 21L-11 5L-23 -6L-7 -9Z',gold);c.restore()}
  const gem=(x,y,r=1)=>{c.save();c.translate(x,y);c.scale(r,r);stroke('M0 -23L20 0L0 23L-20 0Z',gold,10);fill('M0 -23L20 0L0 23L-20 0Z',tint);fill('M0 -23L0 0H-20Z','#fff7');c.restore()}
  c.translate(i.width*50,i.height*50)
  c.shadowColor='#3d171850';c.shadowBlur=8;c.shadowOffsetY=6
@@ -9812,7 +10097,7 @@ function guildGear(i,type,colour){
   stroke('M0 -62V121','#84412c',38);stroke('M-8 -80V125','#b9643c',14)
   fill('M-135 -143Q-79 -122 0 -126Q79 -122 135 -143Q106 -118 134 -69L66 -54L23 -86H-24L-66 -54L-134 -69Q-106 -118 -135 -143',tint)
   fill('M-134 -69L-69 -54L-22 -86L-69 -71L-124 -85ZM134 -69L69 -54L22 -86L69 -71L124 -85Z',gold)
-  stroke('M-10 49H10M-10 122H10',gold,26);star(0,-102,1.4)
+  stroke('M-10 49H10M-10 122H10',gold,26);gem(0,-102,1.18)
  }else if(type==='crossbow'){
   stroke('M0 -106V118','#80411d',47);stroke('M0 -93V112',tint,35)
   stroke('M-123 -77L0 5L123 -77',gold,5)
@@ -9822,17 +10107,17 @@ function guildGear(i,type,colour){
   gem(0,-64,1.22);stroke('M-17 119H17',gold,23)
  }else if(type==='crescent'){
   stroke('M-99 -106V125',tint,32);stroke('M-82 -108Q83 -176 135 -54Q41 -97 -77 -66',ice,9)
-  fill('M-82 -108Q83 -176 135 -54Q41 -114 -77 -81',tint);star(-99,-95,1.4)
+  fill('M-82 -108Q83 -176 135 -54Q41 -114 -77 -81',tint);gem(-99,-95,1.06)
   stroke('M-109 122H-89M-109 21H-89',gold,26)
  }else if(type==='codex'){
   stroke('M-66 -76H74V70H-66Z',gold,18);fill('M-66 -76H74V70H-66Z')
   stroke('M-62 -67V64',teaTone(colour,-.25),27);stroke('M-42 -70V65','#dfb954',7)
-  gem(13,-3,1.81);star(13,-3,.86);fill('M-27 70V95L-14 86L-1 95V70Z','#f45062')
+  gem(13,-3,1.81);stroke('M7 -19Q-2 8 22 10',gold,7);fill('M-27 70V95L-14 86L-1 95V70Z','#f45062')
  }else{
   fill('M-73 55Q-96 -41 -51 -75Q-9 -101 63 -73Q95 -43 71 53Z')
   stroke('M-45 -39V0M-7 -53V-8M31 -52V-12',gold,20)
   stroke('M-57 56H54','#3b2856',54);stroke('M-53 32H54M-53 80H54',gold,12)
-  star(0,38,1.45)
+  gem(0,55,.81)
  }
  return a.toDataURL()
 }
@@ -9847,10 +10132,17 @@ function keyStamp(i){
   c.save();c.translate(0,offset);line(key,10+d,color)
   c.beginPath();c.arc(0,-23,19+d*.5,0,Math.PI*2);c.fillStyle=color;c.fill();c.restore()
  }
- c.fillStyle='#a95724';c.fill(new Path2D('M-11 -22L-2 -25L1 -34L4 -25L12 -22L4 -19L1 -11L-2 -19Z'))
+ c.globalCompositeOperation='destination-out'
+ c.beginPath();c.arc(0,-23,10,0,Math.PI*2);c.fill()
+ c.globalCompositeOperation='source-over'
+ line('M-10 -23A10 10 0 0 1 10 -23',3.7,'#b55517')
  line('M-16 -23Q-14 -39 1 -39M-2 -1V32',2.8,'#fff8c3')
  line('M-6 8H6',6,'#ed8117');line('M-6 6H6',6,'#ffdb42')
  return a.toDataURL()
+}
+if(typeof document!=='undefined'){
+ load('G06',guildEmblem(db.G06,'meteor','#f56757'))
+ load('G07',guildEmblem(db.G07,'wall','#4584dd'))
 }
 
 ;
@@ -9861,7 +10153,8 @@ function keyStamp(i){
 let job='knight'
 const guild={
  knight:{
-  name:'騎士',title:'晨星近衛',color:'#2185c5',glow:'#ffce47',life:190,speed:1,armour:2,dash:1.8,
+  finisher:'星盾誓約',technique:'震退身邊的敵人，獲得 24 點護盾，持續 4 秒。',
+  name:'騎士',title:'星盾近衛',color:'#2185c5',glow:'#ffce47',life:190,speed:1,armour:2,dash:1.8,
   art:'赤羽',trait:'星誓',talent:'精準格擋後，下一次主攻會放出星芒，擊退前方敵人並回復 12 點護盾。',
   skills:'G01 G02 G04 G07 G08 G10 G11 G13 G14 G15',
   signature:['G13','G14','G15'],utility:['盾躍','旋斬','突刺'],extras:'R07',
@@ -9872,6 +10165,7 @@ const guild={
   ]
  },
  warrior:{
+  finisher:'裂地怒吼',technique:'震裂大地，震暈小怪 1.2 秒。命中時蓄滿怒火。',
   name:'戰士',title:'赤銅先鋒',color:'#bc5031',glow:'#ff9441',life:235,speed:.92,armour:1,dash:2,
   art:'赤銅',trait:'怒火',talent:'每次主攻命中或受傷積一層怒火。三層後下次主攻震裂地面，回復 7 點生命。',
   skills:'G02 G04 G05 G06 G07 G10 G16 G17 G18',signature:['G16','G17','G18'],utility:['撼地','風車','撞陣'],extras:'W12',
@@ -9882,16 +10176,18 @@ const guild={
   ]
  },
  mage:{
-  name:'法師',title:'星河術士',color:'#8455c4',glow:'#d3a3ff',life:150,speed:1,armour:0,dash:1.55,
-  art:'星河',trait:'祕法輪轉',talent:'每次主攻命中積一枚星符。三枚時施放傷害技能，消耗星符並在落點追加隕星。',
-  skills:'G01 G02 G03 G04 G05 G06 G11 G12 G19 G20 G21',signature:['G19','G20','G21'],utility:['星落','星環','移形'],
+  finisher:'霜月結界',technique:'凍結附近小怪 1.6 秒。法陣命中時獲得一枚符文。',
+  name:'法師',title:'秘法學者',color:'#8455c4',glow:'#d3a3ff',life:150,speed:1,armour:0,dash:1.55,
+  art:'秘法',trait:'祕法輪轉',talent:'每次主攻命中積一枚符文。三枚時施放傷害技能，消耗符文並在落點追加隕石。',
+  skills:'G01 G02 G03 G04 G05 G06 G11 G12 G19 G20 G21',signature:['G19','G20','G21'],utility:['隕落','環爆','移形'],
   kit:[
-   ['wand','法杖','W16 W08 W20','向前送出擴散星彈，在第一個命中點爆開。蓄力時爆風擴大。'],
+   ['wand','法杖','W16 W08 W20','向前送出擴散魔彈，在第一個命中點爆開。蓄力時爆風擴大。'],
    ['orb','法珠','W01 W23','射出電珠，命中後跳往附近另一名敵人。蓄力可多跳兩次。'],
    ['codex','魔導書','W10 W29','在準星處寫下法印，短暫延遲後接連兩次落雷，可越過前排敵人。']
   ]
  },
  ranger:{
+  finisher:'千羽風暴',technique:'向四周射出大範圍箭雨，令敵人減速 45%，持續 2 秒。',
   name:'遊俠',title:'翠羽巡林者',color:'#108765',glow:'#bcf868',life:165,speed:1.1,armour:0,dash:1.5,
   art:'翠羽',trait:'鷹眼',talent:'連續兩次主攻命中後，下一箭分出兩枚側箭。閃避後立即獲得一次鷹眼。',
   skills:'G03 G05 G08 G09 G10 G12 G22 G23 G24',signature:['G22','G23','G24'],utility:['躍射','環射','疾行'],
@@ -9902,6 +10198,7 @@ const guild={
   ]
  },
  assassin:{
+  finisher:'朧月連斬',technique:'連斬兩次，重置翻滾冷卻並取得一次影襲。',
   name:'刺客',title:'暮影行者',color:'#564886',glow:'#ff8acc',life:155,speed:1.16,armour:0,dash:1.25,
   art:'暮影',trait:'影襲',talent:'每次閃避或突進後 1.8 秒內，下一次主攻由殘影重演，並縮短閃避冷卻。',
   skills:'G03 G04 G05 G06 G11 G12 G25 G26 G27',signature:['G25','G26','G27'],utility:['影落','月舞','穿影'],
@@ -9929,7 +10226,7 @@ function actionName(code,key,kit){
  return ({
   A03:ranged?'瞄準出招':'踏前突擊', A04:tool+'主攻',A05:tool+'連擊',
   A08:'勝利歡呼',B01:'抬手防禦',B02:'戒備',B04:'解除防禦',D01:'第三段強攻',
-  D06:'震退',D08:role.utility[1],E01:'遠距施放',E03:'星光護罩',H03:'整理裝束'
+  D06:'震退',D08:role.utility[1],E01:'遠距施放',E03:'魔法護罩',H03:'整理裝束'
  })[code]||model.moves[code].name
 }
 
@@ -10135,7 +10432,7 @@ const StarStudio=(()=>{
   return '<style>'+portraitStyle+'</style><main id="screen">'
    +'<div class="ring"></div><div class="stars" aria-hidden="true" id="stars"></div>'
    +'<div id="stage" class="stage" role="img"><div id="floor" class="floor"></div><canvas id="figure"></canvas></div>'
-   +'<header>'+emblem+'星環照相館</header>'
+   +'<header>'+emblem+'旅團照相館</header>'
    +'<section class="info" aria-label="造型"><p class="detail"><span id="folio"></span><span id="subtitle"></span></p><h1 id="title"></h1><div class="gear" id="gear" aria-label="選擇裝備"></div></section>'
    +'<aside class="nudge" aria-label="相機">'+icon('turn','spin','環繞拍攝')+icon('field','tilt','戰場俯視角')
    +'<div class="pair soft">'+icon('plus','larger','拉近','mild')+icon('minus','smaller','拉遠','mild')+'</div>'+icon('reset','reset','回到全身定裝姿勢')+'</aside>'
@@ -10534,7 +10831,7 @@ const StarStudio=(()=>{
  function show(key,branch=0,standalone=false){
   if(open)return
   portal=document.createElement(standalone?'div':'dialog')
-  portal.ariaLabel='星環照相館'
+  portal.ariaLabel='旅團照相館'
   portal.style.cssText='position:fixed;inset:0;max-height:none;max-width:none;width:100%;height:100%;margin:0;padding:0;border:none;background:#ffe1b9;overflow:hidden'
   document.body.append(portal)
   node=create('div',portal);root=node.attachShadow({mode:'open'})
@@ -10590,33 +10887,33 @@ function handPiece(bag=inventory,k=job,n=run?.stance||0){
 }
 const handName=()=>db[handPiece()?.id||discipline().items[0]].name
 const classAbilities={
- G13:['星芒盾擊','11/01','傷害 飛射 星光 星誓',{v:45,c:2.1,b:1},'飛盾命中後彈向附近一名敵人，每次命中獲得 4 點短暫護盾。','#2789e2','ward'],
- G14:['守誓聖印','010/111','傷害 範圍 持續 星光 星誓',{v:25,c:5.5,r:2.4,t:4},'在準星下留下四秒聖印。每次脈衝命中時，圈內的你獲得 6 點護盾。','#f7a923','sun'],
- G15:['破曉槍陣','1/1/1','傷害 飛射 星光 星誓',{v:52,c:3,p:2},'射出兩道穿透槍芒，擊退非首領敵人。','#46c7ec','spear'],
+ G13:['星芒盾擊','11/01','傷害 飛射 奧術 星誓',{v:45,c:2.1,b:1},'飛盾命中後彈向附近一名敵人，每次命中獲得 4 點短暫護盾。','#2789e2','ward'],
+ G14:['守誓聖印','010/111','傷害 範圍 持續 奧術 星誓',{v:25,c:5.5,r:2.4,t:4},'在準星下留下四秒聖印。每次脈衝命中時，圈內的你獲得 6 點護盾。','#f7a923','sun'],
+ G15:['破曉槍陣','1/1/1','傷害 飛射 奧術 星誓',{v:52,c:3,p:2},'射出兩道穿透槍芒，擊退非首領敵人。','#46c7ec','spear'],
  G16:['地裂','11/10','傷害 範圍 火焰 怒火',{v:39,c:3.8,r:1.65},'向準星延伸三道地裂，範圍交錯處可重複命中。','#ef6932','crack'],
  G17:['戰吼','111','傷害 範圍 雷電 怒火',{v:37,c:5.6,r:3},'震暈周圍小怪並積兩層怒火。','#f39827','cry'],
  G18:['烈火飛輪','11/11','傷害 飛射 火焰 怒火',{v:48,c:2.6},'飛輪穿過敵陣後折返，回程再次命中。','#e74933','wheel'],
- G19:['棱晶散射','11/10','傷害 飛射 寒冰 星符',{v:25,c:1.9,p:3},'同時發射三枚寒晶，命中減速。近距離可多次命中。','#a566ee','prism'],
- G20:['星河渦心','11/01','傷害 範圍 持續 星光 星符',{v:22,c:5.5,r:2.15,t:4},'在準星下打開渦心，每次脈衝吸引附近的小怪。','#625edb','galaxy'],
- G21:['折光移形','01/11','傷害 範圍 雷電 星符',{v:52,c:4.5,r:1.9},'朝準星瞬移最多四米，分別在起點與落點放電。','#6d8ff7','shift'],
+ G19:['棱晶散射','11/10','傷害 飛射 寒冰 符文',{v:25,c:1.9,p:3},'同時發射三枚寒晶，命中減速。近距離可多次命中。','#a566ee','prism'],
+ G20:['秘法渦心','11/01','傷害 範圍 持續 奧術 符文',{v:22,c:5.5,r:2.15,t:4},'在準星下打開渦心，每次脈衝吸引附近的小怪。','#625edb','galaxy'],
+ G21:['折光移形','01/11','傷害 範圍 雷電 符文',{v:52,c:4.5,r:1.9},'朝準星瞬移最多四米，分別在起點與落點放電。','#6d8ff7','shift'],
  G22:['穿林箭','111','傷害 飛射 風 鷹眼',{v:46,c:1.8},'射出一道貫穿敵陣的風箭，每穿過一名敵人便增強 15%，最多三層。','#1faa78','feather'],
  G23:['棘網','10/11','傷害 範圍 持續 自然 鷹眼',{v:19,c:5.5,r:2.5,t:4},'在準星處展開荊棘，令敵人減速 48%，小怪首次踏入會被定住。','#79b53b','web'],
- G24:['流星箭雨','010/111','傷害 範圍 星光 鷹眼',{v:32,c:4.8,r:2.6},'準星位置連下三陣箭雨，鎖定區域，毋須持續站定。','#169fba','rain'],
+ G24:['疾風箭雨','010/111','傷害 範圍 奧術 鷹眼',{v:32,c:4.8,r:2.6},'準星位置連下三陣箭雨，鎖定區域，毋須持續站定。','#169fba','rain'],
  G25:['蝕月毒鏢','11/10','傷害 飛射 自然 潛影',{v:34,c:1.8},'命中後再造成三次各 35% 的毒傷，雙刃可乘隙追擊。','#b346b1','toxin'],
  G26:['暮色煙幕','11/01','傷害 範圍 持續 風 潛影',{v:19,c:5.8,r:2.4,t:4},'在腳下留下煙幕，敵人減速 45%，留在煙幕內承受的傷害減半。','#7362b5','mist'],
- G27:['鏡影步','10/11','傷害 範圍 星光 潛影',{v:47,c:3.8,r:2.2},'穿到準星方向四米內，原地和落點先後斬擊，啟動影襲。','#d6588f','twin']
+ G27:['鏡影步','10/11','傷害 範圍 奧術 潛影',{v:47,c:3.8,r:2.2},'穿到準星方向四米內，原地和落點先後斬擊，啟動影襲。','#d6588f','twin']
 }
 const foundry={
  W25:['鷹翼長弓','11/10/10/11',[31,'飛射','v',.38],'longbow','#e29a1d'],
  W26:['青芽短弓','11/11',[11,'風','c',.22],'shortbow','#52b44b'],
- W27:['熔星巨斧','111/010/010',[35,'火焰','r',.3],'axe','#e74c29'],
- W28:['曙光銀槍','1/1/1/1',[29,'星光','v',.38],'lance','#449ade'],
- W29:['月虹星典','11/11',[14,'傷害','c',.22],'codex','#854cce'],
+ W27:['熔岩巨斧','111/010/010',[35,'火焰','r',.3],'axe','#e74c29'],
+ W28:['曙光銀槍','1/1/1/1',[29,'奧術','v',.38],'lance','#449ade'],
+ W29:['月虹法典','11/11',[14,'傷害','c',.22],'codex','#854cce'],
  W30:['蜂羽短弓','11/10/11',[22,'自然','v',.34],'shortbow','#ff9a21'],
  W31:['雷鷹重弩','111/010/010',[33,'範圍','r',.3],'crossbow','#6189dc'],
  W32:['夜幕鉤鐮','111/100/100',[29,'風','v',.35],'crescent','#9152c4'],
  W33:['熔核拳套','11/11',[26,'通用','c',.16],'fist','#e4552b'],
- R07:['星誓典籍','11/11',[0,'星光','v',.24],'codex','#9066d4']
+ R07:['守誓典籍','11/11',[0,'奧術','v',.24],'codex','#9066d4']
 }
 function newEntry(id,name,layout,tags,stats,effect,category){
  let m=layout.split('/')
@@ -10640,11 +10937,11 @@ for(const id of ['T01','T02','T09'])cuts[id][1]+=' G13 G15 G18 G19 G22 G25'
 cuts.T03[1]+=' G14 G16 G17 G20 G23 G24 G26'
 cuts.T04[1]+=' G14 G20 G23 G26'
 const guildBonds=[
- ['G13','G14','守望星輪','盾擊與聖印交替，在身邊展開光環，補 22 護盾並震開敵群。','ring'],
+ ['G13','G14','守望光輪','盾擊與聖印交替，在身邊展開光環，補 22 護盾並震開敵群。','ring'],
  ['G13','G15','銀河營壘','飛盾銜接槍陣，從左右再射出兩道穿透槍芒。','fork'],
  ['G16','G17','山鳴','地裂交織戰吼，立刻再震三次，並蓄滿怒火。','quake'],
  ['G16','G18','熔岩風車','飛輪與地裂令腳下迸出六片穿透火刃。','nova'],
- ['G19','G20','霜星共振','向渦心釋放冰爆，凍結圈內小怪並造成範圍傷害。','ice'],
+ ['G19','G20','冰霜共振','向渦心釋放冰爆，凍結圈內小怪並造成範圍傷害。','ice'],
  ['G19','G21','千面棱鏡','折射出三道追擊寒晶，優先分散到附近敵人。','prism'],
  ['G22','G23','風棘獵場','穿林箭織成棘網後，在棘網中心追加三輪箭雨。','rain'],
  ['G22','G24','萬箭齊發','引導四支風箭，分別追擊附近敵人。','hunt'],
@@ -10653,14 +10950,14 @@ const guildBonds=[
 ].map(([a,b,name,effect,weave])=>({a,b,name,weave,key:pairKey(a,b),effect:'共邊合成後，4 秒內各施放一次。'+effect}))
 skillPairs.push(...guildBonds)
 Object.assign(paths,{
- oath:['不落星旗','星誓','W03 W09 W04 R07','施放星誓技能時，下一次主攻也能觸發完美格擋的星芒。','#ffdc58'],
+ oath:['不落軍旗','星誓','W03 W09 W04 R07','施放星誓技能時，下一次主攻也能觸發完美格擋的星芒。','#ffdc58'],
  furnace:['熔爐心臟','怒火','W05 W14 W11 W12','每次施放怒火技能額外積一層怒火。','#ffa964'],
- glyph:['星文迴路','星符','W16 W01 W10','星符技能觸發追加隕星後，所有技能冷卻縮短一秒。','#da99fb'],
+ glyph:['符文迴路','符文','W16 W01 W10','符文技能觸發追加隕石後，所有技能冷卻縮短一秒。','#da99fb'],
  canopy:['風林獵手','鷹眼','W19 W26 W07','施放鷹眼技能後，下一次主攻必定分出側箭。','#6aedb9'],
  duskfall:['月下雙生','潛影','W02 W13 W15','施放潛影技能令殘影就緒，同時縮短閃避冷卻一秒。','#f297da']
 })
 const signaturePath=()=>['oath','furnace','glyph','canopy','duskfall'][jobs.indexOf(job)]
-const brassKey=newEntry('C07','星紋銅匙','1','補給',{},'背包中帶一把，靠近藏寶箱時自動開鎖。每個寶箱用一把，暫存中的鑰匙不生效。','補給')
+const brassKey=newEntry('C07','寶箱銅匙','1','補給',{},'背包中帶一把，靠近藏寶箱時自動開鎖。每個寶箱用一把，暫存中的鑰匙不生效。','補給')
 if(typeof document!=='undefined')load('C07',keyStamp(brassKey))
 function applyStance(n){
  if(!prep()||trial||drag||!profession().kit[n]||run.stance===n)return
@@ -10683,7 +10980,7 @@ const Relics=(()=>{
  const gifts={
   leaf:['新芽','擊倒敵人時回復 6 點生命，每 3 秒一次'],
   tide:['回潮','第三段主攻命中，引發 26 傷害的潮汐波'],
-  moon:['螢火','傷害技能首次命中，多得一星，每 4 秒一次'],
+  moon:['螢火','傷害技能首次命中，多獲得一格能量，每 4 秒一次'],
   rime:['霜鎧','翻滾避開預警時，獲得 3 秒的 18 點護盾'],
   sun:['破曉','對精英及首領造成的傷害提高 12%']
  }
@@ -10883,10 +11180,10 @@ const Voyage=(()=>{
  const steps=[
   [2,2,4,3,3,'帶上隨身補給'],
   [2,1,4,4,3,'行商開張，輔助寶石與暫存開放'],
-  [1,1,6,4,4,'可多帶一件，星圖、合成與星願池開放'],
-  [1,1,6,5,4,'試排工房與質變寶石開放'],
-  [1,1,6,5,5,'可多帶一件，旅裝舖添置防具'],
-  [1,0,6,6,5,'內袋全開，向星圖的四翼進發']
+  [1,1,6,4,4,'可多帶一件，天賦、合成與許願池開放'],
+  [1,1,6,5,4,'試裝工坊與質變寶石開放'],
+  [1,1,6,5,5,'可多帶一件，旅裝店添置防具'],
+  [1,0,6,6,5,'內袋全開，可繼續擴充側袋']
  ]
  const grants={market:1,support:1,stars:2,craft:2,lab:3,cuts:3}
  const rank=(p=profile)=>Math.min(steps.length-1,p.clears||0)
@@ -11053,7 +11350,7 @@ const sky={
  dawn:['曙光','W01',75,75,'解開 H6 和底排 E7 至 H7，共五格。'],
  barter:['花市常客','C06',5,11,'每波首次刷新商店免費。','west'],
  current:['流水步','A05',95,11,'從地面預警中閃出時，立即取回一半閃避冷卻。','east'],
- heart:['不屈星心','S10',5,89,'完美格擋時回復 8 生命，每 2 秒可觸發一次。','dusk'],
+ heart:['不屈之心','S10',5,89,'完美格擋時回復 8 生命，每 2 秒可觸發一次。','dusk'],
  focus:['破陣引路','T02',95,89,'第三擊命中後，全部主動技能的冷卻各縮短 0.65 秒。','dawn']
 }
 const wings=['west','east','dusk','dawn']
@@ -11082,7 +11379,7 @@ function light(k){
  else profile.stars-=talentCost(k)
  profile.lit.push(k);chosenWing=k;trailMessage=null
  saveGame();sound('forge');renderUI()
- say('已點亮「'+sky[k][0]+'」'+(wings.includes(k)?'　背包 +5 格':''))
+ say('已解鎖「'+sky[k][0]+'」'+(wings.includes(k)?'　背包 +5 格':''))
 }
 function visitSky(k){
  if(!prep()||lab||drag||!Voyage.allow("stars"))return
@@ -11102,43 +11399,72 @@ function awardStars(r){
 }
 function campReward(){
  if(!report||bagOpen)return
- say(report.unlock||'第 '+report.wave+' 波通過　　+'+report.gold+' 金幣　　+'+report.stars+' 星光'+(report.key?'　　取得星門鑰匙':''))
+ say(report.unlock||'第 '+report.wave+' 波通過　　+'+report.gold+' 金幣　　+'+report.stars+' 天賦點'+(report.key?'　　取得擴充券':''))
 }
+// Preview the five affected spaces and the talent they unlock together.
 function renderSky(){
  const page=$('stars')
+ const focused=page.contains(document.activeElement)&&document.activeElement?.dataset?.star
  page.replaceChildren()
  const hd=node('header',page)
- node('h2',hd,'星環城星圖')
- node('b',hd,'✦ '+profile.stars+' 星光　'+profile.keys+' 把星門鑰匙')
+ heading(hd,'skills','旅團天賦')
+ const val=node('b',hd)
+ val.append('天賦點 '+profile.stars)
+ glyph(val,'ticket')
+ val.append('擴充券 '+profile.keys)
  closeIcon(hd,leave)
- const chart=node('div',page,null,'chart')
- for(const [k,[name,id,x,y,,parent]] of Object.entries(sky)){
-  const b=button(chart,null,()=>{chosenWing=k;sound('pick');renderSky()},'starNode'+(parent?' outer':'')+(talent(k)?' lit':'')+(canLight(k)?' awake':'')+(chosenWing===k?' chosen':''))
-  b.style.left=x+'%';b.style.top=y+'%';b.dataset.star=k
-  b.ariaPressed=String(chosenWing===k);b.ariaLabel=name+(talent(k)?'，已點亮':'')
-  icon(b,id);node('span',b,name)
- }
- const board=node('div',chart,null,'starGrid')
+ const chart=node('div',page,null,'talentLayout')
+ const preview=node('div',chart,null,'packPreview')
+ const k=chosenWing,[name,,,,desc,parent]=sky[k],target=parent||k
+ const board=node('div',preview,null,'starGrid')
+ board.ariaLabel='背包擴充預覽'
  for(let y=0;y<rows;y++)for(let x=0;x<columns;x++){
-  const k=region(x,y)
-  const el=node('i',board,null,(openCell(x,y)?'open ':'')+(k===chosenWing?'focus':''))
-  if(k)el.onclick=()=>{chosenWing=k;renderSky()}
+  const lane=region(x,y)
+  const el=node('i',board,null,(openCell(x,y)?'open ':'')+(lane===target?'focus':''))
+  if(lane){
+   el.title=sky[lane][0]
+   el.onclick=()=>{chosenWing=lane;sound('pick');renderSky()}
+  }
  }
- node('b',chart,capacity()+' / 56 格','spaceCount')
- const ft=node('footer',page),text=node('div',ft),k=chosenWing,[name,,,,desc,parent]=sky[k]
- node('h3',text,name+(parent?'　·　天賦':'　·　背包擴充'))
+ node('b',preview,capacity()+' / 56 格','spaceCount')
+ const tree=node('div',chart,null,'talentTree')
+ const marks={west:'leaf',east:'wind',dusk:'fountain',dawn:'sign',barter:'coin',current:'boot',heart:'heart',focus:'flash'}
+ for(const first of wings){
+  const next=Object.keys(sky).find(j=>sky[j][5]===first)
+  const line=node('div',tree,null,'talentLane')
+  for(const j of [first,next]){
+   if(j===next)glyph(line,'next')
+   const selected=j===k,lit=talent(j)
+   const buttonEl=button(line,'',()=>{chosenWing=j;trailMessage=null;sound('pick');renderSky()},'talentNode')
+   buttonEl.ariaPressed=String(selected)
+   buttonEl.dataset.star=j
+   buttonEl.classList.toggle('lit',lit)
+   buttonEl.classList.toggle('locked',j===next&&!talent(first))
+   const label=sky[j][0]
+   buttonEl.ariaLabel=label+(lit?'，已解鎖':j===first?'，背包擴充五格':talent(first)?'，天賦':'，需要先解鎖'+sky[first][0])
+   glyph(buttonEl,marks[j])
+   const copy=node('span',buttonEl,label)
+   if(j===first)node('small',copy,lit?'已擴充':'背包 +5')
+   if(lit)glyph(buttonEl,'tick')
+   else if(j===next&&!talent(first))glyph(buttonEl,'lock')
+  }
+ }
+ const ft=node('footer',page),text=node('div',ft)
+ text.setAttribute('aria-live','polite')
+ node('h3',text,name+(parent?'　·　被動天賦':'　·　背包擴充'))
  textLine(text,desc)
  if(!parent){
   const route=trails[k],record=profile.records?.[k],locked=Math.max(run.cleared,prefs.best)<route.lock
-  const line=trailMessage?.k===k?trailMessage.text:locked?'任一職業通過第 '+route.lock+' 波開啟試煉':route.time+' 秒內'+route.rule+'。'+(record?'紀錄 '+record+' 秒':'')
+  const line=trailMessage?.k===k?trailMessage.text:locked?'通過第 '+route.lock+' 波後可挑戰試煉':route.time+' 秒內'+route.rule+'。'+(record?'最佳 '+record+' 秒':'')
   textLine(text,line,trailMessage?.k===k?'reward':'routeHint')
-  const tryButton=button(ft,talent(k)?'再挑戰':'星門試煉',()=>tryTrail(k),'teal')
+  const tryButton=button(ft,talent(k)?'再挑戰':'免費試煉',()=>tryTrail(k),'teal')
   tryButton.disabled=locked;tryButton.id='tryTrail'
  }
- const cost=profile.keys&&wings.includes(k)?'用星門鑰匙':'點亮　✦ '+talentCost(k)
- const b=button(ft,talent(k)?'已點亮':parent&&!talent(parent)?'先點亮'+sky[parent][0]:cost,()=>light(k),'green')
+ const cost=profile.keys&&wings.includes(k)?'使用擴充券':'解鎖　'+talentCost(k)+' 點'
+ const b=button(ft,talent(k)?'已解鎖':parent&&!talent(parent)?'先解鎖'+sky[parent][0]:cost,()=>light(k),'green')
  b.disabled=!canLight(k)
- textLine(page,'星圖由全隊共享。試煉成功可免費開通，失敗不扣資源。每波得 1 星光，首領給 3。集齊城內五顆願星或通過第 3、7、11 波可得鑰匙。','starNote')
+ textLine(page,parent?'擴充對應的背包區域後，即可用天賦點學習。全隊共用。':'完成試煉可免費擴充。通關賺取天賦點，第 3、7、11 波及找齊五封信可得擴充券。','starNote')
+ if(focused)page.querySelector('[data-star="'+k+'"]')?.focus({preventScroll:true})
 }
 function pocketMessage(points){
  const n=Voyage.growth().n,outer=new Set()
@@ -11153,7 +11479,7 @@ function pocketMessage(points){
  }
  const hints=[]
  if(wait)hints.push('再過 '+wait+' 波展開內袋')
- if(outer.size)hints.push(Voyage.ready('stars')?'在星圖點亮'+[...outer].join('、'):'累計過 2 波開放星圖側袋')
+ if(outer.size)hints.push(Voyage.ready('stars')?'到天賦解鎖'+[...outer].join('、'):'通過兩波後可擴充側袋')
  return hints.join('　·　')
 }
 function pocketHint(x,y){
@@ -11197,7 +11523,8 @@ function drawLocks(){
   }else if(!k&&g.next&&Voyage.has(x,y,{clears:g.n+1,lit:[]})){
    ui.strokeStyle='#af70276b';ui.lineWidth=1.6;ui.lineCap='round'
    ui.setLineDash([5,5]);ui.beginPath();ui.roundRect(-22,-21,44,42,9);ui.stroke()
-   star(ui,0,0,6.2,'#b273284f')
+   ui.setLineDash([]);ui.lineWidth=2.35
+   ui.beginPath();ui.moveTo(-6,0);ui.lineTo(6,0);ui.moveTo(0,-6);ui.lineTo(0,6);ui.stroke()
   }else if(!astrolabe&&(x<1||x>6)&&y>0&&y<6){
    star(ui,Math.sin(y*1.8)*7,0,y%2?6:3.5,'#b56e191f',4)
   }
@@ -11217,13 +11544,13 @@ function drawLocks(){
 // Short optional routes inside the stone arch. Keep the campaign checkpoint,
 // health, bought item, materials, undo history and cooldowns outside the trial.
 const trails={
- west:{name:'風鈴小徑',time:11,color:'#8dffe0',lock:0,rule:'依序碰觸四顆鈴星',steps:[
+ west:{name:'風鈴小徑',time:11,color:'#8dffe0',lock:0,rule:'依序碰觸四座風鈴',steps:[
   ['step',244,282],['step',571,224],['step',870,406],['step',406,541]]},
  east:{name:'流光渡口',time:16,color:'#8feaff',lock:2,rule:'用閃避依序穿過四個藍環',steps:[
   ['roll',538,310],['roll',779,419],['roll',477,445],['roll',319,267]]},
  dusk:{name:'月影石陣',time:13,color:'#ffc3fc',lock:4,rule:'擊破五顆月晶，避開紅圈',steps:[
   ['hit',569,367],['hit',802,430],['hit',481,238],['hit',240,400],['hit',429,524]]},
- dawn:{name:'曙光天梯',time:18,color:'#ffe992',lock:6,rule:'依序觸星、閃過藍環、擊破月晶',steps:[
+ dawn:{name:'曙光天梯',time:18,color:'#ffe992',lock:6,rule:'依序敲鈴、閃過藍環、擊破月晶',steps:[
   ['step',202,493],['roll',410,337],['hit',643,292],['step',905,415],['roll',633,437],['hit',295,317]]}
 }
 let trial=null,trailMessage=null
@@ -11325,7 +11652,7 @@ function returnTrail(success=false,cancel=false){
 }
 function routeMeter(cx){
  const t=trial,left=trailLeft(),p=t.point,pass=t.finish!=null
- const copy=pass?t.success?'星門開啟':'時間到了':t.waiting?'移動或攻擊開始計時':p.kind==='roll'?'閃避穿環':p.kind==='step'?'碰觸鈴星':'擊破月晶'
+ const copy=pass?t.success?'通過試煉':'時間到了':t.waiting?'移動或攻擊開始計時':p.kind==='roll'?'閃避穿環':p.kind==='step'?'敲響風鈴':'擊破月晶'
  const y=narrow?142:48
  cx=narrow?320:cx
  rounded(meter,cx-129,y-33,258,77,28,'#102138c9')
@@ -11366,8 +11693,14 @@ function paintTrail(){
   dot(ctx,0,0,40,41,'#18226355');dot(ctx,0,0,40,41,col,6);dot(ctx,0,0,33,34,'#ffffff',2)
   ctx.drawImage(images.A05,-22,-24,44,48)
  }else{
-  star(ctx,0,0,29,'#ffbe29');star(ctx,-1,-2,21,'#fff496')
-  shine(ctx,-12,-9,10,'#fff789')
+  ctx.rotate(.154*Math.sin(u*4.32))
+  const rim=metal(ctx,-23,0,23,0,'#cc6315','#ffe754','#ffad1e','#dd6c12')
+  dot(ctx,0,-22,7,8,'#ffca44',4);dot(ctx,0,18,6,7,'#ffdc56')
+  ctx.fillStyle=rim;ctx.fill(new Path2D('M-24 13Q-18 9 -17 -4C-16 -27 16 -27 17 -4Q18 9 24 13Z'))
+  rounded(ctx,-25,10,50,6,3,'#ffe876');shine(ctx,-10,-9,10,'#fff789')
+  for(const s of [-1,1]){
+   ctx.beginPath();ctx.arc(0,-6,29,-.48+(s<0?PI:0),.42+(s<0?PI:0));ctx.strokeStyle=col;ctx.lineWidth=3;ctx.stroke()
+  }
  }
  ctx.restore()
  const name=p.kind==='hit'?'擊破':p.kind==='roll'?'閃避':'觸碰'
@@ -11394,8 +11727,8 @@ const supportPairs=[
 const cutPairs=Object.entries(cuts).map(([out,[name,,,,,,a,b]])=>({a,b,out,name,key:pairKey(a,b),effect:db[out].effect+' 適用於'+cutDescription(out)+'。'}))
 const singles=[
  {key:'level',name:'同款鍛造',a:'W03',b:'W03',effect:'兩件同款同級裝備合成一件。二階為 1.65 倍，三階為 2.3 倍。'},
- {key:'infuse',name:'星砂淬鍊',a:'M01',b:'G01',effect:'消耗 3 份星砂，令一件技能的主數值提高 10%。每件限一次。'},
- {key:'sew',name:'縫上星章',a:'M04',b:'A01',effect:'消耗 1 軸金線，為一件防具增加 10 點生命上限。每件限一次。'},
+ {key:'infuse',name:'魔晶砂淬鍊',a:'M01',b:'G01',effect:'消耗 3 份魔晶砂，令一件技能的主數值提高 10%。每件限一次。'},
+ {key:'sew',name:'縫上護符',a:'M04',b:'A01',effect:'消耗 1 軸金線，為一件防具增加 10 點生命上限。每件限一次。'},
  {key:'brew',name:'紅莓藥水',a:'M03',b:'M03',effect:db.C01.effect}
 ]
 const books=[
@@ -11416,7 +11749,7 @@ function findCrafts(tab,focus=null){
   else if(rule.key==='infuse'||rule.key==='sew'){
    const test=rule.key==='infuse'?i=>skill(i)&&!i.infused:i=>i.id[0]==='A'&&!i.star
    matches=inventory.filter(test).map(i=>[i])
-   reason=rule.key==='infuse'?'需未淬鍊技能':'需無星章防具'
+   reason=rule.key==='infuse'?'需未淬鍊技能':'需無護符防具'
   }else{
    const leveling=rule.key==='level'
    const ok=i=>tab===0?!i.mate:tab===2||tab===4?!i.extra:true
@@ -11516,7 +11849,7 @@ const atHome=()=>home&&prep()&&!lab&&!trial
 const slotId=(role,n)=>role+'.'+n
 const guildMap=()=>{profile.berths??={};return profile.berths}
 const lastChapter=k=>Number.isInteger(guildMap()[k])&&Atlas.chapters[guildMap()[k]]?guildMap()[k]:journey.chapter
-let prefs={audio:true,motion:true,best:0,music:.55,effects:.74,ambience:.48,minimal:true,numbers:true,tips:true,zoom:1,detail:'auto',crowns:0,selectedChapter:0},saveOK=true,restarting=false
+let prefs={audio:true,motion:true,best:0,music:.60,effects:.80,ambience:.50,minimal:true,numbers:true,tips:true,zoom:1,detail:'auto',crowns:0,selectedChapter:0},saveOK=true,restarting=false
 function readSettings(){
  try{
   if(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches)prefs.motion=false
@@ -11863,7 +12196,7 @@ function checkPreparation(s,p){
   return validate({...s,profile:p})
 }
 function archiveAllowed(){
- return modal==='guide'&&prep()&&!lab&&!trial&&!restarting
+ return modal==='guide'&&Settings.view==='files'&&prep()&&!lab&&!trial&&!restarting
 }
 function dismissArchive(){
  readSerial++;pendingArchive=null
@@ -11873,7 +12206,7 @@ function exportArchive(){
  const data=makeArchive()
  if(!inspectArchive(data)){say('無法匯出這個存檔，冒險進度已保留。');return}
  const link=document.createElement('a'),url=URL.createObjectURL(new Blob([data],{type:'application/json'}))
- link.href=url;link.download='Star-Knight-Voyage-'+(journey.chapter+1)+'-'+wave+'-'+Date.now()+'.json'
+ link.href=url;link.download='Wanderers-Save-'+(journey.chapter+1)+'-'+wave+'-'+Date.now()+'.json'
  link.hidden=true;document.body.append(link);link.click();link.remove()
  setTimeout(()=>URL.revokeObjectURL(url),60000)
  sound('drop')
@@ -11884,7 +12217,7 @@ async function readArchive(file){
  let data
  try{if(file.size<=archiveLimit)data=inspectArchive(await file.text())}catch{}
  if(serial!==readSerial||!archiveAllowed())return
- if(!data){say('未能讀取星環城存檔，原有進度不變。');return}
+ if(!data){say('未能讀取風渡城存檔，原有進度不變。');return}
  clearTimeout(toastTimer);$('toast').hidden=true
  pendingArchive=data
  renderGuide()
@@ -11977,12 +12310,12 @@ function archiveButtons(){
   const spaces=Voyage.growth(s.profile).count
   bar.replaceChildren()
   const all=[s,...pendingArchive.realms],legacy=pendingArchive.upgrade
-  const add=legacy?' 舊版副本轉為騎士，魔導書改為星誓典籍。'+(legacy.converted?legacy.converted+' 件不相容物品折回 '+legacy.refund+' 金幣。':''):''
+  const add=legacy?' 舊版副本轉為騎士，魔導書改為守誓典籍。'+(legacy.converted?legacy.converted+' 件不相容物品折回 '+legacy.refund+' 金幣。':''):''
   const summary=node('span',bar)
   const describe=a=>{
    const old=pendingArchive.legacy?'舊檔副本　·　':''
    const affected=Object.keys(s.profile.packs).length?'同名旅裝、':''
-   summary.textContent=old+guild[a.job].name+' · '+Atlas.chapters[a.journey.chapter].name+' 第 '+a.wave+' 波，'+spaces+' 格。將取代當前冒險、'+affected+'星光和星門鑰匙，保留已解鎖天賦。'+add
+   summary.textContent=old+guild[a.job].name+' · '+Atlas.chapters[a.journey.chapter].name+' 第 '+a.wave+' 波，'+spaces+' 格。將取代當前冒險、'+affected+'天賦點和擴充券，保留已解鎖天賦。'+add
   }
   describe(s)
   if(all.length>1){
@@ -12095,7 +12428,7 @@ function learnContact(evt,m){
  if(evt.used||!evt.main)return
  evt.used=true
  if(['mage','warrior','ranger'].includes(job))focusGain()
- if(evt.heavy)lightStar()
+ if(evt.heavy)gainEnergy()
  if(evt.third&&Relics.has('tide')){
   // Preserve the identity of the initiating blow, even on a lethal strike.
   const origin=loc(m)
@@ -12404,7 +12737,7 @@ function eventAt(key){
  case 'slide_land':afterRoll();break
  case 'charge_on':case 'charge_pulse':case 'tip_charge':{let p=socket(0);sparkle(p.x,p.y);break}
  case 'star_charge':sound('charged',h.x);break
- case 'burst':if(anim.star)starfall();break
+ case 'burst':if(anim.star)releaseUltimate();break
  case 'channel_ready':case 'spawn_bolt':case 'field_spawn':case 'ward_on':if(anim.spell)cast(anim.spell,anim.aim);break
  }
 }
@@ -12508,7 +12841,7 @@ function action(code,aim,queued=false){
   FirstSteps.mark('roll')
   playAimed('C08',x||y?direction(x,y):a);return
  }
- if(code==='KeyR'&&(trial||!(run.radiance>=fullStar))){if(!trial&&!queued)say('蓄滿五星可發動爆發　'+(run.radiance||0)+' / 5');return}
+ if(code==='KeyR'&&(trial||!(run.radiance>=maxEnergy))){if(!trial&&!queued)say('蓄滿五格可發動奧義　'+(run.radiance||0)+' / 5');return}
  if(code==='KeyJ'&&['B02','C05','C06','C07'].includes(anim.id)){playAimed('D06',a);return}
  const s=typeof code==='number'?skills[code]:null
  if(s){
@@ -12534,7 +12867,7 @@ function action(code,aim,queued=false){
  switch(code){
   case 'KeyJ':comboHit(a);break
   case 'KeyR':
-   run.radiance=0;if($('toast').textContent?.includes('星徽'))$('toast').hidden=true
+   run.radiance=0;if($('toast').textContent?.includes('奧義'))$('toast').hidden=true
    h.inv=Math.max(h.inv,.95);playAimed('E08',a);anim.star=true
    sound('cast',h.x);break
   case 'KeyL':h.blockTime=elapsedFight;playAimed('B01',a);break
@@ -12915,8 +13248,8 @@ function hit(m,value,color='#ffb32a',slow=0,s=null,source=profession().utility[a
   stageStats.sources[key]=(stageStats.sources[key]||0)+dealt
  }
  if(s?.i&&s.casts>0&&s.powered!==s.casts){
-  s.powered=s.casts;lightStar()
-  if(Relics.has('moon')&&elapsedFight>=hero.moonProc){hero.moonProc=elapsedFight+4;lightStar()}
+  s.powered=s.casts;gainEnergy()
+  if(Relics.has('moon')&&elapsedFight>=hero.moonProc){hero.moonProc=elapsedFight+4;gainEnergy()}
  }
  if(hero.paths.cinder&&s?.i&&tagged(s.i,'火焰'))m.fire=4
  m.hp-=value;m.flash=.105
@@ -13193,7 +13526,7 @@ const Seasons=(()=>{
    tips:['毒傘每次散開三枚孢子。趁外圍孢子還沒開花，走出三角形。','月蛾雙翼交替掃過地面。先避開第一道斜線，再回到剛才的位置。','避開花心和花瓣，沿空隙走出去。下一次花瓣會轉向。']},
   {archer:'霜羽梟',shot:'冰晶',ink:'#2751ad',light:'#88edff',speed:1.1,tempo:[1.07,1.02,.95,.99,1],elements:['ice','ice','ice'],shouts:['雪角','冰宮','極光'],
    tips:['雪角在你腳下放出斜排冰錐。垂直於冰錐排列方向閃避。','兩道冰牆會先後合攏。走向兩旁或穿過剛碎裂的冰牆。','極光每次改變角度。閃開交叉的冰道，冰晶命中會減速。']},
-  {archer:'雲燕',shot:'日芒',ink:'#ba4310',light:'#ffe239',speed:1.04,tempo:[.99,1.06,1.02,1,1.11],elements:['solar','bolt','solar'],shouts:['晨星','鳴雷','日輪'],
+  {archer:'雲燕',shot:'日芒',ink:'#ba4310',light:'#ffe239',speed:1.04,tempo:[.99,1.06,1.02,1,1.11],elements:['solar','bolt','solar'],shouts:['晨曦','鳴雷','日輪'],
    tips:['金色光束鎖定你的方向，往光束兩旁移動。','三道落雷依次出現，第一道落下後可走回中央。','日輪在光環和旋轉十字之間切換。趁光束聚滿前移到斜角。']}
  ]
  const palette={
@@ -13496,7 +13829,7 @@ function unleash(s,center,a){
   hero.bloom={p:{x:hero.x,y:hero.y},s,life:4,tick:1}
   procPath('spring',hero)
  }
- if(hero.paths.aurora&&hero.cometUntil>elapsedFight&&tagged(s.i,'星光')){
+ if(hero.paths.aurora&&hero.cometUntil>elapsedFight&&tagged(s.i,'奧術')){
   const star=targetAt(a)
   procPath('aurora',star)
   effect('meteor',star.x,star.y,.46,{r:78,color:'#ffcf45'})
@@ -13826,7 +14159,7 @@ function procPath(id,pos){
 }
 function afterStrike(mode,power,d,victims,viaArm=false){
  const h=hero,from={x:h.x,y:h.y}
- if(mode==='heavy'&&victims.length)lightStar()
+ if(mode==='heavy'&&victims.length)gainEnergy()
  if(anim.id==='D01'&&victims.length&&talent('focus'))for(const s of skills)s.cd=Math.max(0,s.cd-.65)
  for(const s of skills){
   if(s.form==='T03'&&s.mine)detonate(s)
@@ -13868,7 +14201,7 @@ function afterRoll(){
  if(h.inDanger&&!hazards.some(o=>exposed(h,o))){
   if(Relics.has('rime'))grantShield(h.shield+18,Math.max(h.guard,3))
   if(talent('current'))h.dash=Math.max(0,h.dash-h.dashTime*.5)
-  lightStar()
+  gainEnergy()
  }
  if(h.rupture){
   const p={x:h.x,y:h.y}
@@ -13893,7 +14226,7 @@ function afterParry(perfect){
  FirstSteps.mark('guard')
  for(const s of skills)if(s.form==='T05'&&s.mine)detonate(s,perfect)
  if(perfect){
-  impact(1.3);stageStats.parries++;lightStar(2)
+  impact(1.3);stageStats.parries++;gainEnergy(2)
   if(job==='knight')focusGain()
   if(talent('heart')&&elapsedFight>=(hero.nextHeal||0)){healPlayer(8);hero.nextHeal=elapsedFight+2}
   if(hero.paths.aegis){
@@ -13930,7 +14263,7 @@ function sweepMoon(p,prev){
   if((m.x-p.start.x)*p.vx+(m.y-p.start.y)*p.vy<0)continue
   if(!p.passed.size){
    if(p.event)learnContact(p.event,m)
-   else if(p.moon==='heavy')lightStar()
+   else if(p.moon==='heavy')gainEnergy()
   }
   p.passed.add(m.uid);victims.push(m)
   hit(m,p.power,p.color,0,null,'弦月')
@@ -14015,75 +14348,155 @@ function rayFlash(f,t){
  }
  shine(ctx,0,0,18-13*t,f.color);ctx.restore()
 }
-const fullStar=5
-function lightStar(n=1){
- if(phase!=='fight'||trial||clearing||run.radiance>=fullStar)return
- run.radiance=Math.min(fullStar,(run.radiance||0)+n)
- if(run.radiance===fullStar){
+const maxEnergy=5
+function gainEnergy(n=1){
+ if(phase!=='fight'||trial||clearing||run.radiance>=maxEnergy)return
+ run.radiance=Math.min(maxEnergy,(run.radiance||0)+n)
+ if(run.radiance===maxEnergy){
   sparkle(hero.x,hero.y-65,'#ffeb74',12)
   sound('charged',hero.x)
-  if(!prefs.minimal&&stageStats.bursts===0)say('星徽蓄滿　·　'+(typeof touchMode!=='undefined'&&touchMode()?'點按頭像':typeof usingPad!=='undefined'&&usingPad?'按下右搖桿':'按 R')+'爆發')
+  if(!prefs.minimal&&stageStats.bursts===0)say('奧義就緒　·　'+(typeof touchMode!=='undefined'&&touchMode()?'點按頭像':typeof usingPad!=='undefined'&&usingPad?'按下右搖桿':'按 R')+'施放')
  }
 }
-function starGauge(){
+function energyBar(){
  if(trial)return
- const n=run.radiance||0,ready=n===fullStar
+ const n=run.radiance||0,ready=n===maxEnergy
  const t=prefs.motion?elapsed:0
  if(!n&&!stageStats.bursts)return
  meter.save()
- const x=narrow?130:113,y=narrow?96:81
- rounded(meter,x-46,y-11,ready?118:96,23,12,'#452612a5')
- for(let k=0;k<5;k++){
-  const a=x-36+19*k
-  star(meter,a,y,ready?7.7+Math.sin(t*6+k*.66)*1.4:7.6,k<n?'#ffdf52':'#ffffff44')
-  if(ready&&Math.sin(t*4-k)>.87)shine(meter,a+4,y-4,5,'#fab511')
+ const x=narrow?122:105,y=narrow?96:81
+ const active=hero.river?'#edbbff':profession().glow
+ rounded(meter,x-41,y-9,ready?102:82,19,10,'#342118bf')
+ for(let k=0;k<maxEnergy;k++){
+  const a=x-37+15*k
+  const h=ready?10+.85*Math.sin(t*6+k*.66):9
+  rounded(meter,a,y-h*.5,13,h,3,k<n?active:'#ffffff44')
+  if(k<n)rounded(meter,a+1,y-h*.5+1,11,2,1,'#fff9d3b0')
+  if(ready&&Math.sin(t*4-k)>.87)shine(meter,a+9,y-4,5,active)
  }
  if(ready){
-  label(meter,typeof usingPad!=='undefined'&&usingPad?'R3':narrow?'✦':'R',x+58,y,15,'#fff6c3','#582f10',2)
+  label(meter,typeof usingPad!=='undefined'&&usingPad?'R3':narrow?'◆':'R',x+49,y,14,'#fff6c3','#582f10',2)
   dot(meter,narrow?63:53,narrow?59:50,narrow?43:35,narrow?43:35,'#ffe78b',3)
   shine(meter,narrow?32:28,narrow?34:25,10+4*Math.sin(t*4),'#ffb122')
  }
  meter.restore()
 }
-function starfall(){
- const h=hero,a=anim.aim||vector(anim.dir)
- const dmg=Math.round(125+.55*h.power)
- const center={x:h.x,y:h.y}
+function releaseUltimate(){
+ const h=hero,a=anim.aim||vector(anim.dir),role=job
+ const name=h.river?'天河':profession().finisher
+ const damage=Math.round(125+.55*h.power)
+ const center={x:h.x,y:h.y},tint=h.river?'#eea4ff':profession().glow
  stageStats.bursts++;FirstSteps.mark('burst')
  if(h.paths.aurora)h.cometUntil=elapsedFight+5
- function strike(p,r,scale){
+ function strike(p,r,scale,style,echo=false){
   strikeScene(p,{x:1,y:0},r,PI)
-  effect('starlight',p.x,p.y,.64,{r})
-  sparkle(p.x,p.y-32,'#ffd44a',17);sound('crash',p.x);impact(1.26)
-  for(const m of nearest(p))if(dist(p,m)<=r+(m.k===3?25:0)){
-   hit(m,scale*dmg,'#ffe244',0,null,h.river?'天河':'星徽爆發');m.stun=Math.max(m.stun,.49)
+  effect('finisher',p.x,p.y,echo?.41:.64,{r,style,tint,echo})
+  sparkle(p.x,p.y-32,tint,echo?7:15)
+  sound(echo?'focus':'crash',p.x);impact(echo?.67:1.2)
+  let hits=0
+  for(const m of nearest(p))if(m.hp>0&&dist(p,m)<=r+(m.k===3?25:0)){
+   hits++
+   hit(m,scale*damage,tint,style==='ranger'?.45:0,null,name)
+   m.stun=Math.max(m.stun,style==='warrior'&&m.k!==3?1.2:.49)
+   if(style==='mage'&&m.k!==3)m.frozen=Math.max(m.frozen||0,1.6)
+   if(style==='knight')shove(m,p,32,.55)
   }
+  if(hits&&style==='warrior')focusGain(3)
+  if(hits&&style==='mage')focusGain()
  }
- if(!h.river)strike(center,208,1)
- else for(let j=0;j<4;j++){
-  const d=85+j*111,p={x:center.x+a.x*d,y:center.y+a.y*d}
-  effect('meteor',p.x,p.y,.21+j*.15,{r:111,color:'#ffc731'})
-  later(.21+j*.15,()=>strike(p,111,.74))
+ if(h.river){
+  // A socketed meteor shower replaces both the geometry and the class bonus.
+  for(let j=0;j<4;j++){
+   const d=85+j*111,p={x:center.x+a.x*d,y:center.y+a.y*d}
+   effect('meteor',p.x,p.y,.21+j*.15,{r:111,color:tint})
+   later(.21+j*.15,()=>strike(p,111,.74,'river'))
+  }
+  return
+ }
+ if(role==='knight')schoolShield(24,4)
+ if(role==='assassin'){
+  h.dash=0;focusGain()
+  strike(center,208,.69,role)
+  later(.28,()=>strike(center,219,.59,role,true))
+ }else{
+  strike(center,role==='ranger'?278:208,role==='ranger'?.9:1,role)
  }
 }
-function starWave(f,t){
- const r=f.r*(.6+.4*Math.sin(t*PI*.5))
- ctx.save();ctx.translate(f.x,f.y);ctx.scale(1,world3D.sn)
- const g=ctx.createRadialGradient(0,0,0,0,0,r)
- g.addColorStop(0,'#fffec641');g.addColorStop(.74,'#ffd43531');g.addColorStop(.94,'#ffb23ad3');g.addColorStop(1,'#fff8bb18')
- dot(ctx,0,0,r,r,g);dot(ctx,0,0,r*.91,r*.91,'#fffbd9',3.2)
- ctx.rotate(-PI/2+(t-.5)*.57);ctx.beginPath()
- for(let j=0;j<=5;j++){
-  const a=TAU*j*2/5
-  ctx.lineTo(Math.cos(a)*r*.84,Math.sin(a)*r*.84)
+function drawUltimate(f,t){
+ const pulse=prefs.motion?t:.65,r=f.r*(.58+.42*(1-(1-pulse)**3))
+ const c=ctx,col=f.tint,ink='#fffce8',sn=world3D.sn
+ c.save();c.translate(f.x,f.y);c.scale(1,sn)
+ const g=c.createRadialGradient(0,0,0,0,0,r)
+ g.addColorStop(0,col+'0c');g.addColorStop(.64,col+'28')
+ g.addColorStop(.935,col+'b3');g.addColorStop(1,col+'05')
+ dot(c,0,0,r,r,g)
+ dot(c,0,0,r*.933,r*.933,ink,3.2-1.8*t)
+ c.lineJoin=c.lineCap='round'
+ const strip=(vertices,width,colour)=>{
+  c.beginPath()
+  for(const [x,y] of vertices)c.lineTo(x*r,y*r)
+  c.strokeStyle=colour;c.lineWidth=width;c.stroke()
  }
- ctx.strokeStyle='#ffed91';ctx.lineWidth=2.5;ctx.stroke()
- for(let j=0;j<10;j++){
-  star(ctx,r*.86,0,14-t*9,'#ffe987')
-  shine(ctx,r*.86,0,11,'#ffb72b')
-  ctx.rotate(PI/5)
+ if(f.style==='knight'){
+  c.rotate(-PI/2+(pulse-.5)*.32)
+  const q=Array.from({length:11},(_,j)=>{
+   const a=j*PI/5,v=j%2?.47:.84
+   return [v*Math.cos(a),v*Math.sin(a)]
+  })
+  strip(q,9,col);strip(q,2.2,ink)
+  for(let j=0;j<5;j++){
+   star(c,r*.84,0,17-t*8,'#ffe987',5);shine(c,r*.84,0,14,'#ffb72b');c.rotate(TAU/5)
+  }
+ }else if(f.style==='warrior'){
+  // Stationary cracks open under the advancing orange front.
+  for(let j=0;j<10;j++){
+   c.rotate(TAU/10)
+   const y=.075*Math.cos(5.4*j),x=.638+.09*Math.sin(j*2.74)
+   const steps=[[.121,y*.41],[.391,-y],[.488,y],[x,y*.45],[.801,-y],[.925,y*.36]]
+   strip(steps,10-6*t,'#c43112ba');strip(steps,4-t*2,'#ffe989')
+   strip([[x,y*.45],[x+.024,y-.107],[x+.131,y-.199]],2.9,ink)
+   shine(c,x*r,y*r,10*(1-t),'#ff4708')
+  }
+ }else if(f.style==='mage'){
+  c.rotate(.343*pulse)
+  for(let j=0;j<6;j++){
+   c.rotate(PI/3)
+   for(const s of [-1,1]){
+    strip([[.175,0],[.402,.126*s],[.679,0],[.849,.12*s],[.734,.29*s]],3,'#c2f8ff')
+    strip([[.451,.189*s],[.592,0],[.891,0]],2,ink)
+   }
+   shine(c,r*.856,0,14,'#9dadff')
+  }
+  dot(c,0,0,.604*r,.604*r,'#f1ffff',2.4)
+ }else if(f.style==='ranger'){
+  c.rotate(.387*pulse)
+  for(let j=0;j<18;j++){
+   c.rotate(TAU/18)
+   const x=.91-(j%3)*.081
+   strip([[x-.41,0],[x-.071,0]],4.3,col)
+   strip([[x-.39,.029],[x-.31,0],[x-.39,-.029]],2,ink)
+   strip([[x-.148,-.039],[x,0],[x-.148,.039]],3.2,ink)
+   if(j%3)shine(c,r*x,0,11,'#befe54')
+  }
+ }else if(f.style==='assassin'){
+  c.scale(f.echo?-1:1,1);c.rotate(-1.19+pulse*2.45)
+  for(let j=0;j<3;j++){
+   c.rotate(TAU/3)
+   c.beginPath();c.moveTo(-.37*r,-.13*r)
+   c.quadraticCurveTo(.313*r,-.694*r,.772*r,.308*r)
+   c.quadraticCurveTo(.45*r,-.866*r,-.37*r,-.13*r)
+   c.fillStyle=f.echo?'#acffff':'#fff0ff';c.fill()
+   c.beginPath();c.arc(0,0,r*.806,-1.662,-.19)
+   c.strokeStyle=col;c.lineWidth=5;c.stroke()
+  }
+ }else{
+  for(let j=0;j<8;j++){
+   c.rotate(PI/4)
+   strip([[.376,.089],[.632,.062],[.89,-.114]],2.8,ink)
+   shine(c,r*.75,0,16,col)
+  }
  }
- ctx.restore()
+ c.restore()
 }
 
 
@@ -14193,7 +14606,7 @@ function paintDrops(){
   ctx.fillStyle=trail;ctx.beginPath();ctx.moveTo(-61,0);ctx.lineTo(-3,-10);ctx.lineTo(-3,10);ctx.closePath();ctx.fill()
   dot(ctx,0,0,13,13,hot);dot(ctx,0,0,11,11,tint)
   dot(ctx,0,0,13,13,'#fff8dd',1.5)
-  if(p.back)star(ctx,0,0,8,'#fdfff6')
+  if(p.back)shine(ctx,0,0,8,'#fdfff6')
   else{dot(ctx,5,-4,3,2.5,'#fffbe4');dot(ctx,-8,1,1.8,2,'#fff289')}
   ctx.restore()
  }
@@ -14203,7 +14616,7 @@ function paintDrops(){
 ;
 'use strict'
 // The two ornaments are original transparent renders from art/diorama.py.
-function star(c,x,y,r,color,points=5){
+function star(c,x,y,r,color,points=4){
  c.save();c.translate(x,y);c.beginPath()
  for(let j=0;j<2*points;j++){
   const a=j*PI/points,k=(j%2?.52:1)*r
@@ -14251,6 +14664,52 @@ function showBag(on){
  if(on){playMove('B06','E');sound('bag')}
  else{playMove('A01','NE');sound('drop')}
  renderUI();paintField()
+}
+
+// Identical square mint and raised rim to the 3D coins. Rasterise once so a
+// pack of enemies can drop a full purse without creating new gradients per frame.
+const mintToken=(()=>{
+ let img
+ return (c,x,y,w=32,h=w)=>{
+  if(!img){
+   img=document.createElement('canvas');img.width=img.height=112
+   const q=img.getContext('2d')
+   q.scale(3.5,3.5)
+   function gloss(col){
+    let v=q.createLinearGradient(9,1,22,30)
+    col.forEach((ink,k)=>v.addColorStop(k/(col.length-1),ink))
+    return v
+   }
+   const edge=gloss(['#ca650f','#fff8ab','#cd6205','#ffa900','#bb5603'])
+   const rim=gloss(['#ffffdd','#ffcd30','#fff393','#ffcf1b','#ffa600'])
+   const face=gloss(['#ffb40b','#ffc821','#eb8005','#ffbc0a'])
+   dot(q,16,16.9,15,14.92,edge)
+   dot(q,16,15.3,14.78,14.68,'#d07903')
+   dot(q,16,15.3,14.17,14.17,rim)
+   dot(q,16,15,11.75,11.77,'#c66b04')
+   dot(q,16,15.54,11.63,11.5,face)
+   q.save();q.translate(16,15.12);q.rotate(.21)
+   rounded(q,-6,-5.4,12,12,2.1,'#b9630a')
+   rounded(q,-6,-6,12,12,2.4,rim)
+   rounded(q,-3.64,-3.64,7.28,7.28,1,'#7f3f10')
+   rounded(q,-3.64,-2.3,7.28,6,1,'#b95c0b')
+   q.restore()
+   q.lineCap='round';q.strokeStyle='#fffdd6';q.lineWidth=1.48
+   q.beginPath();q.arc(16,15.2,13,3.61,4.27);q.stroke()
+  }
+  c.drawImage(img,x,y,w,h)
+ }
+})()
+function coinStack(c,x,y){
+ c.save();c.translate(x,y)
+ c.shadowBlur=4;c.shadowColor='#83411266';c.shadowOffsetY=2
+ for(const [dx,dy,layers] of [[28,26,2],[2,29,2],[15,17,3]]){
+  for(let i=0;i<layers;i++){
+   const level=dy-i*6
+   for(let k=4;k>=0;k-=2)mintToken(c,dx,level+k,34,18)
+  }
+ }
+ c.restore()
 }
 
 ;
@@ -14704,7 +15163,7 @@ function inspectSites(pos){
    // The untouched chest remains on the chart for a return visit.
    const pinned=journey.pin===a.i
    if(pinned)journey.pin=null
-   if(prior!==a.i||pinned){say('寶箱上了鎖　·　整備時帶上星紋銅匙再來');sound('tap')}
+   if(prior!==a.i||pinned){say('寶箱上了鎖　·　整備時帶上寶箱銅匙再來');sound('tap')}
    continue
   }
   journey.used.push(a.i)
@@ -14713,13 +15172,13 @@ function inspectSites(pos){
   let text=''
   if(a.kind==='ward'){
    const amount=38+wave
-   grantShield(amount,23);text='星岩祝福　護盾 +'+amount
+   grantShield(amount,23);text='石碑祝福　護盾 +'+amount
   }else if(a.kind==='spring'){
    const got=gainHealth(54)
    text=got>0?'清泉　回復 '+got:'清泉　獲得 6 金幣'
    if(!got){gold+=6;stageStats.coins+=6}
   }else if(a.kind==='trial'){
-   journey.totems++;text='祕徑星燈　通關星光 +2'
+   journey.totems++;text='歷練燈塔　通關天賦點 +2'
    hero.fast=8
   }else{
    const chest=island.trinkets.find(t=>t.key==='chest'&&t.from===a.from)
@@ -15046,7 +15505,12 @@ const Cartographer=(()=>{
    if(selected===v.i)circle(c,0,0,r+1.44,'#fff2a53d','#fffbdc',.55)
    circle(c,.06,.65,r+.34,'#35221452')
    circle(c,0,0,r,color,here?'#ffde69':'#fff3d6',.57)
-   if(v.i===0)star(c,0,0,r*.74,'#ffdc57',5)
+   if(v.i===0){
+    c.scale(r/4,r/4)
+    polygon(c,[[-1.28,-2.47],[2.4,-1.4],[-1.28,.25]],'#ffdc57')
+    lozenge(c,-1.27,-.05,.59,5.32,.23,'#fff9de')
+    lozenge(c,0,2.1,4.37,.56,.21,'#fff9de')
+   }
    else word(c,v.i,0,.23,v.i<10?4.71:4.23,'#fffbeb')
    if(v.boss){
     polygon(c,[[-2.24,-r+.42],[-2.88,-r-2.33],[-.92,-r-1.4],[0,-r-3.3],[1.12,-r-1.36],[2.93,-r-2.45],[2.22,-r+.4]],'#ffca39','#995025',.26)
@@ -15114,7 +15578,7 @@ const Seals=(()=>{
   if(n===0){
    for(let i=0;i<5;i++){dot(c,0,-9,5.45,7.1,paint);c.rotate(TAU/5)}
    dot(c,0,0,6.3,6.3,earned?'#ff9742':'#526169')
-   star(c,0,-.42,4.3,'#fff8dd')
+   dot(c,-1.1,-2,2.1,1.9,'#fff8dd');dot(c,2,1,.85,.85,'#ffe994')
   }else if(n===1){
    curve('M-16 1 Q-10 5 -6 -5 C0 -19 16 -14 14 -1 Q5 -9 3 -1 Q2 5 11 4 C6 13 -9 11 -16 1',paint)
    curve('M-10 11 Q-2 16 10 10',paint,2.2)
@@ -15132,7 +15596,11 @@ const Seals=(()=>{
    dot(c,0,0,3.5,3.5,earned?'#ffdf79':paint)
   }else{
    curve('M-16 -4 Q0 14 16 -4 C14 6 9 11 0 10 Q-12 9 -16 -4',paint)
-   star(c,0,-2,12.2,paint)
+   dot(c,0,-4,7.3,7.3,paint)
+   for(let j=-2;j<=2;j++){
+    c.save();c.translate(0,-4);c.rotate(j*.7)
+    curve('M0 -10V-13',paint,2);c.restore()
+   }
    dot(c,0,-2.4,2.4,2.2,earned?'#fff':'#49647b')
   }
   c.restore()
@@ -15166,9 +15634,22 @@ const Seals=(()=>{
 // Map data is produced on request. Only the active campaign owns a 3D world.
 let chart={chapter:-1,section:0},chartRequest=0
 const scrolls=new Map()
+// One local request and a thank-you from each settlement. Victory flags are
+// shared by the map, the fountain and save import. No new save slot is needed.
+const commissions=[
+ ['替養蜂人打通溪畔的花路','花田又有蜜蜂了','金盞花'],
+ ['護送採珠船穿過暗礁','採珠船平安靠岸','珍珠貝'],
+ ['為迷路的蕈農點亮林道','林間的燈又亮起來了','燈籠菇'],
+ ['為驛站重開山口的郵路','雪線上的郵車又通行了','小雪鴞'],
+ ['敲響雲橋盡頭的晨鐘','雲海傳來久違的鐘聲','羽翼日輪']
+]
+function commissionText(n){
+ const [quest,,gift]=commissions[n]
+ return prefs.crowns>>n&1?gift+'已送到風渡城噴泉':quest
+}
 const chapterNames=['第一章','第二章','第三章','第四章','第五章']
-const waymarks={chest:'藏寶箱',ward:'星岩護盾',trial:'祕徑星燈',spring:'清泉'}
-const waypointText={chest:'消耗一把星紋銅匙，獲得金幣與虹晶簇',ward:'獲得 23 秒護盾',trial:'過關星光 +2',spring:'回復生命，滿血可領金幣'}
+const waymarks={chest:'藏寶箱',ward:'守護石碑',trial:'歷練燈塔',spring:'清泉'}
+const waypointText={chest:'消耗一把寶箱銅匙，獲得金幣與虹晶簇',ward:'獲得 23 秒護盾',trial:'過關天賦點 +2',spring:'回復生命，滿血可領金幣'}
 function chartStart(n=journey.chapter){
  chart={chapter:n,section:n===journey.chapter?stageNumber():0,side:n===journey.chapter?currentDetour()?.i:null}
 }
@@ -15206,7 +15687,8 @@ function chartMap(){
  focus.replaceChildren()
  target.ariaLabel=mini.book.name+'旅圖。點選數字查看目的地，點選支路地標設置指引'
  const hint=$('routeHint')
- if(active)hint.textContent=currentDetour()?'青色箭頭引路　·　再點地標取消':'點選支路圖示，設置行進指引'
+ if(atHome()&&chart.side==null)hint.textContent=commissionText(n)
+ else if(active)hint.textContent=currentDetour()?'青色箭頭引路　·　再點地標取消':'點選支路圖示，設置行進指引'
  const shrine=mini.shrines[chart.side]
  if(shrine){
   const done=options.used.includes(shrine.i),pin=shrine.i===options.pin
@@ -15240,7 +15722,7 @@ function renderChart(){
  }
  const side=node('div',grid,null,'destinations')
  const h=node('header',side)
- node('h2',h,'五境旅圖')
+ node('h2',h,'世界地圖')
  closeIcon(h,leave)
  const links=node('nav',side)
  for(const [i,book] of Atlas.chapters.entries()){
@@ -15260,8 +15742,8 @@ function renderChart(){
  helper.id='routeHint'
  const current=atHome()?'前往'+map.name:'返回'+(phase==='fight'?'戰場':'營地')
  const go=button(side,active?current:'前往'+map.name,active&&!atHome()?leave:()=>beginChapter(n),active&&!atHome()?'teal':'green')
- if(!active&&!atHome()){go.disabled=true;go.textContent='回到星環城後可前往'}
- else if(!active){helper.textContent='攜帶已排好的旅裝，從第一波出發。'}
+ if(!active&&!atHome()){go.disabled=true;go.textContent='回到風渡城後可前往'}
+ else if(!active){helper.textContent=commissionText(n)}
  const serial=++chartRequest
  if(scrolls.has(n))chartMap()
  else{
@@ -15347,7 +15829,7 @@ function paintCombatSignals(signals,p){
   const a=bound((h.cometUntil-elapsedFight)/.38,0,1)
   for(let j=0;j<3;j++){
    const u=TAU/3*j+t*2,x=chest.x+Math.cos(u)*32,y=chest.y-58+Math.sin(u)*8
-   star(ctx,x,y,(4+.85*Math.sin(t*6+j))*a,'#ffca32');shine(ctx,x,y,4*a)
+   dot(ctx,x,y,(4+.85*Math.sin(t*6+j))*a,5*a,'#ffca32');shine(ctx,x,y,4*a)
   }
  }
  if(h.moon||third&&!swing){
@@ -15502,7 +15984,7 @@ function paintFX(){
    }
   }
   else if(f.type==='ray'){rayFlash(f,t)}
-  else if(f.type==='starlight'){starWave(f,t)}
+  else if(f.type==='finisher'){drawUltimate(f,t)}
   else if(f.type==='ghost'){
    // The afterimage winds up from the exact attack pose, then completes
    // its own swing in place after the knight has moved away.
@@ -15526,7 +16008,7 @@ function paintFX(){
    const k2=METRE/world3D.units
    const toX=f.x+((narrow?723:950)-foot.x)*k2,toY=f.y+((narrow?64:40)-foot.y)*k2
    const x=f.x*(1-k)+toX*k,y=f.y*(1-k)+toY*k-104*Math.sin(PI*t)
-   crop(ctx,10,[0,85,32,32],x-14,y-14,28,28)
+   mintToken(ctx,x-14,y-14,28,28)
   }else if(f.type==='fieldPulse'){
    dot(ctx,f.x,f.y,f.r*t,f.r*world3D.sn*t,f.color,3.3*(1-t))
   }else if(f.type==='burst'){
@@ -15659,7 +16141,7 @@ function paintZone(s,p,color,r=s.r){
     ctx.beginPath();ctx.arc(0,0,r*(.2+(time*.52+j*.43)%.8),0,1.6);ctx.strokeStyle='#fff3faac';ctx.lineWidth=3;ctx.stroke()
    }else star(ctx,0,-.8*r,8,'#ffec91',4)
   }
-  if(id==='G14')star(ctx,0,0,r*.45,'#ffe669a6')
+  if(id==='G14')star(ctx,0,0,r*.45,'#ffe669a6',5)
   ctx.restore()
  }
  if(id==='G02'){
@@ -16022,7 +16504,7 @@ function makeFrame(signals){
  for(let j=fx.length-1;j>=0;j--){
   const f=fx[j]
   if(f.type==='vanish')actors.push(enemyModel(f.body,f.t/f.life))
-  else if(!lit&&prefs.motion&&['contact','burst','thrust','slash','spark','spin','heavy','reverse','starlight'].includes(f.type)){
+  else if(!lit&&prefs.motion&&['contact','burst','thrust','slash','spark','spin','heavy','reverse','finisher'].includes(f.type)){
    lit=true
    const p=toMetres(f),col=typeof f.color==='string'&&/^#[a-f0-9]{6}$/i.test(f.color)?f.color:'#ffc066'
    uHit.value.set(p.x,terrain.height(p.x,p.z)+.95,p.z)
@@ -16109,13 +16591,18 @@ function paintState(m){
   rounded(ctx,-w/2-1,-3,w+2,6,3,'#341a0dd4')
   rounded(ctx,-w/2,-2,Math.max(2,w*m.hp/m.max),4,2,m.elite?'#ffb334':'#ff6c55')
  }
- if(m.elite)star(ctx,-w*.5-6,0,7,'#ffe169')
+ if(m.elite){
+  ctx.save();ctx.translate(-w*.5-7,1)
+  ctx.fillStyle='#ffc438';ctx.lineWidth=1;ctx.strokeStyle='#682b14'
+  const crown=new Path2D('M-5 3L-7-5L-3-2 0-7 3-2 7-5 5 3ZM-5 4H5V6H-5Z')
+  ctx.fill(crown);ctx.stroke(crown);ctx.restore()
+ }
  if(m.wind||m.charge&&!m.flow||m.draw){
   label(ctx,'!',0,-16,25,'#fff1aa','#bb2d08',4)
  }else if(showStatus){
   if(m.stun>.18)for(let i=0;i<3;i++){
    const a=i*TAU/3+world3D.clock*6
-   star(ctx,Math.cos(a)*13,-13+Math.sin(a)*3.3,4,'#fff087')
+   dot(ctx,Math.cos(a)*13,-13+Math.sin(a)*3.3,3.8,3,'#fff087')
   }
   else if(m.frozen>0)ctx.drawImage(images.S11,-10,-24,20,20)
   else if(m.fire>0)shine(ctx,0,-11,11,'#ff4811')
@@ -16140,7 +16627,7 @@ function paintDiscovery(){
    ctx.drawImage(images.C07,p.x-13,q-30,26,26)
    ctx.restore()
   }else if(Math.hypot(world3D.x-s.x,world3D.z-s.z)<6.7&&!prefs.minimal){
-   const name={chest:'藏寶箱',ward:'星岩',spring:'清泉',trial:'祕徑星燈'}[s.kind]
+   const name={chest:'藏寶箱',ward:'石碑',spring:'清泉',trial:'歷練燈塔'}[s.kind]
    label(ctx,name,p.x,q-26,16,'#fffee9','#483320',3.4)
   }
  }
@@ -16193,7 +16680,7 @@ function bearingMarkers(){
   if(trial.finish==null&&trial.point)guide(trial.point)
   return
  }
- if(leg.guide&&(!leg.active||leg.guide.site)&&(!Waystar.visible||leg.guide.site))guide(toGame(leg.guide))
+ if(leg.guide&&(!leg.active||leg.guide.site)&&(!Postbird.visible||leg.guide.site))guide(toGame(leg.guide))
  let count=0
  for(const m of mobs){
   if(count===4)break
@@ -16258,7 +16745,7 @@ function paintField(){
   ctx.translate(f.x+f.side*Math.sqrt(u)*37,f.y-43-h*Math.sin(PI*u))
   if(f.side){
    ctx.rotate(f.side*.3*u);ctx.scale(.13+.87*Math.abs(Math.cos(3*PI*u)),1)
-   crop(ctx,10,[0,85,32,32],-12,-12,24,24)
+   mintToken(ctx,-12,-12,24,24)
   }else{
    shine(ctx,0,0,23,'#ffe478');ctx.drawImage(images.M02,-22,-23,44,46)
   }
@@ -16279,7 +16766,7 @@ function paintField(){
   dot(ctx,c.x,c.y,18,7,'#65320880')
   const u=world3D.clock*2.7
   ctx.translate(c.x,c.y-lift-16+2.6*Math.cos(u));ctx.rotate(-.24+2.05*(1-age));ctx.scale(k*(.2+.8*Math.abs(Math.cos(TAU*age))),k)
-  crop(ctx,10,[0,85,32,32],-17,-14,34,28)
+  mintToken(ctx,-17,-14,34,28)
   shine(ctx,-8,-7,5+4*Math.sin(u*2),'#ffcc00')
  })
  for(const s of skills){
@@ -16404,7 +16891,7 @@ function drawOne(i){
  ui.save()
  ui.translate(pos.x+w/2,pos.y+h/2);ui.rotate(i.r*PI/2)
  const x=-(i.r%2?h:w)/2,y=-(i.r%2?w:h)/2
- if(!skin){
+ if(!skin||i.skin==='book'){
   ui.shadowColor='#5b230866';ui.shadowBlur=7;ui.shadowOffsetY=5
   ui.drawImage(images[i.id],x,y,-2*x,-2*y)
  }else{
@@ -16424,7 +16911,7 @@ function drawOne(i){
   shine(ui,p.x+9,p.y+10,8,rare?'#ffdc63':'#84ffea')
  }
  if(i.l>1||i.infused||i.star||i.mate){
-  const status=i.l>1?['','Ⅰ','Ⅱ','Ⅲ'][i.l]:i.mate?'∞':'★'
+  const status=i.l>1?['','Ⅰ','Ⅱ','Ⅲ'][i.l]:i.mate?'∞':'＋'
   dot(ui,p.x+42,p.y+8,11,10,i.mate&&!fusion(i)?'#976077':'#ca780d')
   label(ui,status,p.x+42,p.y+8,15,'#fff4b1','#913909',2)
  }
@@ -16587,7 +17074,7 @@ function drawShop(){
    }
    if(bought&&j===selectedIndex)label(ui,'已購買',x,550,17,'#6e3b0a','#fff5c7',3)
    else{
-    crop(ui,10,[0,85,32,32],x-32,532)
+    mintToken(ui,x-32,532)
     label(ui,price,x+13,550,22,gold<price?'#bf3420':discount()?'#14814b':'#512b10','#fff0cb',2)
    }
    ui.restore()
@@ -16605,7 +17092,7 @@ function drawShop(){
  }
  if(lab&&modal!=='backpack')label(ui,'試排',758,608,21,'#884818','#fff2ce',2)
  else{
- crop(ui,11,[0,517,63,52],700,577)
+ coinStack(ui,700,577)
  label(ui,gold,783,608,gold>999?21:28,'#502808','#fff1cf',2)
  }
  if(lab&&modal!=='backpack')label(ui,'清空',989,607,15,'#884818','#fff2ce',2)
@@ -16718,7 +17205,7 @@ function previewDrag(){
    const s=stats(i,bag)
    return nameOf(i)+'　'+[statLine(s),extraLine(s)].filter(Boolean).join(' · ')
   }).join('　／　')
-  else if(support(d.i))msg=parts(d.i).includes('S12')?'共鳴要同時貼住兩件技能，試試藍色星點':'放到相容技能上下左右的空格，藍光表示連接'
+  else if(support(d.i))msg=parts(d.i).includes('S12')?'共鳴要同時貼住兩件技能，試試藍色標記':'放到相容技能上下左右的空格，藍光表示連接'
   else msg='放開即可上陣　·　按 R 旋轉'
   if(d.valid){
    const delta=!d.host&&layoutDelta(topology(inventory),topology(bag))
@@ -16996,7 +17483,7 @@ function renderLab(){
  if(box.hidden)return
  lab.held=null
  box.replaceChildren()
- const hd=node('header',box);node('h2',hd,run.study?'工房 · '+paths[run.study][0]:'試排工房')
+ const hd=node('header',box);node('h2',hd,run.study?'工房 · '+paths[run.study][0]:'試裝工坊')
  const select=node('select',hd);select.ariaLabel='試戰波次'
  for(let k=1;k<=finalWave;k++)select.add(new Option('第 '+k+' 波'+(k%4===0?' · 首領':''),String(k)))
  select.value=String(wave)
@@ -17073,6 +17560,17 @@ function button(parent,text,fn,cls,icon){
  if(icon)b.insertAdjacentHTML('afterbegin',symbol(icon))
  return b
 }
+function glyph(parent,name){
+ const im=node('i',parent,null,'ink '+name)
+ im.setAttribute('aria-hidden','true')
+ return im
+}
+function heading(parent,name,text){
+ const title=node('h2',parent)
+ glyph(title,name)
+ title.append(text)
+ return title
+}
 function icon(parent,id,cls){
  const im=node('img',parent,null,cls);im.alt=db[id].name;im.src=images[id].src;return im
 }
@@ -17109,7 +17607,7 @@ function details(){
  if(branch)textLine(box,branch.desc)
  if(skill(i)){
   const current=stats(i,on?inventory:[])
-  textLine(box,db[i.id].tags.join('　')+(i.infused?'　✦ 已淬鍊':''),'subtle')
+  textLine(box,db[i.id].tags.join('　')+(i.infused?'　已淬鍊':''),'subtle')
   textLine(box,'基礎　'+db[i.id].effect)
   textLine(box,(on?'上陣　':'')+statLine(current)+(extraLine(current)?' ／ '+extraLine(current):''),'result')
   const connections=current.links.map(id=>db[id].name).concat(current.equipment.map(nameOf))
@@ -17126,7 +17624,7 @@ function details(){
    if(on)textLine(box,liked.length?'已連接　'+liked.join('、'):'未連接 · 貼近相容技能的上下左右',liked.length?'result':'subtle')
   }
  }else if(gear(i)){
-  textLine(box,equipmentText(i)+(i.star?'　星章 +10 生命':''))
+  textLine(box,equipmentText(i)+(i.star?'　護符 +10 生命':''))
   const hits=on?inventory.filter(g=>gearLink(i,g)).map(nameOf):[]
   if(hits.length)textLine(box,'已加成　'+hits.join('、'),'result')
   else if(on&&(weaponRules[i.id]||['R01','R02'].includes(i.id)))lines.push('移到相容技能旁，可啟動額外效果。')
@@ -17161,7 +17659,7 @@ function details(){
  if(on&&(gear(i)||skill(i))){
   for(const [k,o] of Object.entries(pathLinks()))if(o.w===i||o.i===i)textLine(box,paths[k][0]+'　'+paths[k][3],'result')
  }
- if(support(i)&&modal!=='backpack')textLine(box,'棋盤上的藍色星點標出能連接技能的空格。','subtle')
+ if(support(i)&&modal!=='backpack')textLine(box,'棋盤上的藍色標記標出能連接技能的空格。','subtle')
  for(const t of lines)textLine(box,t,'subtle')
  if(modal==='backpack'){
   const used=skills.find(s=>s.i===i)
@@ -17212,9 +17710,46 @@ function openBook(tab=0){
  bookTab=tab;readyOnly=false;openModal('book')
 }
 const coords=i=>{const [x,y]=cells(i)[0];return String.fromCharCode(x+65)+(y+1)}
+// Tapping a recipe name reveals its effect. Buy, pin, preview and forge
+// buttons keep their own hit targets and continue to support gamepads.
+function foldEntry(row,title,detail,initial){
+ const name=title.firstChild
+ const read=document.createElement('button')
+ read.className='foldEntry'
+ read.append(name.textContent)
+ glyph(read,'down')
+ name.replaceWith(read)
+ const apply=visible=>{
+  read.setAttribute('aria-expanded',String(visible))
+  detail.hidden=!visible
+  row.classList.toggle('expanded',visible)
+ }
+ apply(initial)
+ read.onclick=()=>{
+  const list=row.parentNode
+  const before=row.getBoundingClientRect().top
+  const next=detail.hidden
+  for(const other of list.querySelectorAll('.recipe.expanded')){
+   if(other===row)continue
+   const trigger=other.querySelector('.foldEntry')
+   trigger.setAttribute('aria-expanded','false')
+   other.classList.remove('expanded')
+   other.querySelector('.foldInfo').hidden=true
+  }
+  apply(next)
+  list.scrollTop+=(row.getBoundingClientRect().top-before)/scale
+  if(next){
+   const bottom=row.getBoundingClientRect().bottom-list.getBoundingClientRect().bottom
+   if(bottom>0)list.scrollTop+=bottom/scale+3
+  }
+ }
+ detail.classList.add('foldInfo')
+ row.addEventListener('click',e=>{if(!e.target.closest('button,select'))read.click()})
+}
 function renderBook(keep=false){
  const pouch=$('pouch'),tabs=$('tabs'),recipes=$('recipes')
  const top=keep?recipes.scrollTop:0
+ const expand=keep?recipes.querySelector('.expanded')?.dataset.recipe:null
  pouch.replaceChildren();tabs.replaceChildren();recipes.replaceChildren()
  for(const [id,n] of Object.entries(materials)){
   const el=node('span',pouch);icon(el,id);el.append(db[id].name);node('b',el,n);el.title=db[id].effect
@@ -17229,11 +17764,11 @@ function renderBook(keep=false){
   t.ariaPressed=String(n===bookTab)
  })
  $('recipeNote').textContent=[
-  '兩件技能共邊，消耗 1 份虹晶簇。保留拼圖，移開暫停聯動。拆開可回收。',
-  '裝備共邊鍛造。保留較稀有的詞綴，同級取前者。放不下會轉入暫存。',
-  '兩顆單效輔助共邊，消耗 2 份星砂。合成後只佔一格，兩種效果各自判定。',
+  '技能共邊後，用 1 份虹晶簇連接。移開會暫停聯動。',
+  '相鄰裝備可鍛造，保留較稀有的詞綴。放不下會暫存。',
+  '相鄰的輔助寶石可合成一格，需 2 份魔晶砂。',
   '素材放在素材袋，不佔格。升階保留較稀有的詞綴，同級取前者。',
-  '兩顆輔助共邊，消耗 2 份星砂。把成品拖到相容的技能或裝備上，即可改變招式。'
+  '消耗 2 份魔晶砂合成。拖到亮框內鑲嵌，改變招式。'
  ][bookTab]
  const entries=findCrafts(bookTab).filter(e=>!readyOnly||!e.reason)
  if(!entries.length){
@@ -17251,9 +17786,11 @@ function renderBook(keep=false){
   const copy=node('div',row,null,'copy'),title=node('h3',copy,craftName(e))
   if(cuts[r.out])demoButton(title,copy,r.out,true)
   if(e.items.length)node('small',title,e.items.map(coords).join(' + '),'coord')
-  const ingredients=r.key==='level'&&!ids.length?'任意同款同級裝備 × 2':r.key==='infuse'?'星砂 × 3 ＋ 任一技能':r.key==='sew'?'金線軸 × 1 ＋ 任一防具':r.key==='brew'?'露草 × 2':display.map(id=>db[id].name).join(' ＋ ')
+  const ingredients=r.key==='level'&&!ids.length?'任意同款同級裝備 × 2':r.key==='infuse'?'魔晶砂 × 3 ＋ 任一技能':r.key==='sew'?'金線軸 × 1 ＋ 任一防具':r.key==='brew'?'露草 × 2':display.map(id=>db[id].name).join(' ＋ ')
   node('small',copy,ingredients,'ingredients')
-  textLine(copy,r.effect)
+  const detail=textLine(copy,r.effect)
+  row.dataset.recipe=r.key
+  if(detail)foldEntry(row,title,detail,expand?r.key===expand:entries[0]===e)
   const action=node('div',row,null,'craftAction')
   const pin=!lab&&run.tracked===r.key
   const canPin=!atHome()&&!lab&&e.reason&&missingFor(r).length>0
@@ -17278,7 +17815,7 @@ $('canCraft').onclick=()=>{readyOnly=!readyOnly;renderBook()}
 $('bookButton').onclick=()=>openBook()
 function spellReport(s){
  const title=s.name+(s.form?'・'+db[s.form].name:'')
- return [title,s.casts?'施放 '+s.casts+' 次':'',s.damage?'傷害 '+Math.round(s.damage):'',s.name==='星盾'||s.absorbed?'吸收 '+Math.round(s.absorbed||0):'',s.name==='回春'||s.healed?'回復 '+Math.round(s.healed||0):''].filter(Boolean).join('　')
+ return [title,s.casts?'施放 '+s.casts+' 次':'',s.damage?'傷害 '+Math.round(s.damage):'',s.name==='護壁'||s.absorbed?'吸收 '+Math.round(s.absorbed||0):'',s.name==='回春'||s.healed?'回復 '+Math.round(s.healed||0):''].filter(Boolean).join('　')
 }
 function reportLines(r){
  const others=Object.entries(r.sources||{}).map(([name,damage])=>({name,damage}))
@@ -17294,7 +17831,7 @@ function renderStats(keep=false){
  markItems=[];plannerGhost=null
  page.replaceChildren()
  const head=node('header',page)
- node('h2',head,reviewing()?'最後配置':'上陣配置');closeIcon(head,leave)
+ heading(head,'chart',reviewing()?'最後配置':'戰力與戰報');closeIcon(head,leave)
  const top=node('div',page);top.id='statTop'
  for(const [name,value] of [['生命',Math.ceil(hero.hp)+' / '+b.max],['主攻',b.power],['受傷減免',b.defense],['移速',(b.speed>=1?'+':'')+round((b.speed-1)*100)+'%']]){
   const n=node('div',top);node('small',n,name);node('strong',n,value)
@@ -17326,30 +17863,53 @@ function showSpellList(page,n){
   row.onpointerleave=()=>{markItems=[];clearPanel()}
  }
  if(!inventory.some(skill))textLine(n,'目前沒有技能，可以依靠近戰迎敵。')
- node('h3',n,'星徽爆發')
- textLine(n,'每次傷害技能首次命中、重斬命中或閃出預警圈得一星，完美格擋得兩星。蓄滿五星後按 R 或點頭像，'+(equippedCut('T10')?'天河會向前連落四顆星。':'以自身為中心震開星光。'))
+ node('h3',n,'奧義 · '+(equippedCut('T10')?'天河':profession().finisher))
+ textLine(n,'每次傷害技能首次命中、蓄力主攻命中或閃出預警圈獲得一格能量，完美格擋獲得兩格能量。蓄滿五格後按 R 或點頭像。'+(equippedCut('T10')?'天河會向前連落四顆隕石。':profession().technique))
  for(const k of perks){
   const el=node('div',n,null,'total');icon(el,boons[k][1]);el.append(boons[k][0]+'　'+boons[k][2])
  }
  textLine(page,'只計上陣物品。近戰指首段斬擊，受傷減免最低仍會受 1 點傷害。','total')
 }
+let openReport=null
 function renderRecap(){
  const box=$('recap')
  box.hidden=!bagOpen||phase!=='shop'||!!modal||!!selected||!!storeItem||!report
  if(box.hidden)return
  box.replaceChildren()
- node('h2',box,'第 '+report.wave+' 波　清場成功')
- if(report.unlock)textLine(box,report.unlock,'unlocked')
- textLine(box,'擊退 '+report.kills+' 名敵人　·　+'+report.gold+' 金幣'+(report.heal?'　·　回復 '+round(report.heal)+' 生命':''))
- Spring.recap(box)
- FirstSteps.recap(box)
- if(report.supper)textLine(box,'已自動食用一份'+db.C03.name,'meal')
- const line=node('div',box,null,'drops')
+ const summary=node('div',box,null,'waveSummary')
+ const expanded=!prefs.minimal||openReport===report
+ const toggle=button(summary,'',()=>{
+  openReport=expanded?null:report
+  renderRecap()
+  $('showEarnings')?.focus({preventScroll:true})
+ },'waveToggle')
+ toggle.id='showEarnings'
+ toggle.ariaLabel=expanded?'收起戰果':'展開戰果'
+ toggle.setAttribute('aria-expanded',String(expanded))
+ node('b',toggle,'第 '+report.wave+' 波通過')
+ node('span',toggle,'+'+report.gold+' 金幣')
+ if(prefs.minimal)glyph(toggle,expanded?'caret':'down')
+ else toggle.disabled=true
+ const extra=node('div',box,null,'waveDetails')
+ extra.hidden=!expanded
+ const gains=['擊退 '+report.kills+' 名敵人','天賦點 +'+(report.stars||1)]
+ if(report.heal)gains.push('回復 '+round(report.heal)+' 生命')
+ textLine(extra,gains.join('　·　'))
+ const line=node('div',extra,null,'drops')
  for(const [id,n] of Object.entries(report.drops)){icon(line,id);line.append(db[id].name+' +'+n)}
- if(report.key){icon(line,'M02');line.append('星門鑰匙 +1')}
- textLine(box,(isBoss()?'首領來襲　'+bossName():'下一波　'+zoneTitle())+'　·　'+mobCount()+' 名敵人','subtle')
- if(isBoss())textLine(box,bossHint(),'bossHint')
- else if(wave===3)textLine(box,Seasons.profile().archer+'來襲　·　避開虛線，或迎向'+Seasons.profile().shot+'精準格擋來反彈。','bossHint')
+ if(report.key){glyph(line,'ticket');line.append('擴充券 +1')}
+ if(report.supper)textLine(extra,'已使用'+db.C03.name,'meal')
+ Spring.recap(summary,extra)
+ const tips=node('div',box,null,'waveTips')
+ FirstSteps.recap(tips)
+ if(report.unlock)textLine(tips,report.unlock,'unlocked')
+ if(isBoss())textLine(tips,'首領　'+bossName()+'　·　'+bossHint(),'bossHint')
+ else if(wave===3)textLine(tips,Seasons.profile().archer+'來襲，留意虛線，格擋可反彈。','bossHint')
+ if(!tips.children.length)textLine(tips,'下一波　'+zoneTitle()+'　·　'+mobCount()+' 名敵人','subtle')
+ if(prefs.minimal&&!expanded){
+  const keep=tips.querySelector('.bossHint,.trailTip')||tips.firstElementChild
+  for(const el of [...tips.children])if(el!==keep)extra.append(el)
+ }
 }
 let finaleStart=0
 function paintFinale(){
@@ -17392,11 +17952,15 @@ function renderFinish(){
  const scene=node('canvas',box);scene.id='finale';scene.width=1080;scene.height=582
  finaleStart=elapsed;paintFinale()
  const complete=(prefs.crowns&31)===31
- node('h2',box,win?(complete?'五境重現星光！':'守住了'+terrain.book.name+'！'):'第 '+wave+' 波　'+profession().name+'倒下了')
- if(win)Seals.collection(box)
+ node('h2',box,win?(complete?'旅團踏遍五境！':'守住了'+terrain.book.name+'！'):'第 '+wave+' 波　'+profession().name+'倒下了')
+ if(win){
+  Seals.collection(box)
+  const [,thanks,gift]=commissions[journey.chapter]
+  textLine(box,thanks+'。在主城噴泉找找'+gift+'吧。','returnGift')
+ }
  const secs=Math.floor(run.seconds)
  textLine(box,'通過 '+run.cleared+' 波　·　擊退 '+run.kills+' 名敵人　·　合成 '+run.crafts+' 次')
- textLine(box,Math.floor(secs/60)+' 分 '+String(secs%60).padStart(2,'0')+' 秒　·　最佳 '+prefs.best+' 波　·　星圖 '+capacity()+' 格','legacy')
+ textLine(box,Math.floor(secs/60)+' 分 '+String(secs%60).padStart(2,'0')+' 秒　·　最佳 '+prefs.best+' 波　·　天賦 '+capacity()+' 格','legacy')
  if(win&&report?.treasure?.quantity)textLine(box,'最後一波　·　新圖樣 '+report.treasure.added+'　·　琥珀 +'+report.treasure.amber,'legacy')
  const ft=node('footer',box)
  button(ft,'回看戰報',()=>openModal('stats'),'teal')
@@ -17418,34 +17982,7 @@ function renderBlessing(){
   icon(b,img);node('b',b,name);node('small',b,desc)
  }
 }
-function renderGuide(){
- layoutControls()
- const touch=touchMode()&&!usingPad
- $('fieldHelp').textContent=touch?'點公會或同伴換職，點地面行走。點「啟程」出城，沿金星前進。兩指開合縮放。':usingPad?'按 RB 啟程，沿金星前往戰場。在設定內調整鏡頭距離。':'城內按 Y 換職，F 互動。Enter 啟程，M 旅圖，P 回城或廣場。滾輪或 − / ＋ 縮放，` 重設。'
- $('packHelp').textContent=(touch?'點選旅裝舖':usingPad?'按 Y':'按 B')+'預排旅裝。每波四選一，放好才扣款。補給與開箱銅匙要放在背包才生效。第二波過後回城可用琥珀許願。'
- $('detail').value=prefs.detail
- syncLens()
- $('saveState').textContent=(saveOK?'自動存檔　·　戰鬥中離開，會從本波整備重新開始。':'無法使用本機存檔，請保持視窗開啟。')+'　最佳 '+prefs.best+' 波'
- $('labButton').hidden=!(lab||prep()&&Voyage.ready('lab'))
- $('labButton').textContent=lab?'返回冒險':'試排工房'
- $('restart').textContent=lab&&phase==='fight'?'結束試戰':lab?'重置試排':restarting?'確認重開':'新冒險'
- $('restart').classList.toggle('danger',restarting)
- for(const id of ['music','effects','ambience'])$(id).value=Math.round(prefs[id]*100)
- $('minimal').textContent=prefs.minimal?'完整顯示':'沉浸顯示'
- $('tips').textContent='引導 '+(prefs.tips?'開':'關')
- $('tips').ariaPressed=String(prefs.tips)
- $('numbers').textContent='數字 '+(prefs.numbers?'開':'關')
- $('audio').textContent='聲音 '+(prefs.audio?'開':'關')
- $('motion').textContent=prefs.motion?'減少動態':'恢復動態'
- if(lab)$('saveState').textContent='試排工房　·　所有改動只在這次試排生效，返回冒險後恢復原有配置。'
- if(phase==='fight'&&!trial)$('saveState').textContent='技能命中、重斬或閃出紅圈得一星，精準格擋得兩星。五星按 R 或點頭像爆發。'
- if(trial){
-  $('restart').textContent='退出試煉'
-  $('saveState').textContent=trial.route.rule+'。紅圈命中扣 1.5 秒，退出會恢復冒險。'
- }
- if(restarting)$('saveState').textContent='確認重開會取代本次冒險。星圖、星光、鑰匙和最佳紀錄會保留。'
- archiveButtons()
-}
+function renderGuide(){Settings.show()}
 function renderUI(){
  background()
  const fight=phase==='fight',check=modal==='backpack',canEdit=prep()&&showingPanel()&&!modal
@@ -17463,13 +18000,14 @@ function renderUI(){
  $('returnCamp').hidden=!canEdit||!!lab
  $('bookButton').hidden=!Voyage.ready('craft')
  $('map').hidden=!canEdit||!!lab||!Voyage.ready('stars')
- $('map').textContent='✦ 星圖　'+capacity()+'/56'
+ $('map').textContent='天賦　'+capacity()+'/56'
  $('stars').hidden=modal!=='stars'
  $('spells').hidden=!fight||check||!!modal
  $('thumbZone').hidden=!touchMode()||!!modal||!fight
  restStick()
  if(modal==='stars')renderSky()
  main.classList.toggle('cinema',modal==='viewer')
+ main.classList.toggle('settingScene',modal==='guide')
  main.classList.toggle('still',!prefs.motion)
  $('controls').hidden=(!check&&!!modal)||suspended
  main.classList.toggle('inLab',!!lab)
@@ -17486,7 +18024,7 @@ function renderUI(){
  $('fightButtons').hidden=!fight||check
  $('toggle').hidden=$('pause').hidden=!fight||check
  $('help').hidden=fight
- if(!fight||trial)$('head').title=$('head').ariaLabel=atHome()?'星環公會（Y）':profession().name+'動作預覽（V）'
+ if(!fight||trial)$('head').title=$('head').ariaLabel=atHome()?'冒險公會（Y）':profession().name+'動作預覽（V）'
  $('head').hidden=$('wave').hidden=check||!!lab&&prep()
  $('wave').style.left=showingPanel()?'330px':narrow?'250px':'512px'
  $('refresh').hidden=false
@@ -17512,7 +18050,7 @@ function renderUI(){
     const image=icon(b,i.id)
     image.classList.add('arriving')
     image.style.transform='rotate('+(i.r*90)+'deg)'
-    if(i.cut||i.extra||i.l>1||i.star||i.infused||i.stamp)node('b',b,i.l>1?'×'+i.l:i.stamp?'✦':'★')
+    if(i.cut||i.extra||i.l>1||i.star||i.infused||i.stamp)node('b',b,i.l>1?'×'+i.l:i.stamp?'◆':'＋')
    }
    b.title=b.ariaLabel=i?'暫存 · '+nameOf(i):'暫存空格 '+(j+1)
   })
@@ -17536,10 +18074,11 @@ function renderUI(){
   const box=$('returnTrip');box.replaceChildren()
   node('h2',box,'結束這趟冒險？')
   textLine(box,terrain.book.name+'　·　已通過 '+run.cleared+' 波')
-  textLine(box,'今趟的裝備、金幣和未整理的戰利品會清空。已過關的圖樣、琥珀、星光和背包進度保留，下次帶上旅裝從第一波出發。')
+  textLine(box,'下次從第一波出發。旅裝、圖樣、琥珀和天賦都會保留。')
+  textLine(box,'本次裝備、金幣和未整理的戰利品會清空。','returnLoss')
   const ft=node('footer',box)
   button(ft,'繼續冒險',leave,'teal')
-  button(ft,'回星環城',()=>Town.back(true),'green').id='confirmReturn'
+  button(ft,'確認回城',()=>Town.back(true),'green').id='confirmReturn'
  }
  $('guild').hidden=modal!=='guild'
  if(modal==='guild')GuildHall.show()
@@ -17565,9 +18104,10 @@ function showPathList(page,n,activePaths){
   icon(icons,g?.id||skillIds[0],g?'':'need')
   icon(icons,w?.id||ids.find(id=>missing.includes(id))||ids[0],w?'':'need')
   const copy=node('div',row,null,'copy')
-  node('h3',copy,(pair?'✦ ':'')+name+(pair?'　'+coords(pair.w)+' ＋ '+coords(pair.i):''))
+  const head=node('h3',copy,(pair?'✓ ':'')+name+(pair?'　'+coords(pair.w)+' ＋ '+coords(pair.i):''))
   textLine(copy,tag+'技能與'+ids.map(id=>db[id].name).join('、')+'其中一件共邊。',pair?'value':'')
-  textLine(copy,desc)
+  const detail=textLine(copy,desc)
+  if(detail)foldEntry(row,head,detail,!row.previousElementSibling)
   const action=node('div',row,null,'craftAction')
   const pin=run.tracked===rule.key&&!lab
   if(!pair&&!reviewing()){
@@ -17612,7 +18152,7 @@ function showWaveLog(page,n){
  node('h3',head,'第 '+r.wave+' 波'+(r.lost?'　失守':''))
  button(head,'下一波 ›',()=>{historyIndex=idx+1;renderStats()},'soft').disabled=idx>=list.length-1
  textLine(n,'擊退 '+r.kills+' 名敵人　·　耗時 '+round(r.seconds)+' 秒　·　受傷 '+Math.round(r.taken)+'　·　金幣 +'+r.gold,'total')
- textLine(n,'精準格擋 '+(r.parries||0)+' 次　·　流派 '+(r.paths||0)+' 次　·　融合 '+r.combos+' 次　·　星徽爆發 '+(r.bursts||0)+' 次','total')
+ textLine(n,'精準格擋 '+(r.parries||0)+' 次　·　流派 '+(r.paths||0)+' 次　·　融合 '+r.combos+' 次　·　奧義 '+(r.bursts||0)+' 次','total')
  textLine(n,'回復 '+Math.round(r.healed||0)+' 生命　·　護盾吸收 '+Math.round(r.absorbed||0)+'　·　成功格擋 '+(r.guards||0)+' 次'+(r.reflects?'　·　反彈 '+r.reflects+' 次':''),'total')
  for(const s of reportLines(r)){
   const row=node('div',n,null,'damageBar'+(!s.casts?' technique':''))
@@ -17905,7 +18445,7 @@ function paintDemo(now){
    if(dt<0&&dt>-.46){
     const y=61+dt*163
     line(c,pt(x,0),pt(x,y),'#ffe18877',12)
-    star(c,x,y,11,'#ffca49');star(c,x,y,6,light)
+    dot(c,x,y,9,10,'#ff9340');dot(c,x-1,y-1,5,6,light)
    }
    impact(x,69,35,dt,'#ffce52')
   }
@@ -18257,7 +18797,7 @@ function fieldSound(force=false){
 let touchMode=()=>narrow||matchMedia('(pointer:coarse)').matches
 let aimingTouch=null,stickId=null,stickCenter=null,gamepadSeen=false,heldPad=[]
 const manoeuvres=[
- ['KeyJ','連斬','J','','W03'],['KeyK','蓄力','K','','W18'],['KeyL','格擋','L','','W09'],
+ ['KeyJ','主攻','J','','W03'],['KeyK','蓄力','K','','W18'],['KeyL','格擋','L','','W09'],
  ['KeyQ','躍擊','Q','leap','W05'],['KeyE','迴旋','E','spin','W13'],['KeyF','突進','F','lunge','W04'],['Space','翻滾','␣','dash','A05']
 ]
 const maxCooldown={lunge:1.45,spin:2.6,leap:4.5,dash:1.8}
@@ -18357,7 +18897,7 @@ function updateCombatButtons(create=false){
   for(const [id,key] of [['C02','Z'],['C04','X']]){
    if(!active(id))continue
    const b=button(bar,null,()=>activate(id),'supply '+id);icon(b,id)
-   node('small',b,usingPad?id==='C02'?'←':'→':touchMode()?id==='C02'?'星泉':'薄荷':key);b.ariaLabel=db[id].name
+   node('small',b,usingPad?id==='C02'?'←':'→':touchMode()?id==='C02'?'魔力':'薄荷':key);b.ariaLabel=db[id].name
   }
   for(const [j,s] of skills.entries()){
    const name=db[s.i.id].name+(s.form?' · '+db[s.form].name:'')
@@ -18407,7 +18947,7 @@ function updateCombatButtons(create=false){
   showCooldown(b,s.mine?0:s.cd,s.c)
  }
  if(phase==='fight'&&!trial){
-  const tip=(run.radiance||0)>=fullStar?'發動星徽爆發（R）':'星徽 '+(run.radiance||0)+' / 5（R）'
+  const tip=(run.radiance||0)>=maxEnergy?'發動奧義（R）':'奧義 '+(run.radiance||0)+' / 5（R）'
   if($('head').title!==tip)$('head').title=$('head').ariaLabel=tip
  }
 }
@@ -18613,6 +19153,7 @@ function menuPad(dt,pressed,first,axes){
  if(first(1)||first(8)){
   if(Outfit.owns(m.id))Outfit.cancel()
   else if(drag)cancelDrag()
+  else if(modal==='guide')Settings.back()
   else if(modal)leave()
   else if(prep()&&(selected||storeItem))clearSelection()
   else if(lab&&prep())exitLab()
@@ -18644,7 +19185,7 @@ function menuPad(dt,pressed,first,axes){
  }
  const scroll=axes(2)?.y||Number(!!pressed[5])-Number(!!pressed[4])
  if(scroll){
-  const pane=el?.closest('#statList,#recipes,#card,.catalogue,.labResults,#guide')||({stats:$('statList'),book:$('recipes'),guide:$('guide')}[modal])||(!$('card').hidden?$('card'):null)
+  const pane=el?.closest('#statList,#recipes,#card,.catalogue,.labResults,.settingScroll')||({stats:$('statList'),book:$('recipes'),guide:$('guide').querySelector('.setPage:not([hidden]) .settingScroll')}[modal])||(!$('card').hidden?$('card'):null)
   if(pane)pane.scrollTop+=scroll*dt*440
  }
  if(first(0))padActivate(target,x,y)
@@ -18665,10 +19206,10 @@ function menuPad(dt,pressed,first,axes){
 const helpBindings=document.querySelector('#guide dl')
 const defaultBindings=helpBindings.innerHTML
 const padBindings=[
- ['左／右搖桿','移動／瞄準'],['X／RT','連斬／施法'],['LB／RB','切換技能'],['LT／方向下','格擋／蓄力'],['A／方向上','翻滾，按住接跑／躍擊'],['Y／B','迴旋／突進'],['R3／方向左右','星徽爆發／補給'],['城內 RT／RB','奔跑／啟程'],['營地 X／Y','星圖／背包'],['選單鍵','暫停／返回'],['選單 A／B','按住拖動／返回'],['選單 X／Y','旋轉／合成表'],['選單右搖桿','捲動清單，LT 慢移指標']
+ ['左／右搖桿','移動／瞄準'],['X／RT','主攻／施法'],['LB／RB','切換技能'],['LT／方向下','格擋／蓄力'],['A／方向上','翻滾，按住接跑／職業招式一'],['Y／B','職業招式二／三'],['R3／方向左右','奧義／補給'],['城內 RT／RB','奔跑／啟程'],['營地 X／Y','天賦／背包'],['選單鍵','暫停／返回'],['選單 A／B','按住拖動／返回'],['選單 X／Y','旋轉／合成表'],['選單右搖桿','捲動清單，LT 慢移指標']
 ]
 const touchBindings=[
- ['左側拖曳','移動，推遠奔跑'],['右側點按','朝指定方向揮劍'],['按住連斬','連續攻擊'],['按住蓄力','鬆開發動重斬'],['按住格擋','迎向敵人來襲'],['拖曳技能','瞄準後放手施法'],['按住光織','拖曳掃射，放手停下'],['點按頭像','蓄滿五星後爆發'],['翻滾鍵','翻滾，按住接跑'],['指南針／背包','暫停及查看配搭'],['拖曳物品','移動、購買或鑲嵌'],['點選物品','旋轉、暫存及合成']
+ ['左側拖曳','移動，推遠奔跑'],['右側點按','朝指定方向主攻'],['按住主攻','連續攻擊'],['按住蓄力','鬆開使出蓄力攻擊'],['按住格擋','迎向敵人來襲'],['拖曳技能','瞄準後放手施法'],['按住光織','拖曳掃射，放手停下'],['點按頭像','充滿後發動奧義'],['翻滾鍵','翻滾，按住接跑'],['指南針／背包','暫停及查看配搭'],['拖曳物品','移動、購買或鑲嵌'],['點選物品','旋轉、暫存及合成']
 ]
 function layoutControls(){
  const pad=usingPad,touch=touchMode()
@@ -18685,7 +19226,7 @@ function layoutControls(){
 const GuildHall=(()=>{
  const faces=new Map(),tonic=['#ffb05b','#77d3de','#bd9df0','#ffcb6c','#79d2c0']
  const hue=role=>tonic[jobs.indexOf(role)]
- let role='knight',branch=0,ability=0,readout=null,rotation=2,drift=0,lastFrame=-1,act=null,hold=null,records={}
+ let section=0,role='knight',branch=0,ability=0,readout=null,rotation=2,drift=0,lastFrame=-1,act=null,hold=null,records={}
  const dirs=['E','SE','S','SW','W','NW','N','NE']
  function portrait(k){
   if(faces.has(k))return faces.get(k)
@@ -18721,7 +19262,7 @@ const GuildHall=(()=>{
  }
  function open(k=job){
   if(!atHome()||drag||!jobs.includes(k))return
-  readRecords();select(k,false)
+  section=0;readRecords();select(k,false)
   openModal('guild')
  }
  function select(k,signal=true){
@@ -18731,7 +19272,7 @@ const GuildHall=(()=>{
  }
  function switchBranch(j){
   if(!guild[role].kit[j])return
-  branch=j;records[role].stance=j
+  section=0;branch=j;records[role].stance=j
   sound('socket');lastFrame=-1;act=null;rotation=2
   fillInfo();play()
  }
@@ -18811,13 +19352,25 @@ const GuildHall=(()=>{
   area.replaceChildren()
   const h=node('header',area)
   const text=node('div',h)
-  const sub=node('p',text,'星環公會  /  '+k.title,'eyebrow')
+  node('p',text,k.title,'eyebrow')
   const title=node('h2',text,k.name)
   node('span',title,'♥ '+k.life,'heartTag').title='基礎生命'
   closeIcon(h,leave)
   const trait=node('p',area,null,'giftText')
   node('strong',trait,k.trait+'　');trait.append(k.talent)
+  const switcher=node('div',area,null,'careerSwitch')
+  switcher.setAttribute('role','group')
+  switcher.ariaLabel='查看職業資料'
+  for(const [n,label] of ['武器','技能','奧義'].entries()){
+   const b=button(switcher,label,()=>{
+    if(section===n)return
+    section=n;sound('pick');fillInfo()
+    readout.querySelector('.careerSwitch button[aria-pressed=true]').focus({preventScroll:true})
+   })
+   b.setAttribute('aria-pressed',section===n)
+  }
   const rail=node('div',area,null,'rail')
+  rail.hidden=section!==0
   for(const t of k.kit){
    const b=button(rail,null,()=>switchBranch(t.n))
    b.ariaLabel='選用'+t.name
@@ -18825,8 +19378,9 @@ const GuildHall=(()=>{
    icon(b,t.items[0]);node('span',b,t.name)
   }
   const info=node('div',area,null,'armText')
-  node('strong',info,kit.name+'　');info.append(kit.desc)
+  info.hidden=section!==0;info.textContent=kit.desc
   const spells=node('div',area,null,'emblems')
+  spells.hidden=section!==1
   for(const [j,id] of k.signature.entries()){
    const b=button(spells,null,()=>{ability=j;sound('pick');fillInfo();play(['E01','E02','E08'][j])})
    b.setAttribute('aria-pressed',j===ability)
@@ -18834,14 +19388,19 @@ const GuildHall=(()=>{
    icon(b,id);node('span',b,db[id].name)
   }
   const detail=node('p',area,classAbilities[k.signature[ability]][4],'spellInfo')
-  detail.setAttribute('aria-live','polite')
+  detail.hidden=section!==1;detail.setAttribute('aria-live','polite')
+  if(section===2){
+   const feat=button(area,null,()=>{play('E08');sound('cast')},'finisher')
+   glyph(feat,'skills');node('b',feat,k.finisher);node('span',feat,'試招')
+   node('p',area,k.technique,'spellInfo')
+  }
   const prof=node('div',area,null,'continuity')
   const name=Atlas.chapters[s.chapter]?.name||'花溪遺跡'
   node('span',prof,name+' · 旅裝 '+pack.length+' 件')
   const copy=db[kit.items[0]].name
   node('span',prof,copy).title='可在背包替換同系裝備。各職業與章節的冒險進度分開保留。'
   const ft=node('footer',area)
-  if(Voyage.ready('lab'))button(ft,'試排工房',()=>chooseRole(true),'testKit')
+  if(Voyage.ready('lab'))button(ft,'試裝工坊',()=>chooseRole(true),'testKit')
   const apply=button(ft,role===job&&branch===run.stance?'返回主城':'選用'+k.name,()=>chooseRole(false),'green')
   apply.insertAdjacentHTML('beforeend',symbol('next'))
  }
@@ -18902,7 +19461,7 @@ const Town=(()=>{
   const {s,d}=map
   if(world3D.data!==s){
    world3D.load(s,d);world3D.snap=world3D.dirty=true
-   $('field').setAttribute('aria-label','星環城。點選地面或用 WASD 移動，F 互動，Y 公會，Enter 啟程。')
+   $('field').setAttribute('aria-label','風渡城。點選地面或用 WASD 移動，F 互動，Y 公會，Enter 啟程。')
   }
   if(job!==who){
    who=job;to=focus=null;track=null
@@ -18911,8 +19470,14 @@ const Town=(()=>{
    }))
   }
   for(const g of gems){
-   const star=d.stars[g.i],gone=!!(profile.shards&(1<<g.i))
-   if(star.hidden!==gone){star.hidden=gone;world3D.dirty=true}
+   const letter=d.stars[g.i],gone=!!(profile.shards&(1<<g.i))
+   if(letter.hidden!==gone){letter.hidden=gone;world3D.dirty=true}
+   const gift=d.souvenirs[g.i],shown=!!(prefs.crowns&(1<<g.i))
+   if(gift.hidden!==!shown){
+    gift.hidden=!shown
+    gift.unwrapped=shown?elapsed:-1
+    world3D.dirty=true
+   }
   }
  }
  function back(approved=false){
@@ -18944,10 +19509,22 @@ const Town=(()=>{
   if(id==='harbor')openModal('atlas')
   if(id==='font')Spring.ready()?Spring.open():hint()
  }
+ // Walking directions are an opt-in errand, independent of tutorial flags.
+ function postRoute(){
+  if(!track)return null
+  map.walk.hunt.find(track.x,track.z)
+  const q=map.walk.hunt.steer(where.x,where.z,2.74)
+  return {...q,h:1.64,mode:'letter'}
+ }
+ function toggleMail(){
+  if(track){track=null;say('已停止帶路');return}
+  if(count()===5){say('信件已全部找回');return}
+  hint()
+ }
  function hint(){
   track=lost().sort((a,b)=>distance(a,where)-distance(b,where))[0]
   if(!track){visitSky();return}
-  say('願星泉　'+count()+' / 5　·　'+track.name+(expanded()+profile.keys>=4?'　·　集齊得 3 星光':'　·　集齊得一把鑰匙'))
+  say('郵差的委託　'+count()+' / 5　·　'+track.name+(expanded()+profile.keys>=4?'　·　集齊得 3 天賦點':'　·　集齊可得擴充券'))
   sound('pick')
  }
  function nearest(){
@@ -18971,8 +19548,8 @@ const Town=(()=>{
    const o=world3D.project(q.x,q.z,h)
    return Math.hypot(p.x-o.x,p.y-o.y)<r*world3D.units
   }
-  const star=lost().find(q=>hitAt(q,1.119,.74))
-  if(star)return ()=>aim(star)
+  const letter=lost().find(q=>hitAt(q,1.119,.74))
+  if(letter)return ()=>aim(letter)
   const person=roles.find(q=>hitAt(q,.811,.731))
   if(person)return ()=>GuildHall.open(person.role)
   const sign=sites.find(q=>hitAt(q.obj,q.h+.35,q.id==='guild'?1.956:q.id==='gate'?1.724:1.319))
@@ -18986,11 +19563,11 @@ const Town=(()=>{
  }
  function collect(p){
   profile.shards=(profile.shards||0)|(1<<p.i)
-  let caption='拾到願星　'+count()+' / 5'
+  let caption='找回信件　'+count()+' / 5'
   const all=count()===5
   if(all){
-   if(expanded()+profile.keys>=4){profile.stars+=3;caption='集齊願星　·　星光 +3'}
-   else{profile.keys++;caption='集齊願星　·　鑰匙 +1　·　在星圖解鎖五格'}
+   if(expanded()+profile.keys>=4){profile.stars+=3;caption='找齊信件　·　天賦點 +3'}
+   else{profile.keys++;caption='找齊信件　·　擴充券 +1　·　可擴充五格'}
   }
   gleams.push({...p,t:0});say(caption);saveGame();ensure();sync()
   if(track)track=lost().sort((a,b)=>distance(a,where)-distance(b,where))[0]
@@ -19065,8 +19642,7 @@ const Town=(()=>{
   }
   if(track&&!prefs.minimal){
    const p=w.project(where.x,where.z,.125)
-   map.walk.hunt.find(track.x,track.z)
-   const via=map.walk.hunt.steer(where.x,where.z,3)
+   const via=postRoute()
    const q=w.project(via.x,via.z,.125)
    const a=Math.atan2(q.y-p.y,q.x-p.x)
    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(a)
@@ -19122,7 +19698,7 @@ const Town=(()=>{
   if(!$('home').hidden&&$('home').dataset.mode!==(away?'plaza':'home')){
    const b=$('home')
    b.dataset.mode=away?'plaza':'home';b.lastChild.data=away?'廣場':'回城'
-   b.ariaLabel=away?'回到中央廣場':'回到星環城';b.title=b.ariaLabel+'（P）'
+   b.ariaLabel=away?'回到中央廣場':'回到風渡城';b.title=b.ariaLabel+'（P）'
   }
   if(!active||!map)return
   const q=nearest(),w=world3D,unit=w.units,group=[]
@@ -19159,8 +19735,8 @@ const Town=(()=>{
    el.hidden=!visible
    if(!visible)continue
    group.push({x,y,s:size})
-   const caption=small?Spring.ready()?'星願池':count()===5?'願星泉':'✦ '+count()+'/5':p.name
-   if(small)el.ariaLabel=(Spring.ready()?'星願池':'願星泉')+' F'
+   const caption=small?Spring.ready()?'許願池':count()===5?'廣場噴泉':'信件 '+count()+'/5':p.name
+   if(small)el.ariaLabel=(Spring.ready()?'許願池':'廣場噴泉')+' F'
    if(word.textContent!==caption)word.textContent=caption
    key.hidden=small&&!lit||touchMode()
    const pos=[Math.round(x),Math.round(y),+lit,+narrow].join()
@@ -19171,7 +19747,7 @@ const Town=(()=>{
    }
   }
  }
- return {setup,sync,step,paint,tap,hit,unhover,visit,back,ensure,hint,get where(){return where},get map(){return map},get people(){return roles}}
+ return {setup,sync,step,paint,tap,hit,unhover,visit,back,ensure,hint,toggleMail,postRoute,get tracking(){return !!track},get where(){return where},get map(){return map},get people(){return roles}}
 })()
 Town.setup()
 
@@ -19245,10 +19821,10 @@ const Outfit=(()=>{
   const again=button(tools,'復原',undo,'soft','back')
   again.id='kitUndo';again.title='復原上一步（Z）'
   button(tools,'預設',()=>storePack(Voyage.standard(),'已換回基本配置'),'soft')
-  if(Spring.ready())button(tools,'星願池',()=>Spring.open(),'teal').id='visitSpring'
+  if(Spring.ready())button(tools,'許願池',()=>Spring.open(),'teal').id='visitSpring'
   const note=node('small',tools,null,'growthHint')
   const nw=[...Array(6)].map((_,n)=>Voyage.growth({...profile,clears:n})).find(a=>a.n>g.n&&(a.count>g.count||a.max>g.max))
-  note.textContent=nw?'再過 '+(nw.n-g.n)+' 波　'+(nw.count>g.count?'背包 '+nw.count+' 格':'可帶 '+nw.max+' 件'):g.count===56?'背包已全開':'在星圖開通側袋'
+  note.textContent=nw?'再過 '+(nw.n-g.n)+' 波　'+(nw.count>g.count?'背包 '+nw.count+' 格':'可帶 '+nw.max+' 件'):g.count===56?'背包已全開':'在天賦頁擴充側袋'
   const go=button(tools,'整備完成',leave,'green','next')
   go.id='kitDone'
   paint(null,entering);entering=false
@@ -19300,7 +19876,7 @@ const Outfit=(()=>{
   const i={id:focus,l:1,...Relics.imprint(focus)}
   node('b',h,Relics.title(i))
   node('small',h,current?skill(current)&&current===pack.find(skill)?'首招':'已攜帶':db[focus].category)
-  textLine(info,(gear(i)?equipmentText(i):db[focus].effect)+(i.stamp?'　✦ '+Relics.lines(i):''))
+  textLine(info,(gear(i)?equipmentText(i):db[focus].effect)+(i.stamp?'　◆ '+Relics.lines(i):''))
   const actions=node('div',info,null,'kitAct')
   supplySwitch(actions,focus,()=>paint())
   if(db[focus].area>1)button(actions,'旋轉',rotate,'soft','rotate').title='旋轉（R）'
@@ -19498,12 +20074,12 @@ const Spring=(()=>{
   b.title=b.ariaLabel=n+' 顆琥珀'
   return b
  }
- function recap(p){
+ function recap(p,more){
   const q=haul().at(-1),r=report.treasure
   if(!r&&!q)return
-  const row=node('div',p,null,'haulSummary')
+  const row=node('div',more,null,'haulSummary')
   if(q){
-   const b=button(row,'',()=>open(),'lootButton')
+   const b=button(p,'',()=>open(),'lootButton')
    b.id='openHaul';b.title='檢視今趟拾獲的裝備和補給（I）'
    icon(b,q.id).alt=''
    node('b',b,'戰利品 '+haul().length)
@@ -19516,7 +20092,7 @@ const Spring=(()=>{
  }
  function open(){
   if(lab||trial||!prep()||drag)return
-  if(town()&&!ready()){say('再過 '+(2-profile.clears)+' 波，願星泉就會亮起來。');return}
+  if(town()&&!ready()){say('再過 '+(2-profile.clears)+' 波，許願池就會開放。');return}
   if(!town()&&!haul().length){say('戰利品已收好。下一波還有新發現！');return}
   shelf=town()&&!R.pool().length?'kept':'found'
   index=town()?Math.max(0,view().indexOf(usingKey())):Math.max(0,haul().findIndex(q=>q.wave===report?.wave))
@@ -19557,7 +20133,7 @@ const Spring=(()=>{
   root.classList.toggle('revealing',unveiling)
   const hd=node('header',root)
   const head=node('div',hd)
-  node('h2',head,town()?'星願池':'戰利品')
+  node('h2',head,town()?'許願池':'戰利品')
   node('small',head,town()?profession().name+'　·　'+discipline().name+'　只列出可用圖樣':'只限這趟冒險　·　裝備圖樣已寄回主城')
   pill(hd,R.balance());closeIcon(hd,leave)
   const duo=node('div',root,null,'wishDuo')
@@ -19585,7 +20161,7 @@ const Spring=(()=>{
    tile.dataset.loot=town()?entry:v.id
    sample(tile,v,'wishArt').alt=''
    node('span',tile,v.stamp?R.describe(v)[0][0]:db[v.id].name.slice(0,4))
-   if(R.rare(v))node('i',tile,'✦')
+   if(R.rare(v))node('i',tile,'◆')
    if(town()&&usingKey()===entry)node('b',tile,'✓')
    if(arrival&&prefs.motion&&n<15){
     tile.classList.add('wishEnter');tile.style.setProperty('--delay',Math.min(n,7)*28+'ms')
@@ -19593,7 +20169,7 @@ const Spring=(()=>{
   }
   // Empty recesses hint at room for the next finds, without adding buttons.
   if(list.length)for(let n=list.length;n<(narrow?8:12);n++){
-   const d=node('div',grid,'✦','wishSocket')
+   const d=node('div',grid,'◆','wishSocket')
    d.setAttribute('aria-hidden','true')
   }
   if(!list.length)textLine(grid,shelf==='kept'?'許願後，取得的圖樣會留在這裏。':'擊倒敵人，過關後就能收集新圖樣。','wishEmpty')
@@ -19752,7 +20328,7 @@ const Spring=(()=>{
 // actions call the same handlers as travel, city sites and keyboard controls.
 const TravelMenu=(()=>{
  const badge=$('travelButton'),page=$('compass')
- const menuKey=()=>atHome()?'星環城':phase==='fight'?'戰鬥暫停':'旅人營地'
+ const menuKey=()=>atHome()?'風渡城':phase==='fight'?'戰鬥暫停':'旅人營地'
  function open(){
   if(modal||drag||lab||trial||showingPanel()||ended())return
   openModal('compass');sound('tap')
@@ -19762,34 +20338,32 @@ const TravelMenu=(()=>{
   page.replaceChildren()
   const bar=node('header',page)
   const h=node('div',bar)
-  node('h2',h,menuKey())
-  node('small',h,atHome()?profession().name+'　·　'+discipline().name+'　·　背包 '+capacity()+' 格':terrain.book.name+'　第 '+wave+' 波　·　'+Math.ceil(hero.hp)+' / '+hero.max)
+  const town=atHome(),fight=phase==='fight'
+  heading(h,town?'house':fight?'pause':'camp',menuKey())
+  node('small',h,town?profession().name+'　·　'+discipline().name+'　·　背包 '+capacity()+' 格':terrain.book.name+'　第 '+wave+' 波　·　生命 '+Math.ceil(hero.hp)+' / '+hero.max)
   closeIcon(bar,leave)
-  const options=node('div',page,null,'compassOptions')
-  function add(id,name,key,go,cls){
-   const b=button(options,'',()=>{leave();go()},cls||'')
-   if(id==='portrait'){
-    b.append(GuildHall.bust(job,48))
-   }else icon(b,id)
+  const options=node('nav',page,null,'compassOptions')
+  options.ariaLabel='常用功能'
+  function add(id,name,key,go){
+   const b=button(options,'',()=>{leave();go()})
+   glyph(b,id)
    node('b',b,name)
    if(!touchMode()&&!usingPad)node('kbd',b,key)
    b.dataset.travel=key
   }
-  const town=atHome(),fight=phase==='fight'
-  if(town)add('portrait','星環公會','Y',()=>GuildHall.open())
-  add('C07',town?'出發旅裝':'背包','B',()=>fight?openModal('backpack'):showBag(true))
-  add('W10','五境旅圖','M',()=>openModal('atlas'))
-  if(!fight&&(town?Spring.ready():run.haul?.length))add('R01',town?'星願池':'戰利品 '+run.haul.length,'I',()=>Spring.open())
-  if(!fight&&Voyage.ready('stars'))add('M02','天賦星圖','N',()=>visitSky())
-  if(!fight&&Voyage.ready('craft'))add('R02','合成表','C',()=>openBook())
-  if(!fight&&Voyage.ready('lab'))add('W05','試排工房','L',()=>enterLab())
-  if(!town&&!fight)add('S12','戰力與戰報','T',()=>openModal('stats'))
-  if(town&&(profile.shards||0)!==31)add('M01','尋找願星','F',()=>Town.hint())
-  add('A01','操作與設定','H',()=>openModal('guide'))
-  if(!town)add('A05','回星環城','P',()=>openModal('returnTrip'))
+  if(town)add('group','冒險公會','Y',()=>GuildHall.open())
+  add('bag',town?'出發旅裝':'背包','B',()=>fight?openModal('backpack'):showBag(true))
+  add('map','世界地圖','M',()=>openModal('atlas'))
+  if(!fight&&(town?Spring.ready():run.haul?.length))add(town?'fountain':'chest',town?'許願池':'戰利品 '+run.haul.length,'I',()=>Spring.open())
+  if(!fight&&Voyage.ready('stars'))add('skills','旅團天賦','N',()=>visitSky())
+  if(!fight&&Voyage.ready('craft'))add('book','合成表','C',()=>openBook())
+  if(!fight&&Voyage.ready('lab'))add('hammer','試裝工坊','L',()=>enterLab())
+  if(!town&&!fight)add('chart','戰力與戰報','T',()=>openModal('stats'))
+  if(town&&(profile.shards||0)!==31)add('mail',Town.tracking?'停止帶路':'郵差的委託','U',Town.toggleMail)
+  if(!town)add('house','返回主城','P',()=>openModal('returnTrip'))
+  add('gear','設定','H',()=>openModal('guide'))
   const footer=node('footer',page)
-  const g=Voyage.growth()
-  const prompt=town&&g.next?'下一波　'+g.next[5]:fight?'收起選單繼續戰鬥':terrain.book.name+'　·　第 '+wave+' 波'
+  const prompt=fight?'戰鬥已暫停':town?terrain.book.name+'　·　第 '+wave+' 波':'第 '+wave+' 波　'+zoneTitle()
   node('span',footer,prompt)
   button(footer,fight?'繼續':'啟程',()=>{leave();if(!fight)start()},'green','next')
  }
@@ -19814,7 +20388,7 @@ const TravelMenu=(()=>{
  function hud(){
   if(!prefs.minimal||trial||showingPanel()||lab)return 1
   if(atCamp()||phase!=='fight')return 0
-  if(leg.danger||hero.hp<hero.max||hero.dash>0||hero.shield>0||hero.chill>0||run.radiance>=fullStar||hero.chargePips||mobs.length||landings.length)seenAt=elapsed
+  if(leg.danger||hero.hp<hero.max||hero.dash>0||hero.shield>0||hero.chill>0||run.radiance>=maxEnergy||hero.chargePips||mobs.length||landings.length)seenAt=elapsed
   return bound(1-(elapsed-seenAt-1.32)*3.8,0,1)
  }
  function frame(){
@@ -19833,7 +20407,7 @@ const TravelMenu=(()=>{
 'use strict'
 // Small, fully modelled guide. Each surface is shaded once in toy-space. It is
 // intentionally independent of the shadow-camera pass and has no hit volume.
-const Waystar=(()=>{
+const Postbird=(()=>{
  let root,left,right,eyes,body,time=0,life=0,mode='',target=null
  const T=THREE
  function pearl(parent,geo,color){
@@ -19849,37 +20423,38 @@ const Waystar=(()=>{
   return mesh
  }
  function sculpt(w){
-  root=new T.Group();root.name='waystar';root.visible=false;w.scene.add(root)
+  root=new T.Group();root.name='mailfinch';root.visible=false;w.scene.add(root)
   time=life=0;mode='';target=null
   body=new T.Group();root.add(body)
-  const s=new T.Shape(),loop=[]
-  for(let i=0;i<10;i++){
-   const r=i%2?.164:.343,a=Math.PI*.5-i*Math.PI/5
-   loop.push([r*Math.cos(a),r*Math.sin(a)])
-  }
-  for(let i=0;i<10;i++){
-   const [x,y]=loop[i],[nx,ny]=loop[(i+1)%10],[px,py]=loop[(i+9)%10]
-   const mix=i%2?.12:.217
-   const a=x+mix*(px-x),b=y+mix*(py-y)
-   if(!i)s.moveTo(a,b);else s.lineTo(a,b)
-   s.quadraticCurveTo(x,y,x+mix*(nx-x),y+mix*(ny-y))
-  }
-  s.closePath()
-  const geo=new T.ExtrudeGeometry(s,{curveSegments:6,steps:1,depth:.074,bevelThickness:.083,bevelSize:.038,bevelSegments:5})
-  geo.translate(0,0,-.037)
-  pearl(body,geo,'#ffb312')
   const part=(p,c,x,y,z,u,v,t,r=0)=>{
    const m=pearl(p,new T.SphereGeometry(1,12,8),c)
    m.position.set(x,y,z);m.scale.set(u,v,t);m.rotation.z=r;return m
   }
-  eyes=new T.Group();body.add(eyes)
+  // Mail finch. The cap, neckerchief and two little tail feathers remain
+  // legible at the normal walking camera. The facing rig follows the route.
+  part(body,'#087985',0,.015,0,.302,.29,.234)
+  part(body,'#fff3bf',0,-.064,.091,.245,.211,.162)
+  part(body,'#12969c',0,.128,.073,.284,.211,.162)
+  part(body,'#e8432f',0,-.118,.084,.265,.069,.222,-.068)
+  part(body,'#ffbc2e',0,-.121,.303,.057,.058,.032)
+  part(body,'#ff6848',.238,-.144,.027,.179,.048,.059,.213)
+  part(body,'#6eaf22',-.068,.325,.025,.065,.149,.07,.806)
+  part(body,'#a8d72c',.045,.334,.013,.062,.12,.074,-.46)
+  part(body,'#db6522',0,.004,.261,.063,.058,.063)
+  part(body,'#ffac22',0,.027,.259,.084,.042,.079)
+  eyes=new T.Group();body.add(eyes);eyes.position.y=.069
   for(const d of [-1,1]){
-   part(eyes,'#512315',d*.077,.014,.123,.024,.055,.016)
-   part(body,'#ff7c4a',d*.121,-.048,.119,.042,.026,.011)
-   const g=new T.Group();body.add(g);g.position.set(d*.224,.015,-.036)
+   part(body,'#fff5d8',d*.108,.057,.19,.108,.117,.066)
+   part(eyes,'#302121',d*.107,0,.253,.038,.063,.024)
+   part(eyes,'#fffeed',d*.107-.012,.029,.277,.013,.016,.009)
+   part(body,'#fa8656',d*.166,-.011,.241,.045,.026,.017)
+   part(body,'#ffad1f',d*.087,-.258,.074,.063,.055,.09)
+   part(body,'#055f6a',d*.126,-.23,-.094,.074,.129,.06,d*.35)
+   const g=new T.Group();body.add(g);g.position.set(d*.251,.011,-.021)
    if(d<0)left=g;else right=g
-   part(g,'#ffe7bb',d*.114,.024,0,.19,.067,.046,d*.39)
-   part(g,'#fff5cf',d*.091,-.062,0,.145,.055,.041,d*.15)
+   part(g,'#128898',d*.105,.029,.011,.174,.077,.084,d*.32)
+   part(g,'#1abdb3',d*.113,.086,0,.19,.058,.073,d*.397)
+   part(g,'#fef2ba',d*.116,-.043,0,.139,.05,.047,d*.167)
   }
  }
  function paint(w,goal,dt){
@@ -19907,7 +20482,7 @@ const Waystar=(()=>{
   body.rotation.set(.09+.05*Math.sin(t*3.87),drive+.18*Math.sin(t*2.16),-.056-drive+.09*Math.cos(t*2.38))
   const wing=.21+.5*Math.sin(t*13.98)
   left.rotation.z=-wing;right.rotation.z=wing
-  eyes.scale.y=Math.min(1,.075+Math.abs(time%3.4-2.86)*19)
+  eyes.scale.y=Math.min(1,.075+Math.abs(t%3.4-2.86)*19)
   const k=life*life*(3-2*life)+.138*Math.sin(life*Math.PI)
   root.scale.setScalar(k*(.94+.04*Math.sin(t*4.7))*(narrow?.896:1))
   w.shadowFoot(x,z,.51,.36,.54*k)
@@ -19979,7 +20554,7 @@ const FirstSteps=(()=>{
   if(!cityAt)cityAt=elapsed||.001
   const t=elapsed-cityAt
   if(wish&&t<11){
-   show('spring',controls('I','願星泉','選單'),'琥珀足夠了，去星願池選一件旅裝')
+   show('spring',controls('I','廣場噴泉','選單'),'琥珀足夠了，去許願池選一件旅裝')
    const f=CityMap.source
    return {x:f.x,z:f.z,h:2.94,mode:'spring'}
   }
@@ -20008,15 +20583,15 @@ const FirstSteps=(()=>{
   if(!done('roll')&&h.dash<=0&&(foes.some(m=>m.wind&&dist(m,h)<120)||hazards.some(a=>exposed(h,a))||leg.active&&closest<197&&stageStats.kills>=2)){
    show('roll',controls('空白鍵','翻滾','A'),'避開攻擊，按住接續奔跑');return
   }
-  if(!done('burst')&&run.radiance===fullStar&&foes.length){show('burst',controls('R','點頭像','按下右搖桿'),'五星齊了！靠近敵人釋放星徽');return}
+  if(!done('burst')&&run.radiance===maxEnergy&&foes.length){show('burst',controls('R','點頭像','按下右搖桿'),'接近敵人，釋放奧義');return}
   if(!done('spell')&&skills.length&&closest<355&&done('attack')&&elapsed-seen>2.2){
    const s=skills[skillSlot]||skills[0]
    show('spell',controls('右鍵','拖動技能','RT'),'瞄準施放「'+nameOf(s.i)+'」');return
   }
   if(!leg.active&&!foes.length&&profile.clears<2){
-   if(!done('sprint')&&step>1.1)show('run',controls('按住 Shift','搖桿推到底','按住 A'),controls('直接奔跑，跟著星光走','加速，跟著星光走','翻滾後接續奔跑'))
-   else if(step<1.5&&elapsedFight<2&&opening())show('road',controls('WASD','左側滑動','左搖桿'),'跟著小星星前進')
-   else if(leg.scouted&&elapsed-quiet>4.5&&elapsed-quiet<10)show('road',controls('M','羅盤','左搖桿'),controls('開啟旅圖，沿星光走到戰場','開啟旅圖，沿星光走到戰場','沿星光前進'))
+   if(!done('sprint')&&step>1.1)show('run',controls('按住 Shift','搖桿推到底','按住 A'),controls('直接奔跑，跟著引路鳥走','加速，跟著引路鳥走','翻滾後接續奔跑'))
+   else if(step<1.5&&elapsedFight<2&&opening())show('road',controls('WASD','左側滑動','左搖桿'),'跟著引路鳥走')
+   else if(leg.scouted&&elapsed-quiet>4.5&&elapsed-quiet<10)show('road',controls('M','羅盤','左搖桿'),controls('開啟旅圖，跟著引路鳥走到戰場','開啟旅圖，跟著引路鳥走到戰場','跟著引路鳥前進'))
    else show()
    return
   }
@@ -20036,7 +20611,11 @@ const FirstSteps=(()=>{
     if(profile.clears<2)target=route()
    }else show()
   }else if(!el.hidden)hide()
-  Waystar.paint(w,target,frameStep)
+  if(place&&Town.tracking&&!modal&&!showingPanel()){
+   if(!el.hidden)hide()
+   target=Town.postRoute()
+  }
+  Postbird.paint(w,target,frameStep)
  }
  function hintShelf(){
   const b=deals[2]
@@ -20068,26 +20647,131 @@ const FirstSteps=(()=>{
 
 ;
 'use strict'
+// A single entry point for keyboard, touch, the travel compass and gamepads.
+// Child pages never resume a fight or discard the current loadout.
+const Settings=(()=>{
+ const panel=$('guide')
+ const pages=[...panel.querySelectorAll('[data-settings]')]
+ const topics=[...panel.querySelectorAll('[data-manual]')]
+ const sections={settings:'設定',manual:'遊戲指南',more:'更多設定',files:'存檔與旅程'}
+ let topic='control',view='settings'
+ function syncTopic(name){
+  topic=name
+  for(const el of topics)el.hidden=el.dataset.manual!==name
+  for(const b of panel.querySelectorAll('[data-topic]'))b.setAttribute('aria-pressed',String(b.dataset.topic===name))
+  $('manualBody').scrollTop=0
+ }
+ function renderPage(){
+  panel.dataset.view=view
+  $('settingTitle').textContent=sections[view]
+  $('settingBadge').hidden=view!=='settings'
+  $('settingBack').hidden=view==='settings'
+  for(const el of pages)el.hidden=el.dataset.settings!==view
+ }
+ function reset(){
+  view='settings'
+  syncTopic('control')
+  panel.querySelectorAll('.settingScroll').forEach(el=>el.scrollTop=0)
+ }
+ function go(name,anchor){
+  if(!Object.hasOwn(sections,name)||modal!=='guide')return
+  dismissArchive();restarting=false
+  view=name
+  const page=pages.find(x=>x.dataset.settings===name)
+  renderGuide()
+  if(name==='manual')syncTopic('control')
+  const scroller=page.querySelector('.settingScroll')
+  if(scroller)scroller.scrollTop=0
+  if(prefs.motion)page.animate([{opacity:.4,translate:'0 7px'},{opacity:1,translate:'0 0'}],{duration:178,easing:'ease-out'})
+  if(document.activeElement?.matches(':focus-visible'))$(anchor||'settingTitle').focus({preventScroll:true})
+  else document.activeElement?.blur()
+ }
+ function back(){
+  if(restarting||pendingArchive){dismissArchive();restarting=false;renderGuide();return}
+  if(view==='settings'){leave();return}
+  const anchor={manual:'manual',more:'moreOptions',files:'journeyOptions'}[view]
+  go(view==='files'?'more':'settings',anchor)
+ }
+ function switchValue(id,on){
+  $(id).setAttribute('aria-checked',String(on))
+ }
+ function meter(id){
+  const el=$(id),n=Number(el.value),lo=Number(el.min),hi=Number(el.max)
+  el.style.setProperty('--level',(n-lo)*100/(hi-lo)+'%')
+  el.setAttribute('aria-valuetext',n+'%')
+  panel.querySelector('output[for="'+id+'"]').textContent=n+'%'
+ }
+ function show(){
+  if(pendingArchive)view='files'
+  renderPage()
+  layoutControls()
+  const touch=touchMode()&&!usingPad
+  $('fieldHelp').textContent=touch?'點同伴換人，點地面走動。點「啟程」出城，跟著引路鳥前進。兩指開合可縮放。':usingPad?'主城用 A 互動，按 RB 啟程。跟著引路鳥前往戰場，在設定內調整鏡頭距離。':'主城按 Y 換職，F 互動。Enter 啟程，M 開旅圖，P 回城。滾輪或 − 和 ＋ 縮放。'
+  $('packHelp').textContent=(touch?'在主城點旅裝店':usingPad?'在主城按 Y':'在主城按 B')+'預排旅裝。下次出發會按排列帶上裝備。每波結束可以買一件商品，放好才扣款。'
+  $('detail').value=prefs.detail
+  syncLens()
+  for(const id of ['music','effects','ambience']){
+   $(id).value=Math.round(prefs[id]*100)
+   meter(id)
+  }
+  for(const id of ['minimal','numbers','tips','audio'])switchValue(id,prefs[id])
+  switchValue('motion',!prefs.motion)
+  $('labButton').hidden=!(lab||prep()&&Voyage.ready('lab'))
+  $('labButton').textContent=lab?'返回冒險':'試裝工坊'
+  $('journeyOptions').firstChild.data=trial?'試煉選項':lab?'試排選項':'存檔與旅程'
+  $('slotName').textContent=trial?'背包試煉':lab?'試裝工坊':(atHome()?'風渡城':terrain.book.name+'　第 '+wave+' 波')+'　·　'+profession().name
+  const restore=saveOK?'已自動存檔，最佳紀錄 '+prefs.best+' 波。':'目前無法自動存檔，請匯出備份。'
+  let copy=prep()?restore+' 換裝置前，請先匯出存檔。':'離開後會從本波整備重新開始。回到整備畫面可匯出或載入存檔。'
+  if(lab)copy='試排只在工房內生效。離開時會恢復原有配置。'
+  if(trial)copy=trial.route.rule+'。紅圈命中扣 1.5 秒，退出會恢復冒險。'
+  if(restarting)copy='確定放棄這趟冒險？本次裝備與金幣會重設。主城旅裝、收藏、天賦和最佳紀錄會保留。'
+  $('saveState').textContent=copy
+  $('restart').hidden=!!pendingArchive
+  $('restart').textContent=trial?'退出試煉':lab?phase==='fight'?'結束試戰':'重置試排':restarting?'確認重開':'新冒險'
+  $('restart').classList.toggle('danger',restarting)
+  $('keepGoing').hidden=!restarting
+  archiveButtons()
+ }
+ function tab(e){
+  if(e.code!=='Tab')return
+  const items=[...panel.querySelectorAll('button,select,input,[tabindex="0"]')].filter(a=>!a.disabled&&a.getClientRects().length)
+  if(!items.length)return
+  const from=items.indexOf(document.activeElement)
+  if(from<0||from===0&&e.shiftKey||from===items.length-1&&!e.shiftKey){
+   e.preventDefault()
+   items[e.shiftKey?items.length-1:0].focus()
+  }
+ }
+ for(const b of panel.querySelectorAll('[data-route]'))b.onclick=()=>go(b.dataset.route)
+ for(const b of panel.querySelectorAll('[data-topic]'))b.onclick=()=>syncTopic(b.dataset.topic)
+ $('settingBack').onclick=back
+ $('keepGoing').onclick=back
+ return {reset,go,show,back,meter,switchValue,tab,get view(){return view},get topic(){return topic}}
+})()
+
+;
+'use strict'
 const list=Object.keys(model.moves).sort()
 const view={id:'A02',dir:'SE',t:0,play:true,slow:false,anchors:false}
 const groups=actionGroupNames
-groups.forEach((name,k)=>$('group').add(new Option(String.fromCharCode(65+k)+'　'+name,String.fromCharCode(65+k))))
+groups.forEach((name,k)=>$('group').add(new Option(name,String.fromCharCode(65+k))))
 const arrows=['→','↘','↓','↙','←','↖','↑','↗']
 for(let d of ['NW','N','NE','W','','E','SW','S','SE']){
  const b=document.createElement(d?'button':'span')
  if(d){
-  b.dataset.dir=d;b.textContent=arrows[compass.indexOf(d)]+'　'+d;b.onclick=()=>choose(view.id,d)
+  b.dataset.dir=d;b.textContent=arrows[compass.indexOf(d)];b.title=b.ariaLabel='朝'+['右','右下','下','左下','左','左上','上','右上'][compass.indexOf(d)];b.onclick=()=>choose(view.id,d)
  }else b.textContent='朝向'
  $('directions').append(b)
 }
 function choose(id,dir=view.dir){
  view.dir=resolveDir(id,dir);view.id=id;view.t=0
  $('group').value=id[0];$('action').replaceChildren()
- for(let k of list)if(k[0]===id[0])$('action').add(new Option(k+'　'+actionName(k,job,discipline().id),k))
+ for(let k of list)if(k[0]===id[0])$('action').add(new Option(actionName(k,job,discipline().id),k))
  $('action').value=id
  const m=model.moves[id]
  for(let btn of $('directions').querySelectorAll('button')){
   btn.classList.toggle('active',btn.dataset.dir===view.dir)
+  btn.setAttribute('aria-pressed',btn.dataset.dir===view.dir)
   btn.disabled=!(btn.dataset.dir in m.dirs)
  }
  $('frame').max=m.n
@@ -20098,8 +20782,8 @@ $('next').onclick=()=>choose(list[(list.indexOf(view.id)+1)%list.length])
 $('prev').onclick=()=>choose(list[(list.indexOf(view.id)+list.length-1)%list.length])
 function stopPlay(play){view.play=play;$('play').textContent=play?'暫停':'播放'}
 $('play').onclick=()=>stopPlay(!view.play)
-$('slow').onclick=()=>{$('slow').classList.toggle('active',view.slow=!view.slow)}
-$('anchors').onclick=()=>{$('anchors').classList.toggle('active',view.anchors=!view.anchors)}
+$('slow').onclick=()=>{$('slow').classList.toggle('active',view.slow=!view.slow);$('slow').setAttribute('aria-pressed',view.slow)}
+$('anchors').onclick=()=>{$('anchors').classList.toggle('active',view.anchors=!view.anchors);$('anchors').setAttribute('aria-pressed',view.anchors);$('motionDetails').hidden=!view.anchors}
 $('frame').oninput=()=>{stopPlay(false);view.t=(Number($('frame').value)-1)/20}
 function paintViewer(){
  const m=model.moves[view.id],index=bound(Math.floor(view.t*20+.0001),0,m.n-1)
@@ -20129,12 +20813,12 @@ function paintViewer(){
    if(pulse>0)shine(ctx,chest.x,chest.y,pulse*52,'#ffb314')
   }
  }
- label(ctx,view.id+'  '+actionName(view.id,job,discipline().id)+'  ·  '+view.dir,333,66,29,'#fffbdf','#4d2b15',5)
+ if(view.anchors)label(ctx,view.id+'  '+actionName(view.id,job,discipline().id)+'  ·  '+view.dir,333,66,29,'#fffbdf','#4d2b15',5)
  const msg=view.anchors?'綠色 · 雙足　藍色 · 副手　粉色 · 徽飾　黃色 · 主手':''
  if(msg)label(ctx,msg,333,618,16,'#fff7df','#41290d',4)
  $('frame').value=index+1;$('counter').textContent=(index+1)+' / '+m.n
  const cue=Object.keys(m.events).map(Number).filter(n=>n<=index).pop()
- $('event').textContent=cue==null?'':'第 '+(cue+1)+' 幀　'+m.labels[cue]
+ $('event').textContent=cue==null?'':(view.anchors?'第 '+(cue+1)+' 幀　':'')+m.labels[cue]
 }
 let backTo='',touchId=null
 function openModal(which){
@@ -20143,6 +20827,7 @@ function openModal(which){
  dismissArchive()
  if(modal==='outfit')Outfit.cancel()
  if(which&&!modal)backTo=''
+ if(which==='guide'&&modal!=='viewer')Settings.reset()
  if(modal==='guide'&&which==='viewer')backTo='guide'
  modal=which;freeHand();touchId=null;resetChoice();restarting=false;plannerGhost=null
  if(which==='atlas')chartStart()
@@ -20183,7 +20868,7 @@ $('fullscreen').onclick=async()=>{
 syncScreen()
 function syncLens(){
  const ratio=Math.round(100/prefs.zoom)
- $('framing').value=ratio;$('ratio').textContent=ratio+'%'
+ $('framing').value=ratio;Settings.meter('framing')
 }
 $('framing').oninput=e=>{
  prefs.zoom=bound(100/Number(e.target.value),.7,1.59);syncLens()
@@ -20196,7 +20881,7 @@ $('detail').onchange=e=>{
 }
 $('audio').onclick=()=>{prefs.audio=!prefs.audio;initSound();saveSettings();mixSound();sound('coin');renderGuide()}
 for(const k of ['music','effects','ambience']){
- $(k).oninput=()=>{prefs[k]=Number($(k).value)/100;prefs.audio=true;initSound();mixSound();saveSettings();$('audio').textContent='聲音 開'}
+ $(k).oninput=()=>{prefs[k]=Number($(k).value)/100;prefs.audio=true;initSound();mixSound();saveSettings();Settings.meter(k);Settings.switchValue('audio',true)}
  $(k).onchange=()=>sound('drop')
 }
 for(const k of ['minimal','numbers'])$(k).onclick=()=>{prefs[k]=!prefs[k];saveSettings();renderUI()}
@@ -20332,9 +21017,11 @@ const attackCodes=['KeyR','KeyJ','KeyK','KeyL','KeyQ','KeyE','KeyF','Space']
 onkeydown=e=>{
  const code=e.code
  if(!initialized||e.isComposing||e.metaKey||e.ctrlKey||e.altKey)return
+ if(modal==='guide'&&code==='Tab'){Settings.tab(e);return}
  if(code==='Escape'){
   e.preventDefault();if(e.repeat)return
-  if(modal)leave()
+  if(modal==='guide')Settings.back()
+  else if(modal)leave()
   else if(drag)cancelDrag()
   else if(selected||storeItem)clearSelection()
   else if(prep()&&lab)exitLab()
@@ -20395,6 +21082,7 @@ onkeydown=e=>{
  }
  if(prep()){
   if(atCamp()&&moveCodes.includes(code)){keys[code]=true;e.preventDefault()}
+  if(atHome()&&atCamp()&&code==='KeyU'&&!e.repeat){e.preventDefault();Town.toggleMail()}
   if(atCamp()&&code==='KeyF'&&!e.repeat)visitSite(closestSite())
   if(!atCamp()&&code==='KeyZ'&&!e.repeat){e.preventDefault();undo()}
   if(code==='Enter'&&!e.repeat&&e.target?.tagName!=='BUTTON'){e.preventDefault();start()}
