@@ -9764,6 +9764,13 @@ function roll(){
   offers[1]=choices.find(fitsNow)||fresh(gemIds).find(fitsNow)||choices[0]||gem
   const available=synergies.filter(id=>id!=='S12')
   offers[2]=pick(available.length?available:['S03'])
+  // Teach one visible change with the skill actually packed. Other visits
+  // and re-rolls keep the normal pool, including tracked recipes.
+  if(profile.clears===1){
+   const lead=orderedSpells()[0]
+   if(lead)offers[2]=['S01','S08','S07','S05','S09','S10','S04'].find(id=>
+    available.includes(id)&&compatible(id,null,lead,inventory)&&!ids.includes(id))||offers[2]
+  }
  }
  if(!marketRoll&&wave===4&&gems.includes('T09'))offers[3]='T09'
  if(!marketRoll&&wave===6&&gems.includes('T10'))offers[3]='T10'
@@ -10192,8 +10199,8 @@ const guild={
   art:'翠羽',trait:'鷹眼',talent:'連續兩次主攻命中後，下一箭分出兩枚側箭。閃避後立即獲得一次鷹眼。',
   skills:'G03 G05 G08 G09 G10 G12 G22 G23 G24',signature:['G22','G23','G24'],utility:['躍射','環射','疾行'],
   kit:[
-   ['longbow','長弓','W19 W25','遠距離穿透直線上的敵人。按住 K 蓄力，再鬆開射出更寬的貫穿箭。'],
-   ['shortbow','短弓','W26 W30','移動中每次主攻連發兩箭。按住左鍵走射，蓄力可扇形散射。'],
+   ['longbow','長弓','W19 W25','遠距離穿透直線上的敵人。蓄力後鬆開，射出更寬的貫穿箭。'],
+   ['shortbow','短弓','W26 W30','移動中每次主攻連發兩箭。按住主攻走射，蓄力可扇形散射。'],
    ['crossbow','十字弓','W07 W31','射出爆裂弩矢，命中帶範圍震退。射擊後需回氣，蓄力可連爆兩次。']
   ]
  },
@@ -11827,6 +11834,7 @@ function performCraft(e){
  if(stamp&&gear(result))result.stamp=stamp
  if(run.tracked===e.rule.key)run.tracked=null
  run.crafts++
+ FirstSteps.mark('forge')
  bagOpen=true;modal='';resetChoice();selected=result
  shopAction(e.tab===0?'G02':'G01');sound('forge')
  changed();say('合成了 '+name+(inside(result)?'':'，已放入暫存'))
@@ -11849,7 +11857,7 @@ const atHome=()=>home&&prep()&&!lab&&!trial
 const slotId=(role,n)=>role+'.'+n
 const guildMap=()=>{profile.berths??={};return profile.berths}
 const lastChapter=k=>Number.isInteger(guildMap()[k])&&Atlas.chapters[guildMap()[k]]?guildMap()[k]:journey.chapter
-let prefs={audio:true,motion:true,best:0,music:.60,effects:.80,ambience:.50,minimal:true,numbers:true,tips:true,zoom:1,detail:'auto',crowns:0,selectedChapter:0},saveOK=true,restarting=false
+let prefs={audio:true,motion:true,best:0,music:.60,effects:.80,ambience:.50,minimal:true,numbers:true,tips:true,touchBar:'auto',zoom:1,detail:'auto',crowns:0,selectedChapter:0},saveOK=true,restarting=false
 function readSettings(){
  try{
   if(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches)prefs.motion=false
@@ -11914,7 +11922,9 @@ function loadGame(){
  if(phase==='shop'||phase==='blessing')playMove('A01',home?'S':'SE')
  if(phase==='victory')playMove('A08','SE')
  if(phase==='lose')playMove('A07','SE')
- if(phase==='shop'||phase==='blessing')say('已繼續第 '+wave+' 波整備')
+ FirstSteps.resume()
+ if(phase==='blessing')say('請選擇通關祝福')
+ else if(phase==='shop'&&(!prefs.tips||profile.clears>=8))say('已回到第 '+wave+' 波營地')
  renderUI()
 }
 function moveToRole(role,stance){
@@ -12684,6 +12694,7 @@ function sparkle(x,y,color='#ffbf31',n=9){
  }
 }
 function slash(power,reach,angle,mode='slash'){
+ anim.committed=true
  if(performArm(power,reach,angle,mode))return
  const h=hero,d=anim.aim||vector(anim.dir),victims=[]
  sound(mode,h.x);strikeScene(h,d,reach,angle)
@@ -12779,12 +12790,13 @@ function advance(dt){
 }
 // Movement and aim are independent. No cursor position is ever taken from a monster.
 let stick=null,padMove=null,padAim=null,cursor=null,virtualAim=null,padKeys={},mouseKeys={},touchKeys={}
+let thumbStrike=null
 let hitPause=0,cameraKick=0,skillSlot=0,screenPulse=0
 function holding(code){return keys[code]||padKeys[code]||mouseKeys[code]||touchKeys[code]}
 function clearActions(){
  Stride.clear()
  keys={};padKeys={};mouseKeys={};touchKeys={}
- stick=padMove=padAim=cursor=virtualAim=goal=null
+ stick=padMove=padAim=cursor=virtualAim=thumbStrike=goal=null
  if(hero)hero.pending=null
 }
 function axis(){
@@ -12798,6 +12810,7 @@ function direction(dx,dy,range=300){
 function manualAim(keyboard=false){
  const {x,y}=axis()
  if(virtualAim)return {...virtualAim}
+ if(thumbStrike?.aim&&touchKeys.KeyJ)return {...thumbStrike.aim}
  if(padAim)return {...padAim}
  if(!keyboard&&cursor){
   if(cursor.screen)return viewAim(cursor)
@@ -12816,6 +12829,15 @@ function impact(n){
 }
 function playAimed(id,a){
  playMove(id,facing(a.x,a.y));anim.aim={...a}
+}
+// A thumb may start moving a few frames after pressing attack. Keep the
+// opening wind-up steerable, then lock the pose to the resolved trajectory.
+function steerAttack(a){
+ if(!a||phase!=='fight'||modal||!touchKeys.KeyJ)return
+ if(hero.pending?.code==='KeyJ')hero.pending.a={...a}
+ if(anim.committed||!['A04','A05','D01'].includes(anim.id))return
+ anim.aim={...a}
+ anim.dir=hero.dir=facing(a.x,a.y)
 }
 function comboHit(a){
  if(elapsedFight-(hero.lastSwing||0)>1.18/beatRate('A04'))combo=0
@@ -13133,6 +13155,7 @@ function start(){
  }
  if(lab){lab.summary=null;lab.seed=10007+wave*211;lab.test=snapshot();lab.historyBeforeTest=historyStack}
  if(!lab&&!trial)Relics.prepare()
+ WayCamp.pack()
  saveGame();historyStack=[];resetChoice()
  Contact.reset()
  clearing=0;bagOpen=false;phase='fight';clearActions();bolts=[];droplets=[];hitPause=cameraKick=screenPulse=skillSlot=0;$('toast').hidden=true
@@ -13152,7 +13175,11 @@ function start(){
  if(trial)setTrailStage()
  else beginLeg()
  playMove('A01','NE')
- sound('start');renderUI()
+ sound('start')
+ // A traveller may have just brewed a potion at critically low health.
+ // Heal on departure in that case, before the next contact can knock them out.
+ if(!lab&&!trial)berryIfNeeded()
+ renderUI()
 }
 function spawnEnemy(boss=false,px,py,greeter=false){
  if(remaining<=0)return
@@ -13298,6 +13325,12 @@ function consumeItem(id){
  inventory.splice(inventory.indexOf(i),1)
  return true
 }
+function berryIfNeeded(){
+ const h=hero
+ if(h.potion||h.hp<=0||h.hp>=h.max*.35||!consumeItem('C01'))return
+ h.potion=true;healPlayer(35);say('紅莓藥水 · 自動回復')
+ sound('skill');sparkle(h.x,h.y-55,'#ffb6a0',12)
+}
 function activate(id){
  if(clearing||modal||phase!=='fight'||!['C02','C04'].includes(id)||!active(id))return
  if(id==='C02'){
@@ -13346,13 +13379,12 @@ function attackPlayer(m,areaHit=0,ice=false,ram=false){
   }
   if(lab){labResult(false);return}
   $('toast').hidden=true;phase='lose';clearActions();h.pending=null;resetChoice()
+  WayCamp.fallen()
   recordWave({lost:true,gold:stageStats.coins,heal:0,drops:{}})
   playMove('A07',dir);sound('lose');saveGame();renderUI();return
  }
  if(!h.cloak&&h.hp/h.max<.3&&active('A07')){h.cloak=true;grantShield(30*count('A07'),4)}
- if(!h.potion&&h.hp/h.max<.35&&consumeItem('C01')){
-  h.potion=true;healPlayer(35);say('紅莓藥水 · 自動回復');sound('skill');sparkle(h.x,h.y-55,'#ffb6a0',12)
- }
+ berryIfNeeded()
  if(walking.includes(anim.id)&&lost)playMove(m.k===3?'F01':'A06',dir)
 }
 function warning(m){Seasons.tell(m)}
@@ -13810,7 +13842,7 @@ function cast(s,a=manualAim()){
  if(!hero.firstSpell&&active('A04'))cd*=1-Math.min(.8,.4*count('A04'))
  if(!hero.watch&&s.c>=5&&active('R06')){cd-=count('R06');hero.watch=true}
  s.cd=Math.max(.2,cd);s.casts++;hero.firstSpell=true
- FirstSteps.mark('spell')
+ FirstSteps.mark('spell');FirstSteps.echo(s)
  const id=s.i.id
  prepareMagic(s,a)
  if(id==='G04'&&hero.paths.storm)hero.charged=true
@@ -16945,6 +16977,7 @@ function boardGuides(bag){
  // resonance rules would activate, even for an object still in the store.
  const piece=drag?.i||focus
  if(!piece||!support(piece)||modal==='backpack'||!prep())return
+ if(!drag&&FirstSteps.enabled()&&profile.clears===1&&inside(piece)&&inventory.some(g=>supports(piece,g)))return
  const others=inventory.filter(i=>i!==piece),gems=others.filter(skill)
  for(let y=0;y<rows;y++)for(let x=0;x<columns;x++){
   if(!openCell(x,y)||at(x,y,null,others)||inside(piece)&&x===piece.x&&y===piece.y)continue
@@ -16965,7 +16998,7 @@ function drawItems(){
  const exchange=moving&&drag.swap
  const bag=exchange?exchange.bag.filter(i=>i!==exchange.dest):moving?inventory.filter(i=>i!==drag.i):inventory
  const preview=exchange?exchange.bag:draft&&drag.valid?[...bag,draft]:bag
- drawLocks();boardGuides(preview)
+ drawLocks();boardGuides(preview);FirstSteps.socket()
  for(const [index,i] of bag.entries()){
   if(!TableArrival.pending()){drawOne(i);continue}
   const m=mask(i),p=cell(i.x+m[0].length*.5,i.y+m.length*.5)
@@ -17596,6 +17629,7 @@ function details(){
  for(const row of shape)for(const filled of row)node('i',diagram,null,filled==='1'?'filled':'')
  closeIcon(head,clearSelection)
  let lines=[]
+ const preview=FirstSteps.suggestion(i)
  const users=ownerOf(i.id),branch=branchOf(i.id)
  if(users.length<5)textLine(box,users.map(k=>guild[k].name).join('、')+(users.length===1?'專用':'可用')+(branch?'　·　'+branch.name+(handPiece()===i?'　·　主手':on?'　·　副裝 35% 主攻加成':''):''),'subtle')
  if(i.stamp){
@@ -17617,6 +17651,13 @@ function details(){
    const pair=skillPairs.find(p=>p.key===pairKey(i.id,partner.id))
    lines.push((fusion(i)?'融合中':'已綁定，需放回棋盤共邊')+' · '+pair.name+'　'+pair.effect)
   }
+ }else if(preview){
+  const combo=node('div',box,null,'skillPreview')
+  icon(combo,preview.skillItem.id)
+  const what=node('div',combo)
+  node('b',what,nameOf(preview.skillItem)+(preview.linked?'　已連接':'　＋　'+nameOf(i)))
+  node('span',what,preview.description)
+  if(!preview.linked&&!shop)textLine(box,'把寶石移到技能的上下左右便會生效。','subtle')
  }else if(support(i)){
   for(const id of parts(i)){
    const d=db[id],liked=on?inventory.filter(g=>linksTo(i,g).includes(id)).map(nameOf):[]
@@ -17659,7 +17700,7 @@ function details(){
  if(on&&(gear(i)||skill(i))){
   for(const [k,o] of Object.entries(pathLinks()))if(o.w===i||o.i===i)textLine(box,paths[k][0]+'　'+paths[k][3],'result')
  }
- if(support(i)&&modal!=='backpack')textLine(box,'棋盤上的藍色標記標出能連接技能的空格。','subtle')
+ if(!preview&&support(i)&&modal!=='backpack')textLine(box,'棋盤上的藍色標記標出能連接技能的空格。','subtle')
  for(const t of lines)textLine(box,t,'subtle')
  if(modal==='backpack'){
   const used=skills.find(s=>s.i===i)
@@ -17669,12 +17710,13 @@ function details(){
  if(shop){
   if(i.id===wishedId())textLine(box,'追蹤中　·　'+trackedRule().name,'result')
   const fee=payable(offer)
-  textLine(box,fee>gold?'還差 '+(fee-gold)+' 金幣':'拖到棋盤或點一下空格購買。每波限買一件。',fee>gold?'conflict':'subtle')
+  textLine(box,fee>gold?'還差 '+(fee-gold)+' 金幣':preview?'把寶石拖到亮格，或直接買入並連接。每波限一件。':'拖到棋盤或點一下空格購買。每波限買一件。',fee>gold?'conflict':'subtle')
   const ft=node('footer',box)
-  const add=button(ft,'買入暫存 · '+fee,()=>sendToStash(i),'green')
-  add.disabled=fee>gold||!stash.includes(null)
-  const place=button(ft,'自動放置 · '+fee,()=>autoPlace(i))
+  const place=button(ft,preview?'買入並連接 · '+fee:'自動放置 · '+fee,()=>autoPlace(i),'green')
+  if(preview)place.id='buyLink'
   place.disabled=fee>gold
+  const add=button(ft,'買入暫存 · '+fee,()=>sendToStash(i))
+  add.disabled=fee>gold||!stash.includes(null)
   if(offsets(i).length>1)button(ft,'旋轉',rotateItem,'','rotate')
  }else{
   const crafts=on&&Voyage.ready('craft')?books.flatMap((_,k)=>findCrafts(k,i)).sort((a,b)=>Number(!!a.reason)-Number(!!b.reason)):[]
@@ -17689,13 +17731,14 @@ function details(){
   else if(!on)textLine(box,'暫存中的物品不會在戰鬥中生效。','subtle')
   else if(Voyage.ready('craft')&&on&&(gear(i)||skill(i)||support(i))&&!i.mate)textLine(box,'查看合成表，尋找可配搭的物品。','subtle')
   const ft=node('footer',box)
+  if(preview&&!preview.linked)button(ft,'連接技能',()=>autoPlace(i),'green').id='moveLink'
   if(branch&&on&&branch!==discipline())button(ft,'改用'+branch.name,()=>applyStance(branch.n),'teal')
   if(skill(i)&&on&&orderedSpells()[0]!==i)button(ft,'設為首招',()=>makeFirst(i),'soft')
   supplySwitch(ft,i.id,details)
   if(i.id==='C03'&&on)button(ft,'食用',()=>eat(i),'green').disabled=hero.hp>=hero.max
   if(offsets(i).length>1)button(ft,'旋轉 R',rotateItem,'','rotate')
   if(on)button(ft,'暫存',()=>sendToStash(i)).disabled=!stash.includes(null)
-  else button(ft,isCut(i)?'放入空格':'自動上陣',()=>autoPlace(i),'green')
+  else if(!preview)button(ft,isCut(i)?'放入空格':'自動上陣',()=>autoPlace(i),'green')
   if(i.mate&&on)button(ft,'拆開',()=>releaseLink(i))
   if(!i.cut&&!i.mate&&lab)button(ft,'取下',()=>{salePending=i;sell(i)})
   else if(!i.cut&&!i.mate)button(ft,(salePending===i?'確認出售 +':'出售 +')+saleValue(i),()=>sell(i),salePending===i?'danger':'')
@@ -17703,11 +17746,11 @@ function details(){
  box.hidden=false
 }
 let bookTab=0,readyOnly=false
-function openBook(tab=0){
+function openBook(tab=0,ready=false){
  if(!prep()||drag)return
  if(!Voyage.allow(tab===4?'cuts':'craft'))return
  if(atCamp()&&!atHome())showBag(true)
- bookTab=tab;readyOnly=false;openModal('book')
+ bookTab=tab;readyOnly=ready;openModal('book')
 }
 const coords=i=>{const [x,y]=cells(i)[0];return String.fromCharCode(x+65)+(y+1)}
 // Tapping a recipe name reveals its effect. Buy, pin, preview and forge
@@ -17771,6 +17814,10 @@ function renderBook(keep=false){
   '消耗 2 份魔晶砂合成。拖到亮框內鑲嵌，改變招式。'
  ][bookTab]
  const entries=findCrafts(bookTab).filter(e=>!readyOnly||!e.reason)
+ if(bookTab===3&&readyOnly&&FirstSteps.needRemedy()){
+  const n=entries.findIndex(e=>e.rule.key==='brew')
+  if(n>0)entries.unshift(...entries.splice(n,1))
+ }
  if(!entries.length){
   const empty=node('div',recipes,null,'empty')
   icon(empty,'M02');node('h3',empty,'這一頁暫時沒有可合成的配方')
@@ -17788,7 +17835,16 @@ function renderBook(keep=false){
   if(e.items.length)node('small',title,e.items.map(coords).join(' + '),'coord')
   const ingredients=r.key==='level'&&!ids.length?'任意同款同級裝備 × 2':r.key==='infuse'?'魔晶砂 × 3 ＋ 任一技能':r.key==='sew'?'金線軸 × 1 ＋ 任一防具':r.key==='brew'?'露草 × 2':display.map(id=>db[id].name).join(' ＋ ')
   node('small',copy,ingredients,'ingredients')
-  const detail=textLine(copy,r.effect)
+  let effect=r.effect
+  if(r.key==='brew')effect='放在背包。生命低於 35% 時自動回復 35 點，每波一次。'
+  if(r.key==='infuse'&&e.items.length){
+   const item=e.items[0],now=stats(item)
+   const boosted={...item,infused:true}
+   const after=stats(boosted,inventory.map(i=>i===item?boosted:i))
+   const unit=item.id==='G07'?'護盾':item.id==='G08'?'治療':'傷害'
+   effect=unit+' '+round(now.v)+' → '+round(after.v)+'（+10%）。每招限一次。'
+  }
+  const detail=textLine(copy,effect)
   row.dataset.recipe=r.key
   if(detail)foldEntry(row,title,detail,expand?r.key===expand:entries[0]===e)
   const action=node('div',row,null,'craftAction')
@@ -17962,10 +18018,13 @@ function renderFinish(){
  textLine(box,'通過 '+run.cleared+' 波　·　擊退 '+run.kills+' 名敵人　·　合成 '+run.crafts+' 次')
  textLine(box,Math.floor(secs/60)+' 分 '+String(secs%60).padStart(2,'0')+' 秒　·　最佳 '+prefs.best+' 波　·　天賦 '+capacity()+' 格','legacy')
  if(win&&report?.treasure?.quantity)textLine(box,'最後一波　·　新圖樣 '+report.treasure.added+'　·　琥珀 +'+report.treasure.amber,'legacy')
+ const back=!win&&WayCamp.available()
+ if(back)textLine(box,'可回到本波出發前，裝備和補給一併還原。每趟限一次。','campHint')
  const ft=node('footer',box)
  button(ft,'回看戰報',()=>openModal('stats'),'teal')
  button(ft,win?'回城整備':'回城重整',()=>Town.back(true))
- if(!win)button(ft,'重新挑戰',()=>{home=true;reset(false);start()},'green')
+ if(!win)button(ft,back?'從第 1 波開始':'重新挑戰',()=>{home=true;reset(false);start()},back?'':'green')
+ if(back)button(ft,'返回第 '+wave+' 波營地',WayCamp.restore,'green').id='returnToCamp'
  if(win){
   button(ft,'無盡模式',endless)
   const next=[1,2,3,4].map(k=>(journey.chapter+k)%5).find(k=>!(prefs.crowns>>k&1))??(journey.chapter+1)%5
@@ -18089,9 +18148,9 @@ function renderUI(){
  if(!$('finish').hidden)renderFinish()
  if(modal==='stats')renderStats()
  if(modal==='book')renderBook()
- details();renderRecap();renderLab();clearPanel()
+ syncLesson();details();renderRecap();renderLab();clearPanel()
  TravelMenu.sync()
- syncLesson();mixSound();if(world3D)syncSites()
+ mixSound();if(world3D)syncSites()
 }
 
 function showPathList(page,n,activePaths){
@@ -18811,10 +18870,10 @@ function syncLesson(){FirstSteps.sync()}
 function addTouch(b,code){
  b.onpointerdown=e=>{
   if(modal||phase!=='fight'||e.button!==0)return
+  if((code==='KeyJ'&&thumbStrike)||(typeof code==='number'&&aimingTouch))return
   e.preventDefault();b.setPointerCapture(e.pointerId)
   b.classList.add('held')
   if(typeof code==='number'){
-   if(aimingTouch)return
    skillSlot=code
    aimingTouch={id:e.pointerId,x:e.clientX,y:e.clientY,code,dragged:false,b}
    if(skills[code]?.form==='T09'){
@@ -18823,12 +18882,24 @@ function addTouch(b,code){
     action(code,manualAim(true))
    }
   }else{
+   if(code==='KeyJ')thumbStrike={id:e.pointerId,x:e.clientX,y:e.clientY,aim:null}
    touchKeys[code]=true
    if(code==='Space')Stride.begin('touch',manualAim(true))
    else action(code,manualAim(true))
   }
  }
  b.onpointermove=e=>{
+  if(code==='KeyJ'&&thumbStrike?.id===e.pointerId){
+   const x=e.clientX-thumbStrike.x,y=e.clientY-thumbStrike.y,r=Math.hypot(x,y)
+   // Turning the attacking thumb never redirects the movement stick.
+   thumbStrike.aim=r>7?direction(x,y,bound((r-5)*5.2,50,580)):null
+   if(thumbStrike.aim){
+    steerAttack(thumbStrike.aim)
+    b.style.setProperty('--heading',Math.atan2(y,x)+'rad')
+   }
+   b.classList.toggle('steering',!!thumbStrike.aim)
+   return
+  }
   const start=aimingTouch
   if(!start||start.id!==e.pointerId)return
   const x=e.clientX-start.x,y=e.clientY-start.y,r=Math.hypot(x,y)
@@ -18837,7 +18908,11 @@ function addTouch(b,code){
   virtualAim=direction(x,y,bound((r-6)*4.8,24,564))
  }
  b.onlostpointercapture=b.onpointercancel=b.onpointerup=e=>{
-  b.classList.remove('held','withdrawing')
+  if(code==='KeyJ'){
+   if(thumbStrike&&thumbStrike.id!==e.pointerId)return
+   thumbStrike=null
+  }
+  b.classList.remove('held','withdrawing','steering')
   if(aimingTouch?.id===e.pointerId){
    delete touchKeys['cast'+code]
    if(!aimingTouch.channel&&e.type==='pointerup'&&(!aimingTouch.dragged||virtualAim))action(code,virtualAim||manualAim(false))
@@ -18883,6 +18958,37 @@ function spellPager(tray){
  node('b',turnPage,'›')
  node('small',turnPage,'')
 }
+// Keep advanced commands reachable from the first encounter. The extra
+// row remembers an explicit choice. Keep the roll and primary strike in the
+// same places through the first boss. Never move a button mid-gesture.
+function arrangeTechniques(bar){
+ bar.classList.remove('learning','parrying')
+ if(!touchMode()||usingPad||trial||lab||!prefs.minimal)return
+ let techniquesOpen=prefs.touchBar==='full'||prefs.touchBar!=='compact'&&(!FirstSteps.enabled()||profile.clears>=4)
+ const toggle=button(bar,null,()=>{
+  if(Object.keys(touchKeys).length||aimingTouch||modal||phase!=='fight')return
+  techniquesOpen=!techniquesOpen
+  prefs.touchBar=techniquesOpen?'full':'compact'
+  saveSettings();arrange()
+  sound('pick')
+ },'techniques')
+ toggle.id='techniques'
+ const glyph=node('b',toggle),caption=node('small',toggle)
+ function arrange(){
+  const guard=profile.clears>=2||!FirstSteps.enabled()
+  for(const item of bar.querySelectorAll('[data-key]')){
+   const k=item.dataset.key
+   item.hidden=!techniquesOpen&&k!=='KeyJ'&&k!=='Space'&&!(guard&&k==='KeyL')
+  }
+  bar.classList.toggle('learning',!techniquesOpen)
+  bar.classList.toggle('parrying',!techniquesOpen&&guard)
+  toggle.setAttribute('aria-expanded',String(techniquesOpen))
+  toggle.ariaLabel=toggle.title=techniquesOpen?'收起其他招式':'展開全部招式'
+  glyph.textContent=techniquesOpen?'−':'+'
+  caption.textContent=techniquesOpen?'收起':'招式'
+ }
+ arrange()
+}
 function updateCombatButtons(create=false){
  const bar=$('fightButtons'),tray=$('spells')
  if(create){
@@ -18907,6 +19013,7 @@ function updateCombatButtons(create=false){
    if(s.form){const im=icon(null,s.form,'form');b.insertBefore(im,b.lastChild)}
   }
   spellPager(tray)
+  arrangeTechniques(bar)
  }
  for(const b of bar.children){
   const key=b.dataset.cool
@@ -19209,7 +19316,7 @@ const padBindings=[
  ['左／右搖桿','移動／瞄準'],['X／RT','主攻／施法'],['LB／RB','切換技能'],['LT／方向下','格擋／蓄力'],['A／方向上','翻滾，按住接跑／職業招式一'],['Y／B','職業招式二／三'],['R3／方向左右','奧義／補給'],['城內 RT／RB','奔跑／啟程'],['營地 X／Y','天賦／背包'],['選單鍵','暫停／返回'],['選單 A／B','按住拖動／返回'],['選單 X／Y','旋轉／合成表'],['選單右搖桿','捲動清單，LT 慢移指標']
 ]
 const touchBindings=[
- ['左側拖曳','移動，推遠奔跑'],['右側點按','朝指定方向主攻'],['按住主攻','連續攻擊'],['按住蓄力','鬆開使出蓄力攻擊'],['按住格擋','迎向敵人來襲'],['拖曳技能','瞄準後放手施法'],['按住光織','拖曳掃射，放手停下'],['點按頭像','充滿後發動奧義'],['翻滾鍵','翻滾，按住接跑'],['指南針／背包','暫停及查看配搭'],['拖曳物品','移動、購買或鑲嵌'],['點選物品','旋轉、暫存及合成']
+ ['左側拖曳','移動，推遠奔跑'],['右側點按','朝指定方向主攻'],['按住主攻','連擊，滑動可轉向'],['點按招式','展開或收起其他動作'],['按住蓄力','鬆開使出蓄力攻擊'],['按住格擋','迎向敵人來襲'],['拖曳技能','瞄準後放手施法'],['按住光織','拖曳掃射，放手停下'],['點按頭像','充滿後發動奧義'],['翻滾鍵','翻滾，按住接跑'],['指南針／背包','暫停及查看配搭'],['拖曳物品','移動、購買或鑲嵌'],['點選物品','旋轉、暫存及合成']
 ]
 function layoutControls(){
  const pad=usingPad,touch=touchMode()
@@ -20074,8 +20181,12 @@ const Spring=(()=>{
   b.title=b.ariaLabel=n+' 顆琥珀'
   return b
  }
+ function focusLoot(){
+  const items=haul().filter(item=>item.wave===report?.wave)
+  return items.find(R.rare)||items.find(match)||items[0]||haul()[0]
+ }
  function recap(p,more){
-  const q=haul().at(-1),r=report.treasure
+  const q=focusLoot(),r=report.treasure
   if(!r&&!q)return
   const row=node('div',more,null,'haulSummary')
   if(q){
@@ -20095,7 +20206,7 @@ const Spring=(()=>{
   if(town()&&!ready()){say('再過 '+(2-profile.clears)+' 波，許願池就會開放。');return}
   if(!town()&&!haul().length){say('戰利品已收好。下一波還有新發現！');return}
   shelf=town()&&!R.pool().length?'kept':'found'
-  index=town()?Math.max(0,view().indexOf(usingKey())):Math.max(0,haul().findIndex(q=>q.wave===report?.wave))
+  index=town()?Math.max(0,view().indexOf(usingKey())):Math.max(0,haul().indexOf(focusLoot()))
   visit++;unveiling=false;prize='';arrival=true
   openModal('relics')
   sound('bag')
@@ -20209,7 +20320,8 @@ const Spring=(()=>{
    }
    if(q.stamp){
     const repeats=!town()&&q.stamp.split('.').some(tag=>R.has(tag))
-    textLine(text,repeats?'已有相同詞綴，效果不會疊加':'上陣時生效，同名詞綴不疊加。','wishStack')
+    const easy=!town()&&FirstSteps.enabled()&&profile.clears===2&&match(q)
+    textLine(text,repeats?'已有相同詞綴，效果不會疊加':easy?'套用到同款，不佔新格。保留位置與等級。':'上陣時生效，同名詞綴不疊加。','wishStack')
    }
    const act=node('div',detail,null,'wishActions')
    if(town())homeActions(item,q,act)
@@ -20286,6 +20398,7 @@ const Spring=(()=>{
   if(modal!=='relics'||!prep()||town()||lab||trial||!['pack','gold','hold','inscribe'].includes(where))return
   const list=haul(),n=list.indexOf(q),pos=vacancy({id:q.id,r:0}),same=match(q),slot=stash.indexOf(null)
   if(n<0||where==='pack'&&!pos||where==='hold'&&slot<0||where==='inscribe'&&!same)return
+  const before=hero.max
   checkpoint()
   list.splice(n,1)
   FirstSteps.mark('loot')
@@ -20306,6 +20419,10 @@ const Spring=(()=>{
    clearActions()
   }else index=bound(index,0,list.length-1)
   changed();sound(where==='gold'?'coin':'socket')
+  if(where==='inscribe'&&hero.max>before&&FirstSteps.enabled()){
+   say(nameOf(same)+'　生命上限 '+before+' → '+hero.max)
+   return
+  }
   say(where==='gold'?'已換取 4 金幣':where==='hold'?'已放入暫存':where==='inscribe'?'已套用詞綴，原有等級與鑲嵌保留':'已放入背包')
  }
  function keys(e){
@@ -20457,8 +20574,63 @@ const Postbird=(()=>{
    part(g,'#fef2ba',d*.116,-.043,0,.139,.05,.047,d*.167)
   }
  }
+
+ // Tiny gold prints lead the eye to the bird. Their position is derived from
+ // the next clear navigation segment. Never point through a wall or across water.
+ let prints=null,glow=0
+ function breadcrumbs(w,goal,dt){
+  if(prints&&prints.parent!==w.scene){prints=null;glow=0}
+  const on=goal?.mode==='road'&&goal.origin&&goal.point&&
+    (goal.waiting||profile.clears===0&&!Stride.held())
+  if(!on&&(!prints||!glow))return
+  if(!prints){
+   prints=new T.Group();prints.name='finch tracks';w.scene.add(prints)
+   const sole=new T.Shape()
+   sole.moveTo(-.106,-.038);sole.bezierCurveTo(-.119,.18,.119,.18,.106,-.038)
+   sole.bezierCurveTo(.07,-.14,-.07,-.14,-.106,-.038)
+   const toe=new T.Shape()
+   toe.absellipse(0,.213,.088,.052,0,Math.PI*2)
+   const boot=new T.ShapeGeometry([sole,toe],7)
+   const gold=new T.MeshBasicMaterial({color:'#fff4ab',transparent:true,depthWrite:false,side:T.DoubleSide})
+   const rim=new T.MeshBasicMaterial({color:'#bf7505',transparent:true,depthWrite:false,side:T.DoubleSide})
+   for(let i=0;i<6;i++){
+    const pivot=new T.Group()
+    for(let j=0;j<2;j++){
+     const foot=new T.Mesh(boot,j?gold:rim)
+     foot.rotation.x=Math.PI/2;foot.scale.setScalar(j?1:1.24)
+     foot.position.y=j?.022:0;foot.renderOrder=3+j
+     foot.material.forceSinglePass=true
+     pivot.add(foot)
+    }
+    prints.add(pivot)
+   }
+  }
+  const was=glow
+  glow=prefs.motion?bound(glow+dt*(on?4:-6),0,1):Number(!!on)
+  prints.visible=glow>0
+  if(glow!==was){
+   const [rim,gold]=prints.children[0].children
+   rim.material.opacity=.65*glow;gold.material.opacity=.96*glow
+  }
+  if(!on)return
+  const p=goal.origin,next=goal.point
+  const dx=next.x-p.x,dz=next.z-p.z,dist=Math.hypot(dx,dz)
+  if(dist<1.3){prints.visible=false;return}
+  const x=dx/dist,z=dz/dist,turn=Math.atan2(x,z),a=Math.min(4.05,dist)
+  let count=0
+  for(const obj of prints.children){
+   const k=count++,span=.96+k*.49,side=k%2?1:-1
+   if(!(obj.visible=span<a))continue
+   const px=p.x+span*x+side*z*.136,pz=p.z+span*z-side*x*.136
+   obj.position.set(px,w.data.height(px,pz)+.12,pz)
+   obj.rotation.y=turn+.14*side
+   const light=prefs.motion?Math.pow((Math.cos(time*6-k*.85)+1)*.5,4):.45
+   obj.scale.setScalar((1.02+.32*light)*(goal.waiting?1.13:.84))
+  }
+ }
  function paint(w,goal,dt){
   if(!w||!w.data)return
+  breadcrumbs(w,goal,dt)
   if((!root||root.parent!==w.scene)&&!goal)return
   if(!root||root.parent!==w.scene)sculpt(w)
   if(!goal&&life===0)return
@@ -20472,7 +20644,8 @@ const Postbird=(()=>{
   }
   const t=prefs.motion?time:0
   if(goal&&target){
-   const u=1-Math.exp(-dt*7.5)
+   const gap=Math.hypot(goal.x-target.x,goal.z-target.z)
+   const u=!prefs.motion||gap>5?1:1-Math.exp(-dt*(goal.mode==='road'?14:7.5))
    for(const k of ['x','z','h'])target[k]+=(goal[k]-target[k])*u
   }
   const {x,z,h}=target
@@ -20484,7 +20657,7 @@ const Postbird=(()=>{
   left.rotation.z=-wing;right.rotation.z=wing
   eyes.scale.y=Math.min(1,.075+Math.abs(t%3.4-2.86)*19)
   const k=life*life*(3-2*life)+.138*Math.sin(life*Math.PI)
-  root.scale.setScalar(k*(.94+.04*Math.sin(t*4.7))*(narrow?.896:1))
+  root.scale.setScalar(k*(.94+.04*Math.sin(t*4.7))*(mode==='road'?(goal?.waiting?1.38:1.17):(narrow?.896:1)))
   w.shadowFoot(x,z,.51,.36,.54*k)
  }
  return {paint,get visible(){return !!root?.visible&&root.parent===world3D?.scene}}
@@ -20498,19 +20671,39 @@ const Postbird=(()=>{
 const FirstSteps=(()=>{
  const flags={walk:1,sprint:2,attack:4,spell:8,roll:16,burst:32,join:64,loot:128,guard:256,forge:512}
  const mark=k=>{
-  if(!lab&&!trial&&profile.clears<6)profile.lessonBits=(profile.lessonBits||0)|flags[k]
+  if(!lab&&!trial&&profile.clears<8)profile.lessonBits=(profile.lessonBits||0)|flags[k]
  }
  const done=k=>!!(profile.lessonBits&flags[k])
- const enabled=()=>prefs.tips&&!lab&&!trial&&profile.clears<5
+ const enabled=()=>prefs.tips&&!lab&&!trial&&profile.clears<8
  const opening=()=>!lab&&!trial&&profile.clears===0&&wave===1
  const controls=(desktop,touch,pad)=>usingPad?pad:touchMode()?touch:desktop
  const el=$('lesson')
  let last='',since=0,seen=0,cityAt=0,chapter=null,quiet=0,roadAt=null
+ let resumedUntil=0
+ let progress=0,bestDistance=Infinity,lastSite=-1,targetButton=null,lessonEnd=0
+ function guideButton(cue){
+  const k={attack:'KeyJ',guard:'KeyL',roll:'Space',charge:'KeyK'}[cue]
+  const next=k&&touchMode()&&!usingPad?$('fightButtons').querySelector('[data-key="'+k+'"]'):
+   cue==='spell'?$('spells').querySelector('[data-number="'+skillSlot+'"]'):cue==='burst'&&touchMode()?$('head'):null
+  if(targetButton===next)return
+  targetButton?.classList.remove('teaching')
+  targetButton=next
+  if(next&&!next.hidden)next.classList.add('teaching')
+ }
+ function arrowHint(here,there){
+  const x=there.x-here.x,z=there.z-here.z,d=Math.hypot(x,z)
+  if(d<.1)return 'WASD'
+  return [Math.abs(z)/d>.38?(z<0?'W':'S'):'',Math.abs(x)/d>.38?(x<0?'A':'D'):''].filter(Boolean).join(' + ')
+ }
  function show(cue,key,copy){
   const all=cue+'|'+key+'|'+copy
-  if(all===last&&!el.hidden)return
+  if(all===last&&!el.hidden){
+   if(targetButton&&!targetButton.isConnected)guideButton(cue)
+   return
+  }
   if(!cue){
    if(!last)return
+   guideButton()
    if(!el.hidden){
     if(prefs.motion)el.animate([{opacity:1},{opacity:0}],{duration:180,fill:'forwards'}).onfinish=()=>{if(!last)el.hidden=true}
     else el.hidden=true
@@ -20519,6 +20712,7 @@ const FirstSteps=(()=>{
    return
   }
   if(!el.hidden&&last&&elapsed-since<1.42&&cue!=='roll'&&cue!=='burst'&&cue!=='spring')return
+  guideButton(cue)
   last=all;since=elapsed;el.hidden=false;el.dataset.cue=cue
   for(const animation of el.getAnimations())animation.cancel()
   el.replaceChildren()
@@ -20527,12 +20721,17 @@ const FirstSteps=(()=>{
   if(prefs.motion)el.animate([{opacity:0,translate:'0 6px'},{opacity:1,translate:'0 0'}],{duration:244})
  }
  function hide(){
+  guideButton()
   last='';el.hidden=true
   for(const a of el.getAnimations())a.cancel()
  }
+ function resume(){
+  resumedUntil=!home&&prep()&&enabled()?elapsed+12:0
+ }
  function start(){
+  resumedUntil=0
   chapter=journey
-  seen=0;quiet=0;cityAt=0;roadAt=null
+  seen=0;quiet=0;cityAt=0;roadAt=null;progress=elapsed;bestDistance=Infinity;lastSite=-1;lessonEnd=0
   hide()
  }
  // The opening scout stops within reach. The player can take a first swing
@@ -20542,29 +20741,53 @@ const FirstSteps=(()=>{
    r<=86&&Math.hypot(hero.x/METRE-leg.start.x,hero.y/METRE-leg.start.z)<6.3
  }
  function route(){
-  if(!leg.guide||leg.active&&!leg.guide.site||leg.danger||clearing)return null
+  if(!leg.guide||leg.active&&!leg.guide.site||leg.danger||clearing||landings.length||
+     mobs.some(m=>m.hp>0&&!m.crystal&&dist(m,hero)<593))return null
   const p=toMetres(hero),q=leg.guide
   const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz)
-  if(d<.9)return null
-  const r=Math.min(d,2.81+.29*Math.sin(world3D.clock*2.1))/d
-  return {x:p.x+dx*r,z:p.z+dz*r,h:1.16,mode:'road'}
+  if(d<.82)return null
+  // The bird follows the same walkable surface and corners as the player.
+  // At speed it leads further. The trail disappears on the first threat.
+  const idle=elapsed-quiet>2.3||elapsed-progress>5
+  const r=Math.min(d,(idle?3.12:3.92)+.17*Math.sin(world3D.clock*2.1))/d
+  return {x:p.x+dx*r,z:p.z+dz*r,h:1.22,mode:'road',origin:p,point:q,waiting:idle}
  }
  function city(p){
-  const wish=Spring.ready()&&Relics.balance()>=Relics.price&&!Relics.read(profile).kept.length&&Relics.pool().length
   if(!cityAt)cityAt=elapsed||.001
   const t=elapsed-cityAt
-  if(wish&&t<11){
-   show('spring',controls('I','廣場噴泉','選單'),'琥珀足夠了，去許願池選一件旅裝')
+  if(t<11&&Spring.ready()&&Relics.balance()>=Relics.price&&!Relics.read(profile).kept.length&&Relics.pool().length){
+   show('spring',controls('I','廣場噴泉','選單'),'花 '+Relics.price+' 顆琥珀許願，抽取永久裝備圖樣')
    const f=CityMap.source
    return {x:f.x,z:f.z,h:2.94,mode:'spring'}
   }
-  if(profile.clears!==0||t>12){show();return null}
+  if(profile.clears!==0){show();return null}
+  const atGate=t>6.2||done('walk')
   if(Math.hypot(p.x-CityMap.spawn.x,p.z-CityMap.spawn.z)>.55)mark('walk')
-  if(!done('walk')&&t<6.2)show('walk',controls('WASD','點地面','左搖桿'),controls('移動　·　點選同伴更換角色','移動，點同伴換角色','移動　·　A 與同伴互動'))
-  else if(t<10&&!done('sprint'))show('townRun',controls('按住空白鍵','點拱門','按住 RT'),controls('奔跑，往拱門啟程','帶上旅裝出發','奔跑　·　RB 啟程'))
+  if(!atGate)show('walk',controls('WASD','點地面','左搖桿'),controls('移動，點同伴換角色','移動，點同伴換角色','移動，按 A 與同伴互動'))
+  else if(t<12||!done('walk')&&(t-12)%15>10)show('depart',controls('Enter','啟程','RB'),'前往'+terrain.book.name)
   else show()
-  if(t<9&&!done('walk'))return {x:p.x+1.44,z:p.z-.38,h:1.61,mode:'town'}
+  if(!atGate)return {x:p.x+1.44,z:p.z-.38,h:1.61,mode:'town'}
   return null
+ }
+ function roadLesson(step){
+  const q=leg.guide
+  if(!q||landings.length||leg.danger){show();return}
+  const p=toMetres(hero),site=q.site?.i??-1
+  if(lastSite!==site||bestDistance>q.meters){
+   lastSite=site;bestDistance=q.meters;progress=elapsed
+  }
+  const stuck=Math.max(elapsed-quiet,elapsed-progress)
+  const name=q.site?waymarks[q.site.kind]:destination().name
+  const go=controls(arrowHint(p,q),'左側滑動','左搖桿')
+  if(opening()&&elapsedFight<2.1&&!leg.scouted&&prefs.minimal)show('arrival',terrain.book.name,commissions[journey.chapter][0])
+  else if(stuck>2.5&&leg.scouted){
+   // Wait for an actual pause before offering help. Retain the destination
+   // until the player moves or an enemy appears. No timeout or forced travel.
+   const lost=stuck>8&&elapsed-quiet>5
+   const command=lost?controls('按住 '+go,'沿腳印滑動','沿腳印前進'):go
+   show('road',command,lost?'往'+name+'　'+q.meters+' m':'跟著引路鳥去'+name)
+  }else if(!done('sprint')&&step>1.1&&profile.clears<2)show('run',controls('按住 Shift','搖桿推到底','按住 A'),controls('奔跑，跟上引路鳥','加速，跟上引路鳥','翻滾後接續奔跑'))
+  else show()
  }
  function combat(){
   const foes=mobs.filter(m=>m.hp>0&&!m.crystal)
@@ -20573,42 +20796,58 @@ const FirstSteps=(()=>{
   const step=Math.hypot(hero.x/METRE-leg.start.x,hero.y/METRE-leg.start.z)
   if(step>.87)mark('walk')
   if(closest<345&&!seen)seen=elapsed
-  if(!roadAt||dist(hero,roadAt)>.26*METRE||foes.length){roadAt=loc(hero);quiet=elapsed}
-  if(profile.clears>1&&done('roll')&&done('spell')&&done('burst')){show();return}
+  // Outrunning a distant scout should never strand the player without a route.
+  const busy=closest<593||leg.danger
+  if(!roadAt||dist(hero,roadAt)>.26*METRE||busy){roadAt=loc(hero);quiet=elapsed}
+  if(busy)progress=elapsed
+  if(!leg.active&&!busy&&(profile.clears<=3||currentDetour())){roadLesson(step);return}
+  if(profile.clears>=5){show();return}
   if(!done('attack')&&closest<332){
    const far=closest>133&&!['mage','ranger'].includes(job)&&!['buckler','stars'].includes(discipline().id)
-   show('attack',controls('左鍵',discipline().name,'按住 X'),far?controls('接近敵人，再按住連擊','靠近敵人再出招','右搖桿瞄準，靠近再攻擊'):controls('指向敵人，按住連擊','拖向敵人連擊','右搖桿瞄準連擊'))
+   const k=elapsed-seen>5.8?'按住 J':'左鍵'
+   show('attack',controls(k,discipline().name,'按住 X'),far?controls('走近一點，再按住連擊','靠近敵人再出招','右搖桿瞄準，靠近再攻擊'):controls(k==='左鍵'?'瞄準敵人，按住連擊':'面向敵人連擊','按住連擊，滑動轉向','右搖桿瞄準連擊'))
    return
   }
-  if(!done('roll')&&h.dash<=0&&(foes.some(m=>m.wind&&dist(m,h)<120)||hazards.some(a=>exposed(h,a))||leg.active&&closest<197&&stageStats.kills>=2)){
-   show('roll',controls('空白鍵','翻滾','A'),'避開攻擊，按住接續奔跑');return
+  const inRed=foes.some(m=>m.wind&&dist(m,h)<120||m.charge&&dist(m,h)<262)||hazards.some(a=>exposed(h,a))
+  // A bee keeps its aim after the warning line fades. Only teach a block
+  // for shots still travelling towards us. Rushes have a different cue.
+  const shot=foes.some(m=>m.draw)||droplets.some(p=>{
+   if(p.back||p.owner.hp<=0)return false
+   const x=h.x-p.x,y=h.y-p.y,t=x*p.a.x+y*p.a.y
+   return t>0&&t<=p.left&&Math.abs(x*p.a.y-y*p.a.x)<33
+  })
+  if(!done('roll')&&h.dash<=0&&(inRed||!shot&&leg.active&&closest<172&&stageStats.kills>=2)){
+   lessonEnd=elapsed+1.28
+   show('roll',controls('空白鍵','翻滾','A'),inRed?'閃開攻擊，按住接著跑':'翻滾避開敵人，按住接著跑');return
   }
-  if(!done('burst')&&run.radiance===maxEnergy&&foes.length){show('burst',controls('R','點頭像','按下右搖桿'),'接近敵人，釋放奧義');return}
-  if(!done('spell')&&skills.length&&closest<355&&done('attack')&&elapsed-seen>2.2){
-   const s=skills[skillSlot]||skills[0]
-   show('spell',controls('右鍵','拖動技能','RT'),'瞄準施放「'+nameOf(s.i)+'」');return
+  if(!done('guard')&&profile.clears>=2&&shot&&stageStats.parries===0&&!inRed){
+   show('guard',controls('L','格擋','LT'),'面向飛彈，快碰到時按下反彈');return
   }
-  if(!leg.active&&!foes.length&&profile.clears<2){
-   if(!done('sprint')&&step>1.1)show('run',controls('按住 Shift','搖桿推到底','按住 A'),controls('直接奔跑，跟著引路鳥走','加速，跟著引路鳥走','翻滾後接續奔跑'))
-   else if(step<1.5&&elapsedFight<2&&opening())show('road',controls('WASD','左側滑動','左搖桿'),'跟著引路鳥走')
-   else if(leg.scouted&&elapsed-quiet>4.5&&elapsed-quiet<10)show('road',controls('M','羅盤','左搖桿'),controls('開啟旅圖，跟著引路鳥走到戰場','開啟旅圖，跟著引路鳥走到戰場','跟著引路鳥前進'))
-   else show()
-   return
+  if(elapsed<lessonEnd&&!done('roll')&&closest<225&&h.dash<=0)return
+  const s=skills[skillSlot]||skills[0]
+  const practice=profile.clears===1&&s?.links.length&&s.casts===0&&done('join')
+  if(s&&s.cd<=0&&closest<310&&done('attack')&&elapsed-seen>1.4&&(!done('spell')||practice)){
+   const copy=practice?nameOf(s.i)+'　＋　'+db[s.links[0]].name:'施放「'+nameOf(s.i)+'」'
+   show('spell',controls('右鍵','拖動技能','RT'),copy);return
   }
-  if(!done('guard')&&profile.clears>=2&&foes.some(m=>m.draw||m.charge)&&stageStats.parries===0){
-   show('guard',controls('L','按格擋','LT'),'攻擊到達前格擋，可反彈飛彈');return
+  if(!done('burst')&&run.radiance===maxEnergy&&closest<(job==='ranger'?270:176)){
+   show('burst',controls('R','點頭像','按下右搖桿'),'釋放「'+profession().finisher+'」');return
   }
   show()
  }
  function frame(w,place=null){
-  const valid=enabled()&&!showingPanel()&&!modal&&(atCamp()||phase==='fight')&&!clearing
+  const guiding=enabled()||place&&prefs.tips&&!lab&&!trial
+  const valid=guiding&&!showingPanel()&&!modal&&(atCamp()||phase==='fight')&&!clearing
   if(Stride.effort>=.91)mark('sprint')
   let target=null
   if(valid){
    if(place)target=city(place)
-   else if(phase==='fight'&&chapter===journey){
+   else if(atCamp()&&!home&&elapsed<resumedUntil){
+    if(phase==='shop'&&!bought)show('resume',controls('B','背包商店','Y'),'先整備，再挑戰第 '+wave+' 波')
+    else show('resume',controls('Enter','啟程','RB'),'從營地繼續第 '+wave+' 波')
+   }else if(phase==='fight'&&chapter===journey){
     combat()
-    if(profile.clears<2)target=route()
+    if(profile.clears<=3||currentDetour())target=route()
    }else show()
   }else if(!el.hidden)hide()
   if(place&&Town.tracking&&!modal&&!showingPanel()){
@@ -20617,31 +20856,188 @@ const FirstSteps=(()=>{
   }
   Postbird.paint(w,target,frameStep)
  }
+ // A preview never allocates an item or spends coins. The same placement
+ // solver is used for an explicit one-tap purchase and the board's preview.
+ const preparing=()=>enabled()&&profile.clears<=2&&phase==='shop'&&bagOpen&&!modal&&!!report
+ let preview=null
+ function suggestion(i){
+  if(!preparing()||!i||!support(i))return null
+  const placed=inside(i)
+  let spot=placed?i:null
+  let linked=placed&&inventory.find(g=>supports(i,g))
+  if(!linked){
+   const plan=planMove([i])
+   if(!plan?.q)return null
+   spot=plan.q
+  }
+  const base=inventory.filter(k=>k!==i),after=[...base,spot]
+  const skillItem=linked||base.find(g=>skill(g)&&supports(spot,g,after))
+  if(!skillItem)return null
+  const now=stats(skillItem,base),next=stats(skillItem,after)
+  let description=''
+  if(next.p>now.p)description=now.p+' 枚 → '+next.p+' 枚，每枚約 '+Math.round(next.v)+' 傷害'
+  else if(next.n>now.n)description='召喚 '+now.n+' → '+next.n+' 隻'
+  else if(next.b>now.b)description='連鎖 '+now.b+' → '+next.b+' 次'
+  else if(next.echo&&!now.echo)description='0.4 秒後再施放一次'
+  else if(next.r>now.r)description='半徑 '+round(now.r/47)+' → '+round(next.r/47)+' 米'
+  else if(next.t>now.t)description='持續 '+round(now.t)+' → '+round(next.t)+' 秒'
+  else if(next.slow>now.slow)description='命中後減速 '+Math.round(next.slow*100)+'%'
+  else if(next.v>now.v)description='威力 '+round(now.v)+' → '+round(next.v)+(next.c>now.c?'，冷卻 '+round(next.c)+' 秒':'')
+  else if(next.c<now.c)description='冷卻 '+round(now.c)+' → '+round(next.c)+' 秒'
+  if(!description)return null
+  return {spot,skillItem,linked:!!linked,description}
+ }
+ function socket(){
+  if(!preview||!preparing()||selected||storeItem||drag||bought||offers[2]!==preview.spot.id||TableArrival.pending())return
+  const {spot,skillItem}=preview
+  const joint=edge(spot,skillItem)
+  if(!joint||!fits(spot))return
+  const p=cell(spot.x+.5,spot.y+.5)
+  ui.save()
+  rounded(ui,p.x-22,p.y-22,44,44,10,'#96efcf88')
+  ui.strokeStyle='#008a7e';ui.lineWidth=2.2;ui.setLineDash([5,4])
+  ui.beginPath();ui.roundRect(p.x-21,p.y-21,42,42,10);ui.stroke()
+  ui.setLineDash([])
+  ui.globalAlpha=.67
+  ui.drawImage(images[spot.id],p.x-18,p.y-18,36,36)
+  ui.globalAlpha=1
+  dot(ui,joint.x,joint.y,7,7,'#109e90')
+  shine(ui,joint.x,joint.y,7,'#fffbe2')
+  ui.restore()
+ }
+ const hasLink=()=>inventory.find(g=>skill(g)&&inventory.some(i=>supports(i,g)))
  function hintShelf(){
   const b=deals[2]
+  preview=null
   if(!b)return
-  const guide=enabled()&&profile.clears===1&&phase==='shop'&&bagOpen&&!bought&&!modal&&
-   !done('join')&&offers[2]?.[0]==='S'&&!selected&&!storeItem&&payable(2)<=gold
-  b.classList.toggle('firstGem',!!guide)
+  if(preparing()&&profile.clears===1&&!bought&&!hasLink()&&offers[2]?.[0]==='S'&&
+    !selected&&!storeItem&&payable(2)<=gold){
+    preview=suggestion({id:offers[2],uid:-1,r:0,l:1})
+  }
+  b.classList.toggle('firstGem',!!preview)
+ }
+ // Let the player try a single, real recipe or choose a short detour.
+ // Each recommendation is opt-in. No auto-spending or pin changes.
+ function needRemedy(){
+  return enabled()&&phase==='shop'&&!home&&Voyage.ready('craft')&&hero.hp<hero.max*.56&&
+   !active('C01')&&materials.M03>=2&&!!vacancy({id:'C01',r:0})&&
+   findCrafts(3).some(e=>e.rule.key==='brew'&&!e.reason)
+ }
+ function nextLesson(box){
+  if(!enabled()||!bagOpen||phase!=='shop'||modal||!report||report.wave>7)return
+  const k=report.wave
+  const offer=(name,task)=>{
+   const b=button(box,name,task,'trailTip lessonAction')
+   b.id='tryLesson'
+   return b
+  }
+  if(k>=3&&k!==4&&!currentDetour()&&needRemedy()){
+   offer('露草 × 2　合成自動補血的紅莓藥水　›',()=>openBook(3,true))
+   return
+  }
+  if(k===4){
+   const item=run.haul?.find(q=>q.wave===k&&Relics.rare(q))
+   if(item){
+    const [name,benefit]=Relics.describe(item)[1]
+    textLine(box,'稀有　'+name+'　'+benefit,'trailTip')
+    $('openHaul')?.classList.add('firstAward')
+   }
+  }
+  const site=terrain.shrines.find(a=>a.from===k&&!journey.used.includes(a.i))
+  if(site&&(k===5||[1,7].includes(k)&&active('C07'))){
+   const pinned=currentDetour()
+   if(pinned&&pinned!==site)return
+   const gain=site.kind==='trial'?'通關時多 2 點天賦':'用 1 把銅匙開寶箱'
+   const label=pinned?'已指引至'+waymarks[site.kind]+'　取消':site.kind==='trial'?'支路　'+gain+'　›':'支路　'+gain+'　›'
+   const b=offer(label,()=>{
+    if(!bagOpen||modal||phase!=='shop'||drag||journey.used.includes(site.i))return
+    journey.pin=journey.pin===site.i?null:site.i
+    saveGame();sound(journey.pin==null?'tap':'path')
+    renderRecap()
+    $('tryLesson')?.focus({preventScroll:true})
+   })
+   b.setAttribute('aria-pressed',String(!!pinned))
+   return
+  }
+  if(k===6&&!done('forge')&&Voyage.ready('craft')){
+   const recipe=findCrafts(3).find(e=>e.rule.key==='infuse'&&!e.reason)
+   if(!recipe)return
+   offer('魔晶砂 × 3　強化技能 10%　›',()=>openBook(3,true))
+  }
  }
  function recap(box){
-  if(!enabled())return
-  const link=inventory.some(i=>support(i)&&inventory.some(g=>supports(i,g)))
-  if(link)mark('join')
-  if(done('join')&&link&&profile.clears===1){
-   const g=inventory.find(g=>skill(g)&&inventory.some(i=>supports(i,g)))
-   textLine(box,'已連接　·　下一波試試「'+nameOf(g)+'」','trailTip')
-  }else if(!bought&&!done('join')&&profile.clears===1&&offers[2]?.[0]==='S'&&payable(2)<=gold){
-   textLine(box,'試把「'+db[offers[2]].name+'」拖到技能旁的光點','trailTip')
+  nextLesson(box)
+  if(!preparing()||box.querySelector('.lessonAction'))return
+  if(profile.clears===2){
+   const bonus=run.haul?.find(q=>q.wave===report.wave&&q.stamp==='heart'&&inventory.some(i=>i.id===q.id&&!i.stamp))
+   if(bonus&&!Relics.has('heart')){
+    textLine(box,'戰利品有同款武器，套用可加 20 點生命','trailTip')
+    $('openHaul')?.classList.add('firstAward')
+   }
+   return
+  }
+  const linked=hasLink()
+  if(linked)mark('join')
+  if(linked&&profile.clears===1){
+   const item=inventory.find(i=>supports(i,linked))
+   const note=suggestion(item)
+   textLine(box,nameOf(linked)+'　'+(note?.description||'已連接'+nameOf(item)),'trailTip')
+  }else if(preview&&profile.clears===1){
+   textLine(box,'把「'+db[offers[2]].name+'」拖到虛線格，或點一下預覽','trailTip')
   }else if(!done('loot')&&run.haul?.length&&profile.clears===1){
-   textLine(box,'打開「戰利品」，把戒指放進背包','trailTip')
+   textLine(box,'點「戰利品」，將拾到的物品放入背包','trailTip')
+  }
+ }
+ function echo(s){
+  if(enabled()&&done('join')&&profile.clears===1&&s.casts===1&&s.links.length){
+   effect('combo',hero.x,hero.y-105,.93,{str:nameOf(s.i)+' ＋ '+db[s.links[0]].name})
   }
  }
  function sync(){
-  if(modal||!enabled()||showingPanel())hide()
+  if(showingPanel()||atHome())resumedUntil=0
+  if(modal||!prefs.tips||showingPanel())hide()
   hintShelf()
  }
- return {mark,start,opening,waiting,frame,sync,recap,enabled}
+ return {mark,resume,start,needRemedy,opening,waiting,frame,sync,recap,enabled,socket,suggestion,echo,hintShelf}
+})()
+
+
+// Until the party has cleared eight waves in total, a new traveller
+// can rewind a failed leg once. Its anchor lives in memory during combat
+// and is attached to the ordinary defeat save only if they actually fall.
+// Restoring the snapshot also restores the seeded drops, purchases, damage,
+// consumables and map chests as they stood before the wave started.
+const WayCamp=(()=>{
+ let anchor=null
+ const eligible=()=>!lab&&!trial&&!home&&wave>=2&&wave<=8&&
+  profile.clears>=1&&profile.clears<8&&!run.campUsed
+ function pack(){
+  anchor=null
+  if(eligible()&&phase==='shop')anchor=snapshot()
+ }
+ function fallen(){
+  if(anchor&&eligible()&&anchor.wave===wave&&anchor.run.seed===run.seed)run.campReturn=anchor
+  anchor=null
+ }
+ function available(){
+  const s=run.campReturn
+  if(!eligible()||phase!=='lose'||!s||s.job!==job||s.wave!==wave||s.phase!=='shop'||
+    s.run?.campUsed||s.run?.campReturn||s.run?.seed!==run.seed||s.run?.stance!==run.stance||
+    s.journey?.chapter!==journey.chapter||s.journey?.seed!==journey.seed)return false
+  try{return !!checkPreparation(s,profile)}catch{return false}
+ }
+ function restore(){
+  if(modal||!available())return
+  const s=run.campReturn
+  reset(false,s.run.stance)
+  applySnapshot(s)
+  run.campUsed=true;bagOpen=true
+  historyStack=[];hitPause=cameraKick=screenPulse=0;Contact.reset()
+  playMove('A01','SE')
+  saveGame();renderUI();sound('path')
+  say('回到第 '+wave+' 波出發前，重新整備吧')
+ }
+ return {pack,fallen,available,restore}
 })()
 
 
@@ -20924,10 +21320,25 @@ function landscapeDrag(e){
   journey.zoomAt=elapsed
  }else if(!pinch&&e.pointerId===stickId)touchMove(e)
 }
+// A tap is resolved here on pointerup so we can distinguish a sign, a pinch
+// and a walk. Some browsers subsequently hit-test the compatibility click
+// against the NEW scene. Consume only that click. A fresh press, keyboard
+// activation, a screen reader and the explicit sign.click() still work.
+let resolvedTap=null
+document.addEventListener('pointerdown',()=>{resolvedTap=null},true)
+document.addEventListener('click',e=>{
+ const tap=resolvedTap
+ if(!tap||!e.isTrusted||!e.detail)return
+ resolvedTap=null
+ if(performance.now()-tap.at<650&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<20){
+  e.preventDefault();e.stopImmediatePropagation()
+ }
+},true)
 function landscapeUp(e){
  const p=fieldFingers.get(e.pointerId)
  if(!p)return
  fieldFingers.delete(e.pointerId)
+ if(e.type==='pointerup')resolvedTap={at:performance.now(),x:e.clientX,y:e.clientY}
  if(pinch){
   if(!fieldFingers.size){pinch=null;saveSettings()}
  }else if(e.type==='pointerup'&&!modal){
@@ -21128,5 +21539,7 @@ function loop(now){
 Promise.all(pending).then(()=>{
  document.querySelectorAll('img[data-icon]').forEach(im=>im.src=images[im.dataset.icon].src)
  loadRivals()
- bootWorld();initialized=true;loadGame();$('status').hidden=true;paintField();last=performance.now();requestAnimationFrame(loop)
+ bootWorld();initialized=true;loadGame()
+ $('status').dataset.arrived=atHome()?'歡迎來到風渡城':prep()?'回到第 '+wave+' 波營地':'繼續旅程'
+ $('status').hidden=true;paintField();last=performance.now();requestAnimationFrame(loop)
 }).catch(e=>{$('status').hidden=false;$('status').textContent='3D 場景載入失敗。請使用支援 WebGL 2 的瀏覽器。'+e.message;console.error(e)})
