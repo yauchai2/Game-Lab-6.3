@@ -92,19 +92,20 @@ const Town=(()=>{
  }
  let hoverId=null
  function unhover(){hoverId=null}
- function hit(p,preview=false){
+ function hit(p,preview=false,describe=false){
+  const command=(title,run,label)=>describe?{title,run,label}:run
   if(preview)unhover()
   const hitAt=(q,h,r)=>{
    const o=world3D.project(q.x,q.z,h)
    return Math.hypot(p.x-o.x,p.y-o.y)<r*world3D.units
   }
   const letter=lost().find(q=>hitAt(q,1.119,.74))
-  if(letter)return ()=>aim(letter)
+  if(letter)return command('遺失的信件',()=>aim(letter),'前往拾取')
   const person=roles.find(q=>hitAt(q,.811,.731))
-  if(person)return ()=>GuildHall.open(person.role)
+  if(person)return command(guild[person.role].name,()=>GuildHall.open(person.role),'查看角色')
   const sign=sites.find(q=>hitAt(q.obj,q.h+.35,q.id==='guild'?1.956:q.id==='gate'?1.724:1.319))
   if(preview&&sign)hoverId=sign.id
-  if(sign)return ()=>interact(sign.id)
+  if(sign)return command(sign.name,()=>interact(sign.id),sign.id==='gate'?'出發':'互動')
  }
  function tap(pos){
   const command=hit(pos.screen)

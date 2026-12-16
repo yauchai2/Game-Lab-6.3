@@ -404,9 +404,7 @@ deals.forEach((b,j)=>{
 })
 $('refresh').onclick=()=>modal==='backpack'?openModal('guide'):lab?labLoadout(-1):refresh()
 $('undo').onclick=undo
-main.addEventListener('contextmenu',e=>{
- if(drag||selected||storeItem){e.preventDefault();rotateItem()}
-})
+// Pointer shortcuts are routed by controls.js, including rotation during a drag.
 
 // Only repaint the transient glint while it is visible.
 function ringPlacement(i,linked){

@@ -80,6 +80,7 @@ function renderChart(){
  const figure=node('div',grid,null,'mapSurface')
  const view=node('canvas',figure);view.width=1320;view.height=1188;view.id='journeyMap'
  view.onpointerdown=e=>{
+  if(e.button!==0)return
   const r=view.getBoundingClientRect()
   const x=(e.clientX-r.left)/r.width*Atlas.W,z=(e.clientY-r.top)/r.height*Atlas.D
   const shrine=scrolls.get(n)?.mini.shrines.find(p=>Math.hypot(p.x-x,p.z-z)<6.53)
@@ -87,6 +88,23 @@ function renderChart(){
   const d=map.zones.map(([a,b])=>Math.hypot(x-a,z-b))
   const near=Math.min(...d)
   if(near<21){chart.side=null;chart.section=d.indexOf(near);sound('tap');chartMap()}
+ }
+ view.oncontextmenu=()=>{
+  if(active&&journey.pin!=null){
+   journey.pin=null
+   if(phase==='fight')updateBearing()
+   else saveGame()
+  }
+  chartStart();renderChart();sound('tap')
+ }
+ view.onpointermove=e=>{
+  if(e.pointerType==='touch')return
+  const r=view.getBoundingClientRect()
+  const x=(e.clientX-r.left)/r.width*Atlas.W,z=(e.clientY-r.top)/r.height*Atlas.D
+  const site=scrolls.get(n)?.mini.shrines.find(p=>Math.hypot(p.x-x,p.z-z)<6.53)
+  const near=map.zones.findIndex(([a,b])=>Math.hypot(x-a,z-b)<21)
+  view.style.cursor=site||near>=0?'pointer':'default'
+  view.dataset.tip=site?waymarks[site.kind]+' · '+waypointText[site.kind]:near>=0?'查看區域 '+(near+1):'旅程地圖'
  }
  const side=node('div',grid,null,'destinations')
  const h=node('header',side)

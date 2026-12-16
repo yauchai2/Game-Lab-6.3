@@ -1,7 +1,7 @@
 {
   "name": "wanderers",
   "private": true,
-  "version": "6.9.0",
+  "version": "6.9.1",
   "engines": {"node": ">=20"},
   "scripts": {
     "build": "python3 -B build.py && node reference.cjs",

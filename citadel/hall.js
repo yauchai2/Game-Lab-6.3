@@ -92,6 +92,7 @@ const GuildHall=(()=>{
    const el=node('i',frame);el.style.cssText='left:'+x+'%;top:'+y+'%;width:'+r+'px;height:'+r+'px;--delay:-'+(x%5)*.39+'s'
   }
   const c=node('canvas',frame,null,'heroCanvas')
+  c.oncontextmenu=()=>turn(1)
   c.width=856;c.height=840;c.ariaLabel='左右拖動人物以轉身，輕觸試招'
   c.onpointerdown=e=>{
    if(e.button!==0)return

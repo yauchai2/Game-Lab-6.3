@@ -587,3 +587,21 @@ main:not(.still) #finish .realmSeal.gained{animation:sealEarn .69s .21s both cub
 #spells .linkedSpell{outline:3px solid #ffe36c;outline-offset:2px;box-shadow:0 1px 8px 4px #e19618b6}
 #spells .linkedSpell:after{content:'';position:absolute;inset:-9px;background:conic-gradient(#fff6a1 var(--arcTime),transparent 0);border-radius:50%;pointer-events:none;mask:radial-gradient(farthest-side,transparent 89%,#000 90%)}
 
+
+/* Desktop previews stay outside the scaled game board. */
+.pointerCard{position:fixed;z-index:2147483600;width:max-content;max-width:min(310px,calc(100vw - 26px));max-height:calc(100dvh - 22px);overflow:auto;pointer-events:none;background:linear-gradient(135deg,#fff8e3,#ffe5bf);border:2px solid #fff7df;border-radius:18px;padding:12px 16px;box-shadow:0 3px #bb8855,0 9px 25px #2d140e55;color:#552f19;font-size:14px;line-height:1.48;overflow-wrap:anywhere}
+.pointerCard strong{display:block;font-size:16px}
+.pointerCard div{margin-top:4px;font-weight:600}
+.pointerCard small{display:block;color:#146953;font-size:13px;margin-top:5px}
+.pointerCard.interactive{pointer-events:auto;min-width:min(210px,85vw)}
+.pointerCard.interactive strong{padding-right:30px}
+.pointerCard footer{display:grid;gap:7px;margin:10px 0 4px}
+.pointerCard button{font-size:14px;white-space:normal;min-height:34px}
+.pointerCard button:hover:enabled,.pointerCard button:focus-visible{background:#13755d;color:white}
+.pointerCard .pointerClose{position:absolute;top:7px;right:8px;width:27px;min-height:27px;height:27px;padding:0;font-size:20px}
+@media(hover:hover){
+ #outfit .shelfItem:is(:hover,:focus-visible),.wishTile:is(:hover,:focus-visible),#slots .slot:hover,#panelControls .deal:hover:enabled{outline:3px solid #fff1a9;outline-offset:1px;filter:brightness(1.09) drop-shadow(0 4px 4px #75370538)}
+ #outfit .kitCell:hover{outline:3px solid #fff0a6;outline-offset:-3px}
+ main:not(.still) .shelfItem img,main:not(.still) .wishTile img{transition:scale .14s}
+ main:not(.still) .shelfItem:hover img,main:not(.still) .wishTile:hover img{scale:1.09}
+}

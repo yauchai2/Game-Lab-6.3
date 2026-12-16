@@ -105,6 +105,7 @@ const Spring=(()=>{
    tile.title=tile.ariaLabel=caption(v)+(town()?'':'　第 '+v.wave+' 波')
    tile.dataset.rarity=R.rare(v)?'rare':v.stamp?'fine':'basic'
    tile.dataset.loot=town()?entry:v.id
+   tile.dataset.itemId=v.id
    sample(tile,v,'wishArt').alt=''
    node('span',tile,v.stamp?R.describe(v)[0][0]:db[v.id].name.slice(0,4))
    if(R.rare(v))node('i',tile,'◆')

@@ -296,7 +296,13 @@ const Outfit=(()=>{
   const act={KeyR:rotate,KeyZ:undo,KeyB:leave,Backspace:removeItem,Delete:removeItem}[e.code]
   if(act){e.preventDefault();act()}
  }
- return {show,open,cancel,keydown,rotate,hover,release,
+ function inspectTile(b){
+  const piece=b.dataset.slot?cellAt(...b.dataset.slot.split('-').map(Number)):by(b.dataset.stock)
+  const id=b.dataset.stock||piece?.id
+  if(!id)return null
+  return {i:{id,l:1,...Relics.imprint(id)},worn:!!piece,select:()=>pickItem(id)}
+ }
+ return {inspectTile,get dragging(){return !!pointer},show,open,cancel,keydown,rotate,hover,release,
   owns:id=>pointer?.id===id,get stride(){return size}
  }
 })()
