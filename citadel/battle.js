@@ -120,9 +120,20 @@ function recordWave(rewards){
 }
 // The bird joins on returning to camp after two tough opening waves.
  // Record this once. Rearranging equipment later cannot toggle eligibility.
+// Expedition tuning is based on the starting discipline, never on input device or pilot.
+const damageTaken={
+ knight:[1.12,1.16,1.25],warrior:[1.09,1.04,.92],
+ mage:[.81,.80,.78],ranger:[.92,.82,.89],assassin:[1.02,1.09,1.01]
+}
+// Four costly waves bring a rescue. Shield and range change typical exposure.
+const regionalImpact=[1,.95,.94,1,.95]
+const strain={
+ knight:[.15,.10,.055],warrior:[.27,.245,.47],
+ mage:[.36,.34,.35],ranger:[.255,.42,.18],assassin:[.42,.31,.36]
+}
 const lightArmour=()=>['mage','ranger','assassin'].includes(job)
 function birdCompanion(){
- return !lab&&!trial&&terrain.chapter===0&&wave<=12&&run.bird===true
+ return !lab&&!trial&&wave<=12&&run.bird===true
 }
 function finishWave(){
  $('toast').hidden=true
@@ -130,14 +141,19 @@ function finishWave(){
  collectAll()
  const base=5+(bossWave?6:0)+Math.round(count('R04')*2)+(bonus('harvest')?5:0)
  gold+=base
- // First chapter recovery still preserves the manual meal in later chapters.
+ // Supper remains available after automatic recovery.
  const rest=(wave>=9?12:27)+(bossWave?26:0)+(bonus('harvest')?20:0)
- if(!lab&&!trial&&terrain.chapter===0&&wave<=7&&stageStats.taken>=hero.max*(lightArmour()?.21:.31)){
-  run.hardWaves=(run.hardWaves||0)+1
-  if(run.hardWaves>=2)run.bird=true
+ // Early distress uses actual HP lost, independent of the later discipline check.
+ if(!lab&&!trial&&wave<=7&&stageStats.taken>=hero.max*(lightArmour()?.33:.39)){
+  run.heavyWaves=(run.heavyWaves||0)+1
+  if(run.heavyWaves>=2)run.bird=true
  }
- const floor=terrain.chapter!==0||wave<3?0:wave===3||wave===7?1:
-  birdCompanion()&&wave<12?.95:wave<=8?.80:wave<12?.58:0
+ if(!lab&&!trial&&wave<=11&&stageStats.taken>=hero.max*strain[job][run.stance??0]){
+  run.hardWaves=(run.hardWaves||0)+1
+  if(run.hardWaves>=4)run.bird=true
+ }
+ const floor=lab||trial||wave<3?0:wave===3||wave===7?1:
+  birdCompanion()&&wave<12?.95:wave<=8?.80:wave<12?.55:0
  let heal=gainHealth(Math.max(rest,Math.ceil(hero.max*floor)-hero.hp))
  const supper=hero.hp<hero.max*.6&&automatic('C03')&&consumeItem('C03')
  if(supper)heal+=gainHealth(Math.round(hero.max*.3))
@@ -175,10 +191,10 @@ function hit(m,value,color='#ffb32a',slow=0,s=null,source=profession().utility[a
  // reposition restores the full damage allowance.
  if(m.k===3&&wave>=8&&!trial){
   if(!(m.braceUntil>elapsedFight)){m.braceUntil=elapsedFight+1;m.burstDamage=0;m.braced=false}
-  const room=Math.max(0,m.max*(wave===8?.20:.070)-m.burstDamage)
+  const room=Math.max(0,m.max*(wave===8?.17:.052)-m.burstDamage)
   m.burstDamage+=value
   if(value>room){
-   value=room+(value-room)*.12
+   value=room+(value-room)*.055
    if(!m.braced){m.braced=true;effect('text',m.x,m.y-100,.75,{str:'架勢強化',color:'#ffe7a0'})}
   }
  }
@@ -207,8 +223,8 @@ function hit(m,value,color='#ffb32a',slow=0,s=null,source=profession().utility[a
  if(m.hp<=0){
   stageStats.kills++;run.kills++
   Relics.drop(m)
-  if(terrain.chapter===0&&!trial&&!lab&&wave<=12&&!m.crystal&&stageStats.kills%5===0&&hero.hp>0&&hero.hp<hero.max*.55){
-   healPlayer(birdCompanion()?43:wave<=8?30:15)
+  if(!trial&&!lab&&wave<=12&&!m.crystal&&stageStats.kills%5===0&&hero.hp>0&&hero.hp<hero.max*.55){
+   healPlayer(birdCompanion()?43:wave<=8?30:17)
    sparkle(hero.x,hero.y-40,'#94ef64',8)
   }
   if(!m.crystal&&hero.hp<hero.max&&Relics.has('leaf')&&elapsedFight>=hero.leafProc){
@@ -266,8 +282,8 @@ function attackPlayer(m,areaHit=0,ice=false,ram=false){
  const h=hero
  if(phase!=='fight'||h.inv>0||!areaHit&&m.cool>0)return
  if(!areaHit)m.cool=m.k===3?1.2:1.05
- const finale=wave===12&&terrain.chapter===0&&!trial&&!lab
- h.inv=birdCompanion()?.60:finale&&lightArmour()?.50:wave>=9?.36:.38
+ const finale=wave===12&&!trial&&!lab
+ h.inv=birdCompanion()?(lightArmour()?.65:.57):finale&&lightArmour()?.50:wave>=9?.34:.38
  const blocking=guardActive()
  const dir=facing(m.x-h.x,m.y-h.y)
  const face=vector(h.dir)
@@ -279,9 +295,14 @@ function attackPlayer(m,areaHit=0,ice=false,ram=false){
   afterParry(perfect);return perfect?'perfect':'held'
  }
  const veil=skills.some(s=>s.i.id==='G26'&&inZone(h,s))
- const dmg=Math.max(1,Math.round((birdCompanion()?.85:1)*(veil?.5:1)*(areaHit||((m.k===3?(wave===4?13:18):7)+wave*.94)*(ram?1.3:m.elite?1.14:1))-h.defense))
+ const exposure=!lab&&!trial&&wave>=8&&wave<=12?damageTaken[job][run.stance??0]:1
+ // Late elites punish standing still. Manual block resolves before this hit.
+ const impact=!lab&&!trial&&wave>=9&&wave<=11&&m.elite?1+.18*(wave-8):1
+ const region=wave>=8&&wave<=12&&!lab&&!trial?regionalImpact[terrain.chapter]:1
+ const aid=birdCompanion()?(lightArmour()?.77:job==='warrior'?.94:.85):1
+ const dmg=Math.max(1,Math.round(region*impact*exposure*aid*(veil?.5:1)*(areaHit||((m.k===3?(wave===4?13:18):7)+wave*.94)*(ram?1.3:m.elite?1.14:1))-h.defense))
  // The final boss also pierces passive wards in melee. Manual guards still work.
- const blockable=finale&&m.k===3?Math.ceil(dmg*(areaHit?.20:.48)):areaHit&&m.k===3&&wave>=8?Math.ceil(dmg*.55):dmg
+ const blockable=finale&&m.k===3?Math.ceil(dmg*(areaHit?.16:.39)):areaHit&&m.k===3&&wave>=8?Math.ceil(dmg*.55):dmg
  const absorbed=Math.min(blockable,h.shield),lost=Math.min(h.hp,dmg-absorbed)
  stageStats.absorbed+=absorbed
  if(h.shieldFrom)h.shieldFrom.absorbed+=absorbed

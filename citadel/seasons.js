@@ -26,7 +26,7 @@ const Seasons=(()=>{
   const count=b?++m.castCount:0
   const [tone,rim,color]=palette[el]
   const aim=Math.atan2(hero.y-m.y,hero.x-m.x),alt=count%2===0
-  const origin={x:hero.x,y:hero.y},base={m,ice:el==='ice',el,tone,rim,color,t:0,damage:b?(wave===4?18:wave>=12?40+wave:21+wave):8+wave,inner:0}
+  const origin={x:hero.x,y:hero.y},base={m,ice:el==='ice',el,tone,rim,color,t:0,damage:b?(wave===4?18:wave===12&&chapter===4?49:wave>=12?52+wave:21+wave):8+wave,inner:0}
   function point(a,l){return {x:origin.x+l*Math.cos(a),y:origin.y+l*Math.sin(a)}}
   function spot(p,r,life,inner=0){
    if(p!==origin&&!walkmap.canWalk(p.x/METRE,p.y/METRE,.05))return
@@ -41,7 +41,7 @@ const Seasons=(()=>{
    hazards.push({...base,...center,r:rad,start,end,life:life+(b&&wave===4?.32:0)})
   }
   let rest=0
-  if(!b)spot(origin,m.elite&&wave>=9?110:60,1.08)
+  if(!b)spot(origin,m.elite&&wave>=9?115:60,m.elite&&wave>=9?.89:1.08)
   else if(chapter===0){
    if(n===2&&count%3===1)spot(origin,174,1.65,65)
    else if(n===1&&alt||n===2&&count%3===2)for(const x of [-157,0,157])spot(point(0,x),94+n*8,1.31)
@@ -84,7 +84,7 @@ const Seasons=(()=>{
   // Keep ring centres safe. The final boss counters stationary attackers.
   if(b&&wave>=12&&!hazards.some(h=>h.m===m&&h.inner)){
    spot({x:m.x,y:m.y},135,2.15)
-   if(wave===12&&terrain.chapter===0&&!trial&&!lab)spot(origin,98,.83)
+   if(wave===12&&!trial&&!lab)spot(origin,98,.83)
    if(m.enraged)spot(origin,109,2.64)
    rest+=.35
   }

@@ -7,7 +7,7 @@ const Footpaths=(()=>{
  const node=i=>({x:(i%n)/Q,z:(i/n|0)/Q})
  const nexts=[1,-1,n,-n,n+1,n-1,-n+1,-n-1]
  function network(s,d){
-  const packed=new Uint8Array(total),queue=new Uint32Array(total),canWalk=(x,z,r=.43)=>s.can(x,z,r)&&d.clear(x,z,r)
+  const packed=new Uint8Array(total),canWalk=(x,z,r=.43)=>s.can(x,z,r)&&d.clear(x,z,r)
   let serial=0
   function rebuild(){
    for(let j=0;j<total;j++){
@@ -44,16 +44,19 @@ const Footpaths=(()=>{
    return true
   }
   function field(){
-   const dist=new Int16Array(total),parent=new Int32Array(total),metres=new Float32Array(total)
-   let end=-1,current=-1,ex=0,ez=0
+   const queue=new Uint32Array(total),dist=new Int16Array(total),parent=new Int32Array(total),metres=new Float32Array(total)
+   let count=0,c=0,end=-1,current=-1,ex=0,ez=0
    function find(x,z){
     const target=closest(x,z)
     ex=x;ez=z
     if(end===target&&current===serial)return
     end=target;current=serial
-    let count=1,c=0
+    count=1;c=0
     queue[0]=end;parent[end]=end;dist.fill(-1);dist[end]=0;metres[end]=0
-    while(c<count){
+   }
+   // Grow this field only as far as the requested cell, preserving BFS order.
+   function reach(i){
+    while(c<count&&dist[i]<0){
      const k=queue[c++]
      for(let j=0;j<8;j++){
       const q=k+nexts[j]
@@ -67,6 +70,7 @@ const Footpaths=(()=>{
    function steer(x,z,limit=7){
     if(Math.hypot(x-ex,z-ez)<limit*1.5&&direct(x,z,ex,ez,.427))return {x:ex,z:ez}
     let i=closest(x,z),best=node(i)
+    reach(i)
     if(dist[i]<0)return best
     for(let j=0;j<limit*Q&&i!==end;j++){
      i=parent[i]
@@ -81,6 +85,7 @@ const Footpaths=(()=>{
    function path(x,z){
     let i=closest(x,z)
     const p=[]
+    reach(i)
     if(dist[i]<0)return p
     for(let j=0;i!==end&&j<total;j++){
      p.push(node(i));i=parent[i]
@@ -89,6 +94,7 @@ const Footpaths=(()=>{
    }
    function length(x,z){
     const i=closest(x,z)
+    reach(i)
     return dist[i]<0?-1:metres[i]
    }
    return {find,steer,path,length}

@@ -11,7 +11,10 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
  await p.goto(url)
  await p.waitForFunction('typeof initialized!=="undefined"&&initialized&&!!hero')
  // Headless simulation: keep combat, loot, AI planning and terrain. Skip UI and disk writes.
- await p.evaluate(()=>{renderUI=saveGame=saveSettings=()=>{};prefs.audio=false;prefs.motion=false})
+ await p.evaluate(()=>{renderUI=saveGame=saveSettings=()=>{};prefs.audio=false;prefs.motion=false
+  // Keep collision and route data, skip Three.js meshes in the batch harness.
+  world3D.load=function(s,d){this.data=s;this.islands=d}
+  world3D.resize=()=>{}})
  const {SETS=1,OFFSET=0,CHAPTER=0,LEVEL=0,FPS=30}=process.env
  for(let n=+OFFSET;n<+OFFSET+Number(SETS);n++)for(let stance=0;stance<3;stance++)for(const role of Object.keys(await p.evaluate(()=>guild))){
  const row=await p.evaluate(({role,stance,seed,chapter,l,fps})=>{
