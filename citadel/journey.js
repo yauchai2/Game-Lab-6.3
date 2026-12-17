@@ -369,7 +369,7 @@ const Dungeons=(()=>{
   if(lab||trial)return 1
   // Early coasts punish ranged characters twice when they have to move out of the tide.
   if(size()===6&&boss()){
-   const scale=wave===6?{knight:1.57,warrior:1.60,mage:1.125,ranger:1.135,assassin:1.48}:
+   const scale=wave===6?{knight:1.57,warrior:1.60,mage:1.125,ranger:1.095,assassin:1.48}:
     {knight:1,warrior:1,mage:.91,ranger:.86,assassin:1}
    const guard=wave===6&&job==='knight'&&run.hardWaves ? .86 : 1
    return scale[job]*guard*(1+.15*level())
@@ -377,13 +377,13 @@ const Dungeons=(()=>{
   if(size()===8&&wave===8){
    // Trigger only from observed losses, never from an AI difficulty or account age.
    const strained=run.hardWaves>=2||run.heavyWaves>=1
-   const cover=job==='knight'?((run.hardWaves||strained) ? .708 : 1):job==='warrior'?(strained?.93:1.067):
+   const cover=job==='knight'?((run.hardWaves||strained) ? .665 : 1):job==='warrior'?(strained?.93:1.067):
     birdCompanion()&&job!=='ranger'?(journey.chapter===2?1.14:1.10):1
    return (journey.chapter===2?1.54:1.62)*cover*(1+.15*level())
   }
   if(wave===size()&&size()===10)return ({knight:1.066,warrior:1.025,assassin:.935,ranger:.796,mage:.82})[job]*(1+.15*level())
   if(wave===4&&size()===4&&journey.chapter===0)
-   return ({knight:1.9,warrior:1.94,assassin:1.28,ranger:1.012,mage:.80})[job]*(1+.15*level())
+   return ({knight:1.9,warrior:1.94,assassin:1.28,ranger:.96,mage:.80})[job]*(1+.15*level())
   const base=wave!==size()?1:size()===12?.98:[1.32,1.41,1.54,1.62,1][journey.chapter]
   return base*(1+.15*level())
  }

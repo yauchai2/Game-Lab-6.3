@@ -18,6 +18,13 @@ const Lodge=(()=>{
   const labels=['備戰','換招','配搭','奇遇']
   node('b',row,labels[offer])
   if(!marketRoll)button(row,run.lock===offer?'取消鎖定':'鎖定這件再換批',()=>lock(offer),'soft').id='lock8'
+  if(isCut(i)){
+   const host=Adventure8.host(i.id)
+   if(host){
+    const b=button(row,'鑲入'+nameOf(host)+' · 可重選',()=>{if(!drag&&storeItem===i)socketGem(i,host)},'teal')
+    b.id='quickSocket';b.title=cuts[i.id][2]
+   }
+  }
   const p=Adventure8.pair(i.id)
   if(p&&Voyage.ready('cuts')){
    const mate=p.a===i.id?p.b:p.a
@@ -96,7 +103,7 @@ const Lodge=(()=>{
    button(row,'看看'+db[offers[2]].name+'怎樣改招',()=>{chooseShop(2);renderUI()},'teal')
   }else if(wave===3&&offers.some(id=>cuts[id])){
    const j=offers.findIndex(id=>cuts[id])
-   button(row,'試看「'+cuts[offers[j]][0]+'」',()=>{chooseShop(j);renderUI()},'teal').id='show8'
+   button(row,'改招 · '+cuts[offers[j]][0],()=>{chooseShop(j);renderUI()},'teal').id='show8'
   }
  }
  function cards(row){

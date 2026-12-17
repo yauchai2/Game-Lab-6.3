@@ -19,7 +19,7 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
    const key='StarKnight.Voyage.v8'
    if(!localStorage.getItem('seeded8')){
     localStorage.setItem(key,s)
-    localStorage.removeItem('StarKnight.Voyage.v9')
+    localStorage.removeItem('StarKnight.Voyage.v11')
     localStorage.setItem('seeded8','1')
    }
   },old)

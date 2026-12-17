@@ -3,7 +3,7 @@
 const rookieSlot=typeof location!=='undefined'&&new URLSearchParams(location.search).get('slot')==='rookie'
 const challenge8=typeof location==='undefined'?null:/^W9-([0-4])-(knight|mage|warrior|ranger|assassin)-([0-2])-(\d{1,10})-([012])-([0-3])-([012])(?:-([0-4]))?$/.exec(new URLSearchParams(location.search).get('challenge')||'')
 const slotSuffix=challenge8?'.Challenge.'+challenge8[0]:rookieSlot?'.Rookie':''
-const oldStorageKey='StarKnight.Voyage.v5'+slotSuffix,v7Key='StarKnight.Voyage.v7'+slotSuffix,v8Key='StarKnight.Voyage.v8'+slotSuffix,storageKey='StarKnight.Voyage.v9'+slotSuffix,prefsKey=storageKey+'.Options'
+const oldStorageKey='StarKnight.Voyage.v5'+slotSuffix,v7Key='StarKnight.Voyage.v7'+slotSuffix,v8Key='StarKnight.Voyage.v8'+slotSuffix,v9Key='StarKnight.Voyage.v9'+slotSuffix,storageKey='StarKnight.Voyage.v11'+slotSuffix,prefsKey=storageKey+'.Options'
 let pausedJourney=null
 let home=true
 const atHome=()=>home&&prep()&&!lab&&!trial
@@ -14,7 +14,7 @@ let prefs={audio:true,motion:true,best:0,music:.60,effects:.80,ambience:.50,mini
 function readSettings(){
  try{
   if(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches)prefs.motion=false
-  const raw=JSON.parse(localStorage.getItem(prefsKey)??(rookieSlot?null:localStorage.getItem(v8Key+".Options")??localStorage.getItem(v7Key+".Options"))??(rookieSlot?null:localStorage.getItem(oldStorageKey+".Options")))
+  const raw=JSON.parse(localStorage.getItem(prefsKey)??(rookieSlot?null:localStorage.getItem(v9Key+".Options")??localStorage.getItem(v8Key+".Options")??localStorage.getItem(v7Key+".Options"))??(rookieSlot?null:localStorage.getItem(oldStorageKey+".Options")))
   if(raw)for(const key of Object.keys(prefs))if(typeof raw[key]===typeof prefs[key])prefs[key]=raw[key]
  }catch{saveOK=false}
 }
@@ -80,7 +80,7 @@ function loadGame(){
  readSettings()
  let state
  try{
-  const raw=localStorage.getItem(storageKey)??(rookieSlot?null:localStorage.getItem(v8Key)??localStorage.getItem(v7Key))??(rookieSlot?null:localStorage.getItem(oldStorageKey))
+  const raw=localStorage.getItem(storageKey)??(rookieSlot?null:localStorage.getItem(v9Key)??localStorage.getItem(v8Key)??localStorage.getItem(v7Key))??(rookieSlot?null:localStorage.getItem(oldStorageKey))
   state=JSON.parse(raw)
   if(state?.version===5){
    if(!localStorage.getItem(storageKey+'.before7'))localStorage.setItem(storageKey+'.before7',raw)
