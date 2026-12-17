@@ -1,0 +1,64 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>遠境旅團 · 誰把地圖叼走了？</title>
+<style>
+*{box-sizing:border-box}body{background:#f7f1de;color:#143e40;text-align:center;font:600 15px/1.5 system-ui;margin:0;padding:18px}
+button{font:inherit;border:0;background:#184644;color:white;border-radius:2em;padding:9px 20px;cursor:pointer}
+h2{margin:0 0 8px}header{margin-bottom:15px;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
+main{display:flex;justify-content:center;gap:20px;flex-wrap:wrap}article{width:min(91vw,42vh,420px)}.wide article{width:min(93vw,760px)}svg{display:block;width:100%;border-radius:18px;box-shadow:0 6px 16px #25443533;overflow:hidden;margin:10px 0}text{font-family:system-ui,sans-serif;font-weight:900;text-anchor:middle;fill:#fff8d7;paint-order:stroke;stroke-linejoin:round;stroke:#173d3e;stroke-width:5}
+small{font-weight:500}#go{cursor:pointer}.safe{display:none}.guides .safe{display:block}
+</style>
+<header><h2>遠境旅團　·　誰把地圖叼走了？</h2><button id="aspect">切換橫屏</button><button id="safe">安全範圍</button></header>
+<main><article>01　出城追逐<svg id="go" tabindex="0" role="button" aria-label="重播裝袋動畫"></svg><small>按一下開始頁，重播右圖的裝袋節奏。</small></article><article>02　找回地圖<svg id="load"></svg><small>構圖草案　·　物品依次歸位，實作時與載入進度同步。</small></article></main>
+<script>
+const el=s=>document.getElementById(s)
+let wide=false
+function paint(){
+const w=wide?800:360,h=wide?450:640,c=w/2,x=wide?210:c
+function group(u,v,k,s){return '<g transform="translate('+u+' '+v+') scale('+k+')">'+s+'</g>'}
+function circ(u,v,r,f){return '<circle cx="'+u+'" cy="'+v+'" r="'+r+'" fill="'+f+'"/>'}
+function title(u,v,n,t){return '<text x="'+u+'" y="'+v+'" font-size="'+n+'">'+t+'</text>'}
+function path(d,f){return '<path d="'+d+'" fill="'+f+'"/>'}
+function rect(u,v,b,a,r,f){return '<rect x="'+u+'" y="'+v+'" rx="'+r+'" width="'+b+'" height="'+a+'" fill="'+f+'"/>'}
+const paper='<rect width="100%" height="100%" filter="url(#grain)" opacity=".12" style="mix-blend-mode:multiply"/>'
+const frame='<rect class="safe" x="6%" y="9%" width="88%" height="81%" stroke="#e55744" stroke-width="2" stroke-dasharray="5 4" fill="none"/>'
+for(const id of ['go','load'])el(id).setAttribute('viewBox','0 0 '+w+' '+h)
+const map=path('M-27 -14L-7 -20 9 -15 23 -19 28 12 12 18 -5 12 -22 20Z','#fff0b8')+'<path d="M-15 8Q-12 -8 7 1" stroke="#935f41" stroke-width="3" fill="none" stroke-dasharray="3 3"/><path d="M5 -9L17 3M17 -9L5 3" stroke="#e85436" stroke-width="5"/>'
+const slime=path('M0 -17Q-23 -35 -23 -21Q-20 -12 0 -14Q25 -19 20 -29Q10 -34 0 -17','#467b46')+path('M-30 7Q-24 -21 0 -19Q23 -20 30 6Q33 22 0 23Q-34 24 -30 7','#1eaad2')+circ(-9,1,4,'#103e56')+circ(9,1,4,'#103e56')+circ(-15,-9,4,'white')
+let a='<defs><filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".44" numOctaves="3" stitchTiles="stitch"/></filter></defs>'+rect(0,0,w,h,0,'#79dfee')
+for(let i=0;i<6;i++){let u=(i%2?w:0)+(i%2?-1:1)*(i*81%110),v=35+i*28;a+=group(u,v,.85,rect(-55,-7,105,17,10,'#fffcec')+circ(-12,-14,18,'#fffcec')+circ(9,-9,12,'#fffcec'))}
+const base=wide?200:245
+for(let i=0;i<17;i++)a+=circ(w*i/16,base+45,55+25*Math.cos(i*1.24),'#40bda9')
+a+=rect(0,base,w,h-base,0,'#a9d852')
+const road=wide?'M510 200Q426 242 525 274Q700 317 210 450H705Q765 344 581 276Q466 240 534 200':'M148 245Q252 291 146 350Q19 430 100 465Q148 520 6 640H360Q384 498 198 439Q111 388 222 334Q284 286 164 245'
+for(let i=0;i<115;i++)a+=circ(i*87%w,base+Math.sin(i*124)*85+123,1+i%4,['#ffffc7','#ffb938','#6cbb56'][i%3])
+a+=path(road,'#ffe59b')
+for(let i=0;i<6;i++)a+=group(i%2?w-i*6:i*6,base+22+i*26,1.3-i*.09,rect(-7,-55,14,72,4,'#865936')+rect(-41,-135,82,137,40,['#137a71','#189986','#38b77b'][i%3]))
+a+=group(wide?506:153,base,.66,rect(-32,-38,64,40,2,'#fff2c0')+path('M-41 -38L0 -66 41 -38Z','#e15c48')+rect(-10,-19,20,22,7,'#6f6040'))
+function actor(i){
+const f=['#d85929','#302e66','#973eaa','#2f80bf','#52833e'][i],hair=['#ff7519','#c1a1ed','#fc759d','#ffedcb','#854429'][i]
+return '<ellipse cy="43" rx="29" ry="6" fill="#bd8645" opacity=".5"/>'+path('M-11 13L-32 28 -23 35 0 24 13 45 26 41 12 12Z','#553432')+path('M-10 -8L-25 24 24 22 13 -8Z',f)+circ(0,-20,27,hair)+(i===3?rect(-20,-23,40,6,2,'#24202b')+rect(-3,-22,6,19,2,'#24202b')+path('M-6 -46Q-3 -72 21 -60L11 -49Z','#eb4e36')+circ(22,10,15,'#ae5e32')+title(22,16,13,'★'):circ(0,-14,21,'#ffbf88')+circ(-9,-15,3.6,'#3a2824')+circ(8,-15,3.6,'#3a2824')+path('M-6 -6L6 -6Q0 4 -6 -6','#a43735'))+[
+ path('M-24 -29L-31 -49 -10 -45 5 -63 8 -49 27 -54 24 -23 10 -30 0 -20 -6 -32Z','#ff7916'),
+ path('M-30 -17Q-17 -69 16 -51L36 -21 7 -33 -6 -35Z',f)+path('M-20 -10L21 -10 18 5 51 11 49 23 0 9 -17 4Z','#16beb3'),
+ path('M-41 -28L-19 -37 -4 -67 17 -62 8 -55 25 -37 42 -28Z',f),
+ '',path('M-34 -26Q-30 -55 6 -53L37 -44 28 -28Z',f)+path('M-18 -38Q-43 -44 -32 -63Q-11 -51 -18 -38','#ffc51f')][i]}
+const team=wide?[[438,244,.78],[602,242,.79],[505,277,.94],[656,314,1.02],[557,335,1.12]]:[[121,294,.7],[220,297,.76],[69,370,.98],[268,374,1],[158,401,1.13]]
+team.forEach(([u,v,k],i)=>a+=group(u,v,k,actor(i)))
+a+=group(wide?440:235,wide?384:458,1.12,slime+group(-21,20,.84,map))+title(x,wide?153:125,wide?66:54,'遠境旅團')+title(x,wide?184:155,17,'W A N D E R E R S')+title(x,h*.84,25,'輕觸出發')
+el('go').innerHTML=a+paper+frame
+let b=rect(0,0,w,h,0,'#316c51')
+for(let i=0;i<120;i++)b+=circ(i*137%w,(i*73)%h,1+i%5,['#579660','#468663','#afd16c'][i%3])
+const y=wide?204:309
+b+=group(c,y,1,rect(-154,-162,308,320,44,'#683e2b')+rect(-154,-172,308,314,42,'#ae6533')+rect(-134,-151,268,269,25,'#ffe5ac')+rect(-28,123,56,31,9,'#ffc654')+rect(-18,130,36,16,4,'#88522b'))
+for(let j=0;j<16;j++)b+=rect(c-125+j%4*64,y-140+Math.floor(j/4)*64,58,58,9,'#e9be81')
+b+=group(c+93,y-160,1.25,slime)
+const items=[rect(-9,-28,18,23,3,'#7e4628')+circ(0,5,20,'#e95847')+circ(-6,-1,5,'#ffcaac'),circ(-10,-10,12,'#ffe06a')+circ(-10,-10,5,'#c98e41')+path('M-8 0L-1 -7 22 16 16 23 9 16 5 21 0 15 4 11Z','#ffe06a'),path('M0 -25L19 -4 0 24 -20 -4Z','#00a37d')+path('M0 -25L0 24 -20 -4Z','#46e3a1'),map]
+items.forEach((s,i)=>b+=group(c-96+i*64,y-48,1,'<g class="item">'+s+'</g>'))
+b+=title(c,y+208,21,'正在整理行囊…')+title(c,y+239,14,'輕按翻滾，按住繼續奔跑')
+el('load').innerHTML=b+paper+frame
+play()
+}
+function play(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;document.querySelectorAll('.item').forEach((it,i)=>it.animate([{opacity:0,transform:'translateY(-45px)'},{opacity:1,transform:'translateY(3px)'},{transform:'translateY(0)'}],{duration:355,delay:i*360,fill:'backwards'}))}
+el('go').onclick=play;el('go').onkeydown=e=>{if(e.key==='Enter'||e.key===' ')play()}
+el('safe').onclick=()=>document.body.classList.toggle('guides')
+el('aspect').onclick=()=>{wide=!wide;document.body.classList.toggle('wide',wide);el('aspect').textContent=wide?'切換直屏':'切換橫屏';paint()}
+paint()
+</script></html>

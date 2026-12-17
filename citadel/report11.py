@@ -26,12 +26,12 @@ def won(r):return r['stage']=='victory'
 def rate(a):return 100*sum(map(won,a))/len(a)
 total=0
 pairs={}
-batches={'old':'9.0基線','phase':'9.2反擊','loot':'10.0掉落','skill':'10.1流派','glare':'反照','gentle':'減傷','peak':'高血量','tempo':'開場','climax':'尾段','tuned':'分職業','feather':'羽衣','wind':'旅途救援','release':'11.0候選','unseen':'獨立驗證','hoard':'囤積','random':'隨機選裝','explore':'支線'}
+batches={'old':'9.0基線','phase':'9.2反擊','loot':'10.0掉落','skill':'10.1流派','glare':'反照','gentle':'減傷','peak':'高血量','tempo':'開場','climax':'尾段','tuned':'分職業','feather':'羽衣','wind':'旅途救援','rc1':'11.0初版','release':'11.0候選','unseen':'獨立驗證','hoard':'囤積','random':'隨機選裝','explore':'支線'}
 for name,label in batches.items():
  for c in range(5) if name in ('old','release') else [4]:
   for l in range(4):
    rows=[json.loads(x) for x in (root/name/f'0-{c}-{l}').read_text().splitlines()]
-   count=100 if name in ('old','release') else 40 if name=='unseen' else 5 if name in ('hoard','random','explore') else 20 if name in ('phase','loot','skill','feather','wind') else 25
+   count=100 if name in ('old','rc1','release') else 40 if name=='unseen' else 5 if name in ('hoard','random','explore') else 20 if name in ('phase','loot','skill','feather','wind') else 25
    ids={(x['role'],x['stance'],x['seed']) for x in rows}
    assert len(ids)==len(rows)==15*count and all(x['chapter']==c and x['l']==l for x in rows),(name,c,l,len(rows))
    offset={'unseen':180,'hoard':220,'random':220,'explore':220}.get(name,0)
