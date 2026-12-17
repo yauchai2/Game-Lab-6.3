@@ -25,7 +25,7 @@ const {pathToFileURL}=require('node:url')
   },frames)
   const press=x=>page.keyboard.press(x)
   await s('prefs.audio=false;prefs.motion=true')
-  assert.equal(await page.title(),'遠境旅團')
+  assert.equal(await page.title(),'FARBOUND')
   assert.equal(await s('Object.keys(db).length'),110)
   const common=await s(`[...Object.values(db),...catalog.pairs].filter(o=>{
     if(['W09','G13','G14','G15'].includes(o.id))return false

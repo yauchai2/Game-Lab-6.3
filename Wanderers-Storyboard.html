@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>遠境旅團 · 誰把地圖叼走了？</title>
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FARBOUND · 誰把地圖叼走了？</title>
 <style>
 *{box-sizing:border-box}body{background:#f7f1de;color:#143e40;text-align:center;font:600 15px/1.5 system-ui;margin:0;padding:18px}
 button{font:inherit;border:0;background:#184644;color:white;border-radius:2em;padding:9px 20px;cursor:pointer}
@@ -6,7 +6,7 @@ h2{margin:0 0 8px}header{margin-bottom:15px;display:flex;align-items:center;just
 main{display:flex;justify-content:center;gap:20px;flex-wrap:wrap}article{width:min(91vw,42vh,420px)}.wide article{width:min(93vw,760px)}svg{display:block;width:100%;border-radius:18px;box-shadow:0 6px 16px #25443533;overflow:hidden;margin:10px 0}text{font-family:system-ui,sans-serif;font-weight:900;text-anchor:middle;fill:#fff8d7;paint-order:stroke;stroke-linejoin:round;stroke:#173d3e;stroke-width:5}
 small{font-weight:500}#go{cursor:pointer}.safe{display:none}.guides .safe{display:block}
 </style>
-<header><h2>遠境旅團　·　誰把地圖叼走了？</h2><button id="aspect">切換橫屏</button><button id="safe">安全範圍</button></header>
+<header><h2>FARBOUND　·　誰把地圖叼走了？</h2><button id="aspect">切換橫屏</button><button id="safe">安全範圍</button></header>
 <main><article>01　出城追逐<svg id="go" tabindex="0" role="button" aria-label="重播裝袋動畫"></svg><small>按一下開始頁，重播右圖的裝袋節奏。</small></article><article>02　找回地圖<svg id="load"></svg><small>構圖草案　·　物品依次歸位，實作時與載入進度同步。</small></article></main>
 <script>
 const el=s=>document.getElementById(s)
@@ -42,7 +42,7 @@ return '<ellipse cy="43" rx="29" ry="6" fill="#bd8645" opacity=".5"/>'+path('M-1
  '',path('M-34 -26Q-30 -55 6 -53L37 -44 28 -28Z',f)+path('M-18 -38Q-43 -44 -32 -63Q-11 -51 -18 -38','#ffc51f')][i]}
 const team=wide?[[438,244,.78],[602,242,.79],[505,277,.94],[656,314,1.02],[557,335,1.12]]:[[121,294,.7],[220,297,.76],[69,370,.98],[268,374,1],[158,401,1.13]]
 team.forEach(([u,v,k],i)=>a+=group(u,v,k,actor(i)))
-a+=group(wide?440:235,wide?384:458,1.12,slime+group(-21,20,.84,map))+title(x,wide?153:125,wide?66:54,'遠境旅團')+title(x,wide?184:155,17,'W A N D E R E R S')+title(x,h*.84,25,'輕觸出發')
+a+=group(wide?440:235,wide?384:458,1.12,slime+group(-21,20,.84,map))+title(x,wide?153:125,wide?66:54,'FARBOUND')+title(x,wide?184:155,17,'W A N D E R E R S')+title(x,h*.84,25,'輕觸出發')
 el('go').innerHTML=a+paper+frame
 let b=rect(0,0,w,h,0,'#316c51')
 for(let i=0;i<120;i++)b+=circ(i*137%w,(i*73)%h,1+i%5,['#579660','#468663','#afd16c'][i%3])

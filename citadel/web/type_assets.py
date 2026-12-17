@@ -18,7 +18,7 @@ for folder in (base,base/'common',base/'guide',base/'web'):
         if f.suffix in ('.js','.html','.cjs') and f.stat().st_size<200000:
             chars.update(f.read_text())
 chars.update((base.parent/'items.js').read_text())
-chars.update('遠境旅團風渡城冒險設定調音樂音效環境傷害數字減少動態遊戲指南更多返回')
+chars.update('FARBOUND風渡城冒險設定調音樂音效環境傷害數字減少動態遊戲指南更多返回')
 font=TTFont(tt,recalcTimestamp=False)
 opt=subset.Options()
 opt.hinting=False

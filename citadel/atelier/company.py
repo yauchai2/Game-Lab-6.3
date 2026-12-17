@@ -131,8 +131,8 @@ def character(scene,keys,role,num,y):
 def timeline(scene,catalog):
     table=bpy.data.texts.new('02 • Clips | 方向及幀數')
     table.write('動作　方向　起點　終點　事件幀\n')
-    msg=bpy.data.texts.new('01 • Guide | 遠境旅團')
-    msg.write('遠境旅團　／　風渡城\n\n')
+    msg=bpy.data.texts.new('01 • Guide | FARBOUND')
+    msg.write('FARBOUND　／　風渡城\n\n')
     msg.write('五個角色在同一條 20 fps 時間軸。第 1 幀為五張白底圖的招牌姿勢。\n')
     msg.write('每個標記是該動作的第一個方向。各方向起訖幀可查閱 02 • Clips。\n')
     msg.write('Rig 為部位控制，Stage 空物件控制整體位置。以獨立形態鍵編輯眼皮、帽羽及布料。\n')
@@ -233,7 +233,7 @@ def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.preferences.edit.use_global_undo=False
     scene=bpy.context.scene
-    scene.name='Wanderers • 遠境旅團'
+    scene.name='FARBOUND'
     studio.studio(scene,360,64,100)
     catalog=json.loads((args.keys/'catalog.json').read_text())
     for j,role in enumerate(TITLE):

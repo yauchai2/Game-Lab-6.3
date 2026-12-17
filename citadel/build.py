@@ -37,10 +37,10 @@ def arrival(page, manifest='null', publish=None):
     return page.replace('</main>','</main>'+markup+'<script>'+startup+'</script>',1)
 
 def title_screen(page, publish=None):
-    page=page.replace('<title>遠境旅團</title>','<title>FARBOUND · 遠境旅團</title>')
     folder=base/'title'
     urls={}
     for file in sorted(folder.glob('*.png')):
+        if file.name=='zh.png':continue  # Retired localized logo sheet
         data=file.read_bytes()
         urls[file.stem]=publish('title_'+file.stem,'png',data) if publish else 'data:image/png;base64,'+base64.b64encode(data).decode()
     script=(folder/'screen.js').read_text().replace('/*TITLE_ASSETS*/{}',json.dumps(urls))

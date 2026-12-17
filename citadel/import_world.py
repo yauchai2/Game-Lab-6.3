@@ -303,7 +303,7 @@ def assemble():
                 view.region_3d.view_perspective='CAMERA'
                 view.region_3d.view_camera_zoom=5
                 view.region_3d.view_distance=79
-    text=bpy.data.texts.new('遠境旅團 · 說明')
+    text=bpy.data.texts.new('FARBOUND · 說明')
     text.write("""在頂部場景選單切換章節。按數字鍵盤 0 切換鏡頭，選取「全圖」鏡頭並用 Ctrl + 數字鍵盤 0 檢視全章。
 座標以米計算。Blender X = 遊戲 X − 100，Y = 90 − 遊戲 Z，Z = 高度。攝影機採用 38 度俯角。
 每一章分為地面、水體、橋樑、地標、道具和植物。I 集合包含騎士、啟程標記及商店的靜態比例參照。G 集合的路線和戰區預設隱藏。開啟集合及覆蓋圖示即可查看。

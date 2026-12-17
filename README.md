@@ -1,4 +1,4 @@
-# 遠境旅團 · 11.0 測試版
+# FARBOUND · 11.0 測試版
 
 [新手試玩](https://yauchai2.github.io/Game-Lab-6.3/beta11/?slot=rookie)　｜　[旅人手冊](Wanderers.md)　｜　[穩定版](https://yauchai2.github.io/Game-Lab-6.3/)
 

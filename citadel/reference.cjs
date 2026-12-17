@@ -20,8 +20,8 @@ const ruleCount=books.reduce((n,b)=>n+b.rules.length,0)
 const headings={G:'技能',S:'共邊輔助',W:'武器',A:'防具',R:'飾物',C:'補給',M:'素材'}
 const add=(...s)=>lines.push(...s,'')
 const owners=ks=>ks.length===jobs.length?'全職業':ks.map(k=>guild[k].name).join('、')
-add('# 遠境旅團與五境圖鑑','',
- '[返回玩法手冊](Wanderers.md)　｜　[互動圖鑑](Wanderers-Codex.html)　｜　[開啟遠境旅團](Wanderers.html)','',
+add('# FARBOUND與五境圖鑑','',
+ '[返回玩法手冊](Wanderers.md)　｜　[互動圖鑑](Wanderers-Codex.html)　｜　[開啟FARBOUND](Wanderers.html)','',
  '共 '+Object.keys(db).length+' 款物品、'+ruleCount+' 條合成與改造規則、'+Object.keys(paths).length+' 種流派。這份圖鑑由遊戲規則產生。實際數值會隨位置、階級、天賦及祝福變化。')
 add('## 冒險公會','','在主城按 Y 到公會換職，選定武器方向後可直接進入試裝工坊。各職業分開保存五章的進度。背包擴充、天賦和信件全隊共用。')
 table(['職業','專屬機制','三個起始技能方向','職業招式 Q、E、F'],jobs.map(k=>{const g=guild[k];return [g.name,g.trait+'　'+g.talent,g.signature.map(name).join('、'),g.utility.join('、')]}))

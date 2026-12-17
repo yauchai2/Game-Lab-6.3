@@ -313,7 +313,7 @@ const Guidebook=(()=>{
   c.fillStyle='#ffefbd';c.fill(new Path2D('M0 38L-11 0H11Z'))
   Cartographer.circle(c,0,0,5,'#785732')
   c.restore()
-  title(204,63,'遠境旅團　 /　 五境地圖冊　　'+names[s.chapter],28,'#ffdc92')
+  title(204,63,'FARBOUND　 /　 五境地圖冊　　'+names[s.chapter],28,'#ffdc92')
   title(204,117,s.book.name+'　'+m,55,'#fff8dc')
   title(2080,66,'主路 '+Math.round(levels.at(-1))+' m　·　'+s.shrines.length+' 條支路　·　'+s.bridges.length+' 座橋',34,'#ffedbc','right')
   title(2080,116,'戰區 12　 /　 首領 3　 /　 200 × 180 m',32,'#ccdcd0','right',550)

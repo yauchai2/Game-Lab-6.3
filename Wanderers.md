@@ -1,4 +1,4 @@
-# 遠境旅團 · 11.0 旅人手冊
+# FARBOUND · 11.0 旅人手冊
 
 [新手旅程](https://yauchai2.github.io/Game-Lab-6.3/beta11/?slot=rookie)　｜　[一般存檔](https://yauchai2.github.io/Game-Lab-6.3/beta11/)　｜　[合成表](Wanderers-Recipes.md)
 

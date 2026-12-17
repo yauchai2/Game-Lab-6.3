@@ -2,13 +2,13 @@
 window.farbound=(()=>{
  const urls=/*TITLE_ASSETS*/{}
  const root=document.createElement('section')
- root.id='farbound';root.setAttribute('aria-label','FARBOUND 遠境旅團')
+ root.id='farbound';root.setAttribute('aria-label','FARBOUND')
  document.body.append(root)
  const stage=document.querySelector('main')
  stage.inert=true
  const params=new URLSearchParams(location.search)
  const zh=params.get('lang')!=='en'
- const sprites={valley:[675,1200],trail:[675,387],trees:[675,986],rear:[641,414],front:[668,507],map:[617,374],zh:[567,1142],sky:[1200,675],hill:[1200,392],road:[1200,453],team:[891,359],mage:[359,364],hunt:[536,384],base:[874,653],face:[857,600]}
+ const sprites={valley:[675,1200],trail:[675,387],trees:[675,986],rear:[641,414],front:[668,507],map:[617,374],sky:[1200,675],hill:[1200,392],road:[1200,453],team:[891,359],mage:[359,364],hunt:[536,384],base:[874,653],face:[857,600]}
 
  const node=(tag,cls,parent=root)=>{
   const el=document.createElement(tag);el.className=cls;parent.append(el);return el
@@ -37,16 +37,16 @@ window.farbound=(()=>{
  const valley=piece('valley'),path=piece('road',[238,135,724,195]),trail=piece('trail'),trees=piece('trees')
  const rear=piece('rear'),front=piece('front'),map=piece('map')
  const tall=[valley,path,trail,trees,rear,front,map],wide=[sky,hill,...shadows,axe,rogue,knight,mage,hunt]
- const logo=zh?piece('zh',[0,51,496,184]):piece('base',[0,0,579,175]),letters=zh?null:piece('face',[0,0,564,124])
+ const logo=piece('base',[0,0,579,175]),letters=piece('face',[0,0,564,124])
+ logo.dataset.brand='FARBOUND'
  function control(id,label){
   const b=node('button','');b.id=id;b.type='button';b.setAttribute('aria-label',label);return b
  }
  const start=control('venture','開始遊戲'),volume=control('volume','遊戲聲音')
  const plate=piece('base',[83,542,410,111],start),caption=piece('face',[126,554,309,46],start)
- const touchPlate=zh?piece('zh',[45,1008,397,134],start):null
- const mobile=node('span','',start);mobile.textContent=zh?'點擊出發':'Tap to Start'
+ const mobile=node('span','',start)
  node('i','glint',start)
- const disc=zh?piece('zh',[496,0,71,70],volume):piece('base',[806,0,68,69],volume),speaker=zh?null:piece('face',[810,0,47,41],volume)
+ const disc=piece('base',[806,0,68,69],volume),speaker=piece('face',[810,0,47,41],volume)
  function place(el,x,y,w,h=w*el.ratio){
   Object.assign(el.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'})
  }
@@ -86,22 +86,23 @@ window.farbound=(()=>{
    const points=[[-263,174,150],[180,189,130],[434,93,172],[-405,83,116],[-90,19,221],[225,13,222]]
    points.forEach(([u,v,b],i)=>place(shadows[i],x+(u-b/2)*s,group-(v+18)*s,b*s,38*s))
   }
-  const l=(zh?(p?496:466):(p?562:575))*s,y=h*(p?.052:.026)
+  const l=(p?554:575)*s,y=h*(p?.063:.026)
   show(logo);show(letters)
   place(logo,x-l/2,y,l)
-  if(letters)place(letters,x-l*.49,y+l*.018,l*.976)
+  place(letters,x-l*.49,y+l*.018,l*.976)
   const tap=p||matchMedia('(pointer:coarse)').matches
-  const art=zh&&tap
-  const b=(p?385:art?341:409)*s,t=b*(art?touchPlate.ratio:.271)
+  mobile.textContent=zh?(tap?'輕觸出發':'點擊出發'):'Tap to Start'
+  start.setAttribute('aria-label',zh||tap?mobile.textContent:'Click to Start')
+  const b=(p?395:409)*s,t=b*.271
   place(start,x-b/2,h*(p?.914:.905)-t/2,b,t)
-  show(plate,!art);show(touchPlate,art);show(caption,!zh&&!tap)
-  place(art?touchPlate:plate,0,0,b,t);place(caption,b*.123,t*.16,b*.754)
-  mobile.style.display=(zh?!tap:tap)?'grid':'none';mobile.style.fontSize=b*.132+'px'
+  show(plate);show(caption,!zh&&!tap)
+  place(plate,0,0,b,t);place(caption,b*.123,t*.16,b*.754)
+  mobile.style.display=(zh||tap)?'grid':'none';mobile.style.fontSize=b*(zh?.14:.132)+'px'
   const d=Math.max(41,Math.min(92,s*64))
   volume.style.width=volume.style.height=d+'px'
   show(disc);show(speaker)
   place(disc,0,0,d,d)
-  if(speaker)place(speaker,d*.162,d*.175,d*.67,d*.59)
+  place(speaker,d*.162,d*.175,d*.67,d*.59)
  }
  layout()
  const resize=new ResizeObserver(layout);resize.observe(root)
@@ -113,7 +114,7 @@ window.farbound=(()=>{
    if(o){audio=o.audio!==false;motion=o.motion!==false;break}
   }
  }catch{}
- if(motion) [axe,rogue,knight,mage,hunt,rear,front,map,logo,letters].filter(Boolean).forEach((el,i)=>{
+ if(motion) [axe,rogue,knight,mage,hunt,rear,front,map,logo,letters].forEach((el,i)=>{
   el.classList.add('party');el.style.animationDelay=Math.min(5,i)*.043+'s'
  })
  else root.querySelector('.glint').hidden=true
