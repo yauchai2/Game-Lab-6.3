@@ -159,6 +159,7 @@ const Lodge=(()=>{
    page.replaceChildren()
    Array.from(tab.children).forEach((b,i)=>b.setAttribute('aria-pressed',String(index===i)))
    if(!index){
+    Village.panel(page,()=>{show(0);page.querySelector('.village11').open=true})
     const book=profile.mastery9||{}
     const foundPaths=Object.values(book).filter(s=>s.zones).length
     node('h3',page,'流派圖鑑　'+foundPaths+' / 25')

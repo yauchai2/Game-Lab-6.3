@@ -254,13 +254,13 @@ function paintField(){
  if(modal==='viewer'){paintViewer();return}
  if(atHome()){Town.paint();openLandscape();return}
  const signals=combatSignals(),state=makeFrame(signals)
- Wilds.models()
+ Wilds.models();Hollows.model()
  world3D.frameAt(state,frameStep)
  GroundMarks.render(world3D)
  FirstSteps.frame(world3D)
  world3D.render()
  syncSites()
- Dungeons.draw();Wilds.draw();Schools.draw();Crossroads.draw()
+ Dungeons.draw();Wilds.draw();Schools.draw();Crossroads.draw();Hollows.draw()
  if(ended())return
  if(atCamp())paintDeparture()
  paintDiscovery()

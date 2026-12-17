@@ -67,3 +67,6 @@ main:not(.narrow) #finish:has(.prizes8){padding-bottom:5px}
 .road9 .school9>:first-child{width:40px;height:40px}
 .road9 .school9>:last-child{font-size:14px}
 }
+dialog.inn8.cave11 {width:min(94vw,86vh,660px);height:auto;gap:9px}
+.cave11 canvas{width:100%;aspect-ratio:9/7;touch-action:none;cursor:crosshair;border-radius:20px;background:radial-gradient(#40496b,#12182f)}
+.cave11 p,.cave11 small{margin:0;text-align:center}

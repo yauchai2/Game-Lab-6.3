@@ -50,6 +50,7 @@ function setupTerrain(chapter,route=null){
  terrain.routeKey=key
  island=Islands.build(terrain)
  Wilds.allocate(island,chapter)
+ island.beacon11=island.put('crystal',100,90);island.beacon11.hidden=true;island.beacon11.spin='gift'
  walkmap=Footpaths.network(terrain,island)
  syncLand()
 }
@@ -263,7 +264,7 @@ function beginLeg(){
  leg={active:false,danger:false,scouted:false,hold:0,interval:0,focus:0,track:0,start:toMetres(hero),isBoss:false,scoutDelay:FirstSteps.opening()?1.38:wave===1?.27:.04}
  journey.next=journey.walkTo=null
  walkmap.way.find(p.x,p.z)
- Crossroads.prepare()
+ Crossroads.prepare();Hollows.prepare()
  walkmap.hunt.find(hero.x/METRE,hero.y/METRE)
  if(lab||wave===Dungeons.size()+1){
   const start=walkmap.push(p.x-4.1,p.z+2.69)
@@ -299,7 +300,7 @@ function journeyStep(dt){
    leg.danger=leg.hold>0;leg.isBoss=boss;mixSound()
   }
   if(!lab){
-   if(!leg.active)inspectSites(p)
+   if(!leg.active){inspectSites(p);Hollows.tick(p)}
    updateBearing()
   }
  }
@@ -402,6 +403,8 @@ const Dungeons=(()=>{
  }
  function settle(won){
   if(lab||trial)return
+  if(run.rescued11)profile.rescue11=true
+  if(won&&Village.has(3))report.gold+=12
   profile.wallet=(profile.wallet||0)+report.gold
   gold=profile.wallet
   if(!won)return
@@ -410,7 +413,7 @@ const Dungeons=(()=>{
   profile.medals??={}
   profile.medals[c]=Math.max(profile.medals[c]||0,level()+1)
   if(r.mode===2)profile.expedition=true
-  profile.amber=(profile.amber||0)+1+level()+Number(size()===12)
+  profile.amber=(profile.amber||0)+1+level()+Number(size()===12)*(Village.has(5)?2:1)
   const pity=profile.pity??={},key=c+'.'+size(),fails=pity[key]||0
   const chance=({4:.25,6:.35,8:.4,10:.5,12:.65})[size()]+fails*.2
   if(!first&&fails<2&&Adventure8.dice(509)()>=chance){pity[key]=fails+1;return}

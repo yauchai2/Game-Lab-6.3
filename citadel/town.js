@@ -19,6 +19,10 @@ const Town=(()=>{
     ...CityMap.company[j],role,dir:'S',angle:[.095,-.612,-.302,.095][j],delay:j*.461,branch:discipline(role,0).id
    }))
   }
+  d.projects.forEach((g,i)=>{
+   const hide=!Village.has(i)
+   if(g.hidden!==hide){g.hidden=hide;g.unwrapped=hide?-1:elapsed;world3D.dirty=true}
+  })
   for(const g of gems){
    const letter=d.stars[g.i],gone=!!(profile.shards&(1<<g.i))
    if(letter.hidden!==gone){letter.hidden=gone;world3D.dirty=true}

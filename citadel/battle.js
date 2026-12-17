@@ -56,7 +56,7 @@ function start(){
  Object.assign(hero,{...b,aimHint:0,hp:bound(b.max-missingLife(),1,b.max),dir:'NE',inv:.7,dash:0,dashTime:b.dash,spin:0,leap:0,lunge:0,guard:0,shield:0,shieldMax:0,flash:0,charge:0,firstSpell:false,
   cloak:false,potion:false,springUntil:0,watch:false,firstHeal:false,fast:0,chill:0,immune:0,hood:false,lastSwing:0,nextHeal:0,leafProc:0,moonProc:0,charged:false,undertow:0,notices:{},paths:pathLinks(),moon:equippedCut('T11'),fold:equippedCut('T12'),trace:null,cometUntil:0,bloom:null,river:equippedCut('T10'),ray:null,shade:equippedCut('T07'),rupture:equippedCut('T08'),glide:null,inDanger:false})
  hero.shieldFrom=null;resetTalent()
- const ward=(Road.expedition()===0?20:0)+(run.friend9?14:0)+(run.spareWard?30:0)+12*count('A08')+(bonus('dawn')?50:0)
+ const ward=(!trial&&!lab&&wave===1&&Village.has(0)?12:0)+(Road.expedition()===0?20:0)+(run.friend9?14:0)+(run.spareWard?30:0)+12*count('A08')+(bonus('dawn')?50:0)
  delete run.spareWard
  if(ward)grantShield(ward,bonus('dawn')?8:6)
  skills=orderedSpells().map(i=>({...stats(i),zones:[],cd:0,casts:0,damage:0,healed:0,absorbed:0}))
@@ -84,7 +84,7 @@ function spawnEnemy(boss=false,px,py,greeter=false){
  if(greeter)enemy.greeter=true
  else if(Adventure8.state()?.path&&enemyIndex===1&&!boss){enemy.elite=true;enemy.hp=enemy.max=Math.round(enemy.max*1.45)}
  if(!lab&&!trial&&!greeter){
-  if((Road.activeRoad(4)||Road.expedition()===1)&&enemyIndex===1&&!boss){enemy.elite=true;enemy.hp=enemy.max=Math.round(enemy.max*1.35)}
+  if((Road.activeRoad(4)||Road.expedition()===1||Adventure8.state()?.rare)&&enemyIndex===1&&!boss){enemy.elite=true;enemy.hp=enemy.max=Math.round(enemy.max*1.35)}
   if((enemy.elite||boss)&&journey.chapter>0){
    enemy.omen=Math.floor(Adventure8.dice(810+enemyIndex)()*3)
    if(enemy.omen===0)enemy.sprint*=.55
@@ -247,6 +247,11 @@ function hit(m,value,color='#ffb32a',slow=0,s=null,source=profession().utility[a
   const room=Math.max(0,m.max*(wave===8?.17:.052)-m.burstDamage)
   m.burstDamage+=value
   if(value>room){
+   if(!lab&&wave===10&&!m.braced&&!(m.rebound>elapsedFight)&&m.burstDamage>m.max*.065){
+    m.rebound=elapsedFight+3.8
+    hazards.push({...loc(hero),m,ice:false,el:'solar',tone:'#d3500b',rim:'#fff7af',color:'#ffbd28',t:0,damage:48,r:132,life:1.06,inner:0})
+    effect('text',m.x,m.y-137,.92,{str:'反照 · 停手移位',color:'#ffe790'})
+   }
    value=room+(value-room)*.055
    if(!m.braced){m.braced=true;effect('text',m.x,m.y-100,.75,{str:'架勢強化',color:'#ffe7a0'})}
   }
@@ -361,7 +366,7 @@ function attackPlayer(m,areaHit=0,ice=false,ram=false){
  const impact=!lab&&!trial&&wave>=9&&wave<=11&&m.elite?1+.18*(wave-8):1
  const region=wave===12&&terrain.chapter===3&&!lab&&!trial?.82:wave>=8&&wave<=12&&!lab&&!trial?regionalImpact[terrain.chapter]:1
  const aid=summit&&job==="knight"&&birdCompanion()?.90:summit?(birdCompanion()?.95:1):birdCompanion()?(lightArmour()?.77:job==='warrior'?.94:.85):1
- const dmg=Math.max(1,Math.round((FirstSteps.opening()&&!stageStats.taken?.5:1)*(Road.activeRoad(2)&&!trial&&!lab?1.12:1)*(Road.expedition()===2?1.15:1)*Dungeons.power()*region*impact*exposure*aid*(veil?.5:1)*(areaHit||((m.k===3?(wave===4?13:18):7)+wave*.94)*(ram?1.3:m.elite?1.14:1))-h.defense))
+ const dmg=Math.max(1,Math.round((FirstSteps.opening()&&!stageStats.taken?.5:1)*(Road.activeRoad(2)&&!trial&&!lab?1.12:1)*(Road.expedition()===2?1.15:1)*Dungeons.power()*(summit&&!birdCompanion()?(m.k===3&&m.hp<m.max*.36?1.52:.90):1)*region*impact*exposure*aid*(veil?.5:1)*(areaHit||((m.k===3?(wave===4?13:18):7)+wave*.94)*(ram?1.3:m.elite?1.14:1))-h.defense))
  // The final boss also pierces passive wards in melee. Manual guards still work.
  const blockable=finale&&m.k===3?Math.ceil(dmg*(areaHit?.16:.39)):areaHit&&m.k===3&&wave>=8?Math.ceil(dmg*.55):dmg
  const absorbed=Math.min(blockable,h.shield),lost=Math.min(h.hp,dmg-absorbed)

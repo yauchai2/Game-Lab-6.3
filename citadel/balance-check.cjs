@@ -14,7 +14,7 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
  await p.evaluate(()=>{renderUI=saveGame=saveSettings=()=>{};prefs.audio=false;prefs.motion=false
   // Keep collision and route data, skip Three.js meshes in the batch harness.
   world3D.load=function(s,d){this.data=s;this.islands=d}
-  world3D.resize=()=>{}})
+  Hollows.open=()=>{};world3D.resize=()=>{}})
  const {MODE=0,TACTIC=0,KIT=0,SETS=1,OFFSET=0,CHAPTER=0,LEVEL=0,FPS=30}=process.env
  for(let n=+OFFSET;n<+OFFSET+Number(SETS);n++)for(let stance=0;stance<3;stance++)for(const role of (process.env.ROLE?[process.env.ROLE]:Object.keys(await p.evaluate(()=>guild)))){
  const row=await p.evaluate(({role,stance,seed,chapter,l,fps,kit,adapt,mode})=>{
