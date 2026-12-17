@@ -14,10 +14,12 @@ const path=require('node:path')
   const ready=()=>page.waitForFunction(()=>typeof initialized!=='undefined'&&initialized&&hero&&!document.getElementById('farbound')&&!document.getElementById('arrival'))
   await page.goto(process.env.URL||pathToFileURL(path.resolve(__dirname,'../Wanderers.html')).href)
   await page.waitForSelector('#venture')
-  await page.evaluate(()=>Promise.all([...document.querySelectorAll('#farbound img')].map(i=>i.decode())))
-  for(const [width,height] of [[1672,941],[844,390],[768,1024],[390,844]]){
+  for(const [width,height] of [[1672,941],[844,390],[768,1024],[320,568],[390,844]]){
    await page.setViewportSize({width,height})
    await page.waitForTimeout(180)
+   await page.evaluate(()=>Promise.all([...document.querySelectorAll('#farbound img[src]')].map(i=>i.decode())))
+   assert.equal(await page.locator('#farbound .failure').count(),0)
+   assert.ok(await page.locator('#venture img:visible').count()>0)
    for(const id of ['#venture','#volume']){
     const box=await page.locator(id).boundingBox()
     assert.ok(box.x>=0&&box.y>=0&&box.x+box.width<=width&&box.y+box.height<=height)
