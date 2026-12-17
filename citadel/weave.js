@@ -61,7 +61,7 @@ const Weave=(()=>{
   return phase==='shop'&&!lab&&q&&q.id===offers[j]?q:null
  }
  const desc=q=>q?.grade===4?legends[q.myth].join(' · '):['','命中威力 +3%','威力 +3% · 起始護盾 +6','起始護盾 +6 · 施法喚出光靈'][q?.grade]||''
- function adorn(i,j){const q=roll(j);if(q?.grade)i.rune11={...q}}
+ function adorn(i,j){const q=roll(j);if(q?.grade)i.rune11={...q};if(q?.grade===4)sound('myth11')}
  function draft(j,x){
   const q=roll(j)
   if(!q?.grade)return

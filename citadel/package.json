@@ -1,14 +1,14 @@
 {
   "name": "wanderers",
   "private": true,
-  "version": "10.4.0",
+  "version": "10.5.0",
   "engines": {
     "node": ">=20"
   },
   "scripts": {
     "build": "python3 -B build.py && node reference.cjs",
     "web": "python3 -B web.py",
-    "test": "node city-check.cjs && node voyage-check.cjs && node expedition-check.cjs && node route-check.cjs && node pointer-check.cjs && node menu-check.cjs && node adventure8-check.cjs && node migration8-check.cjs && node journeys9-check.cjs",
+    "test": "node city-check.cjs && node voyage-check.cjs && node expedition-check.cjs && node route-check.cjs && node pointer-check.cjs && node menu-check.cjs && node adventure8-check.cjs && node migration8-check.cjs && node journeys9-check.cjs && node journey11-check.cjs",
     "test:legacy": "node relic-check.cjs && node pace-check.cjs && node first-check.cjs && node intro-check.cjs && node adventure-check.cjs",
     "test:balance": "node balance-check.cjs",
     "test:pilot": "node pilot-check.cjs",

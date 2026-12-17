@@ -1,0 +1,44 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>遠境旅團 · 戰鬥測試</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:940px;padding:5vw 16px;color:#193e39;background:#fcf8ee;font:16px/1.6 system-ui;font-variant-numeric:tabular-nums}
+header{letter-spacing:2px;color:#966233;font-weight:bold}h1{font-size:clamp(26px,5vw,46px);line-height:1.16;margin:10px 0 18px}h2{margin:28px 0 8px;font-size:20px}p,small{color:#52645e}
+nav{display:flex;flex-wrap:wrap;gap:8px}select{background:white;color:inherit;border:1px solid #9cafa6;border-radius:12px;padding:10px;font:inherit;font-weight:600}
+section{padding:16px;background:#fffdf7;border:1px solid #e9dfca;border-radius:18px;margin:12px 0}article{display:grid;grid-template-columns:58px 1fr 110px;align-items:center;gap:10px;padding:9px 0}
+i{display:block;background:#f1ebdc;border-radius:4px;margin:4px 0}em{display:block;height:9px;background:#c88835;border-radius:4px}i+i em{background:#0a8471}output{text-align:right;font-weight:600}strong{color:#007e68}span{color:#995e0f}table{width:100%;border-collapse:collapse;text-align:right;font-size:15px}td,th{border-bottom:1px solid #eee5d6;padding:7px 2px}td:first-child,th:first-child{text-align:left}footer{margin:24px 4px;color:#52645e;font-size:14px}
+@media(max-width:480px){article{grid-template-columns:45px 1fr 90px;font-size:14px;gap:5px}section{padding:10px}select{font-size:14px;padding:9px}table{font-size:14px}}
+</style>
+<header>遠境旅團　／　11.0 RC</header>
+<h1>哪些職業最難通關？</h1>
+<nav><select aria-label="章節" id="chapter"></select><select aria-label="水平" id="level"></select><select aria-label="比較基準" id="base"></select></nav>
+<h2 id="summary"></h2><small id="legend"></small>
+<section id="bars" aria-live="polite"></section>
+<h2>細看配搭</h2>
+<nav><select aria-label="職業" id="role"></select><select aria-label="分類" id="axis"><option value="school">流派</option><option value="stance">武器</option></select></nav>
+<section><table><thead><tr><th>配搭</th><th>基準</th><th>本版</th><th>本版勝局／局數</th></tr></thead><tbody id="builds"></tbody></table></section>
+<h2>在哪一區倒下？</h2>
+<section><table><thead><tr><th>戰區</th><th>進入</th><th>戰敗</th><th>區內戰敗率</th></tr></thead><tbody id="loss"></tbody></table></section>
+<footer>各章獨立模擬，使用基礎旅裝。每組 100 個種子 × 5 職業 × 3 武器。各職業按種子輪替五種流派，每流派 60 局。AI 的選裝和操作習慣會影響結果。基線取自 9.0 同種子紀錄。新種子驗證使用另外 40 個種子，只可比較整體趨勢。各章通關率不可直接相乘推算真人留存。</footer>
+<script>
+const data=__REPORT__, $=id=>document.getElementById(id),roles=['knight','warrior','mage','ranger','assassin'],names=['騎士','戰士','法師','遊俠','刺客']
+function options(id,obj,def){$(id).replaceChildren(...Object.entries(obj).map(([v,name])=>new Option(name,v)));$(id).value=def}
+options('chapter',Object.fromEntries([1,2,3,4,5].map(c=>[c,'第 '+c+' 章'])),5)
+options('level',['隨性','普通','熟練','高手'],1)
+options('role',names,0)
+function init(){options('base',$('chapter').value==5?{old:'9.0 基線',unseen:'新種子驗證'}:{old:'9.0 基線'},'old');show()}
+function show(){
+ const c=+$('chapter').value,l=+$('level').value,k=+$('role').value,type=$('axis').value,b=$('base').value
+ const tab=data.builds.filter(a=>a[1]==c&&a[2]==l)
+ const group=(v,r,t='stance')=>tab.filter(a=>a[0]===v&&a[3]===r&&a[4]===t)
+ const sum=(a,i)=>a.reduce((s,x)=>s+Number(x[i]),0)
+ const pct=a=>a.length?(100*sum(a,7)/sum(a,6)):null,fmt=n=>n==null?'—':n.toFixed(1)+'%'
+ const rates=v=>roles.map(r=>pct(group(v,r))),x=rates(b),y=rates('release'),gap=a=>(Math.max(...a)-Math.min(...a)).toFixed(1)
+ $('summary').textContent='職業差距　'+gap(x)+' → '+gap(y)+' 個百分點'
+ $('legend').innerHTML='<span>上行　'+$('base').selectedOptions[0].text+'</span>　 <strong>下行　本版</strong>　每個職業各 300 局'+(b==='unseen'?'，驗證組各 120 局':'')
+ $('bars').innerHTML=names.map((r,j)=>'<article><b>'+r+'</b><div>'+[x[j],y[j]].map(n=>'<i><em style="width:'+n+'%"></em></i>').join('')+'</div><output><span>'+fmt(x[j])+'</span><br><strong>'+fmt(y[j])+'</strong></output></article>').join('')
+ const row=a=>'<tr>'+a.map(v=>'<td>'+v+'</td>').join('')+'</tr>'
+ $('builds').innerHTML=group('release',roles[k],type).map(a=>row([data[type][k*(type==='school'?5:3)+Number(a[5])],fmt(pct(group(b,roles[k],type).filter(q=>q[5]===a[5]))),fmt(pct([a])),a[7]+' / '+a[6]])).join('')
+ $('loss').innerHTML=data.zones.filter(a=>a[0]==='release'&&a[1]==c&&a[2]==l).map(a=>row([a[3],a[4],a[5],fmt(100*a[5]/a[4])])).join('')
+}
+document.onchange=e=>e.target.id==='chapter'?init():show();init()
+</script></html>

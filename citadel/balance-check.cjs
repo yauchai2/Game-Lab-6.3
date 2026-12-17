@@ -15,9 +15,9 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
   // Keep collision and route data, skip Three.js meshes in the batch harness.
   world3D.load=function(s,d){this.data=s;this.islands=d}
   Hollows.open=()=>{};world3D.resize=()=>{}})
- const {MODE=0,TACTIC=0,KIT=0,SETS=1,OFFSET=0,CHAPTER=0,LEVEL=0,FPS=30}=process.env
+ const {STYLE="standard",MODE=0,TACTIC=0,KIT=0,SETS=1,OFFSET=0,CHAPTER=0,LEVEL=0,FPS=30}=process.env
  for(let n=+OFFSET;n<+OFFSET+Number(SETS);n++)for(let stance=0;stance<3;stance++)for(const role of (process.env.ROLE?[process.env.ROLE]:Object.keys(await p.evaluate(()=>guild)))){
- const row=await p.evaluate(({role,stance,seed,chapter,l,fps,kit,adapt,mode})=>{
+ const row=await p.evaluate(({style,role,stance,seed,chapter,l,fps,kit,adapt,mode})=>{
   let env=seed,input=seed+410
   Math.random=()=>{env=(Math.imul(env,1664525)+1013904223)>>>0;return env/4294967296}
   const random=()=>{input=(Math.imul(input,1664525)+1013904223)>>>0;return input/4294967296}
@@ -41,6 +41,11 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
    const j=wave===2?2:wave===3?1:Math.floor(random()*4)
    if(payable(j)>gold)return
    chooseShop(j)
+   if(storeItem&&style==='hoard'){
+    const slot=stash.findIndex(x=>!x)
+    if(slot>=0)commitPlacement(storeItem,null,slot)
+    return
+   }
    if(storeItem)autoPlace(storeItem)
    if(wave>=3&&random()<.35+l*.22){
     const e=availableCrafts().find(e=>e.tab<=2)
@@ -58,6 +63,9 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
    const m=nearest()[0],d=m?dist(m,hero):Infinity
    const a=m&&(leg.active||d<380)&&clearShot(hero,m,.13)?direction(m.x-hero.x,m.y-hero.y,d):null
    const pos=toMetres(hero),q=leg.guide||destination()
+   if(style==='explore'&&!leg.active&&leg.hollow&&!leg.hollow.used&&t-idleSince<7){
+    autoStride=direction(leg.hollow.x-pos.x,leg.hollow.z-pos.z);return
+   }
    if(!leg.active&&t-idleSince>10){
     const way=walkmap.way.steer(pos.x,pos.z,1.6)
     autoStride=direction(way.x-pos.x,way.z-pos.z);return
@@ -91,8 +99,8 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
     if(phase==='shop'){
      if(mode&&adapt)Road.chooseAI()
      shown=[...offers]
-     shop=random()<plan?Quartermaster.camp():browse
-     if(adapt){
+     shop=style==='hoard'||style==='random'?browse:random()<plan?Quartermaster.camp():browse
+     if(adapt&&style!=='hoard'&&style!=='random'){
       run.fork=Number(hero.hp>hero.max*.8&&l>=2)
       const j=mode?Schools.choice():offers.findIndex(id=>isCut({id})&&Adventure8.host(id))
       if(j>=0&&random()<.4+.18*l){
@@ -114,8 +122,8 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
     if(!first&&stageStats.damage)first=Math.round(t)
    }
   }
-  return {school:run.school9,death:run.fellTo,role,stance,seed,l,chapter,kit,size:Dungeons.size(),wallet:profile.wallet||0,first,bird:!!run.bird,rescue:!!run.rescue,stage:phase,cleared:run.cleared,atTen:atTen??run.cleared,t:Math.round(t),waves}
- },{role,stance,mode:+MODE,adapt:+TACTIC,kit:+KIT,seed:(+KIT===3?84327:4327)+101*n,chapter:+CHAPTER,l:+LEVEL,fps:+FPS})
+  return {style,school:run.school9,death:run.fellTo,role,stance,seed,l,chapter,kit,size:Dungeons.size(),wallet:profile.wallet||0,first,bird:!!run.bird,rescue:!!run.rescue,stage:phase,cleared:run.cleared,atTen:atTen??run.cleared,t:Math.round(t),waves}
+ },{style:STYLE,role,stance,mode:+MODE,adapt:+TACTIC,kit:+KIT,seed:(+KIT===3?84327:4327)+101*n,chapter:+CHAPTER,l:+LEVEL,fps:+FPS})
  console.log(JSON.stringify(row));assert.deepEqual(errors,[]);assert.ok(['victory','lose'].includes(row.stage)||row.t===1200)
  }
  }finally{await Promise.race([b.close(),new Promise(resolve=>setTimeout(resolve,4000))])}

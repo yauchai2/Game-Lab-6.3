@@ -67,6 +67,10 @@ main:not(.narrow) #finish:has(.prizes8){padding-bottom:5px}
 .road9 .school9>:first-child{width:40px;height:40px}
 .road9 .school9>:last-child{font-size:14px}
 }
-dialog.inn8.cave11 {width:min(94vw,86vh,660px);height:auto;gap:9px}
+dialog.inn8.cave11 {width:min(94vw,86vh,660px);height:fit-content;gap:9px;overflow:auto}
 .cave11 canvas{width:100%;aspect-ratio:9/7;touch-action:none;cursor:crosshair;border-radius:20px;background:radial-gradient(#40496b,#12182f)}
 .cave11 p,.cave11 small{margin:0;text-align:center}
+.inn8 :is(.village11,.oath11) button{display:block;width:100%;min-height:44px;margin:8px 0 4px;white-space:normal}
+.inn8 .oath11 [aria-pressed=true]{background:#14776b;color:#fff}
+.inn8 :is(.village11,.oath11) small{display:block;line-height:1.45}
+.cave11 canvas{position:static;pointer-events:auto;height:auto;display:block;max-height:60dvh;object-fit:fill}

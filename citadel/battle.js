@@ -58,7 +58,10 @@ function start(){
  hero.shieldFrom=null;resetTalent()
  const ward=(!trial&&!lab&&wave===1&&Village.has(0)?12:0)+(Road.expedition()===0?20:0)+(run.friend9?14:0)+(run.spareWard?30:0)+12*count('A08')+(bonus('dawn')?50:0)
  delete run.spareWard
- if(ward)grantShield(ward,bonus('dawn')?8:6)
+ if(!lab&&!trial&&wave===10&&Dungeons.size()===10&&run.wind11>=1&&!run.bird){
+  grantShield(26,40);say('引路鳥的羽衣 · 護盾 +26')
+ }
+ if(ward)grantShield(hero.shield+ward,Math.max(hero.guard||0,bonus('dawn')?8:6))
  skills=orderedSpells().map(i=>({...stats(i),zones:[],cd:0,casts:0,damage:0,healed:0,absorbed:0}))
  mobs=[];landings=[];fx=[];coins=[];hazards=[];tasks=[];enemyIndex=0
  stageStats={talents:0,kills:0,coins:0,taken:0,damage:0,combos:0,bursts:0,reflects:0,parries:0,guards:0,paths:0,healed:0,absorbed:0,sources:{}}
@@ -141,10 +144,10 @@ const damageTaken={
  mage:[.81,.80,.78],ranger:[.92,.82,.89],assassin:[1.02,1.09,1.01]
 }
 // Four costly waves bring a rescue. Shield and range change typical exposure.
-// Sky chapter only. Address outliers by starting weapon, never by pilot or performance.
+// The weapon coefficients are fixed. Prior injuries earn assistance separately.
 const skyExposure={
- knight:[1.054,.991,1.205],warrior:[1.15,1.055,1.06],
- mage:[.80,.816,.85],ranger:[.88,.823,.925],assassin:[1.09,.96,1.12]
+ knight:[1.01,.956,1.16],warrior:[1.09,1.01,1.02],
+ mage:[.826,.842,.88],ranger:[.92,.856,.96],assassin:[1.09,.96,1.12]
 }
 const regionalImpact=[1,.95,.94,1,.95]
 const strain={
@@ -164,6 +167,10 @@ function finishWave(){
  gold+=base
  // Supper remains available after automatic recovery.
  const rest=(wave>=9?12:27)+(bossWave?26:0)+(bonus('harvest')?20:0)
+ if(!lab&&!trial&&Dungeons.size()===10){
+  const load={knight:.17,warrior:.84,mage:.88,ranger:.66,assassin:1.27}
+  run.wind11=(run.wind11||0)+stageStats.taken/hero.max/load[job]
+ }
  // Early distress uses actual HP lost, independent of the later discipline check.
  if(!lab&&!trial&&wave<=7&&stageStats.taken>=hero.max*(lightArmour()?.33:.39)){
   run.heavyWaves=(run.heavyWaves||0)+1
@@ -366,8 +373,8 @@ function attackPlayer(m,areaHit=0,ice=false,ram=false){
  // Late elites punish standing still. Manual block resolves before this hit.
  const impact=!lab&&!trial&&wave>=9&&wave<=11&&m.elite?1+.18*(wave-8):1
  const region=wave===12&&terrain.chapter===3&&!lab&&!trial?.82:wave>=8&&wave<=12&&!lab&&!trial?regionalImpact[terrain.chapter]:1
- const aid=summit&&job==="knight"&&birdCompanion()?.90:summit?(birdCompanion()?.95:1):birdCompanion()?(lightArmour()?.77:job==='warrior'?.94:.85):1
- const dmg=Math.max(1,Math.round((FirstSteps.opening()&&!stageStats.taken?.5:1)*(Road.activeRoad(2)&&!trial&&!lab?1.12:1)*(Road.expedition()===2?1.15:1)*Dungeons.power()*(run.oath11===1&&!trial&&!lab?1.18:1)*(summit&&!birdCompanion()?(m.k===3&&m.hp<m.max*.36?1.52:.90):1)*region*impact*exposure*aid*(veil?.5:1)*(areaHit||((m.k===3?(wave===4?13:18):7)+wave*.94)*(ram?1.3:m.elite?1.14:1))-h.defense))
+ const aid=summit&&birdCompanion()?({knight:.81,warrior:.83,ranger:1.02,mage:1.08,assassin:.90})[job]:birdCompanion()?(lightArmour()?.77:job==='warrior'?.94:.85):1
+ const dmg=Math.max(1,Math.round((FirstSteps.opening()&&!stageStats.taken?.5:1)*(Road.activeRoad(2)&&!trial&&!lab?1.12:1)*(Road.expedition()===2?1.15:1)*Dungeons.power()*(run.oath11===1&&!trial&&!lab?1.18:1)*(summit&&!birdCompanion()?(run.wind11>=1?.945:m.k===3&&m.hp<m.max*.36?1.60:1.105):1)*region*impact*exposure*aid*(veil?.5:1)*(areaHit||((m.k===3?(wave===4?13:18):7)+wave*.94)*(ram?1.3:m.elite?1.14:1))-h.defense))
  // The final boss also pierces passive wards in melee. Manual guards still work.
  const blockable=finale&&m.k===3?Math.ceil(dmg*(areaHit?.16:.39)):areaHit&&m.k===3&&wave>=8?Math.ceil(dmg*.55):dmg
  const absorbed=Math.min(blockable,h.shield),lost=Math.min(h.hp,dmg-absorbed)

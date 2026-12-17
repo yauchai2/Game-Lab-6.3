@@ -56,7 +56,9 @@ const Hollows=(()=>{
   button(head,'離開',()=>d.close(),'soft')
   const note=node('p',d,'引導提燈點亮兩座石碑，再走近寶箱。')
   const canvas=node('canvas',d),T=THREE
-  const gl=new T.WebGLRenderer({canvas,alpha:true,antialias:true})
+  let gl
+  try{gl=new T.WebGLRenderer({canvas,alpha:true,antialias:true})}
+  catch{d.remove();say('提燈未能點燃，已返回旅程');return}
   gl.setSize(864,672,false)
   const scene=new T.Scene(),cam=new T.OrthographicCamera(-6.5,6.5,5.06,-5.06,.1,60)
   cam.position.set(0,17,11);cam.lookAt(0,0,0);cam.updateMatrixWorld()
@@ -67,6 +69,7 @@ const Hollows=(()=>{
   const box=(x,y,z,w,h,b,c)=>mesh(new T.BoxGeometry(w,h,b),c,x,y,z)
   const key=(x,z)=>x+','+z
   const flip=rng()<.5?-1:1
+  canvas.dataset.flip=flip
   const lamps=[[-4*flip,-3],[4*flip,2]],goal=[4*flip,-3]
   for(let z=-4;z<=4;z++)for(let x=-5;x<=5;x++){
    const rock=Math.abs(x)===5||Math.abs(z)===4||x===-2*flip&&z!==-1&&z!==3||x===2*flip&&z!==1&&z!==-3
@@ -81,7 +84,7 @@ const Hollows=(()=>{
    mesh(new T.CylinderGeometry(.34,.48,.29,8),0x9e829c,x,.15,z)
    return mesh(new T.OctahedronGeometry(.3),0xfd9e51,x,.68,z,true)
   })
-  const chest=box(goal[0],.32,goal[1],.93,.62,.66,0xaf4723)
+  box(goal[0],.32,goal[1],.93,.62,.66,0xaf4723)
   for(const k of [-.3,.3])box(goal[0]+k,.33,goal[1],.11,.68,.7,0xffca45)
   const lid=box(goal[0],.67,goal[1],.97,.2,.73,0xf6a237)
   const light=new T.PointLight(0xffbb61,12,5),orb=mesh(new T.SphereGeometry(.26,18,12),0xfffbd6,0,.5,3,true)
@@ -122,7 +125,7 @@ const Hollows=(()=>{
     })
     if(x===goal[0]&&z===goal[1]){
      if(seals.every(s=>s.userData.on)){
-      done=true;materials.M01+=Village.has(2)?4:3;materials.M02++;sound('forge');lid.rotation.x=-1.1;lid.position.y+=.37
+      done=true;materials.M01+=Village.has(2)?4:3;materials.M02++;sound('vault11');lid.rotation.x=-1.1;lid.position.y+=.37
       note.textContent='已開箱 · 魔晶砂 ×'+(Village.has(2)?4:3)+'，材料 '+(db.M02?.name||'晶石')+' ×1'
       FieldNotes.mark('vault-open')
      }else note.textContent='寶箱仍有封印，先點亮兩座橙色石碑。'
@@ -135,8 +138,8 @@ const Hollows=(()=>{
    for(const s of seals)s.rotation.y=prefs.motion?now*.002:0
    gl.render(scene,cam);frame=requestAnimationFrame(caveFrame)
   }
-  d.onclose=()=>{cancelAnimationFrame(frame);scene.traverse(m=>{m.geometry?.dispose();m.material?.dispose()});gl.dispose();d.remove();clearActions()}
-  node('small',d,'點選通道或使用方向鍵移動，離開後繼續原來的旅程。')
+  d.onclose=()=>{cancelAnimationFrame(frame);scene.traverse(m=>{m.geometry?.dispose();m.material?.dispose()});gl.dispose();gl.forceContextLoss();d.remove();clearActions()}
+  node('small',d,'輕觸地面或按方向鍵移動')
   d.showModal();caveFrame(performance.now())
  }
  return {open,prepare,draw,tick,model}

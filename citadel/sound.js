@@ -187,6 +187,9 @@ function sound(type,x){
  }
  const chord=(id,notes,vol=.26,s=.067)=>notes.forEach((note,k)=>play(id,vol,note,k*s))
  const air=(duration,from,to,vol,q,d)=>swish(duration,from,to,vol,pan,q,d)
+ if(type==='built'){play('wood',.3,-4);play('wood',.2,2,.09);chord('tinkle',[0,7,12],.18,.12);return}
+ if(type==='vault11'){chord('magic',[-5,0,4],.16,.10);play('tinkle',.23,7,.32);return}
+ if(type==='myth11'){air(.25,450,2200,.12,1,0);chord('tinkle',[0,7,11,14],.18,.08);return}
  if(type==='resonance'){chord('tinkle',[0,4,7],.15,.06);return}
  if(type==='evade'){play('metal',.18,7);play('magic',.12,10,.063);return}
  if(type==='stagger'){play('metal',.38,-5);play('wood',.31,-3,.033);play('magic',.13,6,.12);return}
