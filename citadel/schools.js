@@ -3,33 +3,33 @@
 const Schools=(()=>{
  const list={
  knight:[
- ['盾反','精準格擋震飛敵人，重擊獲盾，第三擊推開近敵。','T05','S09'],
- ['飛盾','第三擊擲出跳盾，彈射兩次再回到身旁。','T01','S03'],
+ ['盾反','精準格擋震飛敵人，重擊獲盾，重擊或格擋後推開近敵。','T05','S09'],
+ ['飛盾','轉換目標、施法或重擊後擲出跳盾，彈射兩次再回到身旁。','T01','S03'],
  ['聖火','施法後下一擊點燃地面，持續灼燒敵人。','T02','S01'],
- ['槍陣','每第三擊沿瞄準方向貫穿敵陣，重擊可提早觸發。','T07','S04'],
+ ['槍陣','位移或格擋後沿瞄準方向貫穿敵陣，重擊可提早觸發。','T07','S04'],
  ['堡壘','停步命中三次構築護盾，翻滾時釋放衝擊。','T08','S12']],
  warrior:[
- ['旋風','每第三擊繞身掃兩圈。','T07','S03'],
- ['震地','重擊或第三擊擊出延伸的三段裂隙。','T08','S09'],
+ ['旋風','走動約兩米或重擊時繞身掃兩圈。','T07','S03'],
+ ['震地','重擊或施法後擊出延伸的三段裂隙。','T08','S09'],
  ['狂怒','連續命中累積怒氣，五次後爆發並加速。','T02','S02'],
  ['流血','同一目標累積三道傷口後撕裂，向附近敵人濺射。','T04','S01'],
- ['重拳','重擊或第三擊後追加兩段向前的拳風。','T07','S07']],
+ ['重拳','重擊或翻滾後追加兩段向前的拳風。','T07','S07']],
  mage:[
- ['冰霜','第三擊引爆冰環，短暫凍結小怪並緩速。','T04','S05'],
- ['連雷','施法後首次命中或第三擊引出跳躍閃電。','T02','S03'],
- ['隕石','三次命中在目標位置召來延遲隕石。','T10','S09'],
+ ['冰霜','擊中減速目標、施法後命中或重擊引爆冰環，短暫凍結小怪並緩速。','T04','S05'],
+ ['連雷','施法後首次命中或轉換目標引出跳躍閃電。','T02','S03'],
+ ['隕石','遠距命中、施法後命中或重擊在目標位置召來延遲隕石。','T10','S09'],
  ['召喚','施法召喚跟隨身邊的光靈，自動追擊四次。','T07','S08'],
  ['黑洞','施法在最近的敵人腳下形成吸力場，最後坍縮。','T03','S06']],
  ranger:[
- ['穿透','每第三擊沿箭路貫穿，再朝你目前位置折返。','T01','S03'],
- ['散射','翻滾或命中三次，向前射出扇形箭。','T02','S04'],
+ ['穿透','四米外命中或重擊沿箭路貫穿，再朝你目前位置折返。','T01','S03'],
+ ['散射','翻滾或近距命中，向前射出扇形箭。','T02','S04'],
  ['毒箭','箭矢施毒，帶毒目標倒下時散出毒霧。','T04','S01'],
- ['陷阱','翻滾時留下捕獸陷阱，第一個踏入的敵人會被定身。','T03','S05'],
- ['回旋','第三擊命中後繞向附近敵人再折返，重定位可改變回程。','T01','S07']],
+ ['陷阱','施法在近敵腳下、翻滾在原地留下捕獸陷阱，第一個踏入的敵人會被定身。','T03','S05'],
+ ['回旋','移動兩米或施法後繞向附近敵人再折返，重定位可改變回程。','T01','S07']],
  assassin:[
  ['背刺','翻滾後首次命中或重擊從敵人身後追斬。','T07','S04'],
- ['分身','每第三擊留下殘影，延遲模仿橫斬。','T07','S07'],
- ['飛鏢','第三擊射出五道放射飛鏢，可擊中身後敵人。','T02','S03'],
+ ['分身','位移、重擊或施法後留下殘影，延遲模仿橫斬。','T07','S07'],
+ ['飛鏢','換目標、重擊或施法後射出五道放射飛鏢，可擊中身後敵人。','T02','S03'],
  ['暗影','翻滾記住起點，下次命中時影線掃過兩點之間。','T08','S06'],
  ['毒爆','三次命中標記同一目標後爆炸，擊殺可提早引爆。','T04','S01']]
  }
@@ -104,7 +104,15 @@ const Schools=(()=>{
   if(a.id==='knight0'&&e.heavy)schoolShield(7,1.6)
   if(m.wet>0&&a.id==='mage1')chain(m,1,false)
   const now=elapsedFight,p=loc(m),h=loc(hero),d=direction(p.x-h.x,p.y-h.y),end={x:h.x+d.x*380,y:h.y+d.y*380}
-  const third=++a.n%3===0,charged=third||e.heavy,close=a.cast
+  const third=++a.n%3===0,close=a.cast
+  const spaced=dist(h,a.step||h)>76
+  const newTarget=a.target!==m.uid
+  const release=(key,time)=>{
+   if(a[key]>now)return false
+   a[key]=now+time;return true
+  }
+  if(spaced||!a.step)a.step=h
+  a.target=m.uid
   a.cast=false
   const {has,shape}=a.kit
   if(!a.bell||now>=a.bell){
@@ -136,30 +144,30 @@ const Schools=(()=>{
    if(power==='moon')for(const s of skills)s.cd=Math.max(0,s.cd-.8)
   }
   switch(a.id){
-   case 'knight0':if(third)pulse(h,130,.64,'push');break
-   case 'knight1':if(third)chain(m,2,true);break
+   case 'knight0':if(e.heavy||a.counter){a.counter=false;pulse(h,130,.88,'push')};break
+   case 'knight1':if((newTarget||close||e.heavy)&&release('disc',1.4))chain(m,2,true);break
    case 'knight2':if(close)zone(p,'fire',2.8);break
-   case 'knight3':if(charged)ray(h,end,1.36);break
+   case 'knight3':if(e.heavy||spaced||a.counter){a.counter=false;ray(h,end,1.36)};break
    case 'knight4':
     a.still=dist(h,a.last)<45?(a.still||0)+1:1;a.last=h
     if(a.still===3){a.still=0;schoolShield(10,3);a.wall=true}break
-   case 'warrior0':if(third){pulse(h,151,.6);later(.21,()=>pulse(hero,155,.65))}break
-   case 'warrior1':if(charged)for(let j=1;j<=3;j++)later(j*.1,()=>{const q={x:h.x+d.x*68*j,y:h.y+d.y*68*j};stopAtWall(h,q);pulse(q,72,.73)});break
+   case 'warrior0':if((spaced||e.heavy)&&release('spin',.8)){pulse(h,151,.6);later(.21,()=>pulse(hero,155,.65))}break
+   case 'warrior1':if(e.heavy||close)for(let j=1;j<=3;j++)later(j*.1,()=>{const q={x:h.x+d.x*68*j,y:h.y+d.y*68*j};stopAtWall(h,q);pulse(q,72,.73)});break
    case 'warrior2':
     a.combo=now<a.ready?a.combo+1:1;a.ready=now+2.8
     if(a.combo>=5){a.combo=0;pulse(h,175,1.8);a.boost=now+1.5}break
    case 'warrior3':m.wound=(m.wound||0)+1;if(m.wound===3){m.wound=0;later(.08,()=>pulse(p,95,1.82))}break
-   case 'warrior4':if(charged)for(const t of [.12,.25])later(t,()=>ray(h,{x:h.x+d.x*205,y:h.y+d.y*205},.78,56));break
-   case 'mage0':if(third)pulse(p,110,1.03,'ice');break
-   case 'mage1':if(third||close){chain(m,3,false);pulse(p,55,.61)}break
-   case 'mage2':if(third)zone(p,'fall',.55,.54);break
-   case 'ranger0':if(third){stopAtWall(h,end);ray(h,end,.66);later(.43,()=>ray(end,hero,.74))}break
-   case 'ranger1':if(third)fan(h,d);break
+   case 'warrior4':if(e.heavy||a.punch){a.punch=false;for(const t of [.12,.25])later(t,()=>ray(h,{x:h.x+d.x*205,y:h.y+d.y*205},.78,56))}break
+   case 'mage0':if((m.slow>0||close||e.heavy)&&release('chill',1.3))pulse(p,110,1.03,'ice');break
+   case 'mage1':if(close||newTarget&&release('zap',.85)){chain(m,3,false);pulse(p,55,.61)}break
+   case 'mage2':if((close||e.heavy||dist(h,p)>210)&&release('rain',1.5))zone(p,'fall',.55,.54);break
+   case 'ranger0':if(dist(h,p)>180&&release('snipe',1.12)||e.heavy){stopAtWall(h,end);ray(h,end,.66);later(.43,()=>ray(end,hero,.74))}break
+   case 'ranger1':if(dist(h,p)<150&&release('spread',1))fan(h,d);break
    case 'ranger2':m.venom=now+2.1;lingering(m,a.p*.24,a.c,2,'毒箭');break
-   case 'ranger4':if(third)chain(m,2,true);break
+   case 'ranger4':if((spaced||close)&&release('loop',.85))chain(m,2,true);break
    case 'assassin0':if(a.back||e.heavy){a.back=false;later(.14,()=>ray({x:p.x+d.x*60,y:p.y+d.y*60},p,1.8))}break
-   case 'assassin1':if(third){effect('ghost',h.x,h.y,.52,{d,id:anim.id,dir:anim.dir,index:anim.index});later(.29,()=>pulse(p,115,1.41))}break
-   case 'assassin2':if(third)fan(h,d,true);break
+   case 'assassin1':if((close||spaced||e.heavy)&&release('copy',1)){effect('ghost',h.x,h.y,.52,{d,id:anim.id,dir:anim.dir,index:anim.index});later(.29,()=>pulse(p,115,1.41))}break
+   case 'assassin2':if((newTarget||close||e.heavy)&&release('star',1.25))fan(h,d,true);break
    case 'assassin3':if(a.anchor){ray(a.anchor,p,2,60);a.anchor=null}break
    case 'assassin4':m.toxic=(m.toxic||0)+1;if(m.toxic>=3){m.toxic=0;later(.13,()=>pulse(p,112,1.54))}break
   }
@@ -170,6 +178,7 @@ const Schools=(()=>{
  function roll(){
   const a=hero.school
   if(!a)return
+  a.punch=true
   if(a.kit.has(5))zone(hero.rollStart||hero,'fall',.62,.61)
   if(a.kit.shape.ice)pulse(hero,105,.56,'ice')
   if(a.id==='ranger1')fan(hero,vector(hero.dir))
@@ -184,6 +193,7 @@ const Schools=(()=>{
   a.cast=true
   if((a.kit.epic||a.kit.shape.echo)&&!(a.spirit>elapsedFight)){zone(hero,'spirit',1.7,.25);a.spirit=elapsedFight+4}
   if(a.id==='mage3')zone(hero,'spirit',3.15,.25)
+  if(a.id==='ranger3')zone(nearest()[0]||hero,'trap',4,.35)
   if(a.id==='mage4')zone(nearest()[0]||hero,'well',1.49)
  }
  function death(m){

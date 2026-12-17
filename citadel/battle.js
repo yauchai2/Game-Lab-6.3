@@ -219,6 +219,18 @@ function hit(m,value,color='#ffb32a',slow=0,s=null,source=profession().utility[a
   if(!lab&&!trial&&Road.activeRoad(2))value*=1.18
  if(m.omen===1&&m.hp>m.max*.68)value*=.85
  if(m.k===3&&hero.school&&m.hp>0){
+  if(!trial&&!lab&&wave>=8&&wave===Dungeons.size()&&event?.main){
+   // Retaliate against sustained attacks from one position. Moving interrupts the charge.
+   if(!m.lockPoint||dist(hero,m.lockPoint)>106||elapsedFight-m.lockAt>2.2){
+    m.lockPoint=loc(hero);m.lockCount=0
+   }
+   m.lockAt=elapsedFight
+   if(++m.lockCount>=4&&!(m.lockRest>elapsedFight)){
+    m.lockRest=elapsedFight+2.8;m.lockCount=0
+    hazards.push({...loc(hero),m,ice:false,el:'bolt',tone:'#6736c4',rim:'#f2ffff',color:'#9ac4ff',t:0,damage:wave===10?46:32,r:115,life:1.15,inner:0})
+    effect('text',hero.x,hero.y-95,.8,{str:'移動避雷',color:'#ffc669'});sound('alert',hero.x)
+   }
+  }
   const stack=(event?.heavy?3:event?.main||s?.i?1:0)
   m.posture=(m.posture||0)+stack
   if(m.posture>=19&&!(m.breakUntil>elapsedFight)){

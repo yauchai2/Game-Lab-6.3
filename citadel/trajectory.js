@@ -174,6 +174,7 @@ function afterRoll(){
  }
 }
 function afterParry(perfect){
+ if(hero.school)hero.school.counter=true
  FirstSteps.mark('guard')
  for(const s of skills)if(s.form==='T05'&&s.mine)detonate(s,perfect)
  if(perfect){
