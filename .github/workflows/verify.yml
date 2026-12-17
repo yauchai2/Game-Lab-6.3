@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [develop, main]
   push:
-    branches: [develop, main, codex/director-coordination]
+    branches: [main]
 permissions:
   contents: read
 concurrency:
@@ -13,7 +13,7 @@ jobs:
   verify:
     name: FARBOUND checks
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
         with:

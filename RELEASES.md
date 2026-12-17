@@ -2,6 +2,8 @@
 
 [遊戲](https://yauchai2.github.io/Game-Lab-6.3/)　｜　[原始碼](https://github.com/yauchai2/Game-Lab-6.3)　｜　[建置說明](README.md)
 
+現行協作請見 [版本與發布](docs/coordination/RELEASE-PLAN.md) 及 [變更紀錄](CHANGELOG.md)。以下保留 6.x 文件供回溯。
+
 ## 分支和標記
 
 - `main` 保存程式、可重建的必要素材、測試和說明。功能使用短期分支，依改動主題提交。測試通過後合回主線。

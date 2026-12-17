@@ -1,0 +1,28 @@
+# Director 驗證
+
+在獨立工作區根目錄，使用 Node 22、Python 3.10 以上及 Google Chrome。WebKit 測試需另備 Playwright 對應版本的 WebKit。輸出目錄每次使用新名稱。
+
+```sh
+npm ci --prefix citadel --ignore-scripts --no-audit --no-fund
+python3 -B -m unittest discover -s tests/director
+python3 -B tools/director/verify.py
+python3 -B citadel/web.py --out dist/preview
+python3 -B tools/director/verify.py dist/preview
+node tests/director/launch.cjs dist/preview
+WK=1 node tests/director/launch.cjs dist/preview
+node citadel/migration8-check.cjs
+python3 -B tools/director/matrix.py smoke test-results/first
+npm --prefix citadel test
+```
+
+啟動測試自建本機服務及臨時瀏覽器資料，點擊或觸碰封面後檢查新手主城，再用 Enter 出戰。模擬手機版面不能代替實機效能和完整觸控驗證。
+
+| 模式 | 局數 | 用途 |
+|---|---:|---|
+| smoke | 300 | 提交檢查，5 章 × 4 水平 × 5 職業 × 3 姿態 |
+| beta | 1,500 | 每組 5 個種子，覆蓋五流派 |
+| release | 30,000 | 每組 100 個種子，大型正式版驗收 |
+
+以 beta 或 release 取代 smoke，另選輸出目錄。可按資源指定 --workers 2。保留 report.json 和各組原始 JSONL 在本機。比較相同模式、種子、FPS 及裝備設定。時間為模擬遊戲時間。AI 運行真實戰鬥與配裝邏輯，略過繪圖及持久寫入，不能驗證畫面或推斷真人通關率。候選版再做實際控制、前十分鐘、存檔及跨裝置比較。
+
+CI 對 develop、main 的 PR 及 main 提交執行版本、引用、打包、內容雜湊、Chrome、舊檔讀取及 300 局檢查。正式版 PR 另有 npm 完整回歸。測試結果可在 Actions 下載。未解問題見 [基準紀錄](BASELINE.md)。
