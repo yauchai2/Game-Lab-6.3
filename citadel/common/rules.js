@@ -103,6 +103,7 @@ function vacancy(i,bag=inventory,origin){
 }
 function edge(i,j){
  if(i===j)return
+ if(typeof Weave!=="undefined"&&Weave.portals(i,j))return cell(4,3)
  const B=cells(j)
  for(let [x,y] of cells(i))for(let [a,b] of B)if(Math.abs(x-a)+Math.abs(y-b)===1)return cell((x+a+1)/2,(y+b+1)/2)
 }

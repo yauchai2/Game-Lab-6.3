@@ -61,11 +61,11 @@ function socketGem(gem,host){
  if(old&&!fromBoard&&fromSlot<0&&!back&&!stash.includes(null)){say('請先騰出一個空位放回舊寶石');return false}
  checkpoint()
  if(shop)pay()
- detach(gem);host.cut=gem.id
+ const socket=host.socket11;detach(gem);host.cut=gem.id;host.socket11=gem.rune11
  if(gem.origin)host.socketBonus={origin:gem.origin,mods:[...gem.mods],plus:gem.plus}
  else delete host.socketBonus
  if(old){
-  const other={...make(old),...previous}
+  const other={...make(old),...previous,rune11:socket}
   if(fromSlot!==-1)stash[fromSlot]=other
   else if(fromBoard||back)inventory.push({...other,x:fromBoard?gem.x:back.x,y:fromBoard?gem.y:back.y})
   else stash[stash.indexOf(null)]=other
@@ -80,7 +80,7 @@ function removeGem(i){
  const n=stash.indexOf(null),q=n<0&&vacancy({id:i.cut,r:0})
  if(n<0&&!q){say('請先在棋盤或暫存騰出一格');return}
  checkpoint()
- const gem={...make(i.cut),...i.socketBonus};delete i.cut;delete i.socketBonus
+ const gem={...make(i.cut),...i.socketBonus,rune11:i.socket11};delete i.socket11;delete i.cut;delete i.socketBonus
  if(n>=0)stash[n]=gem
  else inventory.push({...gem,x:q.x,y:q.y})
  resetChoice();selected=gem;sound('pick');changed()

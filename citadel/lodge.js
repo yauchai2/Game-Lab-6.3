@@ -15,7 +15,7 @@ const Lodge=(()=>{
  function inspect(box,i){
   if(i!==storeItem||modal||lab||phase!=='shop')return
   const row=node('div',box,null,'pick8')
-  const labels=['備戰','換招','配搭','奇遇']
+  const labels=wave>3?['流派','換招','補強','奇遇']:['備戰','換招','配搭','奇遇']
   node('b',row,labels[offer])
   if(!marketRoll)button(row,run.lock===offer?'取消鎖定':'鎖定這件再換批',()=>lock(offer),'soft').id='lock8'
   if(isCut(i)){

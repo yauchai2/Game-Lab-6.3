@@ -24,6 +24,7 @@ const Adventure8=(()=>{
  }
  function enter(){
   if(lab||trial)return
+  if(wave>1&&run.roll11)run.dry11=run.roll11.some(q=>q.grade>=3)?0:(run.dry11||0)+1
   const r=dice(1),prev=run.encounter
   const path=routes()?Number(run.fork===1):0
   const layout=choice([0,1,2].filter(k=>k!==prev?.layout),r)
@@ -81,6 +82,11 @@ const Adventure8=(()=>{
    if(out[3])out[3]=null
    fill(3,['T01','T02','T09'].filter(id=>lead&&accepts(id,lead)),facets)
   }
+  if(wave>3){
+   const [, ,cut,aux]=Schools.info()
+   fill(0,[cut,aux].filter(id=>!equippedCut(id)&&!owned().some(i=>i.id===id)),supports.filter(pair),discipline().items)
+   fill(2,hero.hp<hero.max*.7?['C01','C03']:[],category('AR').filter(id=>!active(id)),supports)
+  }
   fill(2,supports.filter(pair),wave===2?[offers[2]]:[],supports,category('S'))
   fill(1,[offers[1]],category('G').filter(id=>!owned().some(i=>i.id===id)),category('G'))
   fill(0,wave===2?[Voyage.arm(job,run.stance)]:[],hero.hp<hero.max*.55?['C01']:[],category('AR'),category('C'))
@@ -97,7 +103,7 @@ const Adventure8=(()=>{
    fill(j,pool)
    if(!out[j])out[j]=choice(pool.filter(ok),random)
   }
-  offers=out;run.shelf=[...out]
+  offers=out;run.shelf=[...out];Weave.deal()
  }
  function prize(first,pool,items){
   const random=dice(510),owned=new Set(items.map(i=>i.id)),c=journey.chapter,n=Dungeons.size()

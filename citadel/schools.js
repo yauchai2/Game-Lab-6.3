@@ -47,6 +47,9 @@ const Schools=(()=>{
   run.school9=at()
   hero.legend9=Object.keys(Relics.gifts).find(tag=>inventory.some(i=>i.mods?.includes(tag)||i.socketBonus?.mods?.includes(tag)))||null
   hero.school={readyLegend:0,id:job+at(),c:hues[at()],n:0,ready:0,cast:false,marks:[],last:loc(hero),combo:0,boost:0}
+  const kit=hero.school.kit=Weave.equip()
+  hero.power*=kit.boost
+  if(kit.ward)grantShield(hero.shield+kit.ward,6)
   const weight={
    knight:[1.19,.9,.98,1,.9],warrior:[1,1.12,1,.82,.95],mage:[1.13,.87,1,1,.94],
    ranger:[1,.94,.85,1,.83],assassin:[.94,.95,1.06,1.16,.97]
@@ -103,6 +106,26 @@ const Schools=(()=>{
   const now=elapsedFight,p=loc(m),h=loc(hero),d=direction(p.x-h.x,p.y-h.y),end={x:h.x+d.x*380,y:h.y+d.y*380}
   const third=++a.n%3===0,charged=third||e.heavy,close=a.cast
   a.cast=false
+  const {has,shape}=a.kit
+  if(!a.bell||now>=a.bell){
+   a.bell=now+3
+   if(has(0))zone(p,'fall',2.01,2)
+   if(has(3)){chain(m,3,true);later(.46,()=>schoolShield(12,2))}
+   if(shape.fire)zone(p,'fire',1.25)
+   if(shape.arc)chain(m,1,false)
+   if(shape.line)ray(h,end,1.5)
+   if(shape.frost)pulse(p,96,1,'ice')
+   if(shape.twins)later(.18,()=>ray(p,hero,1))
+  }
+  if(has(1)&&a.net&&dist(p,a.net)>48)ray(a.net,p,.59,25)
+  a.net=p
+  if(e.heavy&&has(4))for(let i=-1;i<=1;i++)ray(h,{x:end.x+i*d.y*95,y:end.y-i*d.x*95},.87,36)
+  if(e.heavy&&has(6)&&a.past?.length&&now>=(a.rewind||0)){
+   const pos=a.past[0]
+   if(now-pos.t>=2.95&&!Dungeons.out(pos.x,pos.y)&&walkmap.canWalk(pos.x/METRE,pos.y/METRE,.45)){
+    a.rewind=now+15;hero.x=pos.x;hero.y=pos.y;healPlayer(Math.max(0,pos.hp-hero.hp));sound('resonance')
+   }
+  }
   if(third&&hero.legend9&&now>=a.readyLegend){
    a.readyLegend=now+4
    const power=hero.legend9
@@ -147,6 +170,8 @@ const Schools=(()=>{
  function roll(){
   const a=hero.school
   if(!a)return
+  if(a.kit.has(5))zone(hero.rollStart||hero,'fall',.62,.61)
+  if(a.kit.shape.ice)pulse(hero,105,.56,'ice')
   if(a.id==='ranger1')fan(hero,vector(hero.dir))
   if(a.id==='ranger3')zone(hero.rollStart||hero,'trap',6,.23)
   if(a.id==='knight4'&&a.wall){pulse(hero,163,1.3,'push');a.wall=false}
@@ -157,22 +182,29 @@ const Schools=(()=>{
   const a=hero.school
   if(!a)return
   a.cast=true
+  if((a.kit.epic||a.kit.shape.echo)&&!(a.spirit>elapsedFight)){zone(hero,'spirit',1.7,.25);a.spirit=elapsedFight+4}
   if(a.id==='mage3')zone(hero,'spirit',3.15,.25)
   if(a.id==='mage4')zone(nearest()[0]||hero,'well',1.49)
  }
  function death(m){
   const a=hero.school
   if(!a||m.crystal)return
+  if(a.kit.has(2)&&!(a.column>elapsedFight)){a.column=elapsedFight+1;zone(m,'pillar',.87,.85)}
   if((a.id==='ranger2'&&m.venom>elapsedFight)||m.toxic){const p=loc(m);later(.15,()=>pulse(p,110,1.1))}
  }
  function tick(){
   const a=hero.school
   if(!a)return
   const now=elapsedFight
+  if(a.kit.has(6)&&now>=(a.nextFrame||0)){
+   a.nextFrame=now+.1;a.past=(a.past||[]).filter(p=>now-p.t<3.15)
+   a.past.push({...loc(hero),hp:hero.hp,t:now})
+  }
   for(const z of a.marks){
    if(now<z.at)continue
    const p=z.p
-   if(z.type==='trap'){
+   if(z.type==='pillar'){pulse(p,144,1.45,'ice');z.until=0}
+   else if(z.type==='trap'){
     if(!units(p,76).length)continue
     pulse(p,98,1.75,'ice');z.until=0
    }else if(z.type==='fall'){pulse(p,112,1.77);z.until=0}

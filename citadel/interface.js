@@ -47,6 +47,7 @@ function details(){
  diagram.ariaLabel='佔格圖案 '+shape.join(' / ')
  for(const row of shape)for(const filled of row)node('i',diagram,null,filled==='1'?'filled':'')
  closeIcon(head,clearSelection)
+ for(const q of [i.rune11,i.socket11])if(q?.grade)textLine(box,Weave.grades[q.grade]+' · '+Weave.desc(q),'craftText')
  let lines=[]
  if(!modal&&!shop&&bought&&phase==='shop'&&!lab&&!drag){
   const bar=node('div',box,null,'pick8')

@@ -81,7 +81,7 @@ function drawItems(){
  const exchange=moving&&drag.swap
  const bag=exchange?exchange.bag.filter(i=>i!==exchange.dest):moving?inventory.filter(i=>i!==drag.i):inventory
  const preview=exchange?exchange.bag:draft&&drag.valid?[...bag,draft]:bag
- drawLocks();boardGuides(preview);FirstSteps.socket()
+ drawLocks();Weave.paint();boardGuides(preview);FirstSteps.socket()
  for(const [index,i] of bag.entries()){
   if(!TableArrival.pending()){drawOne(i);continue}
   const m=mask(i),p=cell(i.x+m[0].length*.5,i.y+m.length*.5)
@@ -194,6 +194,7 @@ function drawShop(){
     label(ui,db[offers[j]].name,x,548,Math.min(16,89/db[offers[j]].name.length),'#633d25','#fff4da',2)
    }
    ui.restore()
+   if(!bought)Weave.draft(j,x)
    if(!bought&&offers[j]===wishedId()){
     rounded(ui,x-49,455,43,21,9,'#087d73')
     label(ui,'追蹤',x-27,466,13,'#fff8e0','#116755',1)
@@ -234,7 +235,7 @@ function slotAt(e){
  return t?Number(t.dataset.n):-1
 }
 function chooseShop(j){
- resetChoice();offer=j;storeItem=make(offers[j])
+ resetChoice();offer=j;storeItem=make(offers[j]);Weave.adorn(storeItem,j)
 }
 function beginDrag(e,i,dx,dy){
  if(!e.isPrimary||e.button!==0||!i||drag)return

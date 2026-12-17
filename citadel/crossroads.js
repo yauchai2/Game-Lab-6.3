@@ -83,6 +83,7 @@ const Road=(()=>{
     icon(b,cut);node('b',b,name+(Schools.at()===i?'  ✓':''));node('small',b,m?.clears?'通關 '+m.clears+' 趟':m?.zones?'完成 '+m.zones+' 區':'')
     textLine(b,copy)
    })
+   Weave.guide(body)
    const [, ,cut,support]=Schools.info()
    const power=Object.keys(Relics.gifts).find(tag=>inventory.some(i=>i.mods?.includes(tag)||i.socketBonus?.mods?.includes(tag)))
    if(power)textLine(body,'傳奇 · '+Relics.gifts[power][0]+'　每三次命中'+({sun:'落下隕石',rime:'釋放冰環',leaf:'恢復生命',tide:'反擊回潮',moon:'縮短冷卻'})[power]+'，間隔四秒。')
