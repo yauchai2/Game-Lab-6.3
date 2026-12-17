@@ -147,6 +147,8 @@ function afterRoll(){
  const h=hero
  if(!trial&&h.fold&&h.rollStart)h.trace={...h.rollStart,expires:elapsedFight+1.2}
  if(h.inDanger&&!hazards.some(o=>exposed(h,o))){
+  h.riposteUntil=elapsedFight+1.3
+  effect('combo',h.x,h.y-95,.58,{str:'閃身反擊',color:'#8affed'});sound('evade',h.x)
   if(job==='warrior'){focusGain();grantShield(h.shield+12,Math.max(h.guard,2.4))}
   if(Relics.has('rime'))grantShield(h.shield+18,Math.max(h.guard,3))
   if(talent('current'))h.dash=Math.max(0,h.dash-h.dashTime*.5)

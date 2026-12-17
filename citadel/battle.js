@@ -63,7 +63,7 @@ function start(){
  mobs=[];landings=[];fx=[];coins=[];hazards=[];tasks=[];enemyIndex=0
  stageStats={talents:0,kills:0,coins:0,taken:0,damage:0,combos:0,bursts:0,reflects:0,parries:0,guards:0,paths:0,healed:0,absorbed:0,sources:{}}
  waveSize=remaining=mobCount();bossWave=isBoss()
- hero.lastKO=-10;hero.streak=0;hero.school=null;Schools.begin()
+ hero.riposteUntil=0;hero.lastKO=-10;hero.streak=0;hero.school=null;Schools.begin()
  Relics.begin()
  FirstSteps.start()
  if(trial)setTrailStage()
@@ -208,6 +208,12 @@ function endless(){
 }
 function hit(m,value,color='#ffb32a',slow=0,s=null,source=profession().utility[anim?.id==='E07'?0:anim?.id==='D08'?1:2],event=null){
  if(m.hp<=0)return
+ if(event?.main&&hero.riposteUntil>elapsedFight){
+  hero.riposteUntil=0;value*=1.32
+  if(prefs.motion)hitPause=Math.max(hitPause,.055)
+  sound('stagger',m.x)
+ }
+ if(event?.heavy&&prefs.motion)hitPause=Math.max(hitPause,job==='warrior'?.073:.044)
  if(m.breakUntil>elapsedFight)value*=m.k===3?1.17:1.25
  if(Road.expedition()>0)value*=Road.expedition()===1?1.12:1.15
   if(!lab&&!trial&&Road.activeRoad(2))value*=1.18

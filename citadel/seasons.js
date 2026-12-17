@@ -88,6 +88,24 @@ const Seasons=(()=>{
    if(m.enraged)spot(origin,109,2.64)
    rest+=.35
   }
+  if(b&&!lab&&!trial&&m.hp<m.max*.62&&wave>=6){
+   // Announce the second phase once. Ring centres stay safe.
+   if(!m.echoPhase){
+    m.echoPhase=true;sound('stagger',m.x)
+    effect('combo',m.x,m.y-140,1.1,{str:['餘火','回潮','孢子雨','碎冰','追光'][chapter],color:rim})
+   }
+   if(!hazards.some(h=>h.m===m&&h.inner)){
+    if(chapter===1)lane(aim,47,185,2.28,alt?89:-89)
+    if(chapter===2)for(let i=0;i<3;i++)spot(point(count+i*TAU/3,143),58,2.33)
+    if(chapter===3)lane(aim+PI*.5,48,200,2.4)
+    if(chapter===4){
+     const last=m.lastAim||origin
+     spot(last,98,1.95)
+     if(wave>=10)lane(aim+PI*.25,52,265,2.62)
+    }
+   }
+   m.lastAim=origin
+  }
   m.cast=b?Math.max(2.05,4.3-.12*wave-(m.enraged?.67:0))+rest:5.4
   if(b){m.chant=.53;sound(el==='ice'?'glacial':hazards.at(-1)?.inner?'pulseAlert':'alert',m.x)}
  }
