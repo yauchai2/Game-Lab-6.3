@@ -45,7 +45,7 @@ const GuildHall=(()=>{
  function select(k,signal=true){
   role=k;branch=records[k]?.stance||0;ability=0;rotation=2;act=null
   drift=0;lastFrame=-1;hold=null
-  if(signal){sound('pick');show()}
+  if(signal){sound('pick');show();if(prefs.motion)play(({knight:'D01',warrior:'A04',mage:'E01',ranger:'E02',assassin:'E08'})[role])}
  }
  function switchBranch(j){
   if(!guild[role].kit[j])return

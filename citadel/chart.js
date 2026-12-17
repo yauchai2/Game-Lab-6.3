@@ -103,6 +103,12 @@ function chartMap(){
  const hint=$('routeHint')
  if(atHome())hint.textContent=routeSummary(n)
  else if(active)hint.textContent=currentDetour()?'青色箭頭引路　·　再點地標取消':'點選支路圖示，設置行進指引'
+ if(atHome()||n===journey.chapter){
+  const path=node('span',hint,null,'steps13')
+  const size=chartRoute(n).size
+  path.ariaLabel=atHome()?size+' 個戰區':'第 '+wave+' 區，共 '+size+' 區'
+  for(let j=1;j<=size;j++)node('i',path,j===size?'⚑':!atHome()&&j<wave?'✓':'',!atHome()&&j===wave?'here':'')
+ }
  const shrine=mini.shrines[chart.side]
  if(shrine){
   const done=options.used.includes(shrine.i),pin=shrine.i===options.pin

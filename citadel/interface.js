@@ -389,6 +389,7 @@ function renderRecap(){
  if(report.key){glyph(line,'ticket');line.append('擴充券 +1')}
  if(report.supper)textLine(extra,'已使用'+db.C03.name,'meal')
  Spring.recap(summary,extra)
+ if(prefs.minimal&&!bought&&window.TrailUI)button(extra,'返回四選一',TrailUI.reopen,'lootButton')
  const tips=node('div',box,null,'waveTips')
  FirstSteps.recap(tips)
  if(report.unlock)textLine(tips,report.unlock,'unlocked')
@@ -444,6 +445,8 @@ function paintFinale(){
 }
 function renderFinish(){
  const box=$('finish'),win=phase==='victory'
+ box.classList.toggle('celebrate13',win&&prefs.motion)
+ box.onpointerdown=()=>box.classList.remove('celebrate13')
  box.replaceChildren()
  const scene=node('canvas',box);scene.id='finale';scene.width=1080;scene.height=582
  finaleStart=elapsed;paintFinale()
@@ -601,6 +604,7 @@ function renderUI(){
  syncLesson();details();if(demo&&demo.el.isConnected)paintDemo(performance.now());renderRecap();renderLab();clearPanel()
  Lodge.practiceUI()
  TravelMenu.sync()
+ window.TrailUI?.sync()
  mixSound();if(world3D)syncSites()
 }
 

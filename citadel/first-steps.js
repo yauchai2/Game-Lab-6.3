@@ -104,7 +104,7 @@ const FirstSteps=(()=>{
   if(profile.clears!==0){show();return null}
   const atGate=t>6.2||done('walk')
   if(Math.hypot(p.x-CityMap.spawn.x,p.z-CityMap.spawn.z)>.55)mark('walk')
-  if(!atGate)show('walk',controls('WASD','點地面','左搖桿'),controls('移動，點同伴換角色','移動，點同伴換角色','移動，按 A 與同伴互動'))
+  if(!atGate)show('walk',controls('WASD','點地面','左搖桿'),'跟著引路鳥走')
   else if(t<12||!done('walk')&&(t-12)%15>10)show('depart',controls('Enter','啟程','RB'),'前往'+terrain.book.name)
   else show()
   if(!atGate)return {x:p.x+1.44,z:p.z-.38,h:1.61,mode:'town'}
@@ -143,7 +143,7 @@ const FirstSteps=(()=>{
   if(busy)progress=elapsed
   if(!leg.active&&!busy&&(profile.clears<=3||currentDetour())){roadLesson(step);return}
   // Travelling with a roll does not imply that the player knows boss timing.
-  if(bossWave&&hazards.some(a=>a.m.k===3&&a.m.hp>0&&exposed(h,a))){
+  if(hazards.some(a=>exposed(h,a))||foes.some(m=>m.charge&&dist(m,h)<262)){
    if(h.dash<=0)show('roll',controls('空白鍵','翻滾','A'),'離開發亮範圍，再反擊')
    else show('escape',controls('WASD','移動','左搖桿'),'走出發亮範圍')
    return
@@ -216,8 +216,8 @@ const FirstSteps=(()=>{
  // solver is used for an explicit one-tap purchase and the board's preview.
  const preparing=()=>enabled()&&profile.clears<=2&&phase==='shop'&&bagOpen&&!modal&&!!report
  let preview=null
- function suggestion(i){
-  if(!preparing()||!i||!support(i))return null
+ function suggestion(i,previewOnly=false){
+  if((!previewOnly&&!preparing())||!i||!support(i))return null
   const placed=inside(i)
   let spot=placed?i:null
   let linked=placed&&inventory.find(g=>supports(i,g))

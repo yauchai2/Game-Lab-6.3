@@ -150,13 +150,19 @@ function drawLocks(){
  // Hide the unused moulded slots under a single piece of stitched lining.
  // Only the next extension gets an outline. The outer wings have one clasp each.
  ui.save()
- ui.beginPath()
+ const holes=new Path2D()
  for(let x=0;x<columns;x++)for(let y=0;y<rows;y++){
-  if(openCell(x,y))continue
   const p=cell(x,y)
-  ui.rect(p.x-.6,p.y-.6,54.2,53.2)
+  if(openCell(x,y)){
+   ui.save()
+   ui.fillStyle='#123e38';ui.fillRect(p.x-.5,p.y-.5,54,53)
+   ui.fillStyle='#296359';ui.beginPath();ui.roundRect(p.x+2,p.y+2,49,48,8);ui.fill()
+   ui.restore()
+   continue
+  }
+  holes.rect(p.x-.6,p.y-.6,54.2,53.2)
  }
- ui.clip()
+ ui.clip(holes)
  const felt=ui.createLinearGradient(0,57,0,428)
  felt.addColorStop(0,'#f6d6af');felt.addColorStop(.52,'#ffe6c4');felt.addColorStop(1,'#f7d9b6')
  ui.fillStyle=felt;ui.fillRect(705,57,432,370)

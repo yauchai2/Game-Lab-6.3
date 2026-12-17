@@ -94,7 +94,7 @@ for(const [n,key] of ['oath','furnace','glyph','canopy','duskfall'].entries()){
  paths[key][2]=[...new Set([...paths[key][2].split(' '),...arms])].join(' ')
 }
 const signaturePath=()=>['oath','furnace','glyph','canopy','duskfall'][jobs.indexOf(job)]
-const brassKey=newEntry('C07','寶箱銅匙','1','補給',{},'背包中帶一把，靠近藏寶箱時自動開鎖。每個寶箱用一把，暫存中的鑰匙不生效。','補給')
+const brassKey=newEntry('C07','寶箱銅匙','1','補給',{},'靠近寶箱自動用掉一把。放在暫存格無效。','補給')
 if(typeof document!=='undefined')load('C07',keyStamp(brassKey))
 function applyStance(n){
  if(!prep()||trial||drag||!profession().kit[n]||run.stance===n)return

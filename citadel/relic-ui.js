@@ -286,7 +286,7 @@ const Foundry=(()=>{
  function show(root){
   const p=profile,v=p.vault??=[],tag=job+'.'+Voyage.stance()
   const equips=(p.equips??={})[tag]??={}
-  const shown=v.filter(q=>filter==='全部'||(filter==='裝備'?gear(q):!gear(q)))
+  const shown=v.filter(q=>filter==='全部'||(filter==='可攜帶'?Voyage.stock().includes(q.id):filter==='裝備'?gear(q):!gear(q)))
   const q=shown.find(i=>i.key===key)||shown.at(-1)
   const scroll=root.querySelector('.forgeList')?.scrollTop||0
   root.replaceChildren();root.className='cream center foundry'
@@ -295,7 +295,7 @@ const Foundry=(()=>{
   node('small',bar,'金幣 '+(p.wallet||0)+'　琥珀 '+(p.amber||0))
   closeIcon(bar,leave)
   const layout=node('div',root,null,'wishDuo'),left=node('div',layout),nav=node('div',left,null,'forgeActions')
-  for(const a of ['全部','裝備','寶石']){
+  for(const a of ['全部','裝備','寶石','可攜帶']){
    const b=button(nav,a,()=>{filter=a;confirmKey=null;show(root)},a===filter?'teal':'soft')
    b.ariaPressed=String(a===filter)
   }
@@ -333,7 +333,7 @@ const Foundry=(()=>{
    button(actions,'保留原詞條',()=>{delete q.offer;commit()})
    button(actions,'換成新詞條',()=>{q.mods[at]=mod;delete q.offer;commit()},'green')
   }else{
-   if(q.plus<5)purchase('強化 +'+(q.plus+1),50*2**q.plus,0,()=>q.plus++,'green')
+   if(q.plus<5)purchase('永久強化 +'+q.plus+' → +'+(q.plus+1),50*2**q.plus,0,()=>q.plus++,'green')
    if(q.rank<3)purchase('升至'+grades[q.rank+1],q.rank===1?300:900,q.rank===1?3:8,()=>{
     q.mods.push(pick(Object.keys(Relics.traits).filter(m=>!q.mods.includes(m))));q.rank++
    })

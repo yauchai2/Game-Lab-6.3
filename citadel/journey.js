@@ -460,13 +460,15 @@ const Dungeons=(()=>{
   for(let j=0;j<=96;j++){
    const a=j*TAU/96,x=z.x+r*Math.cos(a),y=z.z+r*Math.sin(a)
    const p=world3D.project(x,y,.15)
-   if(prev&&p.x>-110&&p.x<1310&&p.y>-80&&p.y<830){
+   const near=bound((5-Math.hypot(x-hero.x/METRE,y-hero.y/METRE))/3,0,1)
+   const visible=Math.max(near,1-bound((elapsedFight-(leg.closedAt||0)-.8)*2,0,1))
+   if(visible&&prev&&p.x>-110&&p.x<1310&&p.y>-80&&p.y<830){
     const h=(.5+.25*Math.sin(a*12+(prefs.motion?elapsed*2:0)))*world3D.units*f
-    ctx.globalAlpha=.72*f;ctx.beginPath();ctx.moveTo(prev.x,prev.y);ctx.lineTo(p.x,p.y);ctx.stroke()
-    ctx.globalAlpha=.19*f;ctx.lineTo(p.x,p.y-h);ctx.lineTo(prev.x,prev.y-h*.74);ctx.fill()
+    ctx.globalAlpha=.72*f*visible;ctx.beginPath();ctx.moveTo(prev.x,prev.y);ctx.lineTo(p.x,p.y);ctx.stroke()
+    ctx.globalAlpha=.19*f*visible;ctx.lineTo(p.x,p.y-h);ctx.lineTo(prev.x,prev.y-h*.74);ctx.fill()
     if(j%3===0){
      const rise=prefs.motion?(elapsed*.52+j*.618)%1:.45
-     ctx.globalAlpha=.8*f*Math.sin(rise*PI)
+     ctx.globalAlpha=.8*f*visible*Math.sin(rise*PI)
      ctx.fillStyle='#fffde3'
      const y=p.y-rise*world3D.units*1.6
      ctx.beginPath();ctx.moveTo(p.x,y-5);ctx.lineTo(p.x+2,y);ctx.lineTo(p.x,y+5);ctx.lineTo(p.x-2,y);ctx.fill()

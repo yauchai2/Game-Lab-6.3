@@ -421,6 +421,10 @@ function startRush(m){
  const start={x:m.x,y:m.y},end={x:m.x+a.x*reach,y:m.y+a.y*reach}
  stopAtWall(m,end);constrain(end)
  m.charge={start,end,aim:a,t:0,wind:m.omen===0?.67:m.k===3?.92:.75}
+ if(!lab&&!trial&&!profile.clears&&wave===1&&!leg.taughtRush){
+  leg.taughtRush=true
+  m.charge.wind+=.35
+ }
  m.flow=null;sound('alert',m.x)
 }
 function moveRush(m,dt){

@@ -512,7 +512,7 @@ main.inspecting:not(.narrow) #field{transform:none;clip-path:none}
 main.cinema #mountains{filter:blur(6px) brightness(.63)}
 #worldMap{top:19px;right:146px}
 main.narrow #worldMap{right:159px;width:56px;height:56px;top:17px}
-.narrow.fighting :is(#mountains,#field){transform:translate(-694px,0) scale(1.69);mask-image:linear-gradient(black 96%,transparent)}
+.narrow.fighting :is(#mountains,#field){transform:translate(-916px,0) scale(2.06);mask-image:none}
 .narrow.camping :is(#mountains,#field){transform:translate(-916px,0) scale(2.06);mask-image:none}
 .narrow.packed :is(#mountains,#field){transform:translate(-18px,0);mask-image:linear-gradient(black 92%,transparent)}
 .narrow.cinema #field{transform:none}

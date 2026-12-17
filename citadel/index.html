@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="menu.css">
 <link rel="stylesheet" href="journals.css">
 <link rel="stylesheet" href="lodge.css">
+<link rel="stylesheet" href="passage.css">
 </head>
 <body>
 <canvas id="surround" aria-hidden="true" width="280" height="158"></canvas>
@@ -162,7 +163,7 @@
     <h3>選好旅裝</h3><p id="packHelp"></p>
     <h3>拼出招式</h3><p>輔助寶石與技能共邊就會發光。把質變寶石拖到亮框的技能或裝備上，可改變招式。用合成表預覽配方。</p>
     <h3>帶上補給</h3><p>藥水與開箱銅匙要放進背包才生效。暫存物品不會提供加成。</p>
-    <h3>整備與收藏</h3><p>清場免費四選一。最終首領才會留下永久物品。回城按 I 用金幣強化，再按 B 排入出發旅裝。合成只消耗當局副本。</p>
+    <h3>整備與收藏</h3><p>清場免費四選一，僅本趟有效。點選預覽後放入背包，也可直接拖放。電腦按 1–4 預選，Enter 確認。最終首領才會留下永久物品。回城按 I 用金幣強化，再按 B 排入出發旅裝。合成只消耗當局副本。</p>
    </div>
   </div>
  </div>
@@ -171,9 +172,10 @@
    <button id="audio" class="settingSwitch" role="switch" aria-checked="true">遊戲聲音<span aria-hidden="true"></span></button>
    <button id="minimal" class="settingSwitch" role="switch" aria-checked="true">沉浸顯示<span aria-hidden="true"></span></button>
    <button id="tips" class="settingSwitch" role="switch" aria-checked="true">新手引導<span aria-hidden="true"></span></button>
+   <details class="tools13"><summary>測試工具</summary>
    <button id="autoPlay" class="settingSwitch" role="switch" aria-checked="false">AI 自動遊玩<span aria-hidden="true"></span></button>
    <button id="diagnostics" class="settingSwitch" role="switch" aria-checked="false">除錯模式<span aria-hidden="true"></span></button>
-   <p id="pilotNote">AI 會依流派選戰利品、重排背包、消耗材料合成、追蹤配方和選祝福，進度會自動保存。點「接手」可停止。</p>
+   <p id="pilotNote">AI 會依流派選戰利品、重排背包、消耗材料合成、追蹤配方和選祝福，進度會自動保存。點「接手」可停止。</p></details>
    <button id="slotSwap" class="settingLink">新手試玩存檔</button>
    <button id="fullscreen"  class="settingLink" hidden>全螢幕</button>
    <button id="inspect" class="settingLink">角色動作<i class="ink next" aria-hidden="true"></i></button>
@@ -301,5 +303,6 @@
 <script src="crossroads.js"></script>
 <script src="hollows.js"></script>
 <script src="lodge.js"></script>
+<script src="passage.js"></script>
 <script src="controls.js"></script>
 </body></html>

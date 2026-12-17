@@ -1,0 +1,98 @@
+:root{--ink:#38291c;--cream:#fff1d2;--pine:#133e38;--brass:#ffce58;--lift:0 2px 0 #976336}
+main :is(section.cream,#workbench,#card,#tactics,#recap).cream{
+ background:var(--cream);border:1px solid #fffcdf;border-radius:24px;color:var(--ink);
+ box-shadow:0 4px 0 #c79a61,0 14px 32px #1a211e40
+}
+main .cream button:is(.soft,.green,.teal),main .cream button:not([class]){
+ border:0;box-shadow:none;background:#ecd7b0;color:var(--ink)
+}
+main .cream button.teal{background:var(--pine);color:#fff8e3}
+main .cream button.green,main #go.hot{background:var(--brass);color:var(--ink);text-shadow:none;box-shadow:0 3px #ab631e}
+main .cream button:hover:enabled{outline:3px solid #128675;outline-offset:1px}
+main .cream button:active:enabled{outline:none;box-shadow:inset 0 2px #58260040}
+main #outfit .kitCell{background:#184b43;border:1px solid #39675b;box-shadow:none}
+main #outfit .kitCell.marked{background:#b68730;outline:2px solid #ffce58}
+main #outfit .kitCell.can{background:#378d68}
+main #outfit .kitCell:hover{background:#236f64}
+.swap13{font-weight:900;color:#0d695f}
+.tools13 summary{cursor:pointer;padding:13px 0;font-weight:900}
+.tools13 summary:hover{color:#117768}
+.steps13{display:inline-flex;gap:5px;margin-left:12px;align-items:center}
+.steps13 i{width:12px;height:12px;border-radius:50%;background:#c6b695;color:var(--pine);font:900 13px/12px var(--type)}
+.steps13 i.here{background:var(--brass);outline:2px solid var(--pine)}
+.steps13 i:last-child{background:none;font-size:18px}
+body:has(#reward13[open]) main :is(#controls,#meters,#ui){visibility:hidden}
+.trailSheet{
+ --paper:#fff1d2;--p:clamp(15px,2.4vw,28px);padding:0;width:min(540px,47vw);
+ margin:auto 5vw auto auto;border:0;border-radius:24px;overflow:auto;touch-action:pan-y;
+ max-height:94dvh;color:var(--ink);background:var(--paper);font:800 clamp(15px,1.4vw,18px)/1.4 var(--type);
+ box-shadow:0 4px #b97e40,0 15px 45px #17251e63
+}
+.trailSheet *{touch-action:pan-y}
+.trailSheet::backdrop{background:linear-gradient(90deg,#1525220d,#142e2b70)}
+.trailSheet header,.trailSheet footer,.rack13,.look13{padding:16px var(--p);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.trailSheet header,.rack13{background:var(--pine);color:var(--paper)}
+.trailSheet h2{margin:0;font-size:1.13em}
+.trailSheet header span{font-size:.81em;color:#ffdc81}
+.trailSheet button{background:none;border:none;border-radius:12px;box-shadow:none;color:inherit;padding:7px;min-height:44px;text-shadow:none;font-weight:900}
+.rack13{align-items:stretch;padding-top:3px;padding-bottom:20px;gap:4px}
+.rack13 button[aria-pressed]{flex:1 1 0;flex-direction:column;min-width:0;font-size:.85em;padding:7px 0;white-space:normal;overflow-wrap:anywhere}
+.rack13 button[aria-pressed=true]{background:#276256;box-shadow:0 4px var(--brass);color:#ffe299}
+.rack13 img{width:min(7vw,82px);aspect-ratio:1;object-fit:contain;pointer-events:none}
+.rack13 button[aria-pressed=true] img{transform:translateY(-4px) scale(1.09)}
+.rack13 button:not([aria-pressed]){color:#ffde8b}
+.look13{justify-content:flex-start;gap:18px;min-height:135px}
+.trailSheet p{margin:4px 0;font-size:.91em}
+.look13 strong{color:#116456;font-size:1.12em}
+.look13 small{color:#76522d}
+.patch13{display:grid;flex:none;width:24%;gap:3px;align-content:center;background:#123c36;border-radius:12px;padding:7px}
+.patch13 i{background:#306257;border-radius:18%;aspect-ratio:1}
+.patch13 .filled{background:#99b9a7}
+.patch13 .joined{background:#5bf1df}
+.patch13 .placed{background:var(--brass)}
+.trailSheet footer{border-top:1px solid #d6b68780;padding-block:12px 17px}
+.trailSheet .take13{background:#ffce58;box-shadow:0 4px #bc721e;padding:12px 18px;flex:0 0 60%;border-radius:18px}
+.trailSheet button:hover{background-color:#edd3a2}
+.trailSheet .take13:hover{background-color:#ffdc7d}
+.trailSheet .rack13 button:hover{background-color:#23594f}
+@media(max-aspect-ratio:6/5),(max-width:740px){
+ .trailSheet{width:min(95vw,520px);margin:auto auto max(3dvh,env(safe-area-inset-bottom)) auto}
+ .trailSheet::backdrop{background:linear-gradient(#15252205,#142e2b88)}
+ .rack13 img{width:min(16vw,75px)}
+ .trailSheet .rack13 button[aria-pressed]:focus-visible{outline:none}
+}
+@media(max-height:560px){
+ .trailSheet{width:min(94vw,530px);margin:auto}
+ .trailSheet header,.trailSheet footer,.rack13,.look13{padding-block:6px 10px}
+ .look13{min-height:0}
+ .rack13 img{width:44px}
+ .patch13{width:16%}
+}
+@media(prefers-reduced-motion:no-preference){
+ .motion13[open]{animation:unfold13 .22s ease-out}
+ .motion13 img{transition:transform .14s ease-out}
+ .motion13 .placed{animation:stitch13 .55s ease-out}
+ @keyframes unfold13{from{opacity:0;transform:translateY(18px)}}
+ @keyframes stitch13{from{transform:scale(.5);background:#fff}}
+}
+.trailSheet button{min-height:48px}
+.trailSheet button:focus:not(:focus-visible){outline:none}
+.trailSheet .rack13 button[aria-pressed]:focus-visible{outline:2px dashed #fff1d2;outline-offset:1px}
+.fan13{position:relative;display:flex;padding-left:53px;min-height:26px;align-items:center}
+.fan13 i{position:absolute;left:36px;top:calc(50% + var(--offset));width:11px;height:5px;border-radius:50%;background:#008472}
+body:has(#reward13[open]) #toast{visibility:hidden}
+@media(prefers-reduced-motion:no-preference){
+ .motion13 .fan13 i{animation:fan13 .52s ease-out}
+ @keyframes fan13{from{top:50%;left:0}}
+ .celebrate13>:not(canvas){animation:arrival13 .28s .50s backwards}
+ @keyframes arrival13{from{opacity:0;translate:0 6px}}
+}
+main.narrow.touch.fighting #controls #fightButtons.learning:not(.parrying) .techniques{width:82px!important;height:82px!important}
+main.narrow.touch.fighting #controls #fightButtons.learning:not(.parrying){gap:17px}
+main.narrow.touch.fighting #controls #fightButtons.learning:not(.parrying) [data-key=KeyJ]{background-color:#473622df}
+main.narrow.fighting #joystick{background:#133e3885;border-color:#fff4d9bd}
+main.narrow.fighting #joystick i{opacity:.92}
+main #guide #settingTools:has(.tools13[open]){display:block}
+main #guide #settingTools:has(.tools13[open]) button{min-height:56px;touch-action:pan-y}
+main #guide #settingTools .tools13{touch-action:pan-y}
+main #guide #settingTools summary{touch-action:pan-y;list-style-position:inside}

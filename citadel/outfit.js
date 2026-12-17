@@ -135,12 +135,13 @@ const Outfit=(()=>{
   }
   if(!current){
    const q=best(focus)
-   const b=button(actions,q?.lost?'換下'+db[q.lost].name:q?'帶上':'沒有空位',quick,'teal')
+   if(q?.lost)textLine(info,db[q.lost].name+' → '+db[focus].name+'　·　下次出發生效','swap13')
+   const b=button(actions,q?.lost?'換下'+db[q.lost].name:q?'放入背包':'沒有空位',quick,'teal')
    b.disabled=!q;b.id='kitQuick'
   }else if(Voyage.valid(pack.filter(a=>a!==current),job,run.stance)){
    button(actions,'收回',removeItem,'soft').id='kitRemove'
   }else node('span',actions,current.id[0]==='W'?'職業武器':'保留至少一招')
-  message(joins.length?'已連結　'+joins.join('、'):support(i)?'貼近相容技能的邊緣才會生效':'拖放編排　·　下次出發自動帶上')
+  message(joins.length?'已連結　'+joins.join('、'):support(i)?'貼近相容技能的邊緣才會生效':'每次出發攜帶　·　拖放編排')
  }
  function locate(img,i,u,x,y){
   const m=mask(i)

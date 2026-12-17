@@ -130,7 +130,7 @@ function arrangeTechniques(bar){
   bar.classList.toggle('parrying',!techniquesOpen&&guard)
   toggle.setAttribute('aria-expanded',String(techniquesOpen))
   toggle.ariaLabel=toggle.title=techniquesOpen?'收起其他招式':'展開全部招式'
-  glyph.textContent=techniquesOpen?'−':'+'
+  glyph.textContent=techniquesOpen?'−':'⋯'
   caption.textContent=techniquesOpen?'收起':'招式'
  }
  arrange()
@@ -254,6 +254,7 @@ function pollGamepad(dt){
   return Math.hypot(x,y)>.22?{x,y}:null
  }
  if(pressed.some(Boolean)||p.axes.some(a=>Math.abs(a)>.25))setPadMode()
+ if(window.TrailUI?.pad(first)){heldPad=pressed;return}
  if(first(10)&&!modal&&!lab&&!trial)openModal('atlas')
  if(first(9)){
   if(drag)cancelDrag()

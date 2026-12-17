@@ -50,7 +50,7 @@ function makeFrame(signals){
  }
  const mode=phase==='fight'?(leg.isBoss?'boss':leg.danger||trial?'combat':'travel'):'camp'
  const panel=showingPanel()
- const framing=narrow&&!panel?(mode==='camp'?1.68:1.68*1.69/2.06):1
+ const framing=narrow&&!panel?1.68:1
  return {...toMetres(hero),mode,time:elapsed,motion:prefs.motion,grey:phase==='lose',zoom:bound(prefs.zoom,.7,1.59)*framing,
   panel,paused:!!modal,hero:anim&&{...anim,lights:signals?.lights,flash:hero.flash>0},
   sites:!lab&&prep()?journey.sites:null,actors,marketFocus:panel||campHover===2,goods:offers,paid:bought}
@@ -191,7 +191,7 @@ function bearingMarkers(){
  const t=world3D.clock
  const project=p=>{
   const q=projectPoint(p,.62)
-  return narrow?{x:q.x*1.69-694,y:q.y*1.69}:q
+  return narrow?{x:q.x*2.06-916,y:q.y*2.06}:q
  }
  const a=project(hero),frame=narrow?[43,596,174,965]:[36,1164,93,563]
  function guide(target,enemy=false){
@@ -206,10 +206,10 @@ function bearingMarkers(){
   const x=bound(a.x+dx*v,frame[0],frame[1]),y=bound(a.y+dy*v,frame[2],frame[3])
   meter.save();meter.translate(x,y)
   const alt=leg.guide?.site
-  const color=enemy?'#ff9e7c':trial?.route.color||(alt?'#72ffe9':'#ffec88')
-  dot(meter,0,0,enemy?11:15,enemy?11:15,enemy?'#8b1b17be':'#38492e9e')
+  const color=enemy?'#fff7cc':trial?.route.color||(alt?'#72ffe9':'#ffec88')
+  dot(meter,0,0,enemy?17:15,enemy?17:15,enemy?'#9f2e16ee':'#38492e9e')
   if(!enemy&&!trial&&!prefs.minimal&&!leg.danger)label(meter,(alt?waymarks[alt.kind]+' ':'')+leg.guide.meters+' m',alt?bound(x,frame[0]+42,frame[1]-42)-x:0,30,15,'#fff6d2','#483316',3)
-  meter.rotate(Math.atan2(dy,dx));meter.scale(enemy?.78:1,enemy?.78:1)
+  meter.rotate(Math.atan2(dy,dx));if(enemy)meter.scale(1.18,1.18)
   meter.beginPath();meter.moveTo(11,0);meter.lineTo(-7,-8);meter.lineTo(-3,0);meter.lineTo(-7,8);meter.closePath();meter.fillStyle=color;meter.fill()
   meter.restore()
  }
@@ -223,7 +223,7 @@ function bearingMarkers(){
   if(count===4)break
   if(m.hp<=0||m.crystal)continue
   const v=project(m)
-  if(v.x<-12||v.x>frame[1]+48||v.y<-15||v.y>frame[3]+110){guide(m,true);count++}
+  if(v.x<0||v.x>frame[1]+36||v.y<0||v.y>frame[3]+64){guide(m,true);count++}
  }
 }
 function paintMessage(){

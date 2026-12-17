@@ -241,7 +241,7 @@ const Wilds=(()=>{
    ctx.fillStyle=color+'42';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=color;ctx.stroke()
    const y=v.y-(prefs.motion?Math.sin(elapsed*3)*2:0)
    label(ctx,['◆','≋','✚','❄','➤'][c],v.x,y,22,color,'#49381f',3)
-   if(elapsedFight-a.origin<3&&prefs.tips&&p===a.nodes[0])label(ctx,prompts[c],v.x,y-24,15,'#fff9dc','#462410',3)
+   if(elapsedFight-a.origin<3&&prefs.tips&&p===a.nodes[0]&&$('hint').hidden&&$('lesson').hidden&&(!narrow||Math.abs(v.x-600)<150&&y<480))label(ctx,prompts[c],bound(v.x,narrow?522:86,narrow?678:1114),y-24,15,'#fff9dc','#462410',3)
   }
   ctx.restore()
  }

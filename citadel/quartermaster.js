@@ -59,7 +59,7 @@ const Quartermaster=(()=>{
   return out
  }
  function arrange(){
-  const all=owned(),hand=handPiece(),lead=orderedSpells()[0],p=path()
+  const all=owned(),hand=handPiece(all),lead=orderedSpells()[0],p=path()
   const value=i=>i===hand||i===lead?1000:p.skillIds.includes(i.id)?970:p.ids.includes(i.id)?960:i.mate?900:i.cut||i.extra?170:
    route().includes(i.id)||p.ids.includes(i.id)?150:i.stamp==='heart'?130:
    skill(i)?95:support(i)?82:i.id==='C01'&&hero.hp<hero.max*.65?108:
