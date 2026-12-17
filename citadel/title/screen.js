@@ -134,5 +134,5 @@ window.farbound=(()=>{
   setTimeout(()=>{root.replaceChildren();root.remove()},350)
   resolve()
  }
- return {ready,get audio(){return audio},get context(){return context},get waiting(){return !started}}
+ return {ready,motion,get audio(){return audio},get context(){return context},get waiting(){return !started}}
 })()

@@ -24,6 +24,18 @@ def artwork():
     assert set(['../UI/G01.png','wares/W24.png','../scene/layers/_7__layer_2_front.png']).issubset(files)
     return files
 
+def arrival(page, manifest='null', publish=None):
+    folder=base/'web'
+    markup=(folder/'arrival.html').read_text()
+    for key,ext,mime in [('STAMP','jpg','image/jpeg'),('MOVIE','mp4','video/mp4')]:
+        data=(folder/('slime.'+ext)).read_bytes()
+        url=publish('slime',ext,data) if publish else 'data:'+mime+';base64,'+base64.b64encode(data).decode()
+        markup=markup.replace(key,url)
+    startup=(folder/'arrival.js').read_text().replace('/*MANIFEST*/null',manifest)
+    assert '</script' not in startup.lower()
+    page=page.replace('</head>','<style>'+(folder/'arrival.css').read_text()+'</style></head>')
+    return page.replace('</main>','</main>'+markup+'<script>'+startup+'</script>',1)
+
 def title_screen(page, publish=None):
     page=page.replace('<title>遠境旅團</title>','<title>FARBOUND · 遠境旅團</title>')
     folder=base/'title'
@@ -48,7 +60,7 @@ def release(src,out,plan=False):
     page=re.sub(r'<script src="([^"]+)"></script>',script,page)
     assert '<script src=' not in page and 'stylesheet" href=' not in page
     page=page.replace('</body>','<!--\n'+licenses().replace('--','- -')+'\n-->\n</body>')
-    if src=='index.html':page=title_screen(page)
+    if src=='index.html':page=title_screen(arrival(page))
     out.write_text(page)
     print(out.name, out.stat().st_size)
 

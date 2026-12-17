@@ -3,17 +3,24 @@
  const release=/*MANIFEST*/null
  const curtain=document.getElementById('arrival'),progress=document.getElementById('journeyProgress')
  const cue=document.getElementById('arrivalCue'),again=document.getElementById('resumeArrival')
- const stage=document.querySelector('main'),sky=curtain.querySelector('.breeze')
+ const stage=document.querySelector('main'),clip=curtain.querySelector('video')
  const status=document.getElementById('status')
  const text=new TextDecoder(),loaded={},controller=new AbortController()
- const total=Object.values(release.blocks).reduce((n,item)=>n+item[1],0)
+ const total=Object.values(release?.blocks||{}).reduce((n,item)=>n+item[1],0)
  let done=false,alarm,high=0
  stage.inert=true
- for(let j=1;j<26;j++){
-  const dot=document.createElement('i')
-  dot.style.cssText='left:'+((j*47.49)%100)+'%;top:'+((j*j*32.7)%100)+'%;--pin:'+(4+j%10)+'px;--pause:-'+j*.347+'s'
-  sky.appendChild(dot)
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)')
+ function stop(){
+  clip.classList.remove('running')
+  clip.pause()
  }
+ function play(){
+  if(done||reduce.matches||!window.farbound.motion)return stop()
+  if(!clip.src)clip.src=clip.dataset.src
+  clip.play().catch(stop)
+ }
+ clip.onplaying=()=>clip.classList.add('running')
+ clip.onerror=stop
  function meter(n){
   progress.style.setProperty('--progress',n+'%')
   progress.setAttribute('aria-valuenow',n)
@@ -33,18 +40,17 @@
  }
  function fail(message){
   if(done)return
-  done=true;clearTimeout(alarm);controller.abort()
+  done=true;clearTimeout(alarm);reduce.removeEventListener("change",play);controller.abort();stop()
   curtain.classList.add('lost')
   cue.textContent=message;progress.hidden=true
   again.hidden=false;again.onclick=()=>location.reload();again.focus()
  }
  function finish(){
   if(done)return
-  done=true;clearTimeout(alarm);stage.inert=false
+  done=true;clearTimeout(alarm);reduce.removeEventListener("change",play);stage.inert=false
   meter(100)
-  cue.textContent=status.dataset.arrived||'準備就緒'
   curtain.classList.add('found')
-  setTimeout(()=>curtain.remove(),470)
+  setTimeout(()=>{stop();curtain.remove()},300)
  }
  window.addEventListener('error',()=>{if(!done)fail('遊戲未能啟動，請更新瀏覽器並確認可使用 WebGL 2。')},{once:true})
  async function read(id,[url,length]){
@@ -72,7 +78,6 @@
     return data
    }catch(e){
     if(attempt||controller.signal.aborted)throw e
-    cue.textContent='正在重新載入旅裝'
     received(id,0)
    }
   }
@@ -122,25 +127,32 @@
   Object.assign(window.travelModels,models(new Uint8Array(buffer)))
  }
  async function arrive(){
+  curtain.hidden=false
+  reduce.addEventListener('change',play)
+  play()
+  const watcher=new MutationObserver(check)
+  function check(){
+   if(status.hidden){watcher.disconnect();finish()}
+   else if(status.textContent.includes('失敗')){
+    watcher.disconnect()
+    fail('未能建立場景，請確認瀏覽器支援 WebGL 2。')
+   }
+  }
+  watcher.observe(status,{attributes:true,attributeFilter:['hidden'],childList:true})
+  check()
+  if(done)return
+  if(!release){progress.hidden=true;timeout();return}
+
   if(!('DecompressionStream' in window))return fail('請使用新版 Safari、Chrome、Edge 或 Firefox 開啟遊戲。')
   if(!document.createElement('canvas').getContext('webgl2'))return fail('請開啟瀏覽器的圖形加速，或改用支援 WebGL 2 的瀏覽器。')
   timeout()
   window.travelModels={}
   await Promise.all(Object.entries(release.blocks).map(open))
   if(done)return
-  cue.textContent='展開旅途地圖'
   meter(96)
   const script=document.createElement('script')
   script.src=release.url
   script.onerror=()=>fail('未能讀取遊戲，請稍後再試。')
-  const watcher=new MutationObserver(()=>{
-   if(status.hidden){watcher.disconnect();finish()}
-   else if(status.textContent.includes('失敗')){
-    watcher.disconnect()
-    fail('未能建立場景，請確認瀏覽器支援 WebGL 2。')
-   }
-  })
-  watcher.observe(status,{attributes:true,attributeFilter:['hidden'],childList:true})
   document.body.appendChild(script)
  }
  window.farbound.ready.then(arrive).catch(()=>fail('載入中斷，請檢查網絡再試。'))

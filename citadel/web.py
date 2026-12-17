@@ -117,12 +117,9 @@ def write_site(dest):
     meta='<meta name="application-version" content="'+release+'">\n'
     meta+='<meta name="description" content="和五位冒險者一起出發。自由移動、閃避和戰鬥，在背包拼出專屬招式，探索五個國度。">\n'
     meta+=f'<link rel="preload" href="{path}" as="script">\n'
-    page=page.replace('</head>',meta+'<style>'+ (web/'arrival.css').read_text()+'</style></head>')
+    page=page.replace('</head>',meta+'</head>')
     params=compact({'blocks':blocks,'url':path,'version':release})
-    startup=(web/'arrival.js').read_text().replace('/*MANIFEST*/null',params)
-    assert '</script' not in startup.lower()
-    page=page.replace('</body>',(web/'arrival.html').read_text()+'\n<script>'+startup+'</script>\n</body>')
-    page=build.title_screen(page,publish)
+    page=build.title_screen(build.arrival(page,params,publish),publish)
     (dest/'index.html').write_text(page)
     print(f'v{release} initial bytes (before HTTP compression)',len(page.encode())+len(game.encode())+sum(v[1] for v in blocks.values()))
     print('total',sum(p.stat().st_size for p in dest.rglob('*') if p.is_file()))

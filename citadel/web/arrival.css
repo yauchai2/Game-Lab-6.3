@@ -1,26 +1,15 @@
-#arrival{position:fixed;inset:0;z-index:1000;color:#fff7d9;background:radial-gradient(ellipse at 49% 100%,#ffe695 20%,#edc981 29%,#67baa7 51%,#286865 74%,#154143 100%);overflow:hidden;display:grid;place-items:center;transition:opacity .36s;pointer-events:auto;text-align:center}
+#arrival{position:fixed;inset:0;z-index:4500;background:#f9f0df;color:#00777b;transition:opacity .28s}
+#arrival:not([hidden]){display:flex;align-items:center;justify-content:center;flex-direction:column;padding-bottom:min(9vh,11vw)}
+#arrival .parcel{position:relative;width:min(55vw,54vh,322px);aspect-ratio:408/440;mask-image:radial-gradient(ellipse closest-side,#000 92%,transparent 100%);mask-size:134% 134%;mask-position:center;mask-repeat:no-repeat}
+#arrival .parcel>*{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#arrival video{opacity:0}
+#arrival video.running{opacity:1}
+#arrivalCue{font:900 clamp(22px,min(6vw,5vh),34px)/1.2 'Arial Rounded MT Bold',system-ui,sans-serif;text-align:center;letter-spacing:-.025em}
+#journeyProgress{margin-top:14px;width:min(31vw,28vh,168px);height:4px;border-radius:6px;background:#e9dbc1;overflow:hidden}
+#journeyProgress:before{content:'';display:block;width:var(--progress,0%);height:100%;border-radius:inherit;background:#00958c;transition:width .16s}
 #arrival.found{opacity:0;pointer-events:none}
-#arrival .foothills,#arrival .breeze{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#arrival .breeze i{position:absolute;width:var(--pin);height:calc(var(--pin)*.57);background:linear-gradient(168deg,#ffef85 40%,#ffd546 40%);border-radius:100% 0;background-clip:padding-box;opacity:0;animation:arrivalLeaf 10s var(--pause) linear infinite}
-#arrival .breeze i:nth-child(3n){animation-duration:16s;background:linear-gradient(168deg,#c7ef80 40%,#a3db72 40%)}
-#arrival .arriveTitle{transform:translateY(-8vh);text-shadow:0 .035em 0 #9d5623,0 .078em 0 #713421,0 .1em .25em #153b3da6;font-size:clamp(34px,9.3vmin,80px)}
-#arrival h1{font-size:1em;font-weight:950;line-height:1.24;letter-spacing:.09em;padding-left:.09em;margin:0;-webkit-text-stroke:.094em #733c1c;paint-order:stroke fill}
-#arrival .farTown{transform:translate(76px,-24px)}
-@media(max-aspect-ratio:5/4){#arrival .farTown{transform:translate(-35px,36px)}}
-#arrival .travelPack{display:block;width:clamp(95px,27vmin,237px);margin:0 auto 1.9vmin;filter:drop-shadow(0 5px 0 #65321663) drop-shadow(0 8px 22px #14383465);animation:arrivalHover 3s ease-in-out infinite}
-#arrival .apCompass{transform-origin:131px 89px;animation:compassSwing 1.67s ease-in-out infinite alternate}
-#arrival .arrivalFoot{position:absolute;bottom:max(6vh,env(safe-area-inset-bottom));line-height:1.6;font-size:clamp(13px,2vmin,17px);font-weight:700;max-width:80%;text-shadow:0 2px 4px #153739}
-#journeyProgress{width:min(58vw,300px);height:8px;box-shadow:inset 0 2px 3px #082a3a8c,0 1px 1px #a1ffe66b;border-radius:9px;background:#103337;margin:0 auto 1.2vmin}
-#journeyProgress b{width:var(--progress,0%);height:100%;position:relative;display:block;background:linear-gradient(#fff1a9,#ffc641);box-shadow:0 0 10px #ffe27db3;border-radius:9px;transition:width .14s}
-#journeyProgress b:after{content:"";position:absolute;right:-4px;top:-2px;width:12px;height:12px;background:#fff5bc;border-radius:50%;box-shadow:0 0 8px #fff4b4}
-#arrival #resumeArrival{margin:16px auto 0;padding:12px 32px;border-radius:38px;font-weight:850;font-size:18px;color:#532c12;text-shadow:none;box-shadow:0 3px 0 #855732,0 6px 12px #0b343560;background:linear-gradient(#fff9e7,#ffe1ab)}
-#arrival #resumeArrival:focus-visible{outline:3px solid #9affe7;outline-offset:5px}
-#arrival #resumeArrival:active{transform:translateY(2px)}
-#arrival.lost .arriveTitle{display:none}
-#arrival.lost .arrivalFoot{position:relative;bottom:auto;font-size:18px;background:#13443de6;padding:22px;border-radius:25px}
-@media (max-aspect-ratio:3/4){#arrival .travelPack{width:37vmin}#arrival .arriveTitle{font-size:12vmin}}
-@media (min-aspect-ratio:2/1){#arrival .foothills{width:100%;height:auto;top:auto}#arrival .arrivalFoot{bottom:5vh}}
-@keyframes arrivalLeaf{0%{opacity:0;transform:translate(-31vw,-36vh) rotate(74deg)}25%{opacity:.77;transform:translate(-9vw,-19vh) rotate(210deg)}58%{transform:translate(11vw,-4vh) rotate(23deg) scaleY(.4)}85%{opacity:.83}100%{opacity:0;transform:translate(37vw,44vh) rotate(150deg)}}
-@keyframes arrivalHover{50%{transform:translateY(-5%) rotate(3deg)}}
-@keyframes compassSwing{from{transform:rotate(-5deg)}to{transform:rotate(12deg)}}
-@media(prefers-reduced-motion:reduce){#arrival,#arrival *{animation:none!important;transition:none!important}}
+#arrival.lost .parcel{display:none}
+#arrival.lost #arrivalCue{font-size:18px;max-width:85vw}
+#resumeArrival{margin-top:22px;padding:12px 24px;border:0;border-radius:32px;background:#00777b;color:white;cursor:pointer}
+#resumeArrival:hover{background:#005d60}
+@media(prefers-reduced-motion:reduce){#arrival,#journeyProgress:before{transition:none}}
