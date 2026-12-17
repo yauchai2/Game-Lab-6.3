@@ -122,6 +122,7 @@ def write_site(dest):
     startup=(web/'arrival.js').read_text().replace('/*MANIFEST*/null',params)
     assert '</script' not in startup.lower()
     page=page.replace('</body>',(web/'arrival.html').read_text()+'\n<script>'+startup+'</script>\n</body>')
+    page=build.title_screen(page,publish)
     (dest/'index.html').write_text(page)
     print(f'v{release} initial bytes (before HTTP compression)',len(page.encode())+len(game.encode())+sum(v[1] for v in blocks.values()))
     print('total',sum(p.stat().st_size for p in dest.rglob('*') if p.is_file()))

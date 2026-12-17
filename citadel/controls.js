@@ -405,10 +405,14 @@ function loop(now){
  else if(TableArrival.pending())clearPanel()
  requestAnimationFrame(loop)
 }
-Promise.all(pending).then(()=>{
+Promise.all([...pending,window.farbound?.ready]).then(()=>{
  document.querySelectorAll('img[data-icon]').forEach(im=>im.src=images[im.dataset.icon].src)
  loadRivals()
- bootWorld();initialized=true;loadGame();FieldTools.restore()
+ bootWorld();initialized=true;loadGame()
+ if(window.farbound){
+  prefs.audio=window.farbound.audio;saveSettings();initSound();mixSound()
+ }
+ FieldTools.restore()
  $('status').dataset.arrived=atHome()?'歡迎來到風渡城':prep()?'回到第 '+wave+' 區營地':'繼續旅程'
  $('status').hidden=true;paintField();last=performance.now();requestAnimationFrame(loop)
 }).catch(e=>{$('status').hidden=false;$('status').textContent='3D 場景載入失敗。請使用支援 WebGL 2 的瀏覽器。'+e.message;console.error(e)})

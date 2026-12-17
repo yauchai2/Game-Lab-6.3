@@ -24,6 +24,17 @@ def artwork():
     assert set(['../UI/G01.png','wares/W24.png','../scene/layers/_7__layer_2_front.png']).issubset(files)
     return files
 
+def title_screen(page, publish=None):
+    page=page.replace('<title>遠境旅團</title>','<title>FARBOUND · 遠境旅團</title>')
+    folder=base/'title'
+    urls={}
+    for file in sorted(folder.glob('*.png')):
+        data=file.read_bytes()
+        urls[file.stem]=publish('title_'+file.stem,'png',data) if publish else 'data:image/png;base64,'+base64.b64encode(data).decode()
+    script=(folder/'screen.js').read_text().replace('/*TITLE_ASSETS*/{}',json.dumps(urls))
+    css=(folder/'screen.css').read_text()
+    return page.replace('</head>','<style>'+css+'</style></head>').replace('</main>','</main><script>'+script+'</script>',1)
+
 def release(src,out,plan=False):
     template=(base/src).read_text()
     def script(m):
@@ -37,6 +48,7 @@ def release(src,out,plan=False):
     page=re.sub(r'<script src="([^"]+)"></script>',script,page)
     assert '<script src=' not in page and 'stylesheet" href=' not in page
     page=page.replace('</body>','<!--\n'+licenses().replace('--','- -')+'\n-->\n</body>')
+    if src=='index.html':page=title_screen(page)
     out.write_text(page)
     print(out.name, out.stat().st_size)
 

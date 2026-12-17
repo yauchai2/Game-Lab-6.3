@@ -1,0 +1,23 @@
+#farbound{position:fixed;inset:0;z-index:5000;overflow:hidden;background:#39baff;isolation:isolate;transition:opacity .32s;touch-action:manipulation}
+#farbound.depart{opacity:0;pointer-events:none}
+#farbound .piece,#farbound img,#farbound .dust{position:absolute;pointer-events:none;max-width:none;max-height:none}
+#farbound .piece{overflow:hidden}
+#farbound .dust{background:radial-gradient(ellipse,#6e3a26a6,transparent 70%)}
+#farbound button{position:absolute;display:block;background:transparent;box-shadow:none;border:none;padding:0;transition:transform .16s,filter .18s;touch-action:manipulation;translate:none}
+#farbound button:focus-visible{outline:4px solid white;outline-offset:2px}
+#farbound button:hover{transform:scale(1.035);filter:brightness(1.07)}
+#farbound button:active{transform:scale(.96) translateY(2px)}
+#farbound button:before{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
+#farbound #venture{border-radius:999px}
+#farbound #volume{border-radius:50%;top:max(12px,2.3vh,env(safe-area-inset-top));right:max(12px,1.5vw,env(safe-area-inset-right))}
+#volume[aria-pressed=false]:after{content:"";position:absolute;width:66%;height:7%;border-radius:99px;background:#006660;box-shadow:0 0 0 2px #ffedc8;top:46%;left:15%;transform:rotate(-48deg)}
+#venture span{position:absolute;inset:0 0 12%;display:grid;place-items:center;font-family:ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;font-weight:1000;letter-spacing:-.035em;color:#006162;line-height:1}
+#venture .glint{position:absolute;inset:6% 2% 18%;overflow:hidden;border-radius:999px}
+#venture .glint:after{content:"";position:absolute;top:0;height:100%;width:28%;background:linear-gradient(105deg,transparent,#fff9,transparent);animation:polishTitle 5.8s ease-in-out infinite}
+@keyframes polishTitle{0%,65%{left:-35%}85%,100%{left:110%}}
+@keyframes enterParty{from{opacity:0;translate:0 -12px}to{opacity:1;translate:0 0}}
+#farbound .party{animation:enterParty .48s cubic-bezier(.22,.9,.32,1.25) backwards}
+#farbound .failure{position:absolute;bottom:1%;left:50%;transform:translateX(-50%);background:#173f45;color:white;padding:4px 14px;border-radius:18px}
+@media(prefers-reduced-motion:reduce){#farbound,#farbound * ,#farbound *:after{animation:none!important;transition:none!important}}
+#farbound img{object-fit:fill}
+@media(prefers-reduced-motion:reduce){#venture .glint{display:none}}

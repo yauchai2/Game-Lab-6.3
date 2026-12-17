@@ -143,5 +143,5 @@
   watcher.observe(status,{attributes:true,attributeFilter:['hidden'],childList:true})
   document.body.appendChild(script)
  }
- arrive().catch(()=>fail('載入中斷，請檢查網絡再試。'))
+ window.farbound.ready.then(arrive).catch(()=>fail('載入中斷，請檢查網絡再試。'))
 })()

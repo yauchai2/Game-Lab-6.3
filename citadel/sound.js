@@ -11,11 +11,11 @@ function glide(param,v,t=.042){
  param.cancelScheduledValues(now);param.setTargetAtTime(v,now,t)
 }
 function initSound(){
- if(!prefs.audio)return
+ if(window.farbound?.waiting||!prefs.audio)return
  const AC=window.AudioContext||window.webkitAudioContext
  if(!AC)return
  if(!mixer)try{
-  const a=new AC({latencyHint:'interactive'})
+  const a=window.farbound?.context||new AC({latencyHint:'interactive'})
   const limiter=a.createDynamicsCompressor()
   limiter.threshold.value=-10;limiter.knee.value=13;limiter.ratio.value=4
   limiter.attack.value=.004;limiter.release.value=.155;limiter.connect(a.destination)
