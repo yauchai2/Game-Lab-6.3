@@ -187,6 +187,9 @@ function sound(type,x){
  }
  const chord=(id,notes,vol=.26,s=.067)=>notes.forEach((note,k)=>play(id,vol,note,k*s))
  const air=(duration,from,to,vol,q,d)=>swish(duration,from,to,vol,pan,q,d)
+ if(type==='keepsake'){chord('harp',[0,4,7,12,16],.46,.089);chord('tinkle',[12,19,17,16,19],.17,.115);play('magic',.3,1,.4);return}
+ if(type==='gateBell'){play('metal',.14,-3);chord('tinkle',[-5,2,7],.23,.103);return}
+ if(type==='gateLift'){play('wood',.24,-8);play('wood',.18,-4,.093);play('metal',.12,3,.196);return}
  if(type==='built'){play('wood',.3,-4);play('wood',.2,2,.09);chord('tinkle',[0,7,12],.18,.12);return}
  if(type==='vault11'){chord('magic',[-5,0,4],.16,.10);play('tinkle',.23,7,.32);return}
  if(type==='myth11'){air(.25,450,2200,.12,1,0);chord('tinkle',[0,7,11,14],.18,.08);return}

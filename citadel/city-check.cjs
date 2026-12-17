@@ -79,6 +79,7 @@ async function main(){
   await key('Escape')
   assert(await s('!lab&&world3D.data.city&&atHome()'))
   await key('m')
+  await click('.turnRealm')
   await click('[data-realm="2"]')
   await click('.destinations button.green')
   assert(await s('journey.chapter===2&&!atHome()&&phase==="fight"&&world3D.data===terrain'))

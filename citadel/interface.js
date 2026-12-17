@@ -32,7 +32,7 @@ function closeIcon(parent,fn){
 const textLine=(parent,t,cls)=>t?node('p',parent,t,cls):null
 function clearSelection(){resetChoice();renderUI()}
 function details(){
- const box=$('card'),i=selected||storeItem
+ const box=window.Pouch?.dossier()||$('card'),i=selected||storeItem
  box.hidden=true;box.replaceChildren()
  if(!i||!prep()&&modal!=='backpack'||modal&&modal!=='backpack')return
  const head=node('header',box)
@@ -157,7 +157,7 @@ function details(){
    const c=crafts[0],other=c.items.find(o=>o!==i)
    textLine(box,(other?'與'+nameOf(other)+'合成':'改造')+'「'+craftName(c)+'」　'+(c.fee?db[c.fee[0]].name+' × '+c.fee[1]+'　':'')+c.rule.effect,'craftText')
    const cf=node('footer',box)
-   if(!c.reason)button(cf,'合成 '+craftName(c),()=>performCraft(c),'green')
+   if(!c.reason)button(cf,'合成 '+craftName(c),()=>Paper.craft(c),'green')
    else textLine(cf,c.reason,'conflict')
    button(cf,'查看配方',()=>openBook(c.tab))
   }else if(isCut(i))textLine(box,'需鑲入相容物品才會生效。','subtle')
@@ -183,6 +183,10 @@ function openBook(tab=0,ready=false){
  if(!prep()||drag)return
  if(!Voyage.allow(tab===4?'cuts':'craft'))return
  if(atCamp()&&!atHome())showBag(true)
+ if(!arguments.length&&prefs.minimal&&!atHome()){
+  const recommended=availableCrafts().find(e=>!e.reason&&(e.tab!==4||Voyage.ready('cuts')))
+  if(recommended){tab=recommended.tab;ready=true}
+ }
  bookTab=tab;readyOnly=ready;openModal('book')
 }
 const coords=i=>{const [x,y]=cells(i)[0];return String.fromCharCode(x+65)+(y+1)}
@@ -231,6 +235,7 @@ function renderBook(keep=false){
   const el=node('span',pouch);icon(el,id);el.append(db[id].name);node('b',el,n);el.title=db[id].effect
  }
  $('tryLab').hidden=!!lab||!Voyage.ready('lab')
+ $('canCraft').textContent=readyOnly?'顯示全部':'可合成'
  $('canCraft').classList.toggle('active',readyOnly)
  $('canCraft').ariaPressed=String(readyOnly)
  books.forEach((b,n)=>{
@@ -279,16 +284,16 @@ function renderBook(keep=false){
   }
   const detail=textLine(copy,effect)
   row.dataset.recipe=r.key
-  if(detail)foldEntry(row,title,detail,expand?r.key===expand:entries[0]===e)
+  if(detail)foldEntry(row,title,detail,expand?r.key===expand:(!prefs.minimal||!e.reason)&&entries[0]===e)
   const action=node('div',row,null,'craftAction')
   const pin=!lab&&run.tracked===r.key
   const canPin=!atHome()&&!lab&&e.reason&&missingFor(r).length>0
-  const b=button(action,e.reason||'合成',()=>performCraft(e),e.reason?'':'green')
+  const b=button(action,e.reason||'合成',()=>Paper.craft(e),e.reason?'':'green')
   b.disabled=!!e.reason||atHome()
   if(atHome()&&!e.reason)b.textContent='在營地合成'
   if(pin||canPin){
    const track=button(action,pin?'取消追蹤':'追蹤',()=>setWish(r),pin?'teal':'soft')
-   track.ariaPressed=String(pin);track.title='下一次補貨會提供所缺的物品，每次追蹤一組。'
+   track.ariaPressed=String(pin);track.title='下次四選一會提供所缺的物品，每次追蹤一組。'
   }
   b.title=(r.key==='level'&&!ids.length?'任意兩件同款同級裝備':display.map(id=>db[id].name).join(' ＋ '))+' → '+craftName(e)
   b.ariaLabel=b.title
@@ -322,14 +327,15 @@ function renderStats(keep=false){
  const head=node('header',page)
  heading(head,'chart',reviewing()?'最後配置':'戰力與戰報');closeIcon(head,leave)
  const top=node('div',page);top.id='statTop'
- for(const [name,value] of [['生命',Math.ceil(hero.hp)+' / '+b.max],['主攻',b.power],['受傷減免',b.defense],['移速',(b.speed>=1?'+':'')+round((b.speed-1)*100)+'%']]){
+ for(const [name,value] of [['生命',Math.ceil(hero.hp)+' / '+b.max],['主攻',round(b.power)],['受傷減免',round(b.defense)],['移速',(b.speed>=1?'+':'')+round((b.speed-1)*100)+'%']]){
+  if(prefs.minimal&&name==='移速'&&value==='+0%')continue
   const n=node('div',top);node('small',n,name);node('strong',n,value)
  }
  textLine(page,'第 '+wave+' 區　'+zoneTitle()+'　·　'+mobCount()+' 名敵人'+(isBoss()?'　·　'+bossName():''),'total')
  if(isBoss()&&!reviewing())textLine(page,bossHint(),'total')
  const nav=node('div',page,null,'statTabs')
  const activePaths=pathLinks()
- const tabs=['流派　'+Object.keys(activePaths).length+' / '+eligiblePaths().length,'技能與祝福','戰報']
+ const tabs=prefs.minimal?['流派','技能','戰報']:['流派　'+Object.keys(activePaths).length+' / '+eligiblePaths().length,'技能與祝福','戰報']
  for(const [j,title] of tabs.entries()){
   const t=button(nav,title,()=>{detailTab=j;historyIndex=-1;renderStats();clearPanel()},detailTab===j?'teal':'soft')
   t.ariaPressed=String(detailTab===j)
@@ -362,6 +368,7 @@ function showSpellList(page,n){
 let openReport=null
 function renderRecap(){
  const box=$('recap')
+ if(Pouch.owns()){box.hidden=true;box.replaceChildren();return}
  box.hidden=!bagOpen||phase!=='shop'||!!modal||!!selected||!!storeItem||!report
  if(box.hidden)return
  box.replaceChildren()
@@ -438,55 +445,62 @@ function paintFinale(){
  c.globalAlpha=1
  c.drawImage(frame.image,x+(frame.ox-256)*k,y+(frame.oy-frame.rise-352)*k,396,396)
  if(win&&t>.3){
-  const p=frame.points
-  shine(c,x+(frame.ox+p[0]-256)*k,y+(frame.oy-frame.rise+p[1]-352)*k,10+5*Math.cos(t*4))
+  const p=frame.points,px=x+(frame.ox+p[0]-256)*k,py=y+(frame.oy-frame.rise+p[1]-352)*k
+  const q=report?.prize
+  if(q&&images[q.id]?.complete&&(!report?.repeat||report.claimed||report.options.length===1&&!report.repeat[0])){
+   // Follow the hand, including frames where the raised weapon crosses the face.
+   const r=37*Math.min(1,(t-.3)*3),a=px<x?-1:1
+   const xx=x+a*Math.max(105,Math.abs(x-px)+26),yy=bound(py-23+Math.sin(t*3)*3,44,205)
+   dot(c,xx,yy,r*1.03,r*1.03,'#fffbdbed')
+   c.drawImage(images[q.id],xx-r,yy-r,r*2,r*2)
+   shine(c,xx+a*r*.75,yy-r*.64,7+3*Math.cos(t*4))
+  }else shine(c,px,py,10+5*Math.cos(t*4))
  }
  c.restore()
 }
+function lastBlow(){
+ const hit=run.fellTo
+ if(!hit)return '沒能守住'+zoneTitle()
+ const cause=hit.ram?'衝撞':hit.area?'範圍攻擊':hit.kind===4?Seasons.profile().shot:'近身攻擊'
+ const foe=hit.kind===3?bossName():hit.kind===4?Seasons.profile().archer:''
+ return '倒在'+(foe?foe+'的':'')+cause+'下'
+}
 function renderFinish(){
- const box=$('finish'),win=phase==='victory'
- box.classList.toggle('celebrate13',win&&prefs.motion)
- box.onpointerdown=()=>box.classList.remove('celebrate13')
+ const box=$('finish'),win=phase==='victory',back=!win&&WayCamp.available()
+ box.classList.toggle('fallen',!win)
+ box.ariaLabel=win?'通關':'戰敗'
  box.replaceChildren()
  const scene=node('canvas',box);scene.id='finale';scene.width=1080;scene.height=582
  finaleStart=elapsed;paintFinale()
- const complete=(prefs.crowns&31)===31
- node('h2',box,win?(complete?'旅團踏遍五境！':'守住了'+terrain.book.name+'！'):'第 '+wave+' 區　'+profession().name+'倒下了')
+ const content=node('div',box,null,'endText')
+ node('small',content,win?terrain.book.name:terrain.book.name+'　·　第 '+wave+' 區')
+ node('h2',content,win?((prefs.crowns&31)===31?'踏遍五境':'旅程完成'):lastBlow())
  if(win){
-  Seals.collection(box)
-  const [,thanks,gift]=commissions[journey.chapter]
-  textLine(box,thanks+'。在主城噴泉找找'+gift+'吧。','returnGift')
- }
- const secs=Math.floor(run.seconds)
- textLine(box,'通過 '+run.cleared+' 區　·　擊退 '+run.kills+' 名敵人　·　合成 '+run.crafts+' 次')
- textLine(box,Math.floor(secs/60)+' 分 '+String(secs%60).padStart(2,'0')+' 秒　·　最佳 '+prefs.best+' 區　·　天賦 '+capacity()+' 格','legacy')
- if(win){
-  const q=report?.prize
-  const row=node('div',box,null,'lastingPrize')
-  if(q){icon(row,q.id);node('b',row,'永久收藏　'+Foundry.title(q));row.dataset.grade=q.rank}
-  else node('b',row,'本次未掉落永久物品，下次機率提升')
-  Lodge.cards(row)
-  node('small',row,'回城按 I 強化　·　金幣 '+(profile.wallet||0)+'　琥珀 '+(profile.amber||0))
- }
- if(run.returns)textLine(box,'回程攻擊命中 '+run.returns+' 次')
- if(!win)textLine(box,stageStats?.taken?'試著朝預警圈外翻滾，趁敵人收招時反擊。':'試試另一種技能組合。')
- const back=!win&&WayCamp.available()
- if(back)textLine(box,'可回到本區出發前，裝備和補給一併還原。每趟限一次。','campHint')
- const ft=node('footer',box)
- button(ft,'回看戰報',()=>openModal('stats'),'teal')
- button(ft,win?'回城整備':'回城重整',()=>Town.back(true),win?'green':'soft')
- if(!win)button(ft,back?'從第 1 區開始':'重新挑戰',()=>{home=true;reset(false);start()},back?'':'green')
- if(back)button(ft,'返回第 '+wave+' 區營地',WayCamp.restore,'green').id='returnToCamp'
- if(win){
-  if(profile.completed&16)button(ft,'無盡模式',endless)
+  const q=report?.prize,row=node('div',content,null,'lastingPrize')
+  if(!report?.claimed&&report?.options&&(report.options.length>1||report.repeat[0]))Lodge.cards(row)
+  else if(q){
+   node('b',row,Foundry.title(q))
+   node('small',row,'永久收藏　·　'+Foundry.lines(q))
+  }else node('b',row,report?.converted?'已換成 '+report.converted+' 琥珀':'下次取得收藏的機率提升')
+ }else if(back)node('small',content,'可回到本區開戰前，每趟一次。')
+ const ft=node('footer',content)
+ button(ft,'戰報',()=>openModal('stats'),'teal')
+ button(ft,'回城',()=>Town.back(true),win?'green':'soft')
+ if(!win){
+  if(back)button(ft,'重試本區',WayCamp.restore,'green').id='returnToCamp'
+  else button(ft,'再試一次',()=>{home=true;reset(false);start()},'green')
+ }else{
+  if(profile.completed&16)button(ft,'無盡模式',endless,'soft')
   const next=[1,2,3,4].map(k=>(journey.chapter+k)%5).find(k=>!(prefs.crowns>>k&1))??(journey.chapter+1)%5
   if(!(profile.completed&1<<next)&&(!next||profile.completed&1<<(next-1)))button(ft,'前往'+Atlas.chapters[next].name,()=>beginChapter(next),'soft')
  }
 }
 function renderBlessing(){
  const box=$('blessing')
- box.replaceChildren();node('h2',box,'首領已倒下')
- textLine(box,'選一項祝福，效果持續至本次冒險結束。')
+ box.ariaLabel='首領祝福'
+ box.replaceChildren()
+ node('h2',box,'選一份祝福')
+ textLine(box,'此行有效')
  const ft=node('footer',box)
  for(const k of run.choices){
   const b=button(ft,null,()=>chooseBoon(k)),[name,img,desc]=boons[k]
@@ -495,6 +509,7 @@ function renderBlessing(){
 }
 function renderGuide(){Settings.show()}
 function renderUI(){
+ if(!lab&&!trial&&phase==='shop'&&!atHome()&&!bought&&report&&offers.length===4&&!bagOpen)bagOpen=true
  background()
  const fight=phase==='fight',check=modal==='backpack',canEdit=prep()&&showingPanel()&&!modal
  const suspended=['relics','outfit','returnTrip','compass'].includes(modal)||modal==='guild'||modal==='atlas'||modal==='stars'||modal==='guide'||phase==='blessing'||phase==='lose'||phase==='victory'
@@ -505,12 +520,12 @@ function renderUI(){
  main.classList.toggle('minimal',prefs.minimal)
  main.classList.toggle('touch',touchMode())
  $('worldMap').hidden=!!modal||!!trial||!!lab||showingPanel()
- $('sites').hidden=!atCamp()||!!modal||atHome()
+ $('sites').hidden=!lab||!atCamp()||!!modal||atHome()
  Town.sync()
  $('mix').hidden=!atCamp()
  $('returnCamp').hidden=!canEdit||!!lab
  $('bookButton').hidden=!Voyage.ready('craft')
- $('map').hidden=!canEdit||!!lab||!Voyage.ready('stars')
+ $('map').hidden=!canEdit||!!lab||Pouch.owns()||!Voyage.ready('stars')
  $('map').textContent='天賦　'+capacity()+'/56'
  $('stars').hidden=modal!=='stars'
  $('spells').hidden=!fight||check||!!modal
@@ -522,7 +537,7 @@ function renderUI(){
  main.classList.toggle('still',!prefs.motion)
  $('controls').hidden=(!check&&!!modal)||suspended
  main.classList.toggle('inLab',!!lab)
- $('shade').hidden=!suspended||reviewing()
+ $('shade').hidden=!suspended||reviewing()||modal==='outfit'
  main.classList.toggle('endScene',ended()&&!reviewing())
  main.classList.toggle('settling',phase==='blessing')
  main.style.setProperty('--realm-haze',Seals.heraldry[journey.chapter][4])
@@ -540,9 +555,11 @@ function renderUI(){
  $('wave').style.left=showingPanel()?'330px':narrow?'250px':'512px'
  $('refresh').hidden=false
  $('refresh').disabled=!lab&&!check&&(!canEdit||phase!=='shop'||!!bought||gold<refreshFee())
- $('refresh').title=check?'查看操作說明':lab?'清空試排':refreshFee()?'本區已換過':'免費換一組（重設復原紀錄）'
+ $('refresh').ariaLabel=$('refresh').title=check?'查看操作說明':lab?'清空試排':refreshFee()?'本區已換過':'免費換一組（重設復原紀錄）'
  $('boardStats').hidden=check
- $('go').title=check?'收起背包，繼續戰鬥（B）':'開始第 '+wave+' 區（Enter）'
+ $('go').hidden=reviewing()
+ $('go').textContent=check?'繼續':lab?'試戰':'出戰'
+ $('go').title=check?'收起背包，繼續戰鬥（B）':lab?'試戰（Enter）':'開始第 '+wave+' 區（Enter）'
  $('go').ariaLabel=$('go').title
  $('undo').disabled=!historyStack.length
  $('hint').hidden=true
@@ -580,16 +597,14 @@ function renderUI(){
  $('relics').hidden=modal!=='relics'
  if(modal==='relics')Spring.show()
  $('outfit').hidden=modal!=='outfit'
- if(modal==='outfit')Outfit.show()
  $('returnTrip').hidden=modal!=='returnTrip'
  if(modal==='returnTrip'){
   const box=$('returnTrip');box.replaceChildren()
-  node('h2',box,'暫停旅程回城？')
+  node('h2',box,'先回城？')
   textLine(box,terrain.book.name+'　·　已通過 '+run.cleared+' 區')
-  textLine(box,'再次啟程便可回到這裡，保留當前裝備與戰況。')
-  textLine(box,'新旅裝與強化會在下一趟冒險生效。','returnLoss')
+  textLine(box,'下次可從這裡繼續。城內換裝和強化於下一趟生效。','returnLoss')
   const ft=node('footer',box)
-  button(ft,'繼續冒險',leave,'teal')
+  button(ft,'留下',leave,'teal')
   button(ft,'確認回城',()=>Town.back(true),'green').id='confirmReturn'
  }
  $('guild').hidden=modal!=='guild'
@@ -605,6 +620,9 @@ function renderUI(){
  Lodge.practiceUI()
  TravelMenu.sync()
  window.TrailUI?.sync()
+ window.Pouch?.sync()
+ window.Paper?.sync()
+ window.Wander?.sync()
  mixSound();if(world3D)syncSites()
 }
 
@@ -656,6 +674,11 @@ function showPathList(page,n,activePaths){
 }
 
 function showWaveLog(page,n){
+ if(phase==='victory'){
+  const [,thanks,gift]=commissions[journey.chapter]
+  Seals.collection(n)
+  textLine(n,thanks+'。回城到噴泉找'+gift+'。','total')
+ }
  if(!run.record.length){
   const info=node('div',n,null,'empty');node('h3',info,'完成首區後，這裡會記錄你的戰績。')
   return

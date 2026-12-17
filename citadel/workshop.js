@@ -25,7 +25,7 @@ function exitLab(){
  const {real,history}=lab;bagOpen=lab.bagOpen;lab=null
  resetField();applySnapshot(real);historyStack=history
  playMove(atCamp()?'A01':'B06','E')
- $('toast').hidden=true;renderUI();say('已返回冒險　·　第 '+wave+' 波')
+ $('toast').hidden=true;renderUI();say(home?'已返回風渡城':'已返回第 '+wave+' 區')
 }
 function borrowPath(k){
  if(!eligiblePaths().includes(k)||!prep()||drag)return
@@ -94,8 +94,8 @@ function renderLab(){
  lab.held=null
  box.replaceChildren()
  const hd=node('header',box);node('h2',hd,run.study?'工房 · '+paths[run.study][0]:'試裝工坊')
- const select=node('select',hd);select.ariaLabel='試戰波次'
- for(let k=1;k<=finalWave;k++)select.add(new Option('第 '+k+' 波'+(k%4===0?' · 首領':''),String(k)))
+ const select=node('select',hd);select.ariaLabel='試戰區域'
+ for(let k=1;k<=finalWave;k++)select.add(new Option('第 '+k+' 區'+(k%4===0?' · 首領':''),String(k)))
  select.value=String(wave)
  select.onchange=()=>{wave=Number(select.value);lab.summary=null;renderUI()}
  button(hd,'返回冒險',exitLab,'teal')
@@ -123,7 +123,7 @@ function renderLab(){
  const grid=node('div',box,null,'catalogue')
  grid.classList.toggle('short',lab.tab!=='W')
  const info=node('div',box,null,'labInfo')
- const hint=patternSet().byPath[run.study]?.hint||'把物品拖入背包，或從下方四格試用預設配置。各有 99 份素材，試戰不影響冒險。'
+ const hint=patternSet().byPath[run.study]?.hint||'拖入背包，或試用下方配置。每種素材 99 份。'
  info.textContent=hint
  grid.onpointerleave=()=>{info.textContent=hint;info.scrollTop=0}
  for(const item of Object.values(db).filter(i=>i.id[0]===lab.tab&&canWear(i.id))){
@@ -139,18 +139,32 @@ function renderLab(){
   }
  }
  const ft=node('footer',box)
- node('small',ft,'同波敵人組合固定，離開後不保留。')
+ node('small',ft,'只供試用，不會改動存檔。')
  button(ft,'流派試配',()=>openModal('stats'),'teal')
  button(ft,'清空試排',()=>labLoadout(-1))
+}
+// The test room uses all 56 slots. Retain the original canvas hit grid
+// (including drag, swap and spin), but use the same materials as the pack.
+function drawTestCase(){
+ ui.save()
+ rounded(ui,676,23,483,630,24,'#17473d')
+ ui.strokeStyle='#85aa8f';ui.lineWidth=1;ui.setLineDash([4,6])
+ ui.beginPath();ui.roundRect(686,32,463,610,16);ui.stroke()
+ ui.restore()
+ for(let y=0;y<rows;y++)for(let x=0;x<columns;x++){
+  rounded(ui,708.5+x*53,60.5+y*52,50,49,8,'#0b302a')
+ }
+ label(ui,'試排',756,606,19,'#fbf4db','',0)
+ label(ui,'清空',989,607,16,'#fef4d7','',0)
 }
 function drawSamples(){
  const samples=patternSet().shortcuts
  for(let j=0;j<samples.length;j++){
   const {id,title}=samples[j],x=751+j*111,d=db[id],s=Math.min(70/d.width,61/d.height)
   ui.save();TableArrival.place(j,true,x,516)
-  rounded(ui,x-51,456,102,109,16,['#ffd8a7','#c5edff','#cef0c6','#dfccfa'][j])
+  rounded(ui,x-51,456,102,109,13,lab.sample===j?'#396f62':'#133c33')
   ui.drawImage(images[id],x-d.width*s/2,495-d.height*s/2,d.width*s,d.height*s)
-  label(ui,title,x,544,17,'#61351d','#fff7cd',2)
+  label(ui,title,x,544,17,lab.sample===j?'#ffda78':'#fff9e9','',0)
   ui.restore()
  }
 }

@@ -61,8 +61,9 @@ const {pathToFileURL}=require('node:url')
   await page.locator('#music').press('ArrowRight')
   await page.locator('#effects').press('ArrowLeft')
   await page.locator('#ambience').press('End')
+  assert(await read('!prefs.numbers&&prefs.motion'))
   await click('numbers');await click('motion')
-  const state='prefs.music===.61&&prefs.effects===.79&&prefs.ambience===1&&!prefs.numbers&&!prefs.motion&&prefs.detail==="low"'
+  const state='prefs.music===.61&&prefs.effects===.79&&prefs.ambience===1&&prefs.numbers&&!prefs.motion&&prefs.detail==="low"'
   assert(await read(state))
   await page.locator('#resume').focus();await key('Tab')
   assert(await read('document.activeElement===$("closeGuide")'))

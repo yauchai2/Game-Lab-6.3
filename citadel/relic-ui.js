@@ -40,6 +40,7 @@ const Spring=(()=>{
   if(lab||trial||!prep()||drag)return
   if(town()&&!ready()){say('再過 '+(2-profile.clears)+' 區，收藏工坊就會開放。');return}
   if(!town()&&!haul().length){say('戰利品已收好。下一區還有新發現！');return}
+  if(town())Foundry.reset()
   shelf=town()&&!R.pool().length?'kept':'found'
   index=town()?Math.max(0,view().indexOf(usingKey())):Math.max(0,haul().indexOf(focusLoot()))
   visit++;unveiling=false;prize='';arrival=true
@@ -71,6 +72,7 @@ const Spring=(()=>{
  function show(){
   if(modal!=='relics')return
   if(town())return Foundry.show(root)
+  root.className='cream center'
   const list=view()
   index=bound(index,0,Math.max(0,list.length-1))
   const item=list[index],q=town()?(item?R.fromKey(item):null):item
@@ -282,90 +284,159 @@ const Foundry=(()=>{
  const names={...Relics.traits,...Relics.gifts}
  const title=i=>grades[i.rank]+' · '+db[i.id].name+(i.plus?' +'+i.plus:'')
  const lines=i=>i.mods.map(m=>names[m].join('　')).join(' · ')
- let filter='全部',key,confirmKey
+ let filter,key,confirmKey,smith
+ function reset(){
+  filter='全部';key=confirmKey=null;smith=false
+ }
+ // Preview in the lab's isolated checkpoint. A preview never changes equips.
+ function tryOn(q){
+  if(!atHome()||!profile.vault?.includes(q)||!Voyage.ready('lab'))return
+  leave();enterLab()
+  if(!lab)return
+  let piece=inventory.find(i=>i.id===q.id)
+  if(!piece){
+   const preview=make(q.id)
+   piece=vacancy(preview)
+   if(!piece){
+    const old=inventory
+    inventory=[];piece=vacancy(preview)
+    if(!piece){inventory=old;exitLab();return}
+    inventory.push(piece)
+    for(const other of old){
+     const spot=vacancy(other,inventory,other)
+     if(spot)inventory.push(spot)
+     else if(stash.includes(null))stash[stash.indexOf(null)]=other
+    }
+   }else inventory.push(piece)
+  }
+  Object.assign(piece,{origin:q.key,plus:q.plus,mods:[...q.mods]})
+  hero.max=hero.hp=maxLife();selected=piece
+  lab.tab=q.id[0];renderUI();sound('bag')
+ }
  function show(root){
   const p=profile,v=p.vault??=[],tag=job+'.'+Voyage.stance()
-  const equips=(p.equips??={})[tag]??={}
+  if(!filter||v.length<2)filter='全部'
   const shown=v.filter(q=>filter==='全部'||(filter==='可攜帶'?Voyage.stock().includes(q.id):filter==='裝備'?gear(q):!gear(q)))
   const q=shown.find(i=>i.key===key)||shown.at(-1)
   const scroll=root.querySelector('.forgeList')?.scrollTop||0
   root.replaceChildren();root.className='cream center foundry'
+  root.classList.toggle('firstPiece',v.length<=1)
+  root.classList.toggle('emptyForge',!v.length)
   const bar=node('header',root)
-  node('h2',bar,'收藏工坊')
-  node('small',bar,'金幣 '+(p.wallet||0)+'　琥珀 '+(p.amber||0))
+  node('h2',bar,'收藏')
+  if(v.length)node('small',bar,'金幣 '+(p.wallet||0)+'　琥珀 '+(p.amber||0))
   closeIcon(bar,leave)
-  const layout=node('div',root,null,'wishDuo'),left=node('div',layout),nav=node('div',left,null,'forgeActions')
-  for(const a of ['全部','裝備','寶石','可攜帶']){
-   const b=button(nav,a,()=>{filter=a;confirmKey=null;show(root)},a===filter?'teal':'soft')
-   b.ariaPressed=String(a===filter)
+  if(!v.length){
+   textLine(root,'擊敗首章首領，帶回第一件永久收藏。')
+   const ft=node('footer',root,null,'forgeActions')
+   button(ft,'查看旅圖',()=>openModal('atlas'),'green')
+   return
   }
-  const list=node('div',left,null,'forgeList')
-  for(const i of shown.slice().reverse()){
-   const b=button(list,'',()=>{key=i.key;confirmKey=null;show(root)},'wishTile')
-   b.dataset.itemId=i.id;b.dataset.collectionKey=i.key;b.dataset.grade=i.rank;b.title=title(i)
-   b.ariaPressed=String(i===q);icon(b,i.id)
-   node('small',b,'+'+i.plus)
+  const layout=node('div',root,null,'wishDuo')
+  if(v.length>1){
+   const left=node('div',layout,null,'shelfPage')
+   const nav=node('div',left,null,'forgeActions')
+   for(const a of ['全部','裝備','寶石','可攜帶']){
+    const b=button(nav,a,()=>{filter=a;confirmKey=null;smith=false;show(root)},a===filter?'teal':'soft')
+    b.ariaPressed=String(a===filter)
+   }
+   const list=node('div',left,null,'forgeList')
+   for(const i of shown.slice().reverse()){
+    const b=button(list,'',()=>{key=i.key;confirmKey=null;smith=false;show(root)},'wishTile')
+    b.dataset.itemId=i.id;b.dataset.collectionKey=i.key;b.dataset.grade=i.rank
+    b.title=b.ariaLabel=title(i)
+    b.ariaPressed=String(i===q);icon(b,i.id)
+    if(i.plus)node('small',b,'+'+i.plus)
+   }
+   list.scrollTop=scroll
   }
-  list.scrollTop=scroll
   const panel=node('div',layout,null,'forgeDetail')
-  if(!q){node('h3',panel,'尚未收藏');textLine(panel,'擊敗章節最終首領，即有機會把物品永久帶回主城。首次通關必得一件。');return}
+  if(!q){textLine(panel,'這一類尚未收藏。');return}
   key=q.key
   const part=Voyage.slot(q.id),usable=Voyage.stock().includes(q.id)
-  const heading=node('h3',panel,title(q));heading.dataset.grade=q.rank
-  textLine(panel,(usable?part:'切換至相容職業或武器方向')+'　·　'+db[q.id].area+' 格')
-  textLine(panel,gear(q)?equipmentText({...q,l:1}):db[q.id].effect)
-  const actions=node('div',panel,null,'forgeActions')
+  const engraving=!!q.offer||smith
+  const top=node('div',panel,null,'itemFocus')
+  const pic=icon(top,q.id)
+  pic.dataset.grade=q.rank
+  const caption=node('div',top)
+  const heading=node('h3',caption,title(q));heading.dataset.grade=q.rank
+  textLine(caption,(usable?part:'換職業或武器後可帶')+'　·　'+db[q.id].area+' 格')
+  if(!engraving)textLine(panel,gear(q)?equipmentText({...q,l:1}):db[q.id].effect)
+  const gain=support(q)?'連接技能冷卻 −4%':isCut(q)?'鑲嵌目標效能 +4%':skill(q)?'技能主數值 +4%':'裝備效能 +4%'
   function commit(){
    gold=p.wallet||0
    Voyage.plant(Voyage.stance());hero.max=hero.hp=maxLife()
    saveGame();sound('forge');confirmKey=null;show(root)
   }
-  function purchase(label,cost,amber,go,style='soft'){
-   const b=button(actions,label+'　'+cost+' 金'+(amber?' + '+amber+' 琥珀':''),()=>{
-    if(!atHome()||!v.includes(q)||(p.wallet||0)<cost||(p.amber||0)<amber)return
+  function purchase(actions,label,cost,amber,go,style='soft'){
+   const needGold=Math.max(0,cost-(p.wallet||0)),needAmber=Math.max(0,amber-(p.amber||0))
+   const b=button(actions,'',()=>{
+    if(!atHome()||modal!=='relics'||key!==q.key||!v.includes(q)||!b.isConnected||(p.wallet||0)<cost||(p.amber||0)<amber)return
     p.wallet-=cost;p.amber=(p.amber||0)-amber;go();commit()
    },style)
-   b.disabled=(p.wallet||0)<cost||(p.amber||0)<amber
+   node('span',b,label)
+   const costText=cost+' 金幣'+(amber?' · '+amber+' 琥珀':'')
+   const short=[needGold?needGold+' 金幣':'',needAmber?needAmber+' 琥珀':''].filter(Boolean).join('、')
+   node('small',b,costText)
+   if(short)node('small',b,'欠 '+short,'missingCost')
+   b.disabled=!!short
   }
   if(q.offer){
    const {at,mod}=q.offer
-   textLine(panel,'新詞條　'+names[mod].join(' · '))
-   button(actions,'保留原詞條',()=>{delete q.offer;commit()})
-   button(actions,'換成新詞條',()=>{q.mods[at]=mod;delete q.offer;commit()},'green')
+   node('small',panel,'重鑄完成。保留一項，下趟生效。')
+   const swap=node('div',panel,null,'swapTerms')
+   for(const [m,label] of [[q.mods[at],'保留原詞條'],[mod,'換成新詞條']]){
+    const b=button(swap,'',()=>{
+     if(!b.isConnected||!q.offer)return
+     q.mods[at]=m;delete q.offer;commit()
+    },m===mod?'green':'soft')
+    node('span',b,label);node('b',b,names[m].join(' · '))
+   }
   }else{
-   if(q.plus<5)purchase('永久強化 +'+q.plus+' → +'+(q.plus+1),50*2**q.plus,0,()=>q.plus++,'green')
-   if(q.rank<3)purchase('升至'+grades[q.rank+1],q.rank===1?300:900,q.rank===1?3:8,()=>{
-    q.mods.push(pick(Object.keys(Relics.traits).filter(m=>!q.mods.includes(m))));q.rank++
-   })
-  }
-  for(const [j,m] of q.mods.entries()){
-   const line=node('div',panel,null,'modRow')
-   node('span',line,names[m].join(' · '))
-   if(Relics.traits[m]&&!q.offer){
-    const b=button(line,'重鑄',()=>{
-     if(!atHome()||!v.includes(q)||q.offer||!(p.wallet>=100&&p.amber>=1))return
-     p.wallet-=100;p.amber--
-     q.offer={at:j,mod:pick(Object.keys(Relics.traits).filter(x=>!q.mods.includes(x)))}
-     commit()
+   if(engraving){
+    node('small',panel,'下趟生效　·　每級'+gain)
+    const actions=node('div',panel,null,'forgeActions prices')
+    if(q.plus<5)purchase(actions,'強化 +'+q.plus+' → +'+(q.plus+1),50*2**q.plus,0,()=>q.plus++,'green')
+    if(q.rank<3)purchase(actions,'升至'+grades[q.rank+1],q.rank===1?300:900,q.rank===1?3:8,()=>{
+     q.mods.push(pick(Object.keys(Relics.traits).filter(m=>!q.mods.includes(m))));q.rank++
     })
-    b.disabled=!(p.wallet>=100&&p.amber>=1);b.title='100 金幣及 1 琥珀，可保留舊詞條'
+   }
+   for(const [j,m] of q.mods.entries()){
+    const line=node('div',panel,null,'modRow')
+    node('span',line,names[m].join(' · '))
+    if(engraving&&Relics.traits[m])purchase(line,'重鑄',100,1,()=>{
+     q.offer={at:j,mod:pick(Object.keys(Relics.traits).filter(x=>!q.mods.includes(x)))}
+    })
    }
   }
-  const gain=support(q)?'連接技能冷卻 −4%':isCut(q)?'鑲嵌目標效能 +4%':skill(q)?'技能主數值 +4%':'裝備效能 +4%'
-  node('small',panel,'每級'+gain+'，下趟生效。重鑄需 100 金幣及 1 琥珀。')
-  const footer=node('footer',root,null,'forgeActions')
-  button(footer,'試裝',()=>{leave();enterLab()}).disabled=!Voyage.ready('lab')
-  if(v.some(i=>i!==q&&i.id===q.id)){
-   button(footer,confirmKey===key?'確認分解？':'分解重複款 +'+q.rank+' 琥珀',()=>{
-    if(confirmKey!==q.key){confirmKey=q.key;show(root);return}
-    if(!v.includes(q)||!v.some(i=>i!==q&&i.id===q.id))return
+  if(confirmKey===q.key){
+   const question=node('div',panel,null,'recycleItem')
+   textLine(question,'永久分解這件'+db[q.id].name+'？已裝備的版本會換回另一件。')
+   const actions=node('div',question,null,'forgeActions')
+   button(actions,'取消',()=>{confirmKey=null;show(root)},'soft')
+   const destroy=button(actions,'確認分解　+'+q.rank+' 琥珀',()=>{
+    if(!destroy.isConnected||!atHome()||confirmKey!==q.key||!v.includes(q)||!v.some(i=>i!==q&&i.id===q.id))return
     v.splice(v.indexOf(q),1);p.amber=(p.amber||0)+q.rank
-    for(const map of Object.values(p.equips))if(map[q.id]===q.key)delete map[q.id]
-    commit()
-   })
+    for(const map of Object.values(p.equips||{}))if(map[q.id]===q.key)delete map[q.id]
+    reset();commit()
+   },'danger')
+   question.scrollIntoView({block:'nearest'})
+   return
   }
-  if(usable)button(footer,'選用並編排',()=>{equips[q.id]=q.key;commit();Outfit.open(q.id)},'teal')
-  button(footer,'返回',leave)
+  const footer=node('footer',root,null,'forgeActions')
+  if(!q.offer){
+   if(engraving&&v.some(i=>i!==q&&i.id===q.id)){
+    button(footer,'分解重複款',()=>{confirmKey=q.key;show(root)},'soft')
+   }
+   button(footer,engraving?'物品':'強化',()=>{smith=!engraving;show(root)},'soft').ariaExpanded=String(engraving)
+  }
+  if(usable&&Voyage.ready('lab'))button(footer,'試裝',()=>tryOn(q),'teal')
+  if(usable)button(footer,'編入旅裝',()=>{
+   if(!atHome()||!v.includes(q))return
+   const equips=(p.equips??={})[tag]??={}
+   equips[q.id]=q.key;commit();Outfit.open(q.id)
+  },'green')
+  else button(footer,'到公會',()=>{leave();GuildHall.open()},'green')
  }
- return {show,title,lines}
+ return {show,title,lines,reset}
 })()

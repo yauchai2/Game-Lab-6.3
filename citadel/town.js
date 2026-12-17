@@ -63,6 +63,7 @@ const Town=(()=>{
   to=null
   if(id==='guild')GuildHall.open()
   if(id==='gate'){
+   profile.rangBell=true;sound('gateBell')
    if(profile.completed&&!pausedJourney)openModal('atlas')
    else start()
   }
@@ -98,10 +99,25 @@ const Town=(()=>{
   return q.d<2.17?q.p:null
  }
  function visit(){
+  if(Postbird.atForge&&Spring.ready())return interact('font')
   const q=nearest()
   if(q?.role)GuildHall.open(q.role)
   else if(q)interact(q.id)
   else hint()
+ }
+ function lead(){
+  const exit=sites.find(s=>s.id==='gate')
+  if(distance(where,exit)<1.58){interact('gate');return}
+  aim(exit);sound('path')
+ }
+ function guide(){
+  const exit=sites.find(s=>s.id==='gate')
+  const gate=distance(where,exit)<1.58
+  if(gate)return {x:exit.x+.87,z:exit.z+.52,h:1.28,mode:'gate'}
+  map.walk.hunt.find(exit.x,exit.z)
+  const next=map.walk.hunt.steer(where.x,where.z,2.65)
+  const d=distance(next,where)||1,k=Math.min(d,2.38)/d
+  return {x:where.x+(next.x-where.x)*k,z:where.z+(next.z-where.z)*k,h:1.35,mode:'town',point:next,origin:where,waiting:!to&&idle>4}
  }
  let hoverId=null
  function unhover(){hoverId=null}
@@ -114,8 +130,23 @@ const Town=(()=>{
   }
   const letter=lost().find(q=>hitAt(q,1.119,.74))
   if(letter)return command('遺失的信件',()=>aim(letter),'前往拾取')
-  const person=roles.find(q=>hitAt(q,.811,.731))
-  if(person)return command(guild[person.role].name,()=>GuildHall.open(person.role),'查看角色')
+  const bell=sites.find(s=>s.id==='gate')
+  if(hitAt({x:bell.obj.x,z:bell.obj.z+.8},3.12,.89)){
+   if(preview)hoverId='gate'
+   return command('城門鐘',()=>interact('gate'),'啟程')
+  }
+  if(Postbird.hit(p)&&Postbird.atForge&&Spring.ready())return command('引路鳥',()=>interact('font'),'強化裝備')
+  if(Postbird.hit(p))return track?command('引路鳥',()=>aim(track),'找信件'):
+   command('引路鳥',lead,'跟到城門')
+  const person=roles.find(q=>hitAt(q,.88,.9))
+  if(person)return command(guild[person.role].name,()=>{
+   if(pausedJourney||!prefs.minimal)GuildHall.open(person.role)
+   else{
+    moveToRole(person.role,Voyage.stance(person.role))
+    if(prefs.motion)playMove('H04','S')
+   }
+  },'同行')
+  if(hitAt(where,.84,.88))return command('出發旅裝',()=>showBag(true),'打開背包')
   const sign=sites.find(q=>hitAt(q.obj,q.h+.35,q.id==='guild'?1.956:q.id==='gate'?1.724:1.319))
   if(preview&&sign)hoverId=sign.id
   if(sign)return command(sign.name,()=>interact(sign.id),sign.id==='gate'?'出發':'互動')
@@ -199,6 +230,20 @@ const Town=(()=>{
  function marks(){
   if(modal||showingPanel())return
   const w=world3D,t=w.clock
+  Postbird.tool(ctx,w)
+  if(prefs.minimal&&distance(where,CityMap.gate)<4){
+   const bell=w.project(CityMap.gate.x,CityMap.gate.z+.8,3.18)
+   const n=prefs.motion?(t%2.7)/2.7:0
+   ctx.save()
+   ctx.globalAlpha=prefs.motion?1-n:1
+   shine(ctx,bell.x+.25*w.units,bell.y-.18*w.units,9,'#fff3ac')
+   if(n<.48&&prefs.motion)for(const s of [-1,1]){
+    const a=.6+n*.57
+    ctx.beginPath();ctx.ellipse(bell.x,bell.y,w.units*a,w.units*a,0,s<0?2.71:-.43,s<0?3.57:.43)
+    ctx.strokeStyle='#ffeda2';ctx.lineWidth=2;ctx.stroke()
+   }
+   ctx.restore()
+  }
   if(to){
    const p=w.project(to.x,to.z,.051)
    dot(ctx,p.x,p.y,w.units*.372,w.units*.225,'#fff9b6',2)
@@ -229,7 +274,7 @@ const Town=(()=>{
   }
  }
  function paint(){
-  const panel=showingPanel(),zoom=bound(prefs.zoom,.7,1.59)*(narrow&&!panel?1.64:1)
+  const panel=showingPanel()&&!window.Pouch?.owns(),zoom=bound(prefs.zoom,.7,1.59)*(narrow&&!panel?1.64:1)
   const w=world3D
   if(!map||w.data!==map.s)ensure()
   w.frameAt({...where,mode:'camp',time:elapsed,motion:prefs.motion,panel,paused:!!modal,zoom,span:panel?17.67:24,
@@ -258,7 +303,7 @@ const Town=(()=>{
   const active=atHome()&&atCamp()&&!modal
   $('townSigns').hidden=!active
   const away=active&&distance(where,CityMap.spawn)>8.57
-  $('home').hidden=!away&&home||!prep()||!!lab||!!trial||!!modal
+  $('home').hidden=prefs.minimal||!away&&home||!prep()||!!lab||!!trial||!!modal
   if(!$('home').hidden&&$('home').dataset.mode!==(away?'plaza':'home')){
    const b=$('home')
    b.dataset.mode=away?'plaza':'home';b.lastChild.data=away?'廣場':'回城'
@@ -268,7 +313,7 @@ const Town=(()=>{
   const q=nearest(),w=world3D,unit=w.units,group=[]
   for(const p of sites){
    const {el,key,word}=labels[p.id],lit=q===p,sub=p.id==='smith'||p.id==='harbor',small=p.id==='font'
-   const screen=w.project(p.obj.x,p.obj.z)
+   const screen=scenePosition(w.project(p.obj.x,p.obj.z))
    const size=small?91:p.id==='gate'?114:139
    let x=screen.x+(p.id==='guild'?.453:small?-1.042:0)*unit,y=screen.y+(p.id==='guild'?2.26:p.id==='gate'?.821:small?.912:1.453)*unit
    let visible=true
@@ -284,14 +329,12 @@ const Town=(()=>{
     if(sub)visible=visible&&distance(where,p.obj)<10.18
    }
    if(prefs.minimal){
-    const show=lit||hoverId===p.id||focus===p.id||el.matches(':focus-visible')
-    if(!show&&p.id!=='gate')visible=false
-    if(narrow&&p.id==='gate'){
-     x=320;y=1277;visible=!q||q===p
-    }
-    if(narrow&&show&&p.id!=='gate'){
-     x=bound(320+2.06*(screen.x-600),114,526)
-     y=bound(screen.y*2.06+93,121,1130)
+    const show=(lit&&(!['gate','font'].includes(p.id)||p.id==='font'&&Spring.ready()))||hoverId===p.id||focus===p.id||el.matches(':focus-visible')
+    if(!show)visible=false
+    if(narrow&&show){
+     const at=Wander.screen(screen)
+     x=bound(at.x,114,526)
+     y=bound(at.y+93,121,1130)
      visible=true
     }
    }
@@ -311,6 +354,6 @@ const Town=(()=>{
    }
   }
  }
- return {setup,sync,step,paint,tap,hit,unhover,visit,back,ensure,hint,toggleMail,postRoute,get tracking(){return !!track},get where(){return where},get map(){return map},get people(){return roles}}
+ return {setup,sync,step,paint,lead,guide,tap,hit,unhover,visit,back,ensure,hint,toggleMail,postRoute,get tracking(){return !!track},get where(){return where},get map(){return map},get people(){return roles}}
 })()
 Town.setup()

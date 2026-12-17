@@ -317,5 +317,5 @@ function applyWish(rule){
  for(const step of historyStack)step.run.tracked=run.tracked
  saveGame();clearPanel()
  const id=wishedId()
- say(!run.tracked?'已取消追蹤':id?'下次補貨會提供 '+db[id].name:rule.path?'已集齊流派所需物品':'已集齊這組配方的物品')
+ say(!run.tracked?'已取消追蹤':id?'下次四選一會提供 '+db[id].name:rule.path?'已集齊流派所需物品':'已集齊這組配方的物品')
 }

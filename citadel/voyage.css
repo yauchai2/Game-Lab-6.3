@@ -1,69 +1,11 @@
-/* Travel case. A felt lining and a shared grid scale tie the city and the field together. */
-#outfit{width:916px;padding:22px 26px 24px;display:grid;gap:17px;background:radial-gradient(ellipse at 30% 8%,#fff7e1,#ffdfb8);border-radius:32px}
-#outfit header{gap:14px;position:relative}
-#outfit header canvas{position:static;flex:none;width:66px;height:66px;border-radius:50%;background:linear-gradient(#ffb14c,#ffdb9a);border:3px solid #fffbec;box-shadow:0 2px 0 #e1a557,0 4px 9px #7139082a}
-#outfit header h2{font-size:28px;letter-spacing:2px}
-#outfit header span,.growthHint{color:#995521}
-#outfit .icon{margin-left:5px}
-.kitCount{margin-left:auto;color:#77431a;font-size:17px;padding:7px 17px;border-radius:40px;background:#e8953b29;box-shadow:inset 0 2px 1px #8b421823,0 2px 1px #fff8}
-.kitPair{display:grid;grid-template-columns:432px 1fr;gap:23px}
-.satchel{position:relative;display:grid;place-content:center;height:409px;background:radial-gradient(ellipse at 70% 20%,#3b9683,#216358);border-radius:27px;border:6px solid #b47140;box-shadow:0 3px #874728,inset 0 5px 12px #19312170,0 4px 10px #6f301729;padding-bottom:26px}
-.satchel::before{content:"";position:absolute;inset:9px;border:2px dashed #e3fbaa66;border-radius:17px;pointer-events:none}
-.kitGrid{position:relative;isolation:isolate}
-#outfit .kitCell{position:absolute;border-radius:16%;background:linear-gradient(122deg,#164c47b8,#175f57a3);border:0;box-shadow:inset 0 4px 5px #0c303669,0 2px 1px #beffd434;padding:0;translate:0;cursor:pointer}
-#outfit .kitCell.marked{background:#f3c65455;box-shadow:inset 0 0 0 3px #ffe680}
-#outfit .kitCell:hover{background:#ddffe544}
-#outfit .kitCell.can{background:#8cdd78a8;box-shadow:inset 0 0 0 3px #dcffc1}
-#outfit .kitCell.bad{background:#ec725d9e;box-shadow:inset 0 0 0 3px #ffb88d}
-.kitGrid .worn,.kitLift{position:absolute;z-index:1;filter:drop-shadow(0 5px 4px #17201e73)}
-.kitLift{opacity:.86;filter:drop-shadow(0 12px 8px #30130a6c);scale:1.02;transform-origin:left top;z-index:4}
-.kitStatus{position:absolute;bottom:18px;text-align:center;color:#fff3cd;left:0;width:100%;font-size:15px;letter-spacing:.3px}
-.kitStatus.oops{color:#ffcea7}
-.kitBench{display:flex;flex-direction:column;justify-content:space-between;gap:12px}
-.kitShelf{display:grid;grid-template-columns:repeat(6,1fr);align-content:center;gap:9px;flex:1}
-#outfit .shelfItem{position:relative;min-width:0;padding:6px;height:59px;border-radius:15px;background:#fff1d5;border:2px solid #fff8e8;cursor:grab;box-shadow:0 3px #e3b37d,0 5px 9px #8f521f2b}
-.kitShelf:has(:nth-child(6):last-child){grid-template-columns:repeat(3,1fr);gap:12px}
-#outfit .kitShelf:has(:nth-child(6):last-child) button{height:98px;padding:12px;border-radius:23px}
-#outfit .shelfItem img{width:100%;height:100%;filter:drop-shadow(0 3px 2px #8a440b40)}
-#outfit .shelfItem.inKit::after{content:"✓";position:absolute;right:-3px;top:-4px;display:grid;place-items:center;border-radius:50%;background:#20875c;color:white;font-size:15px;line-height:1;width:21px;height:21px;border:2px solid #f7ffd2;box-shadow:0 2px 2px #66300e47}
-#outfit .shelfItem[aria-pressed=true]{background:#ffdc81;border-color:#ffac25;box-shadow:inset 0 0 0 3px #fffcce,0 2px #cd782b,0 0 12px #ffbb47a8}
-.kitInfo{min-height:170px;display:flex;flex-direction:column;gap:6px;padding:12px 15px 14px;background:#fffbeb95;border:1px solid #fffae8;border-radius:20px}
-.kitInfo h3{display:flex;align-items:center;gap:9px;font-size:20px}
-.kitInfo h3 img{width:34px;height:34px}
-.kitInfo small{margin-left:auto;font-size:14px;color:#93612e}
-.kitInfo p{color:#71431f;font-size:15px;font-weight:600}
-.kitAct{margin-top:auto;display:flex;align-items:center;justify-content:flex-end;gap:12px}
-.kitAct span{color:#91613c;font-size:14px}
-#kitDone{height:47px;width:203px;letter-spacing:1px;font-size:19px;flex-direction:row-reverse;margin-left:auto}
-.growthHint{font-size:15px;margin-left:5px}
 #returnTrip{width:485px;padding:28px;text-align:center}
 #returnTrip h2,#returnTrip footer{justify-content:center}
 #returnTrip p{margin:13px auto 20px}
 #returnTrip p+p{font-weight:600;color:#865533}
-.narrow #outfit{width:598px;gap:25px;padding:26px}
-.narrow .kitPair{grid-template-columns:100%;gap:22px}
-.narrow .satchel{height:541px;padding-bottom:27px}
-.narrow .kitBench{gap:25px}
-.narrow .kitShelf{gap:13px}
-.narrow #outfit .shelfItem{height:76px}
-.narrow #outfit .kitShelf:has(:nth-child(6):last-child) button{height:108px}
-.narrow .kitInfo{min-height:211px;padding:15px 20px}
-.narrow .kitInfo p,.narrow #outfit button,.narrow .kitCount,.narrow .kitStatus,.narrow #outfit small,.narrow #outfit span{font-size:20px}
-.narrow #outfit header h2{font-size:33px}
-.narrow .kitInfo h3{font-size:26px}
-.narrow #outfit footer{flex-wrap:wrap}
-.narrow #outfit .growthHint{width:100%;text-align:center;order:-1}
-.narrow #kitDone{height:59px}
-.narrow #outfit header .icon{width:51px;height:51px}
 .narrow #returnTrip{width:562px;font-size:22px}
 .narrow #returnTrip button{font-size:23px}
 @keyframes setOnShelf{from{opacity:0;translate:0 -8px;scale:.87}67%{scale:1.04}to{opacity:1;translate:0 0;scale:1}}
-main:not(.still) #outfit:not([hidden]) :is(.shelfItem,.worn.arriving){animation:setOnShelf .32s var(--delay,0ms) backwards}
 @keyframes joinFlash{0%{opacity:0;scale:.25}58%{opacity:1;scale:1.52}100%{scale:1}}
-main:not(.still) #outfit .joining{animation:joinFlash .36s backwards}
-main:not(.still) #outfit .inKit::after{animation:buttonIn .22s both}
-
-
 #controls #travelButton{top:15px;right:17px;padding:0;width:59px;height:59px;background:none;border:0;border-radius:50%;box-shadow:0 4px 8px #46270742;transition:scale .16s,filter .2s}
 #controls #travelButton svg{width:100%;height:100%;stroke:none;display:block;filter:drop-shadow(0 2px #844625)}
 #controls #travelButton:hover{scale:1.08}

@@ -16,7 +16,7 @@ const {pathToFileURL}=require('node:url')
   await page.waitForFunction('typeof initialized!=="undefined"&&initialized&&Town.map')
   page.setDefaultTimeout(4800)
   // A ten-minute input rehearsal. The simulation clock includes time to
-  // read, choose and shop. No teleports, forced kills, stat edits, or loot
+  // read, collect, return and upgrade. No teleports, forced kills, stat edits, or loot
   // injections. Movement and aim are reconsidered only ~4 times a second.
   for(const role of (process.argv.length>2?process.argv.slice(2):['knight','warrior','mage','ranger','assassin'])){
    const trace=await page.evaluate(({role,seed,slow})=>{
@@ -26,7 +26,7 @@ const {pathToFileURL}=require('node:url')
     prefs.selectedChapter=0;prefs.audio=false;prefs.minimal=prefs.tips=true
     reset(false);renderUI()
     const log=[],times={},fps=60,limit=fps*600
-    let n=0,move=0,firstStruck=0,lastDodge=-100,lastMagic=-100,failures=0,tries=0,linked=false,imprinted=false
+    let n=0,move=0,firstStruck=0,lastDodge=-100,lastMagic=-100,failures=0,tries=0,linked=false
     const now=()=>Math.round(n/fps)
     const read=seconds=>{n=Math.min(limit,n+seconds*fps)}
     const mark=id=>{times[id]??=now()}
@@ -78,48 +78,27 @@ const {pathToFileURL}=require('node:url')
      }
      if(phase==='blessing'){mark('blessing');read(23);chooseBoon(run.choices[0])}
      if(phase==='shop'){
-      if(!validate({...snapshot(),profile}))throw Error('save at '+wave)
-      if(wave===2&&!bought){
-       read(14);chooseShop(2);renderUI()
-       const b=$('buyLink')
-       if(!b||b.disabled)throw Error('no first preview')
-       read(8);b.click();clearSelection()
-       linked=!!(profile.lessonBits&64);mark('join')
+      if(!TrailUI.active()||!validate({...snapshot(),profile}))throw Error('no field choice at '+wave)
+      const drops=[...document.querySelectorAll('#finds .fieldDrop')]
+      if(drops.length!==4||$('finds').hidden||Pouch.visible())throw Error('expected four drops')
+      const coins=profile.wallet
+      // Read the first linked support, then favour compatible gear.
+      const j=wave===2?2:offers.findIndex((id,k)=>{
+       const p=TrailUI.plan(k)
+       return p.host||p.link||p.q
+      })
+      const i=Math.max(0,j)
+      read(slow?24:13)
+      drops[i].click()
+      if(bought||!document.querySelector('.takeDrop'))throw Error('no preview at '+wave)
+      read(slow?16:9)
+      document.querySelector('.takeDrop').click()
+      if(!bought||bought!==offers[i]||profile.wallet!==coins||bagOpen)throw Error('could not collect '+offers[i])
+      if(wave===2){
+       linked=!!(profile.lessonBits&64)&&inventory.some(i=>inventory.some(o=>supports(i,o)))
+       mark('join')
       }
-      if(wave===3&&!imprinted){
-       read(11);$('openHaul').click();read(10)
-       const before=hero.max
-       $('inscribe').click()
-       imprinted=hero.max===before+20;mark('stamp');clearSelection()
-      }
-      if(wave===4)read(14)
-      if(wave===5){
-       if(!run.haul.some(q=>Relics.rare(q)))throw Error('missing boss reward')
-       $('openHaul').click();read(8)
-       if(!$('relics').querySelector('.wishDetail.golden'))throw Error('wrong focus on boss loot')
-       const b=$('inscribe')||$('packLoot')
-       if(b&&!b.disabled)b.click()
-       else leave()
-       clearSelection();mark('rare')
-      }
-      if(wave===6&&$('tryLesson')&&!currentDetour()){
-       $('tryLesson').click()
-       if(currentDetour()?.kind!=='trial')throw Error('detour failed')
-       mark('pin')
-      }
-      if(wave===7&&$('tryLesson')){
-       $('tryLesson').click();read(7)
-       const button=$('recipes').querySelector('[data-recipe="infuse"] .craftAction .green')
-       if(!button)throw Error('missed infusion')
-       button.click()
-       if(!inventory.some(i=>i.infused)||run.crafts!==1)throw Error('no craft')
-       clearSelection();mark('craft')
-      }
-      if(!bought){
-       const j=offers.findIndex(id=>!isCut({id})&&vacancy({id,r:0})&&costOf(id)<=gold)
-       if(j>=0){chooseShop(j);autoPlace(storeItem);clearSelection()}
-      }
-      read(slow?41:wave<=4?18:24)
+      read(slow?8:5)
      }
      if(n>=limit)break
      tries++;start()
@@ -137,16 +116,36 @@ const {pathToFileURL}=require('node:url')
       if(journey.totems)mark('trial')
      }
      log.push([now(),phase,run.cleared,Math.round(hero.hp),stageStats?.taken])
-     if(phase==='shop')mark('shop')
+     if(phase==='shop')mark('loot')
      if(phase==='blessing')mark('blessing')
     }
-    return {times,elapsed:now(),phase,failures,cleared:run.cleared,linked,imprinted,bits:profile.lessonBits,log}
+    const cleared=run.cleared,endedAs=phase
+    let improved=false,restarted=false
+    if(phase==='victory'){
+     mark('return');read(slow?26:14)
+     if(!profile.completed||profile.vault.length!==1)throw Error('missing first boss reward')
+     $('finish').querySelector('button.green').click()
+     if(!atHome())throw Error('return to town')
+     read(slow?34:18);Spring.open()
+     const workshop=$('relics')
+     const engrave=[...workshop.querySelectorAll('button')].find(b=>b.innerText==='強化')
+     if(!engrave)throw Error('upgrade unavailable')
+     engrave.click()
+     const plus=workshop.querySelector('.forgeActions button.green')
+     const wallet=profile.wallet
+     if(!plus||plus.disabled)throw Error('cannot afford first upgrade '+wallet)
+     read(slow?28:15);plus.click()
+     improved=profile.vault[0].plus===1&&profile.wallet===wallet-50
+     mark('upgrade');leave();read(slow?19:9)
+     start();restarted=phase==='fight'&&wave===1
+     mark('nextTrip')
+    }
+    return {times,elapsed:now(),phase:endedAs,failures,cleared,linked,improved,restarted,bits:profile.lessonBits,log}
    },{role,seed:Number(process.env.SEED||2671),slow:!!process.env.SLOW})
    console.log(role,JSON.stringify(trace))
-   assert(trace.linked&&trace.imprinted)
-   assert(trace.times.firstHit<60&&trace.times.shop<125)
+   assert(trace.linked&&trace.times.firstHit<60&&trace.times.loot<125)
    assert(trace.cleared>=3&&trace.times.boss<=600)
-   if(trace.times.pin&&trace.cleared>=6)assert(trace.times.trial&&trace.times.craft)
+   if(!process.env.SLOW)assert(trace.cleared===4&&trace.improved&&trace.restarted&&trace.times.nextTrip<600)
   }
   assert.deepEqual(errors,[])
  }finally{await browser.close()}

@@ -70,7 +70,7 @@ for(const [key,k] of Object.entries(guild)){
 const profession=(key=job)=>guild[key]
 // The timestamps and motion ids retain their original meaning, while the
 // names on the contact sheet describe the implement that is now in hand.
-const actionGroupNames=['戰鬥','防守與商店','移動','進階招式','施法','受擊與復原','合成與獎勵','角色演出']
+const actionGroupNames=['戰鬥','防守與整備','移動','進階招式','施法','受擊與復原','合成與獎勵','角色演出']
 function actionName(code,key,kit){
  if(kit==='sword')return model.moves[code].name
  const role=guild[key],tool=role.kit.find(b=>b.id===kit).name

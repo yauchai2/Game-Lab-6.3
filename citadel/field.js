@@ -49,19 +49,20 @@ function makeFrame(signals){
   }
  }
  const mode=phase==='fight'?(leg.isBoss?'boss':leg.danger||trial?'combat':'travel'):'camp'
- const panel=showingPanel()
+ const panel=showingPanel()&&!window.Pouch?.owns()
  const framing=narrow&&!panel?1.68:1
  return {...toMetres(hero),mode,time:elapsed,motion:prefs.motion,grey:phase==='lose',zoom:bound(prefs.zoom,.7,1.59)*framing,
   panel,paused:!!modal,hero:anim&&{...anim,lights:signals?.lights,flash:hero.flash>0},
-  sites:!lab&&prep()?journey.sites:null,actors,marketFocus:panel||campHover===2,goods:offers,paid:bought}
+  sites:null,actors,marketFocus:panel||campHover===2,goods:offers,paid:bought}
 }
 function syncSites(){
+ if(!atHome()&&!lab)return
  if(!world3D?.units||!atCamp()||modal||!journey?.sites?.length)return
  const nodes=['visit','depart','vendor'],t=world3D.units
  const taken=[]
  $('visit').hidden=!Voyage.ready('stars')
  for(const j of [1,0,2]){
-  const s=journey.sites[j],p=world3D.project(s.x,s.z),b=$(nodes[j])
+  const s=journey.sites[j],p=scenePosition(world3D.project(s.x,s.z)),b=$(nodes[j])
   const w=narrow?[169,164,228][j]:[130,132,160][j]
   const h=narrow?88:bound((j===1?2:2.19)*t,69,155)
   let x=bound(p.x,w*.5+12,1188-w*.5),y=bound(p.y+[37,46,53][j],122,595)
@@ -153,7 +154,16 @@ function paintDiscovery(){
   if(journey.used.includes(i))continue
   const p=world3D.project(s.x,s.z,1.92)
   if(p.x<0||p.x>1200||p.y<0||p.y>676)continue
-  const q=p.y+5*Math.sin(t*3)
+  const q=p.y+(prefs.motion?5*Math.sin(t*3):0)
+  if(prefs.minimal){
+   if(s.kind!=='chest'||!active('C07'))continue
+   const d=Math.hypot(hero.x/METRE-s.x,hero.y/METRE-s.z)
+   if(d<6){
+    const glint=prefs.motion?Math.max(0,Math.sin(t*3.8)):1
+    if(glint>.04)shine(ctx,p.x+.22*world3D.units,q,13*glint,'#ffec86')
+   }
+   continue
+  }
   const color={chest:'#ffb334',ward:'#9d66ff',spring:'#40ecff',trial:'#ff81cd'}[s.kind]
   shine(ctx,p.x,q,14,color)
   star(ctx,p.x,q,8,'#fff49e',4)
@@ -191,7 +201,7 @@ function bearingMarkers(){
  const t=world3D.clock
  const project=p=>{
   const q=projectPoint(p,.62)
-  return narrow?{x:q.x*2.06-916,y:q.y*2.06}:q
+  return Wander.screen(q)
  }
  const a=project(hero),frame=narrow?[43,596,174,965]:[36,1164,93,563]
  function guide(target,enemy=false){
@@ -219,8 +229,9 @@ function bearingMarkers(){
  }
  if(leg.guide&&(!leg.active||leg.guide.site)&&(!Postbird.visible||leg.guide.site))guide(toGame(leg.guide))
  let count=0
- for(const m of mobs){
-  if(count===4)break
+ const visibleThreats=prefs.minimal?mobs.filter(m=>m.hp>0&&!m.crystal).sort((a,b)=>dist(hero,a)-dist(hero,b)):mobs
+ for(const m of visibleThreats){
+  if(count===(prefs.minimal?1:4))break
   if(m.hp<=0||m.crystal)continue
   const v=project(m)
   if(v.x<0||v.x>frame[1]+36||v.y<0||v.y>frame[3]+64){guide(m,true);count++}
@@ -262,7 +273,8 @@ function paintField(){
  syncSites()
  Dungeons.draw();Wilds.draw();Schools.draw();Crossroads.draw();Hollows.draw()
  if(ended())return
- if(atCamp())paintDeparture()
+ if(atCamp()&&lab)paintDeparture()
+ if(!lab&&!trial)window.TrailUI?.frame()
  paintDiscovery()
  for(const f of fx)if(f.type==='prize'&&f.t>f.delay&&prefs.motion)atObject(f,()=>{
   const u=(f.t-f.delay)/(f.life-f.delay)

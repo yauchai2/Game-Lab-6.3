@@ -201,7 +201,7 @@ function finishWave(){
  resetChoice();clearActions();bagOpen=false;bolts=[];droplets=[];combo=0;coins=[];skills=[];tasks=[];hazards=[];fx=[]
  campAfterWave(won)
  Object.assign(hero,{shield:0,dash:0,flash:0,chill:0,dir:'SE'})
- playMove(won?'A08':'B05','SE');sound('win');saveGame();renderUI()
+ playMove(won?'A08':'B05','SE');sound(won&&report.prize?'keepsake':'win');saveGame();renderUI()
  if(!won&&phase==='shop')campReward()
 }
 function chooseBoon(k){

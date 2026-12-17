@@ -72,7 +72,7 @@ function dropPadPointer(){
  if(!usingPad)return
  usingPad=false
  if(drag?.id===padMenu.id)cancelDrag()
- if(Outfit.owns(padMenu.id))Outfit.cancel()
+ if(window.Pouch?.holdingPad)Pouch.cancel()
  hidePadPointer();padAim=padMove=null;padKeys={};padLabels()
 }
 for(const event of ['pointermove','pointerdown','keydown'])document.addEventListener(event,e=>{
@@ -82,10 +82,7 @@ for(const event of ['pointermove','pointerdown','keydown'])document.addEventList
 },true)
 function padActivate(target,x,y){
  if(!target||target.disabled)return
- if(modal==='outfit'&&target.matches('.kitCell,.shelfItem')){
-  target.dispatchEvent(pointerAt(x,y,padMenu.id))
-  if(!Outfit.owns(padMenu.id))target.click()
- }else if(target.matches('#bag,.slot,.deal,.catalogue button')){
+ if(target.matches('#bag,.slot,.deal,.catalogue button')){
   target.dispatchEvent(pointerAt(x,y,padMenu.id))
  }else if(target.matches('select')){
   target.selectedIndex=(target.selectedIndex+1)%target.length
@@ -107,16 +104,16 @@ function menuPad(dt,pressed,first,axes){
   m.y=narrow?680:306
  }
  if(first(1)||first(8)){
-  if(Outfit.owns(m.id))Outfit.cancel()
-  else if(drag)cancelDrag()
+  if(drag)cancelDrag()
   else if(modal==='guide')Settings.back()
+  else if(modal==='compass')TravelMenu.back()
+  else if(modal==='atlas'&&chart.expanded)foldChart(false)
   else if(modal)leave()
   else if(prep()&&(selected||storeItem))clearSelection()
   else if(lab&&prep())exitLab()
   else if(prep())showBag(false)
   return
  }
- if(first(2)&&modal==='outfit')Outfit.rotate()
  if(first(2)&&!modal&&prep())rotateItem()
  if(first(3)&&!modal&&prep()&&!drag){openBook();return}
  const a=axes(0)||{x:0,y:0},speed=pressed[6]?176:729
@@ -124,8 +121,7 @@ function menuPad(dt,pressed,first,axes){
   const dx=Number(!!pressed[15])-Number(!!pressed[14]),dy=Number(!!pressed[13])-Number(!!pressed[12])
   if(dx||dy){
    const tile=$('ui').getBoundingClientRect().width/(1200*scale)
-   const kit=modal==='outfit'&&(Outfit.owns(m.id)||m.hover?.matches('.kitCell'))
-   m.x+=dx*(kit?Outfit.stride:53*tile);m.y+=dy*(kit?Outfit.stride:52*tile)
+   m.x+=dx*53*tile;m.y+=dy*52*tile
    m.repeat=performance.now()+([12,13,14,15].some(first)?322:139)
   }
  }
@@ -147,10 +143,6 @@ function menuPad(dt,pressed,first,axes){
  if(first(0))padActivate(target,x,y)
  else if(pressed[0]&&target?.matches('input[type=range]'))padActivate(target,x,y)
  const point={clientX:x,clientY:y,pointerId:m.id}
- if(Outfit.owns(m.id)){
-  if(pressed[0])Outfit.hover(point)
-  else Outfit.release(point)
- }
  if(drag?.id===m.id){
   if(pressed[0])movePointer(point)
   else endPointer(point)
@@ -162,10 +154,10 @@ function menuPad(dt,pressed,first,axes){
 const helpBindings=document.querySelector('#guide dl')
 const defaultBindings=helpBindings.innerHTML
 const padBindings=[
- ['左／右搖桿','移動／瞄準'],['X／RT','主攻／施法'],['LB／RB','切換技能'],['LT／方向下','格擋／蓄力'],['A／方向上','翻滾，按住接跑／職業招式一'],['Y／B','職業招式二／三'],['R3／方向左右','奧義／補給'],['城內 RT／RB','奔跑／啟程'],['營地 X／Y','天賦／背包'],['選單鍵','暫停／返回'],['選單 A／B','按住拖動／返回'],['選單 X／Y','旋轉／合成表'],['選單右搖桿','捲動清單，LT 慢移指標']
+ ['左／右搖桿','移動／瞄準'],['X／RT','主攻／施法'],['LB／RB','切換技能'],['LT／方向下','格擋／蓄力'],['A／方向上','翻滾，按住接跑／職業招式一'],['Y／B','職業招式二／三'],['R3／方向左右','奧義／補給'],['城內 RT／RB','奔跑／啟程'],['營地 X／Y','天賦／背包'],['選單鍵','暫停／返回'],['選單 A／B','按住拖動／返回'],['背包 X／Y','旋轉／展開整理'],['戰利品','左右預覽，A 拾取，RB 奇遇'],['拾取後','B 復原，左右選路，RB 前進'],['選單右搖桿','捲動清單，LT 慢移指標']
 ]
 const touchBindings=[
- ['左側拖曳','移動，推遠奔跑'],['右側點按','優先攻擊附近敵人'],['輕點主攻或技能','自動朝附近敵人出招'],['按住主攻','連擊，滑動可轉向'],['點按招式','展開或收起其他動作'],['按住蓄力','鬆開使出蓄力攻擊'],['按住格擋','迎向敵人來襲'],['拖曳技能','瞄準後放手施法'],['按住光織','拖曳掃射，放手停下'],['點按頭像','充滿後發動奧義'],['翻滾鍵','翻滾，按住接跑'],['指南針／背包','暫停及查看配搭'],['拖曳物品','移動、購買或鑲嵌'],['點選物品','旋轉、暫存及合成']
+ ['左側拖曳','移動，推遠奔跑'],['右側點按','優先攻擊附近敵人'],['輕點主攻或技能','自動朝附近敵人出招'],['按住主攻','連擊，滑動可轉向'],['點按招式','展開或收起其他動作'],['按住蓄力','鬆開使出蓄力攻擊'],['按住格擋','迎向敵人來襲'],['拖曳技能','瞄準後放手施法'],['按住光織','拖曳掃射，放手停下'],[prefs.minimal?'點按火焰':'點按頭像','充滿後發動奧義'],['翻滾鍵','翻滾，按住接跑'],['右上角','暫停及查看配搭'],['拖曳物品','移動、拾取或鑲嵌'],['點選物品','旋轉、暫存及合成']
 ]
 function layoutControls(){
  const pad=usingPad,touch=touchMode()

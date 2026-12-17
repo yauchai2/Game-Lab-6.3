@@ -57,8 +57,8 @@ const Postbird=(()=>{
  let prints=null,glow=0
  function breadcrumbs(w,goal,dt){
   if(prints&&prints.parent!==w.scene){prints=null;glow=0}
-  const on=goal?.mode==='road'&&goal.origin&&goal.point&&
-    (goal.waiting||profile.clears===0&&!Stride.held())
+  const on=['town','road'].includes(goal?.mode)&&goal.origin&&goal.point&&
+    (goal.waiting||!prefs.minimal&&profile.clears===0&&!Stride.held())
   if(!on&&(!prints||!glow))return
   if(!prints){
    prints=new T.Group();prints.name='finch tracks';w.scene.add(prints)
@@ -134,9 +134,33 @@ const Postbird=(()=>{
   left.rotation.z=-wing;right.rotation.z=wing
   eyes.scale.y=Math.min(1,.075+Math.abs(t%3.4-2.86)*19)
   const k=life*life*(3-2*life)+.138*Math.sin(life*Math.PI)
-  root.scale.setScalar(k*(.94+.04*Math.sin(t*4.7))*(mode==='road'?(goal?.waiting?1.38:1.17):(narrow?.896:1)))
+  root.scale.setScalar(k*(.94+.04*Math.sin(t*4.7))*(mode==='road'?(goal?.waiting?1.38:1.17):(narrow?1.19:1.125)))
   w.shadowFoot(x,z,.51,.36,.54*k)
  }
- return {paint,get visible(){return !!root?.visible&&root.parent===world3D?.scene}}
+ // A small painted tool, anchored to the bird in screen space. New
+ // Object3D/Geometry UUIDs consume Math.random() on this Three.js build
+ // and would change the seed for the next outing merely by opening town.
+ function tool(c,w){
+  if(mode!=='spring'||!root?.visible||root.parent!==w.scene||!target)return
+  const {x,y,z}=root.position,p=w.project(x,z,y-w.data.height(x,z))
+  const u=root.scale.x*w.units
+  c.save()
+  c.translate(p.x+u*.055,p.y+u*.395)
+  c.rotate(.71+(prefs.motion?.06*Math.sin(time*3):0))
+  c.scale(u/40,u/40)
+  rounded(c,-2.9,-8,5.8,19,2.4,'#853911')
+  rounded(c,-1.8,-5,2.1,14,1,'#d98832')
+  rounded(c,-9,-12,18,11,3,'#a9510a')
+  rounded(c,-9,-13,18,10,3,'#ffb613')
+  rounded(c,-8,-12,16,3,1.5,'#ffed86')
+  for(const d of [-10,5])rounded(c,d,-14,5,12,2,'#ffdb53')
+  c.restore()
+ }
+ function hit(p){
+  if(!root?.visible||root.parent!==world3D?.scene||!target||life<.32)return false
+  const q=world3D.project(target.x,target.z,target.h)
+  return Math.hypot(p.x-q.x,p.y-q.y)<Math.max(19,world3D.units*.82)
+ }
+ return {paint,hit,tool,get atForge(){return mode==='spring'&&this.visible&&life>.32},get visible(){return !!root?.visible&&root.parent===world3D?.scene}}
 })()
 

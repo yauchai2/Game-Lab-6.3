@@ -1,7 +1,7 @@
 // Exercise the actual Pointer Events using an isolated touch-enabled Chrome profile.
 const {chromium}=require('playwright'),assert=require('node:assert/strict')
 const path=require('node:path'),{pathToFileURL}=require('node:url')
-const url=pathToFileURL(path.resolve(process.argv[2]||process.env.SRC||path.join(__dirname,'../Wanderers.html'))).href
+const url=process.env.URL||pathToFileURL(path.resolve(process.argv[2]||process.env.SRC||path.join(__dirname,'index.html'))).href
 ;(async()=>{
  const browser=await chromium.launch({channel:'chrome'})
  try{
@@ -11,8 +11,15 @@ const url=pathToFileURL(path.resolve(process.argv[2]||process.env.SRC||path.join
  const control=await page.context().newCDPSession(page)
  const tap=s=>page.locator(s).first().tap({timeout:2200})
  const send=(type,coords)=>control.send('Input.dispatchTouchEvent',{type,touchPoints:coords.map(([x,y],id)=>({x,y,id,radiusX:3,radiusY:3}))})
+ const point=expr=>read('(()=>{const a='+expr+',r=$("field").getBoundingClientRect();return [r.left+a.x*r.width/1200,r.top+a.y*r.height/676]})()')
  const compass=async key=>{
-  await tap('#travelButton');await wait('modal==="compass"')
+  if(await read('phase==="fight"'))await tap('#travelButton')
+  else{
+   await send('touchStart',[await point('Wander.avatar(.91)')])
+   await wait('modal==="compass"')
+   await send('touchEnd',[])
+  }
+  await wait('modal==="compass"')
   await tap('#compass button[data-travel="'+key+'"]')
  }
  const read=s=>page.evaluate(s)
@@ -23,7 +30,9 @@ const url=pathToFileURL(path.resolve(process.argv[2]||process.env.SRC||path.join
   await send('touchEnd',[])
   await wait('fieldFingers.size===0&&!pinch')
  }
- await page.goto(url);await page.waitForFunction('typeof initialized!=="undefined"&&initialized')
+ await page.goto(url)
+ if(await page.locator('#venture').count())await tap('#venture')
+ await page.waitForFunction('typeof initialized!=="undefined"&&initialized&&!$("arrival")')
  await wait('world3D.frame>1&&document.elementFromPoint(133,370)===field')
  assert(await read('narrow&&atCamp()'))
  const home=await read('[Town.where.x,Town.where.z]')
@@ -37,14 +46,18 @@ const url=pathToFileURL(path.resolve(process.argv[2]||process.env.SRC||path.join
  await tap('#restoreZoom');await tap('#resume')
  assert.equal(await read('prefs.zoom'),1)
  await compass('M');await wait('modal==="atlas"')
- await tap('#atlas header button');await wait('!modal')
- await tap('#town-gate')
+ await tap('#atlas header button.icon');await wait('!modal')
+ const bird='((s)=>world3D.project(s.x,s.z,s.h))(Town.guide())'
+ await wait('Postbird.hit('+bird+')')
+ await page.touchscreen.tap(...await point(bird))
+ await wait('Town.guide().mode==="gate"')
+ await page.touchscreen.tap(...await point('world3D.project(CityMap.gate.x,CityMap.gate.z+.8,3.12)'))
  await wait('leg.danger&&phase==="fight"')
  await pinch(-4)
  assert((await read('prefs.zoom'))>1.23)
  assert(await read('!stick&&!pinch&&stickId==null&&stageStats.damage===0&&!goal&&fieldFingers.size===0'))
  await compass('B');await wait('modal==="backpack"')
- await tap('#go');await wait('!modal&&phase==="fight"')
+ await tap('#carry .packX');await wait('!modal&&phase==="fight"')
  const btn='#fightButtons [data-key="KeyJ"]'
  assert.equal(await page.locator('#fightButtons [data-key]:visible').count(),2)
  await tap('#techniques')
@@ -80,6 +93,6 @@ const url=pathToFileURL(path.resolve(process.argv[2]||process.env.SRC||path.join
  await wait('anim.id!=="A01"&&anim.id!=="A02"')
  await compass('H');await wait('modal==="guide"')
  assert.deepEqual(errors,[])
- console.log('PASS  Portrait, two-finger zoom, shop, live bag, map, joystick walk, run, two-finger hold, expanded controls, steering, cancellation, attack, pause')
+ console.log('PASS  Portrait, two-finger zoom, outfit, bell, live bag, map, joystick walk, run, two-finger hold, expanded controls, steering, cancellation, attack, pause')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e.stack?.slice(0,650));process.exitCode=1})

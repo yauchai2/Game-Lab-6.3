@@ -35,9 +35,13 @@ const Lodge=(()=>{
    if(near&&materials.M01>=2){
     button(row,'連接並合成 · 魔晶砂 2',()=>{
      if(drag||!buyAllowed()||!fits(near,i)||!inside(other)||!edge(near,other)||materials.M01<2)return
-     if(!commitPlacement(i,near))return
-     const e=findCrafts(4).find(e=>e.rule===p&&!e.reason&&e.items.includes(i)&&e.items.includes(other))
-     if(e)performCraft(e)
+     const same=storeItem
+     const pending={tab:4,rule:p,items:[near,other],fee:['M01',2]}
+     Paper.craft(pending,()=>{
+      if(same!==storeItem||!inside(other)||!edge(near,other)||materials.M01<2||!commitPlacement(i,near))return
+      const e=findCrafts(4).find(e=>e.rule===p&&!e.reason&&e.items.includes(i)&&e.items.includes(other))
+      if(e)performCraft(e)
+     })
     },'teal').id='pair8'
    }
   }
@@ -81,6 +85,18 @@ const Lodge=(()=>{
   if(!b){b=button(main,'結束試招',exitLab,'green');b.id='endPractice'}
   b.hidden=!lab?.practice||!!modal
  }
+ function revisit(row){
+  if(!bought||lab||trial||modal||home)return
+  button(row,'自由試招',rehearse,'teal').id='try8'
+  if(historyStack.some(s=>!s.bought))button(row,'重新選擇',()=>{
+   if(drag||modal||!bought)return
+   const n=historyStack.findLastIndex(s=>!s.bought)
+   if(n<0)return
+   applySnapshot(historyStack[n]);historyStack.length=n;saveGame()
+   if(window.TrailUI)TrailUI.reopen()
+   else renderUI()
+  },'soft').id='back8'
+ }
  function recap(box){
   if(lab||trial||home)return
   const row=node('div',box,null,'camp8')
@@ -91,15 +107,8 @@ const Lodge=(()=>{
    })
   }
   Road.camp(row)
-  if(bought){
-   button(row,'自由試招',rehearse,'teal').id='try8'
-   if(historyStack.some(s=>!s.bought))button(row,'重新選擇',()=>{
-    if(drag||modal||!bought)return
-    const n=historyStack.findLastIndex(s=>!s.bought)
-    if(n<0)return
-    applySnapshot(historyStack[n]);historyStack.length=n;saveGame();renderUI()
-   },'soft').id='back8'
-  }else if(wave===2&&profile.clears===1&&support({id:offers[2]})){
+  if(bought)revisit(row)
+  else if(wave===2&&profile.clears===1&&support({id:offers[2]})){
    button(row,'看看'+db[offers[2]].name+'怎樣改招',()=>{chooseShop(2);renderUI()},'teal')
   }else if(wave===3&&offers.some(id=>cuts[id])){
    const j=offers.findIndex(id=>cuts[id])
@@ -262,7 +271,7 @@ const Lodge=(()=>{
   const s=nextSeed;nextSeed=null
   return s??Math.floor(Math.random()*2147483647)
  }
- return {challenge,seed,open,lock,cards,inspect,chart,recap,practiceUI,rehearse,record}
+ return {challenge,seed,open,lock,cards,inspect,chart,recap,revisit,practiceUI,rehearse,record}
 })()
 
 // A route choice changes the guide's waypoint, never the walkable mesh.

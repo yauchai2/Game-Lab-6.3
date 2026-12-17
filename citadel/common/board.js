@@ -147,7 +147,7 @@ function drawShop(){
  if(modal==='backpack'||reviewing()){
   const final=reviewing(),b=final?build():hero,r=final?run.record.at(-1):stageStats
   const metrics=[
-   ['W03','主攻威力',b.power],['A03','傷害減免',b.defense],['S12','融合觸發',(r?.combos||0)+' 次'],['W17','本區擊退',(r?.kills||0)+' / '+(final?mobCount():waveSize)]
+   ['W03','主攻威力',round(b.power)],['A03','傷害減免',round(b.defense)],['S12','融合觸發',(r?.combos||0)+' 次'],['W17','本區擊退',(r?.kills||0)+' / '+(final?mobCount():waveSize)]
   ]
   metrics.forEach(([id,title,v],j)=>{
    const x=751+j*111
@@ -155,7 +155,7 @@ function drawShop(){
    const d=db[id],k=Math.min(46/d.width,44/d.height)
    ui.drawImage(images[id],x-d.width*k/2,487-d.height*k/2,d.width*k,d.height*k)
    label(ui,title,x,520,14,'#965922','#fff2d4',1)
-   label(ui,v,x,545,20,'#63300f','#fff2d4',2)
+   label(ui,v,x,545,20,'#63300f','#fff2d4',2,90)
    ui.restore()
   })
   if(final){label(ui,'最後配置　·　唯讀',911,607,17,'#8f5525','#fff2d4',1);return}
@@ -220,8 +220,6 @@ function drawShop(){
   crop(ui,7,[944,579,40,42],962,591,27,29);ui.restore()
   label(ui,refreshFee()===0?'換':'—',1003,607,16,bought?'#b99274':'#76431b','#fff4de',2)
  }
- crop(ui,7,[1000,575,118,51],1075,590,56,30)
- label(ui,modal==='backpack'?'繼續':lab?'試戰':'出戰',1067,607,18,'#fff7da','#638630',2)
 }
 const gridPoint=p=>[Math.floor((p.x-707)/53),Math.floor((p.y-59)/52)]
 const slotButtons=[]
@@ -235,7 +233,9 @@ function slotAt(e){
  return t?Number(t.dataset.n):-1
 }
 function chooseShop(j){
- resetChoice();offer=j;storeItem=make(offers[j]);Weave.adorn(storeItem,j)
+ resetChoice();offer=j
+ // An offer is not a live inventory instance until pay() commits it.
+ storeItem={id:offers[j],x:0,y:0,skin:'',r:0,l:1,uid:-1};Weave.adorn(storeItem,j)
 }
 function beginDrag(e,i,dx,dy){
  if(!e.isPrimary||e.button!==0||!i||drag)return
@@ -260,7 +260,10 @@ function rotateItem(){
  if(!i)return
  if(!inside(i)){
   if(selected)checkpoint()
-  i.r=(i.r+1)%4;changed();return
+  i.r=(i.r+1)%4
+  if(i===storeItem)renderUI()
+  else changed()
+  return
  }
  const q={...i,r:(i.r+1)%4}
  // Keep the item against the nearest wall when its extent changes.
@@ -409,6 +412,7 @@ $('undo').onclick=undo
 
 // Only repaint the transient glint while it is visible.
 function ringPlacement(i,linked){
+ if(window.Pouch?.owns())return Pouch.highlight(i,linked)
  if(!prefs.motion||!showingPanel())return
  const [x,y]=cells(i)[0],p=cell(x+.5,y+.5)
  const origin=performance.now(),life=linked?430:300
