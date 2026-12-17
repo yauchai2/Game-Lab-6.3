@@ -47,6 +47,7 @@ function start(){
  if(!lab&&!trial)Relics.prepare()
  WayCamp.pack()
  Adventure8.enter()
+ if(!trial&&!lab)run.school9=Schools.at()
  saveGame();historyStack=[];resetChoice()
  Contact.reset()
  clearing=0;bagOpen=false;phase='fight';clearActions();bolts=[];droplets=[];hitPause=cameraKick=screenPulse=skillSlot=0;$('toast').hidden=true
@@ -55,13 +56,14 @@ function start(){
  Object.assign(hero,{...b,aimHint:0,hp:bound(b.max-missingLife(),1,b.max),dir:'NE',inv:.7,dash:0,dashTime:b.dash,spin:0,leap:0,lunge:0,guard:0,shield:0,shieldMax:0,flash:0,charge:0,firstSpell:false,
   cloak:false,potion:false,springUntil:0,watch:false,firstHeal:false,fast:0,chill:0,immune:0,hood:false,lastSwing:0,nextHeal:0,leafProc:0,moonProc:0,charged:false,undertow:0,notices:{},paths:pathLinks(),moon:equippedCut('T11'),fold:equippedCut('T12'),trace:null,cometUntil:0,bloom:null,river:equippedCut('T10'),ray:null,shade:equippedCut('T07'),rupture:equippedCut('T08'),glide:null,inDanger:false})
  hero.shieldFrom=null;resetTalent()
- const ward=(run.spareWard?30:0)+12*count('A08')+(bonus('dawn')?50:0)
+ const ward=(Road.expedition()===0?20:0)+(run.friend9?14:0)+(run.spareWard?30:0)+12*count('A08')+(bonus('dawn')?50:0)
  delete run.spareWard
  if(ward)grantShield(ward,bonus('dawn')?8:6)
  skills=orderedSpells().map(i=>({...stats(i),zones:[],cd:0,casts:0,damage:0,healed:0,absorbed:0}))
  mobs=[];landings=[];fx=[];coins=[];hazards=[];tasks=[];enemyIndex=0
  stageStats={talents:0,kills:0,coins:0,taken:0,damage:0,combos:0,bursts:0,reflects:0,parries:0,guards:0,paths:0,healed:0,absorbed:0,sources:{}}
  waveSize=remaining=mobCount();bossWave=isBoss()
+ hero.lastKO=-10;hero.streak=0;hero.school=null;Schools.begin()
  Relics.begin()
  FirstSteps.start()
  if(trial)setTrailStage()
@@ -81,6 +83,14 @@ function spawnEnemy(boss=false,px,py,greeter=false){
  const enemy=mob(boss?0:greeter?2:bee?10:chooseFoe(Adventure8.types()),p.x,p.y)
  if(greeter)enemy.greeter=true
  else if(Adventure8.state()?.path&&enemyIndex===1&&!boss){enemy.elite=true;enemy.hp=enemy.max=Math.round(enemy.max*1.45)}
+ if(!lab&&!trial&&!greeter){
+  if((Road.activeRoad(4)||Road.expedition()===1)&&enemyIndex===1&&!boss){enemy.elite=true;enemy.hp=enemy.max=Math.round(enemy.max*1.35)}
+  if((enemy.elite||boss)&&journey.chapter>0){
+   enemy.omen=Math.floor(Adventure8.dice(810+enemyIndex)()*3)
+   if(enemy.omen===0)enemy.sprint*=.55
+   if(enemy.omen===2)enemy.cast*=.75
+  }
+ }
  if(boss&&wave>=8)enemy.cast=.65
  const pause=Math.min(5,landings.filter(a=>a.age<=0).length)*.057
  landings.push({enemy,age:-pause,warning:boss?.68:.36,show:boss?.46:.297})
@@ -133,8 +143,8 @@ const damageTaken={
 // Four costly waves bring a rescue. Shield and range change typical exposure.
 // Sky chapter only. Address outliers by starting weapon, never by pilot or performance.
 const skyExposure={
- knight:[1.095,.96,1.20],warrior:[1.14,1.06,1.06],
- mage:[.80,.823,.85],ranger:[.87,.83,.90],assassin:[1.06,.95,1.09]
+ knight:[1.054,.991,1.205],warrior:[1.15,1.055,1.06],
+ mage:[.80,.816,.85],ranger:[.88,.823,.925],assassin:[1.09,.96,1.12]
 }
 const regionalImpact=[1,.95,.94,1,.95]
 const strain={
@@ -198,7 +208,19 @@ function endless(){
 }
 function hit(m,value,color='#ffb32a',slow=0,s=null,source=profession().utility[anim?.id==='E07'?0:anim?.id==='D08'?1:2],event=null){
  if(m.hp<=0)return
- if(m.breakUntil>elapsedFight)value*=1.25
+ if(m.breakUntil>elapsedFight)value*=m.k===3?1.17:1.25
+ if(Road.expedition()>0)value*=Road.expedition()===1?1.12:1.15
+  if(!lab&&!trial&&Road.activeRoad(2))value*=1.18
+ if(m.omen===1&&m.hp>m.max*.68)value*=.85
+ if(m.k===3&&hero.school&&m.hp>0){
+  const stack=(event?.heavy?3:event?.main||s?.i?1:0)
+  m.posture=(m.posture||0)+stack
+  if(m.posture>=19&&!(m.breakUntil>elapsedFight)){
+   m.posture=0;m.breakUntil=elapsedFight+1.45
+   m.stun=Math.max(.48,m.stun);m.wind=null
+   effect('combo',m.x,m.y-127,.78,{str:'破防',color:'#ffe763'});sound('stagger');if(prefs.motion)hitPause=Math.max(hitPause,.056)
+  }
+ }
  if((m.k===3||m.elite)&&Relics.has('sun'))value*=1.12
  // Late bosses resist repeated hits within a short burst. A pause to
  // reposition restores the full damage allowance.
@@ -235,7 +257,11 @@ function hit(m,value,color='#ffb32a',slow=0,s=null,source=profession().utility[a
  effect('text',m.x+Math.random()*14-7+(closeHits%2?13:-7),y-16-(closeHits%3)*19,.66,{str:String(Math.round(value)),target:m.uid,color,emphasis})
  sparkle(m.x,y,color,emphasis?4:2)
  if(m.hp<=0){
+  Schools.death(m)
   stageStats.kills++;run.kills++
+  if(elapsedFight-(hero.lastKO??-10)>.8)hero.streak=0
+  hero.lastKO=elapsedFight;hero.streak=(hero.streak||0)+1
+  if(hero.streak>=3&&hero.streak%3===0){effect('combo',hero.x,hero.y-110,.62,{str:hero.streak+' 連破',color:'#ffe284'});sound('pick')}
 
   if(!trial&&!lab&&wave<=12&&!m.crystal&&stageStats.kills%5===0&&hero.hp>0&&hero.hp<hero.max*.55){
    healPlayer(birdCompanion()?43:wave<=8?30:17)
@@ -316,8 +342,8 @@ function attackPlayer(m,areaHit=0,ice=false,ram=false){
  // Late elites punish standing still. Manual block resolves before this hit.
  const impact=!lab&&!trial&&wave>=9&&wave<=11&&m.elite?1+.18*(wave-8):1
  const region=wave===12&&terrain.chapter===3&&!lab&&!trial?.82:wave>=8&&wave<=12&&!lab&&!trial?regionalImpact[terrain.chapter]:1
- const aid=summit?(birdCompanion()?.95:1):birdCompanion()?(lightArmour()?.77:job==='warrior'?.94:.85):1
- const dmg=Math.max(1,Math.round((FirstSteps.opening()&&!stageStats.taken?.5:1)*Dungeons.power()*region*impact*exposure*aid*(veil?.5:1)*(areaHit||((m.k===3?(wave===4?13:18):7)+wave*.94)*(ram?1.3:m.elite?1.14:1))-h.defense))
+ const aid=summit&&job==="knight"&&birdCompanion()?.90:summit?(birdCompanion()?.95:1):birdCompanion()?(lightArmour()?.77:job==='warrior'?.94:.85):1
+ const dmg=Math.max(1,Math.round((FirstSteps.opening()&&!stageStats.taken?.5:1)*(Road.activeRoad(2)&&!trial&&!lab?1.12:1)*(Road.expedition()===2?1.15:1)*Dungeons.power()*region*impact*exposure*aid*(veil?.5:1)*(areaHit||((m.k===3?(wave===4?13:18):7)+wave*.94)*(ram?1.3:m.elite?1.14:1))-h.defense))
  // The final boss also pierces passive wards in melee. Manual guards still work.
  const blockable=finale&&m.k===3?Math.ceil(dmg*(areaHit?.16:.39)):areaHit&&m.k===3&&wave>=8?Math.ceil(dmg*.55):dmg
  const absorbed=Math.min(blockable,h.shield),lost=Math.min(h.hp,dmg-absorbed)
@@ -363,7 +389,7 @@ function startRush(m){
  const reach=Math.min(m.k===3?360:260,dist(m,hero)+53)
  const start={x:m.x,y:m.y},end={x:m.x+a.x*reach,y:m.y+a.y*reach}
  stopAtWall(m,end);constrain(end)
- m.charge={start,end,aim:a,t:0,wind:m.k===3?.92:.75}
+ m.charge={start,end,aim:a,t:0,wind:m.omen===0?.67:m.k===3?.92:.75}
  m.flow=null;sound('alert',m.x)
 }
 function moveRush(m,dt){
@@ -381,6 +407,7 @@ function moveRush(m,dt){
   attackPlayer(m,0,false,true)
   if(anim.id==='D07'){m.stun=.94;m.charge=m.flow=null;m.sprint=5;return}
  }
+ if(p>=1&&!c.touched&&m.k===3){m.breakUntil=elapsedFight+1.4;effect('gift',m.x,m.y-116,.6,{str:'反擊！',color:'#ffe28d'})}
  if(p>=1){m.charge=m.flow=null;m.sprint=m.enraged?3.7:5;m.stun=.38;m.cool=.58}
 }
 function updateEnemy(m,dt){
@@ -394,6 +421,7 @@ function updateEnemy(m,dt){
  // Bosses can be interrupted briefly, but repeated casts cannot suppress
  // every late warning. Continue the cast timer during crowd control.
  if(m.hp<=0)return
+ if(m.omen===2&&m.cast>0)m.cast-=dt*.18
  if(m.stun>0||m.frozen>0){
   if(m.k===3&&wave>=8&&!m.charge&&!m.wind){
    m.cast-=dt
@@ -502,7 +530,7 @@ function update(dt){
   if(phase!=='fight')return
  }
  tickDrops(dt)
- Dungeons.tick(dt);Wilds.tick(dt)
+ Dungeons.tick(dt);Wilds.tick(dt);Schools.tick()
  if(phase!=='fight')return
  for(const a of hazards){
   if(a.m.hp<=0)continue

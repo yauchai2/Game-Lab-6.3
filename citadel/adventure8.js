@@ -28,7 +28,8 @@ const Adventure8=(()=>{
   const path=routes()?Number(run.fork===1):0
   const layout=choice([0,1,2].filter(k=>k!==prev?.layout),r)
   const pack=choice([0,1,2].filter(k=>k!==prev?.pack),r)
-  run.encounter={zone:wave,path,layout,pack,seed:Math.floor(r()*2147483646)+1}
+  const rare=journey.chapter>0&&!isBoss()&&wave>1&&!prev?.rare&&dice(111)()<(Dungeons.size()===12?.42:.18)
+  run.encounter={zone:wave,path,layout,pack,rare,seed:Math.floor(r()*2147483646)+1}
   run.fork=0
   run.lastShelves=[...(run.lastShelves||[]),...(wave>1?[offers.filter(id=>id!==bought)]:[])].slice(-2)
   delete run.lock
@@ -83,6 +84,13 @@ const Adventure8=(()=>{
   fill(2,supports.filter(pair),wave===2?[offers[2]]:[],supports,category('S'))
   fill(1,[offers[1]],category('G').filter(id=>!owned().some(i=>i.id===id)),category('G'))
   fill(0,wave===2?[Voyage.arm(job,run.stance)]:[],hero.hp<hero.max*.55?['C01']:[],category('AR'),category('C'))
+  if(!marketRoll&&run.hunt9){
+   const candidates=category(run.hunt9).filter(ok).filter(fitsNow)
+   if(candidates.length)out[0]=choice(candidates,random)
+   delete run.hunt9
+  }
+  const build=Schools.info()
+  if(wave>3&&random()<.48)fill(3,[build[2],build[3]].filter(id=>!equippedCut(id)&&!owned().some(i=>i.id===id)))
   if(run.encounter?.path)fill(3,discipline().items,category('W'))
   fill(3,[offers[3]].filter(id=>['C07','T09','T10'].includes(id)),facets,category('C'))
   for(let j=0;j<4;j++)if(!out[j]){
@@ -133,7 +141,7 @@ const Wilds=(()=>{
   if(!a||a.nodes||lab||trial)return
   const z=destination(),random=Adventure8.dice(31),start=random()*TAU
   a.nodes=[]
-  for(let j=0;j<2+a.path;j++){
+  for(let j=0;j<2+(a.path||a.rare?1:0);j++){
    const t=start+j*[Math.PI,2.15,1.58][a.layout]
    for(const radius of [.46,.32,.62]){
     const p={x:(z.x+z.r*radius*Math.cos(t))*METRE,y:(z.z+z.r*radius*Math.sin(t))*METRE}
@@ -142,6 +150,10 @@ const Wilds=(()=>{
    }
   }
   a.origin=elapsedFight
+  if((a.rare||Road.expedition()===2||Road.activeRoad(3))&&a.nodes.length){
+   a.well={...a.nodes[0],r:63,done:false}
+   say('隱泉 · 靠近金色泉眼，回復生命與技能')
+  }
  }
  function active(){
   return phase==='fight'&&leg.active&&!lab&&!trial?Adventure8.state():null
@@ -151,10 +163,21 @@ const Wilds=(()=>{
   const a=active()
   if(!a)return
   setup()
+  if(a.well&&!a.well.done&&dist(hero,a.well)<a.well.r){
+   a.well.done=true;healPlayer(16);for(const s of skills)s.cd=0
+   sparkle(hero.x,hero.y,'#ffd762',13);sound('resonance')
+  }
   for(const p of a.nodes){
    if(p.gone)continue
    p.cool=Math.max(0,p.cool-dt)
-   if(dist(hero,p)>p.r||p.cool)continue
+   if(p.cool)continue
+   if(journey.chapter===1&&clock(a)>4.8){
+    for(const m of mobs)if(dist(m,p)<p.r){m.wet=1.3;m.slow=.4;m.rate=.25}
+   }
+   if(journey.chapter===2&&mobs.some(m=>m.fire>0&&dist(m,p)<p.r)){
+    p.cool=6;burstVisual(p,p.r,ink[2]);if(dist(hero,p)<p.r*1.4)schoolShield(20,3);continue
+   }
+   if(dist(hero,p)>p.r)continue
    if(journey.chapter===1&&clock(a)>4.8&&!hero.inv&&!hero.dash){
     hero.chill=Math.max(hero.chill,.72);p.cool=1.4;sparkle(hero.x,hero.y,ink[1],7)
    }
@@ -174,7 +197,7 @@ const Wilds=(()=>{
  function cover(u,v,breakIt=false){
   if(journey?.chapter!==3)return false
   const p=active()?.nodes?.find(o=>!o.gone&&along(o,u,v)<o.r&&dist(u,o)>o.r&&dist(v,o)>o.r)
-  if(p&&breakIt){p.gone=true;effect('burst',p.x,p.y,.35,{r:70,color:ink[3]});sound('forge')}
+  if(p&&breakIt){p.gone=true;for(const m of mobs)if(m.k!==3&&dist(m,p)<99)m.frozen=.63;effect('burst',p.x,p.y,.35,{r:70,color:ink[3]});sound('forge')}
   return !!p
  }
  function pace(m){
@@ -186,6 +209,14 @@ const Wilds=(()=>{
  function draw(){
   const a=active()
   if(!a?.nodes)return
+  for(const m of mobs)if(m.omen!=null&&m.hp>0&&(elapsedFight-a.origin<4||m.wind||m.charge||m.breakUntil>elapsedFight)){
+   const pt=projectPoint(m,m.k===3?3.4:1.65)
+   if(pt)label(ctx,m.breakUntil>elapsedFight?'破綻':['疾行','岩甲','咒潮'][m.omen],pt.x,pt.y,14,'#ffebae','#582f2c',3)
+  }
+  if(a.well&&!a.well.done){
+   const p=projectPoint(a.well,1.3)
+   if(p){shine(ctx,p.x,p.y,17,'#ffcb2a');label(ctx,'隱泉',p.x,p.y-21,16,'#ffe688','#613a19',3)}
+  }
   const c=journey.chapter,t=clock(a)
   ctx.save()
   for(const p of a.nodes){

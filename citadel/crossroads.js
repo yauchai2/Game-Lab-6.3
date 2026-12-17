@@ -1,0 +1,103 @@
+'use strict'
+const Road=(()=>{
+ const events=[
+  ['流浪鍛造師','用一件備用裝備，把主武器升一階。只影響這一趟。','W01'],
+  ['受傷的旅人','送出一瓶生命藥，旅人將在每個戰區為你撐起短暫護盾。','C01'],
+  ['餘燼祭壇','下一區敵我的攻擊都加強。你多造成 18% 傷害，承受多 12%。','T02'],
+  ['藏寶洞穴','使用一把鑰匙，進入藏寶洞取得魔晶砂 4 份和一道護盾。','C07'],
+  ['精英狩獵','第一隻敵人變為精英，通過後優先出現所選類別。','W02'],
+  ['時光泉水','把上次錯過的一件物品換進本次四選一的最後一格。','T12'],
+  ['森林商人','用一件旅途裝備交換相容的輔助寶石。物品放在原位或暫存格。','S03']
+ ]
+ const archive=()=>profile.mastery9??={}
+ function event(){
+  if(lab||trial||phase!=='shop'||bought||wave<3||run.road9?.wave===wave)return -1
+  const r=Adventure8.dice(819)
+  if(wave!==3&&(wave%2===0||r()>.73))return -1
+  const pool=[0,1,2,3,4,5,6].filter(n=>n!==run.road9?.kind&&(!isBoss()||n!==4))
+  const valid=pool.filter(j=>plans(j).length)
+  return valid.length?Adventure8.choice(valid,r):-1
+ }
+ function plans(j){
+  const trade=owned().filter(i=>gear(i)&&i!==handPiece()&&!i.cut&&!i.mate&&!i.extra)
+  const weapon=handPiece(),a=[]
+  if(j===0&&weapon?.l<3)for(const i of trade)a.push(['熔掉'+nameOf(i),()=>{detach(i);weapon.l++}])
+  if(j===1&&!run.friend9&&active('C01'))a.push(['贈藥同行',()=>{consumeItem('C01');run.friend9=true}])
+  if(j===2)a.push(['接受試煉',()=>{}])
+  if(j===3&&active('C07'))a.push(['用鑰匙開門',()=>{consumeItem('C07');materials.M01+=4;run.spareWard=true}])
+  if(j===4)for(const [family,label] of [['W','武器'],['S','輔助寶石'],['G','技能']])a.push(['追尋'+label,()=>{run.hunt9=family}])
+  if(j===5&&run.lock!==3)for(const id of new Set((run.lastShelves||[]).flat().reverse())){
+   if(!offers.includes(id)&&canWear(id)&&(cuts[id]?Adventure8.host(id):vacancy({id,r:0})))a.push([db[id].name,()=>{offers[3]=id;costs[3]=costOf(id);run.shelf=[...offers]}])
+  }
+  if(j===6){
+   const id=Object.keys(db).filter(id=>id[0]==='S'&&canWear(id)&&orderedSpells().some(g=>compatible(id,null,g,inventory))).sort((a,b)=>Number(b===Schools.info()[3])-Number(a===Schools.info()[3]))[0]
+   if(id)for(const i of trade){
+    const pos=vacancy({id,r:0},inventory.filter(o=>o!==i),inside(i)?i:null)
+    if(pos||stash.includes(null)||stash.includes(i))a.push([nameOf(i)+' → '+db[id].name,()=>{
+     detach(i);const item=make(id)
+     if(pos)inventory.push(Object.assign(item,pos));else stash[stash.indexOf(null)]=item
+    }])
+   }
+  }
+  return a
+ }
+ function take(j,k){
+  if(j<0||j!==event()||drag||modal||!plans(j)[k])return false
+  checkpoint();plans(j)[k][1]()
+  run.road9={wave,kind:j};resetChoice();prepareLife();changed();sound('forge')
+  FieldNotes.mark('encounter',{j,k});return true
+ }
+ const activeRoad=j=>run.road9?.wave===wave&&run.road9.kind===j
+ function chooseAI(){
+  const j=event()
+  if(j===4||j===3||j===0&&owned().some(o=>stash.includes(o)&&gear(o))||j===2&&hero.hp>hero.max*.92)take(j,0)
+ }
+ function record(win){
+  const id=job+'-'+Schools.at(),book=archive(),m=book[id]??={zones:0,bosses:0,clears:0}
+  if(win){m.zones++;if(isBoss())m.bosses++;if(wave===Dungeons.size())m.clears++}
+ }
+ function menu(){
+  if(!prep()||modal||drag||trial||lab||document.querySelector('dialog.inn8'))return
+  const d=node('dialog',document.body,null,'inn8 road9')
+  d.onclose=()=>d.remove();d.onkeydown=e=>e.stopPropagation()
+  const header=node('header',d);heading(header,'skills',guild[job].name+'流派')
+  button(header,'×',()=>d.close(),'soft').ariaLabel='關閉'
+  const body=node('article',d)
+  function render(){
+   body.replaceChildren()
+   const j=event()
+   if(j>=0){
+    const [title,copy,id]=events[j],e=node('section',body,null,'chance9')
+    icon(e,id);node('b',e,title);textLine(e,copy)
+    const actions=node('div',e,null,'pick8')
+    plans(j).forEach(([label],n)=>button(actions,label,()=>{if(take(j,n))render()},'teal'))
+    node('small',e,'可直接離開，保留原來的裝備。')
+   }
+   if(run.road9?.wave===wave&&!home)textLine(body,'已完成 · '+events[run.road9.kind][0])
+   node('small',body,home?'選一個出發流派。已暫存的旅程會保留原配搭。':'整備時可自由轉換，現有裝備會保留。')
+   const grid=node('div',body,null,'schools9')
+   Schools.list[job].forEach(([name,copy,cut,support],i)=>{
+    const m=profile.mastery9?.[job+'-'+i]
+    const b=button(grid,'',()=>{Schools.pick(i);render();renderUI()},'school9')
+    b.setAttribute('aria-pressed',String(Schools.at()===i))
+    icon(b,cut);node('b',b,name+(Schools.at()===i?'  ✓':''));node('small',b,m?.clears?'通關 '+m.clears+' 趟':m?.zones?'完成 '+m.zones+' 區':'')
+    textLine(b,copy)
+   })
+   const [, ,cut,support]=Schools.info()
+   const power=Object.keys(Relics.gifts).find(tag=>inventory.some(i=>i.mods?.includes(tag)||i.socketBonus?.mods?.includes(tag)))
+   if(power)textLine(body,'傳奇 · '+Relics.gifts[power][0]+'　每三次命中'+({sun:'落下隕石',rime:'釋放冰環',leaf:'恢復生命',tide:'反擊回潮',moon:'縮短冷卻'})[power]+'，間隔四秒。')
+   const tip=node('div',body,null,'bond9')
+   node('b',tip,'共鳴 · '+db[cut].name+' ＋ '+db[support].name)
+   textLine(tip,'鑲上質變寶石並帶上對應輔助，每三次主攻命中追加隕石。相容裝備不足時，可先使用基本流派。')
+  }
+  render();button(d,'確定',()=>d.close(),'green');d.showModal()
+ }
+ const expedition=()=>!lab&&!trial&&journey?.route?.mode===2?Math.min(2,Math.floor((wave-1)/4)):-1
+ function camp(row){
+  if(expedition()>=0)node('small',row,['先鋒 · 每區獲得 20 護盾','險路 · 精英先鋒，造成額外 12% 傷害','決戰 · 敵我增傷 15%，隱泉補給'][expedition()])
+  const j=event()
+  const b=button(row,j>=0?'奇遇 · '+events[j][0]:Schools.info()[0]+' · 換流派',menu,j>=0?'teal':'soft')
+  b.id='school9';b.title=Schools.info()[1]
+ }
+ return {expedition,event,plans,take,activeRoad,chooseAI,record,menu,camp}
+})()

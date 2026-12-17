@@ -142,6 +142,7 @@ function afterStrike(mode,power,d,victims,viaArm=false){
  }
 }
 function afterRoll(){
+ Schools.roll()
  if(job==='assassin'||job==='ranger')focusGain(2)
  const h=hero
  if(!trial&&h.fold&&h.rollStart)h.trace={...h.rollStart,expires:elapsedFight+1.2}
@@ -174,6 +175,7 @@ function afterParry(perfect){
  FirstSteps.mark('guard')
  for(const s of skills)if(s.form==='T05'&&s.mine)detonate(s,perfect)
  if(perfect){
+  if(hero.school?.id==='knight0')Schools.pulse(hero,178,1.88,'push')
   impact(1.3);stageStats.parries++;gainEnergy(2)
   if(job==='knight')focusGain()
   if(talent('heart')&&elapsedFight>=(hero.nextHeal||0)){healPlayer(8);hero.nextHeal=elapsedFight+2}

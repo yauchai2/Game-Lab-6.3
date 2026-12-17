@@ -260,7 +260,7 @@ function paintField(){
  FirstSteps.frame(world3D)
  world3D.render()
  syncSites()
- Dungeons.draw();Wilds.draw();Crossroads.draw()
+ Dungeons.draw();Wilds.draw();Schools.draw();Crossroads.draw()
  if(ended())return
  if(atCamp())paintDeparture()
  paintDiscovery()

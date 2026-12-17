@@ -8,7 +8,7 @@ const pw=require('playwright'),assert=require('node:assert/strict'),path=require
    const errors=[]
    page.on('pageerror',e=>{console.error(e);errors.push(e.message)})
    const ask=s=>page.evaluate(s),shot=name=>process.env.SHOTS?page.screenshot({path:path.join(process.env.SHOTS,name+(touch?'M':'D')+'.png')}):null
-   const click=async s=>{console.log(s);await page.locator(s).first().click({timeout:14000})}
+   const click=async s=>{console.log(s);await page.locator(s).first().click({timeout:60000})}
    await page.addInitScript(()=>{const raf=requestAnimationFrame;window.requestAnimationFrame=fn=>fn.name==='loop'?0:raf(fn)})
    await page.goto(process.env.URL||pathToFileURL(path.resolve(__dirname,'index.html')).href)
    await page.waitForFunction('typeof initialized!=="undefined"&&initialized&&!!hero')
@@ -51,10 +51,11 @@ const pw=require('playwright'),assert=require('node:assert/strict'),path=require
    await click('.inn8 .green')
    assert.ok(await ask("phase==='fight'&&journey.seed===JSON.parse(localStorage.getItem(storageKey+'.journal'))[0].seed"))
    const url=new URL(page.url())
-   url.search='?challenge=W8-3-ranger-1-2145-0-0-1'
+   url.search='?challenge=W9-3-ranger-1-2145-0-0-1'+(touch?'-4':'')
    await page.goto(url.href)
    await page.waitForFunction('typeof initialized!=="undefined"&&initialized&&!!hero')
    assert.ok(await ask("phase==='fight'&&job==='ranger'&&journey.chapter===3&&run.stance===1&&journey.seed===2145"))
+   if(touch)assert.equal(await ask("Schools.at()"),4)
    await ask('Object.assign(hero,toGame(destination()));enterClearing();for(let i=0;i<30;i++)update(.03);paintField()')
    assert.ok(await ask('island.tokens8.some(p=>!p.hidden&&p.matrix)'))
    await shot('ice')

@@ -23,7 +23,7 @@ const Players3D=(()=>{
    in vec4 vShade;
    in vec3 scenePoint;
    uniform sampler2D uDepth;
-   uniform vec3 uHit,uFlare,uThread;
+   uniform vec3 uHit,uFlare,uThread,uLegend;
    uniform float uPass,uShadowPixel,uNight,uGrey;
    ${Paintbox.shadowKernel.replaceAll('texture2D(', 'texture(')}`)
    .replace('if(ground==1)', 'if(ground==1||uPass>.5)')
@@ -40,11 +40,12 @@ const Players3D=(()=>{
     float bright=max(pigment.r,max(pigment.g,pigment.b));
     float clothTone=smoothstep(.15,.48,bright-min(pigment.r,min(pigment.g,pigment.b)));
     if(uThread.r>0.)lit=mix(lit,uThread*dot(lit,vec3(.31,.58,.11)),.54*clothTone*smoothstep(.11,.39,bright));
+    lit+=uLegend*fres*smoothstep(.28,.85,bright);
     if(uGrey>.5)lit=vec3(dot(lit,vec3(.28,.63,.09)));`)
    .replace('fill+=.282','fill+=.117')
    .replace('vec3(.628,.565,.467)','vec3(.79,.66,.50)')
   const uniform={
-   uThread:{value:new T.Vector3()},uDepth:u.uDepth,uShadowPixel:u.uShadowPixel,uLight:u.uLight,uPass:u.uPass,uFlare:u.uFlare,uHit:u.uHit,uNight:u.uNight,uGrey:u.uGrey,
+   uLegend:{value:new T.Vector3()},uThread:{value:new T.Vector3()},uDepth:u.uDepth,uShadowPixel:u.uShadowPixel,uLight:u.uLight,uPass:u.uPass,uFlare:u.uFlare,uHit:u.uHit,uNight:u.uNight,uGrey:u.uGrey,
    pitch:{value:.663},thumbnail:{value:0},gesture:{value:new T.Vector4()},joint:{value:new Float32Array(168)},cloth:{value:new Float32Array(9)},ground:{value:0},
    tint:{value:new T.Vector3(1.03,.98,.9)},cue:{value:new T.Vector4()}
   }
@@ -68,6 +69,7 @@ const Players3D=(()=>{
    actor.rotation.y=h.angle||0
    const jet=actor.material.uniforms
    const dye=h.role?0:profile?.thread8?.[role]||0
+   jet.uLegend.value.fromArray(!h.role&&phase==='fight'&&hero?.legend9?({sun:[.82,.24,.04],rime:[.25,.69,.89],leaf:[.25,.71,.18],tide:[.09,.45,.89],moon:[.6,.27,.96]})[hero.legend9]||[0,0,0]:[0,0,0])
    jet.uThread.value.fromArray([[0,0,0],[1.92,.74,.44],[.25,1.39,1.51],[.84,1.53,.52],[1.35,.78,1.94],[1.82,1.28,.36]][dye]||[0,0,0])
    if(data.length>192)jet.gesture.value.fromArray(data,192)
    else jet.gesture.value.set(0,0,0,1)

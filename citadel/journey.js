@@ -367,10 +367,10 @@ const Dungeons=(()=>{
  const vitality=k=>lab||trial?1:(1+.16*level())*(k===3&&wave===size()&&size()<12?[2.45,1.95,1.55,1.5,1.08][journey.chapter]:1)
  function power(){
   if(lab||trial)return 1
-  if(wave===size()&&size()===10)return ({knight:1.02,warrior:1.01,assassin:.9,ranger:.80,mage:.80})[job]*(1+.15*level())
+  if(wave===size()&&size()===10)return ({knight:1.066,warrior:1.025,assassin:.935,ranger:.796,mage:.82})[job]*(1+.15*level())
   if(wave===4&&size()===4&&journey.chapter===0)
-   return ({knight:1.9,warrior:1.94,assassin:1.28,ranger:1.07,mage:.80})[job]*(1+.15*level())
-  const base=wave!==size()?1:size()===12?.96:[1.32,1.38,1.50,1.58,1][journey.chapter]
+   return ({knight:1.9,warrior:1.94,assassin:1.28,ranger:1.012,mage:.80})[job]*(1+.15*level())
+  const base=wave!==size()?1:size()===12?.98:[1.32,1.41,1.54,1.62,1][journey.chapter]
   return base*(1+.15*level())
  }
  function curate(){

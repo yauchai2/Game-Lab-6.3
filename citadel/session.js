@@ -1,9 +1,9 @@
 'use strict'
 // A separate, bookmarkable trial slot leaves the normal party and options intact.
 const rookieSlot=typeof location!=='undefined'&&new URLSearchParams(location.search).get('slot')==='rookie'
-const challenge8=typeof location==='undefined'?null:/^W8-([0-4])-(knight|mage|warrior|ranger|assassin)-([0-2])-(\d{1,10})-([012])-([0-3])-([012])$/.exec(new URLSearchParams(location.search).get('challenge')||'')
+const challenge8=typeof location==='undefined'?null:/^W9-([0-4])-(knight|mage|warrior|ranger|assassin)-([0-2])-(\d{1,10})-([012])-([0-3])-([012])(?:-([0-4]))?$/.exec(new URLSearchParams(location.search).get('challenge')||'')
 const slotSuffix=challenge8?'.Challenge.'+challenge8[0]:rookieSlot?'.Rookie':''
-const oldStorageKey='StarKnight.Voyage.v5'+slotSuffix,v7Key='StarKnight.Voyage.v7'+slotSuffix,storageKey='StarKnight.Voyage.v8'+slotSuffix,prefsKey=storageKey+'.Options'
+const oldStorageKey='StarKnight.Voyage.v5'+slotSuffix,v7Key='StarKnight.Voyage.v7'+slotSuffix,v8Key='StarKnight.Voyage.v8'+slotSuffix,storageKey='StarKnight.Voyage.v9'+slotSuffix,prefsKey=storageKey+'.Options'
 let pausedJourney=null
 let home=true
 const atHome=()=>home&&prep()&&!lab&&!trial
@@ -14,7 +14,7 @@ let prefs={audio:true,motion:true,best:0,music:.60,effects:.80,ambience:.50,mini
 function readSettings(){
  try{
   if(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches)prefs.motion=false
-  const raw=JSON.parse(localStorage.getItem(prefsKey)??(rookieSlot?null:localStorage.getItem(v7Key+".Options"))??(rookieSlot?null:localStorage.getItem(oldStorageKey+".Options")))
+  const raw=JSON.parse(localStorage.getItem(prefsKey)??(rookieSlot?null:localStorage.getItem(v8Key+".Options")??localStorage.getItem(v7Key+".Options"))??(rookieSlot?null:localStorage.getItem(oldStorageKey+".Options")))
   if(raw)for(const key of Object.keys(prefs))if(typeof raw[key]===typeof prefs[key])prefs[key]=raw[key]
  }catch{saveOK=false}
 }
@@ -48,6 +48,9 @@ function validate(s){
   })))return false
  }else if(!s.inventory.every(i=>cells(i).every(([x,y])=>openCell(x,y)&&!at(x,y,i,s.inventory))))return false
  const draft=s.run
+ if(draft.road9!=null&&(!Number.isInteger(draft.road9.wave)||draft.road9.wave<3||draft.road9.wave>s.wave||!Number.isInteger(draft.road9.kind)||draft.road9.kind<0||draft.road9.kind>6))return false
+ if(draft.hunt9!=null&&!['G','S','W'].includes(draft.hunt9))return false
+ if(draft.school9!=null&&(!Number.isInteger(draft.school9)||draft.school9<0||draft.school9>4))return false
  if(draft.fork!=null&&![0,1].includes(draft.fork)||draft.lock!=null&&![0,1,2,3].includes(draft.lock))return false
  const shelf=v=>Array.isArray(v)&&v.length<=4&&v.every(id=>Object.hasOwn(db,id))
  if(draft.shelf!=null&&!shelf(draft.shelf))return false
@@ -77,7 +80,7 @@ function loadGame(){
  readSettings()
  let state
  try{
-  const raw=localStorage.getItem(storageKey)??(rookieSlot?null:localStorage.getItem(v7Key))??(rookieSlot?null:localStorage.getItem(oldStorageKey))
+  const raw=localStorage.getItem(storageKey)??(rookieSlot?null:localStorage.getItem(v8Key)??localStorage.getItem(v7Key))??(rookieSlot?null:localStorage.getItem(oldStorageKey))
   state=JSON.parse(raw)
   if(state?.version===5){
    if(!localStorage.getItem(storageKey+'.before7'))localStorage.setItem(storageKey+'.before7',raw)

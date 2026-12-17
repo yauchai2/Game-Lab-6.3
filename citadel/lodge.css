@@ -39,3 +39,31 @@ main:not(.narrow) #finish:has(.prizes8){padding-bottom:5px}
 .pointerCard .demoView{display:block;width:100%;max-width:300px;padding:0;overflow:hidden;margin-top:7px}
 .pointerCard .demoView canvas{width:100%;height:auto;display:block}
 .inn8 article>button{margin:6px 5px 4px 0}
+.inn8.road9{width:min(94vw,540px);max-height:94dvh}
+.road9 article{overscroll-behavior:contain;padding:3px 5px}
+.schools9{display:grid;gap:7px;margin:12px 0}
+.road9 .school9{display:grid;grid-template-columns:48px 1fr auto;align-items:center;text-align:left;gap:4px 10px;padding:10px 12px;border:2px solid #d8ad763d;border-radius:18px;background:#fff7df;box-shadow:0 3px #e4bc8b;color:#643816}
+.school9>:first-child{grid-row:1/3;width:46px;height:46px;object-fit:contain}
+.school9>:last-child{grid-column:2/-1;font-size:.86em;line-height:1.45;margin:0}
+.road9 .school9[aria-pressed=true]{border-color:#269774;background:#e3f8d8;box-shadow:0 3px #86b575}
+.road9 .school9:is(:hover,:focus-visible){filter:brightness(1.04);border-color:#efae38}
+.road9 .school9 small{color:#866145;font-size:.78em}
+.road9 .chance9,.road9 .bond9{padding:14px;background:#ffe3af;border-radius:16px;margin:8px 0 12px;line-height:1.5}
+.chance9>:first-child{float:right;width:52px;height:52px;object-fit:contain}
+.road9 .green{width:100%;padding:12px;font-size:1.1em}
+.road9 .bond9{background:#efe4ff}
+.road9 .pick8{flex-wrap:wrap}
+#controls #recap #school9.soft{background:linear-gradient(#fff9e8,#ffdcaa);color:#643815}
+.road9[open]{display:flex;flex-direction:column;gap:10px;overflow:hidden;max-height:min(94dvh,900px);padding:clamp(13px,3vw,21px)}
+.road9 article{overflow-y:auto;overflow-x:hidden;min-height:0;scrollbar-width:thin}
+.road9 header,.road9 .green{flex-shrink:0}
+.road9 .green{margin:0}
+.road9 .school9{grid-template-columns:42px minmax(0,1fr) auto;width:100%;white-space:normal;min-width:0;text-wrap:pretty}
+.road9 .school9>:last-child{white-space:normal;overflow-wrap:anywhere}
+.road9 .chance9 button{white-space:normal}
+.road9 .school9[aria-pressed=true]{color:#174b35}
+@media(max-width:460px){
+.road9 .school9{gap:4px 8px;padding:9px 7px}
+.road9 .school9>:first-child{width:40px;height:40px}
+.road9 .school9>:last-child{font-size:14px}
+}

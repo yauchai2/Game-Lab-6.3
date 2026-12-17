@@ -16,10 +16,10 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
   const old=await page.evaluate(`profile.wallet=321;start();finishWave();saveGame();localStorage.getItem(storageKey)`)
   assert.equal(JSON.parse(old).wave,2)
   await page.addInitScript(s=>{
-   const key='StarKnight.Voyage.v7'
+   const key='StarKnight.Voyage.v8'
    if(!localStorage.getItem('seeded8')){
     localStorage.setItem(key,s)
-    localStorage.removeItem('StarKnight.Voyage.v8')
+    localStorage.removeItem('StarKnight.Voyage.v9')
     localStorage.setItem('seeded8','1')
    }
   },old)
@@ -30,7 +30,7 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
   assert.ok(await page.evaluate('rookieSlot&&(profile.wallet||0)<321&&wave===1&&home'))
   await go(current)
   assert.equal(await page.evaluate('profile.wallet'),456)
-  assert.equal(await page.evaluate('localStorage.getItem(v7Key)'),old)
+  assert.equal(await page.evaluate('localStorage.getItem(v8Key)'),old)
   assert.deepEqual(errors,[])
   console.log('Previous save, rookie isolation and resume OK')
  }finally{await browser.close()}

@@ -83,6 +83,7 @@ const Lodge=(()=>{
     b.setAttribute('aria-pressed',String((run.fork||0)===j))
    })
   }
+  Road.camp(row)
   if(bought){
    button(row,'自由試招',rehearse,'teal').id='try8'
    if(historyStack.some(s=>!s.bought))button(row,'重新選擇',()=>{
@@ -128,7 +129,8 @@ const Lodge=(()=>{
   if(lab||trial)return
   const list=recent()
   FieldNotes.mark(win?"cleared":"defeat",{taken:stageStats.taken,choice:bought,cuts:inventory.map(o=>o.cut).filter(Boolean),offers:[...offers],movement:run.stance})
-  const entry={v:8,job,stance:run.stance,seed:journey.seed,c:journey.chapter,w:wave,win,
+  Road.record(win)
+  const entry={v:9,school:Schools.at(),job,stance:run.stance,seed:journey.seed,c:journey.chapter,w:wave,win,
    total:Math.round(run.seconds),seconds:Math.round(elapsedFight),taken:stageStats.taken,
    casts:skills.reduce((n,s)=>n+s.casts,0),cuts:inventory.map(i=>i.cut).filter(Boolean),
    parries:stageStats.parries,combos:stageStats.combos,kills:stageStats.kills,
@@ -150,6 +152,19 @@ const Lodge=(()=>{
    page.replaceChildren()
    Array.from(tab.children).forEach((b,i)=>b.setAttribute('aria-pressed',String(index===i)))
    if(!index){
+    const book=profile.mastery9||{}
+    const foundPaths=Object.values(book).filter(s=>s.zones).length
+    node('h3',page,'流派圖鑑　'+foundPaths+' / 25')
+    const paths=node('details',page)
+    node('summary',paths,'查看五職業的發現')
+    for(const k of Object.keys(Schools.list)){
+     node('b',paths,guild[k].name)
+     for(const [n,[name,copy]] of Schools.list[k].entries()){
+      const m=book[k+'-'+n]
+      textLine(paths,name+' · '+(m?m.zones+' 區　'+m.clears+' 趟':'未嘗試')+'　'+copy)
+     }
+    }
+    button(page,'選擇出發流派',()=>{d.close();d.remove();Road.menu()},'teal')
     node('h3',page,'從五境帶回的紀念品')
     const grid=node('div',page,null,'souvenirs8')
     commissions.forEach(([, ,gift],c)=>{
@@ -180,7 +195,7 @@ const Lodge=(()=>{
     if(!list.length)textLine(page,'完成第一區後，這裏會記下你的旅程。')
     for(const s of list.slice(0,15)){
      const r=node('div',page,null,'entry8')
-     node('b',r,Atlas.chapters[s.c].name+' · '+s.w+' 區　'+guild[s.job].name)
+     node('b',r,Atlas.chapters[s.c].name+' · '+s.w+' 區　'+guild[s.job].name+' · '+(Schools.list[s.job]?.[s.school]?.[0]||''))
      if(s.parries||s.combos)node('small',r,s.parries?'精準格擋 '+s.parries+' 次':'連攜 '+s.combos+' 次')
      node('small',r,s.seconds+' 秒　施法 '+s.casts+' 次　承傷 '+Math.round(s.taken)+'　'+(s.chosen?db[s.chosen]?.name||'':''))
     }
@@ -189,7 +204,7 @@ const Lodge=(()=>{
     const last=list.find(i=>i.route)
     const code=node('input',page)
     code.placeholder='貼上旅程碼';code.ariaLabel='旅程碼'
-    if(last)code.value=['W8',last.c,last.job,last.stance,last.seed,last.route.mode,last.route.level,last.route.variant].join('-')
+    if(last)code.value=['W9',last.c,last.job,last.stance,last.seed,last.route.mode,last.route.level,last.route.variant,last.school??last.stance].join('-')
     code.onclick=()=>code.select()
     const msg=node('p',page)
     button(page,'複製旅程碼',async()=>{
@@ -208,14 +223,14 @@ const Lodge=(()=>{
      }
     }
     button(page,'用此路線啟程',()=>{
-     const m=/^W8-([0-4])-(knight|mage|warrior|ranger|assassin)-([0-2])-(\d{1,10})-([012])-([0-3])-([012])$/.exec(code.value.trim())
+     const m=/^W9-([0-4])-(knight|mage|warrior|ranger|assassin)-([0-2])-(\d{1,10})-([012])-([0-3])-([012])(?:-([0-4]))?$/.exec(code.value.trim())
      if(!m||+m[4]>=2147483647){msg.textContent='旅程碼格式不符';return}
      const [,c,k,s,seed,mode,level,variant]=m
      const done=profile.completed,medal=profile.medals?.[c]||0
      if(pausedJourney||+c&&!(done&1<<(+c-1))||(+mode===1||+level)&&!(done&1<<c)||+mode===2&&!(done&16)||+level>medal||+level>1&&!(done&16)||+level===3&&!profile.expedition){
       msg.textContent='請先完成暫存旅程，並解鎖對應章節和難度。';return
      }
-     d.close();moveToRole(k,+s)
+     d.close();moveToRole(k,+s);if(m[8]!=null){profile.schools9??={};profile.schools9[k]=+m[8]}
      profile.routes??={};profile.routes[c]={mode:+mode,level:+level,variant:+variant}
      prefs.selectedChapter=+c;nextSeed=+seed;start()
     },'green')
@@ -227,6 +242,7 @@ const Lodge=(()=>{
  function challenge(m){
   const [,c,k,s,value,mode,level,variant]=m
   job=k;profile=blankSky();profile.clears=2;profile.completed=(1<<Number(c))-1
+  if(m[8]!=null)profile.schools9={[k]:+m[8]}
   if(+mode===2)profile.completed=31
   profile.routes={[c]:{mode:+mode,level:+level,variant:+variant}}
   Voyage.set(k,+s);prefs.selectedChapter=+c

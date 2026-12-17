@@ -1,0 +1,212 @@
+'use strict'
+// All secondary damage passes through hit without an attack event. No proc can generate a second proc.
+const Schools=(()=>{
+ const list={
+ knight:[
+ ['盾反','精準格擋震飛敵人，重擊獲盾，第三擊推開近敵。','T05','S09'],
+ ['飛盾','第三擊擲出跳盾，彈射兩次再回到身旁。','T01','S03'],
+ ['聖火','施法後下一擊點燃地面，持續灼燒敵人。','T02','S01'],
+ ['槍陣','每第三擊沿瞄準方向貫穿敵陣，重擊可提早觸發。','T07','S04'],
+ ['堡壘','停步命中三次構築護盾，翻滾時釋放衝擊。','T08','S12']],
+ warrior:[
+ ['旋風','每第三擊繞身掃兩圈。','T07','S03'],
+ ['震地','重擊或第三擊擊出延伸的三段裂隙。','T08','S09'],
+ ['狂怒','連續命中累積怒氣，五次後爆發並加速。','T02','S02'],
+ ['流血','同一目標累積三道傷口後撕裂，向附近敵人濺射。','T04','S01'],
+ ['重拳','重擊或第三擊後追加兩段向前的拳風。','T07','S07']],
+ mage:[
+ ['冰霜','第三擊引爆冰環，短暫凍結小怪並緩速。','T04','S05'],
+ ['連雷','施法後首次命中或第三擊引出跳躍閃電。','T02','S03'],
+ ['隕石','三次命中在目標位置召來延遲隕石。','T10','S09'],
+ ['召喚','施法召喚跟隨身邊的光靈，自動追擊四次。','T07','S08'],
+ ['黑洞','施法在最近的敵人腳下形成吸力場，最後坍縮。','T03','S06']],
+ ranger:[
+ ['穿透','每第三擊沿箭路貫穿，再朝你目前位置折返。','T01','S03'],
+ ['散射','翻滾或命中三次，向前射出扇形箭。','T02','S04'],
+ ['毒箭','箭矢施毒，帶毒目標倒下時散出毒霧。','T04','S01'],
+ ['陷阱','翻滾時留下捕獸陷阱，第一個踏入的敵人會被定身。','T03','S05'],
+ ['回旋','第三擊命中後繞向附近敵人再折返，重定位可改變回程。','T01','S07']],
+ assassin:[
+ ['背刺','翻滾後首次命中或重擊從敵人身後追斬。','T07','S04'],
+ ['分身','每第三擊留下殘影，延遲模仿橫斬。','T07','S07'],
+ ['飛鏢','第三擊射出五道放射飛鏢，可擊中身後敵人。','T02','S03'],
+ ['暗影','翻滾記住起點，下次命中時影線掃過兩點之間。','T08','S06'],
+ ['毒爆','三次命中標記同一目標後爆炸，擊殺可提早引爆。','T04','S01']]
+ }
+ const hues=['#a1ecff','#ffd667','#ff9471','#96f39b','#dd9bff']
+ const at=()=>Number.isInteger(run.school9)?run.school9:profile.schools9?.[job]??[0,1,2][run.stance||0]
+ const info=()=>list[job][at()]
+ function pick(n){
+  if(!Number.isInteger(n)||!list[job]?.[n]||!prep()||drag||lab||trial||modal)return
+  if(atHome()){profile.schools9??={};profile.schools9[job]=n}
+  else {run.school9=n;for(const h of historyStack)h.run.school9=n}
+  FieldNotes.mark('school',{n});saveGame();sound('pick')
+ }
+ function begin(){
+  if(trial||lab&&!lab.practice)return
+  run.school9=at()
+  hero.legend9=Object.keys(Relics.gifts).find(tag=>inventory.some(i=>i.mods?.includes(tag)||i.socketBonus?.mods?.includes(tag)))||null
+  hero.school={readyLegend:0,id:job+at(),c:hues[at()],n:0,ready:0,cast:false,marks:[],last:loc(hero),combo:0,boost:0}
+  const weight={
+   knight:[1.19,.9,.98,1,.9],warrior:[1,1.12,1,.82,.95],mage:[1.13,.87,1,1,.94],
+   ranger:[1,.94,.85,1,.83],assassin:[.94,.95,1.06,1.16,.97]
+  }
+  hero.school.p=hero.power*weight[job][at()]*(.405+.046*Math.min(3,inventory.filter(i=>i.cut||i.extra).length))
+ }
+ function units(p,r){
+  return nearest(p).filter(m=>m.hp>0&&!m.practiceHidden&&dist(m,p)<r&&clearShot(p,m,.1))
+ }
+ function pulse(p,r,mult=1,kind=''){
+  const a=hero.school
+  if(!a)return
+  burstVisual(p,r,a.c)
+  for(const m of units(p,r)){
+   if(kind==='pull')shove(m,p,-22,0)
+   if(kind==='push')shove(m,p,32,.16)
+   if(kind==='ice'&&m.k!==3)m.frozen=Math.max(m.frozen,.45)
+   hit(m,a.p*mult,a.c,kind==='ice'?.37:0,null,info()[0])
+  }
+ }
+ function ray(from,to,mult,width=43){
+  const a=hero.school
+  if(!a)return
+  const end=loc(to);stopAtWall(from,end)
+  effect('bolt',from.x,from.y-28,.26,{tx:end.x,ty:end.y-28,color:a.c})
+  for(const m of units(from,dist(from,end)+width))if(along(m,from,end)<width)hit(m,a.p*mult,a.c,0,null,info()[0])
+ }
+ function fan(p,d,circle=false){
+  for(let j=-2;j<=2;j++){
+   const t=Math.atan2(d.y,d.x)+j*(circle?TAU/5:.34)
+   ray(p,{x:p.x+Math.cos(t)*262,y:p.y+Math.sin(t)*262},circle?.96:.58,28)
+  }
+ }
+ function chain(m,n,home){
+  const a=hero.school,banned=new Set([m])
+  let p=loc(m)
+  for(let i=0;i<n;i++){
+   const next=units(p,216).find(o=>!banned.has(o))
+   if(!next)break
+   banned.add(next);const u=p,v=loc(next)
+   later(.09*(i+1),()=>ray(u,v,.74,26));p=v
+  }
+  if(home)later(.45,()=>ray(p,hero,1.12))
+ }
+ function zone(p,type,duration,delay=0){
+  const a=hero.school
+  a.marks.push({p:loc(p),type,until:elapsedFight+duration,at:elapsedFight+delay})
+ }
+ function attack(e,m){
+  const a=hero.school
+  if(!a||m.crystal)return
+  if(a.id==='knight0'&&e.heavy)schoolShield(7,1.6)
+  if(m.wet>0&&a.id==='mage1')chain(m,1,false)
+  const now=elapsedFight,p=loc(m),h=loc(hero),d=direction(p.x-h.x,p.y-h.y),end={x:h.x+d.x*380,y:h.y+d.y*380}
+  const third=++a.n%3===0,charged=third||e.heavy,close=a.cast
+  a.cast=false
+  if(third&&hero.legend9&&now>=a.readyLegend){
+   a.readyLegend=now+4
+   const power=hero.legend9
+   if(power==='sun')zone(p,'fall',.42,.41)
+   if(power==='rime')pulse(h,130,.73,'ice')
+   if(power==='leaf')healPlayer(7)
+   if(power==='tide')ray(p,h,1.4)
+   if(power==='moon')for(const s of skills)s.cd=Math.max(0,s.cd-.8)
+  }
+  switch(a.id){
+   case 'knight0':if(third)pulse(h,130,.64,'push');break
+   case 'knight1':if(third)chain(m,2,true);break
+   case 'knight2':if(close)zone(p,'fire',2.8);break
+   case 'knight3':if(charged)ray(h,end,1.36);break
+   case 'knight4':
+    a.still=dist(h,a.last)<45?(a.still||0)+1:1;a.last=h
+    if(a.still===3){a.still=0;schoolShield(10,3);a.wall=true}break
+   case 'warrior0':if(third){pulse(h,151,.6);later(.21,()=>pulse(hero,155,.65))}break
+   case 'warrior1':if(charged)for(let j=1;j<=3;j++)later(j*.1,()=>{const q={x:h.x+d.x*68*j,y:h.y+d.y*68*j};stopAtWall(h,q);pulse(q,72,.73)});break
+   case 'warrior2':
+    a.combo=now<a.ready?a.combo+1:1;a.ready=now+2.8
+    if(a.combo>=5){a.combo=0;pulse(h,175,1.8);a.boost=now+1.5}break
+   case 'warrior3':m.wound=(m.wound||0)+1;if(m.wound===3){m.wound=0;later(.08,()=>pulse(p,95,1.82))}break
+   case 'warrior4':if(charged)for(const t of [.12,.25])later(t,()=>ray(h,{x:h.x+d.x*205,y:h.y+d.y*205},.78,56));break
+   case 'mage0':if(third)pulse(p,110,1.03,'ice');break
+   case 'mage1':if(third||close){chain(m,3,false);pulse(p,55,.61)}break
+   case 'mage2':if(third)zone(p,'fall',.55,.54);break
+   case 'ranger0':if(third){stopAtWall(h,end);ray(h,end,.66);later(.43,()=>ray(end,hero,.74))}break
+   case 'ranger1':if(third)fan(h,d);break
+   case 'ranger2':m.venom=now+2.1;lingering(m,a.p*.24,a.c,2,'毒箭');break
+   case 'ranger4':if(third)chain(m,2,true);break
+   case 'assassin0':if(a.back||e.heavy){a.back=false;later(.14,()=>ray({x:p.x+d.x*60,y:p.y+d.y*60},p,1.8))}break
+   case 'assassin1':if(third){effect('ghost',h.x,h.y,.52,{d,id:anim.id,dir:anim.dir,index:anim.index});later(.29,()=>pulse(p,115,1.41))}break
+   case 'assassin2':if(third)fan(h,d,true);break
+   case 'assassin3':if(a.anchor){ray(a.anchor,p,2,60);a.anchor=null}break
+   case 'assassin4':m.toxic=(m.toxic||0)+1;if(m.toxic>=3){m.toxic=0;later(.13,()=>pulse(p,112,1.54))}break
+  }
+  if(third&&hero.school&&equippedCut(info()[2])&&inventory.some(i=>i.id===info()[3])){
+   sound('resonance');zone(p,'fall',.32,.31);effect('gift',p.x,p.y-78,.62,{str:'共鳴',color:a.c})
+  }
+ }
+ function roll(){
+  const a=hero.school
+  if(!a)return
+  if(a.id==='ranger1')fan(hero,vector(hero.dir))
+  if(a.id==='ranger3')zone(hero.rollStart||hero,'trap',6,.23)
+  if(a.id==='knight4'&&a.wall){pulse(hero,163,1.3,'push');a.wall=false}
+  if(a.id==='assassin0')a.back=true
+  if(a.id==='assassin3')a.anchor=loc(hero.rollStart||hero)
+ }
+ function cast(){
+  const a=hero.school
+  if(!a)return
+  a.cast=true
+  if(a.id==='mage3')zone(hero,'spirit',3.15,.25)
+  if(a.id==='mage4')zone(nearest()[0]||hero,'well',1.49)
+ }
+ function death(m){
+  const a=hero.school
+  if(!a||m.crystal)return
+  if((a.id==='ranger2'&&m.venom>elapsedFight)||m.toxic){const p=loc(m);later(.15,()=>pulse(p,110,1.1))}
+ }
+ function tick(){
+  const a=hero.school
+  if(!a)return
+  const now=elapsedFight
+  for(const z of a.marks){
+   if(now<z.at)continue
+   const p=z.p
+   if(z.type==='trap'){
+    if(!units(p,76).length)continue
+    pulse(p,98,1.75,'ice');z.until=0
+   }else if(z.type==='fall'){pulse(p,112,1.77);z.until=0}
+   else if(z.type==='spirit'){
+    const m=units(hero,340)[0];if(m)ray(hero,m,.99)
+    z.at=now+.8
+   }else if(z.type==='well'){
+    pulse(p,156,z.until-now<.4?1.05:.19,'pull');z.at=now+.4
+   }else{pulse(p,104,.45);z.at=now+.62}
+  }
+  a.marks=a.marks.filter(z=>z.until>now)
+ }
+ function draw(){
+  const a=hero.school
+  if(!a||phase!=='fight')return
+  for(const z of a.marks){
+   const spirit=z.type==='spirit',p=projectPoint(spirit?hero:z.p,spirit?2.3:.08)
+   if(!p)continue
+   ctx.save();ctx.strokeStyle=a.c;ctx.lineWidth=2.5;ctx.globalAlpha=.79
+   if(spirit)shine(ctx,p.x+20,p.y+(prefs.motion?5*Math.sin(elapsed*6):0),13,a.c)
+   else{
+    const r=world3D.units*(z.type==='well'?156:z.type==='trap'?76:105)/METRE
+    ctx.beginPath();ctx.ellipse(p.x,p.y,r,r*world3D.sn,0,0,TAU);ctx.fillStyle=a.c+'29';ctx.fill();ctx.stroke()
+    label(ctx,({fall:'☄',trap:'✧',well:'◎',fire:'♨'})[z.type],p.x,p.y,18,a.c,'#532c46',3)
+   }
+   ctx.restore()
+  }
+ }
+ function choice(){
+  const [, ,fav,support]=info()
+  const preferred=offers.findIndex(id=>id===fav&&Adventure8.host(id)&&!equippedCut(id))
+  if(preferred>=0)return preferred
+  if(offers.includes(support)&&!active(support)||offers.some(id=>Adventure8.pair(id)))return -1
+  return offers.findIndex(id=>cuts[id]&&Adventure8.host(id)&&!equippedCut(id))
+ }
+ return {choice,at,list,info,pick,begin,attack,roll,cast,tick,death,draw,pulse}
+})()

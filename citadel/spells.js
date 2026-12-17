@@ -190,6 +190,7 @@ function cast(s,a=manualAim()){
  s.cd=Math.max(.2,cd);s.casts++;hero.firstSpell=true
  FirstSteps.mark('spell');FirstSteps.echo(s)
  const id=s.i.id
+ Schools.cast()
  prepareMagic(s,a)
  if(id==='G04'&&hero.paths.storm)hero.charged=true
  if(s.form==='T09'){beginRay(s,typeof virtualAim==='object'&&virtualAim?virtualAim:a);return}

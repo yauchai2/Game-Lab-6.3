@@ -187,6 +187,8 @@ function sound(type,x){
  }
  const chord=(id,notes,vol=.26,s=.067)=>notes.forEach((note,k)=>play(id,vol,note,k*s))
  const air=(duration,from,to,vol,q,d)=>swish(duration,from,to,vol,pan,q,d)
+ if(type==='resonance'){chord('tinkle',[0,4,7],.15,.06);return}
+ if(type==='stagger'){play('metal',.38,-5);play('wood',.31,-3,.033);play('magic',.13,6,.12);return}
  if(type.startsWith('impact-')){
   const heavy=type.endsWith('-strong'),key=heavy?-3.8:2
   const kind=type.split('-')[1],gain=heavy?1.18:.91

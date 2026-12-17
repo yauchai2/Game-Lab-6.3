@@ -15,14 +15,15 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
   // Keep collision and route data, skip Three.js meshes in the batch harness.
   world3D.load=function(s,d){this.data=s;this.islands=d}
   world3D.resize=()=>{}})
- const {TACTIC=0,KIT=0,SETS=1,OFFSET=0,CHAPTER=0,LEVEL=0,FPS=30}=process.env
- for(let n=+OFFSET;n<+OFFSET+Number(SETS);n++)for(let stance=0;stance<3;stance++)for(const role of Object.keys(await p.evaluate(()=>guild))){
- const row=await p.evaluate(({role,stance,seed,chapter,l,fps,kit,adapt})=>{
+ const {MODE=0,TACTIC=0,KIT=0,SETS=1,OFFSET=0,CHAPTER=0,LEVEL=0,FPS=30}=process.env
+ for(let n=+OFFSET;n<+OFFSET+Number(SETS);n++)for(let stance=0;stance<3;stance++)for(const role of (process.env.ROLE?[process.env.ROLE]:Object.keys(await p.evaluate(()=>guild)))){
+ const row=await p.evaluate(({role,stance,seed,chapter,l,fps,kit,adapt,mode})=>{
   let env=seed,input=seed+410
   Math.random=()=>{env=(Math.imul(env,1664525)+1013904223)>>>0;return env/4294967296}
   const random=()=>{input=(Math.imul(input,1664525)+1013904223)>>>0;return input/4294967296}
   profile=blankSky();home=true;job=role;modal='';prefs.selectedChapter=chapter
   Voyage.set(role,stance)
+  if(mode)profile.schools9={[role]:mode===1?Math.floor((seed-4327)/101)%5:mode-2}
   const rank=kit===3?0:kit===4?5:chapter
   profile.completed=(1<<rank)-1;profile.clears=rank*5
   if(kit===4)profile.routes={[chapter]:{mode:2}}
@@ -88,11 +89,12 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
     seen=key;autoStride=null;idleSince=t;lastDamage=0
     next=t+(home?22-l*6:phase==='shop'?23-l*6:phase==='blessing'?5:delay)
     if(phase==='shop'){
+     if(mode&&adapt)Road.chooseAI()
      shown=[...offers]
      shop=random()<plan?Quartermaster.camp():browse
      if(adapt){
       run.fork=Number(hero.hp>hero.max*.8&&l>=2)
-      const j=offers.findIndex(id=>isCut({id})&&Adventure8.host(id))
+      const j=mode?Schools.choice():offers.findIndex(id=>isCut({id})&&Adventure8.host(id))
       if(j>=0&&random()<.4+.18*l){
        chooseShop(j);socketGem(storeItem,Adventure8.host(offers[j]));shop=Quartermaster.camp()
       }
@@ -100,20 +102,21 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
     }
     if(phase==='fight'){
      if(!inventory.every(i=>fits(i,i))||gold<0||Object.values(materials).some(v=>v<0))throw Error('invalid layout')
-     waves.push({wave,bag:inventory.map(i=>i.id),shown,low:hero.hp,max:hero.max,bought,cuts:inventory.filter(i=>i.cut).map(i=>i.cut),crafts:run.crafts,at:Math.round(t)})
+     waves.push({wave,event:run.road9?.wave===wave?run.road9.kind:null,rare:!!run.encounter?.rare,bag:inventory.map(i=>i.id),shown,low:hero.hp,max:hero.max,bought,cuts:inventory.filter(i=>i.cut).map(i=>i.cut),crafts:run.crafts,at:Math.round(t)})
     }
    }
    if(t>=next){play();next=t+(prep()?.82:delay*(.75+random()*.5))}
    if(!modal)update(1/fps)
    if(phase==='fight'&&waves.length===wave){
     const w=waves.at(-1)
+    if(leg.active&&w.entered==null)w.entered=Math.round(t)
     w.low=Math.min(w.low,hero.hp);w.taken=stageStats.taken;w.combos=stageStats.combos
     if(!first&&stageStats.damage)first=Math.round(t)
    }
   }
-  return {death:run.fellTo,role,stance,seed,l,chapter,kit,size:Dungeons.size(),wallet:profile.wallet||0,first,bird:!!run.bird,rescue:!!run.rescue,stage:phase,cleared:run.cleared,atTen:atTen??run.cleared,t:Math.round(t),waves}
- },{role,stance,adapt:+TACTIC,kit:+KIT,seed:(+KIT===3?84327:4327)+101*n,chapter:+CHAPTER,l:+LEVEL,fps:+FPS})
+  return {school:run.school9,death:run.fellTo,role,stance,seed,l,chapter,kit,size:Dungeons.size(),wallet:profile.wallet||0,first,bird:!!run.bird,rescue:!!run.rescue,stage:phase,cleared:run.cleared,atTen:atTen??run.cleared,t:Math.round(t),waves}
+ },{role,stance,mode:+MODE,adapt:+TACTIC,kit:+KIT,seed:(+KIT===3?84327:4327)+101*n,chapter:+CHAPTER,l:+LEVEL,fps:+FPS})
  console.log(JSON.stringify(row));assert.deepEqual(errors,[]);assert.ok(['victory','lose'].includes(row.stage)||row.t===1200)
  }
- }finally{await b.close()}
+ }finally{await Promise.race([b.close(),new Promise(resolve=>setTimeout(resolve,4000))])}
 })().then(()=>process.exit(0)).catch(e=>{console.error(e);process.exitCode=1})

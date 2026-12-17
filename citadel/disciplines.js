@@ -46,7 +46,7 @@ function traitMeter(){
 }
 const handCadence={sword:1,lance:.94,buckler:1,maul:.79,axe:.91,fist:1.49,wand:1.04,orb:1.16,codex:.85,longbow:.98,shortbow:1.45,crossbow:.76,daggers:1.35,stars:1.08,crescent:1.02}
 function beatRate(id){
- return ['A04','A05','D01','D04'].includes(id)?handCadence[discipline().id]:1
+ return ['A04','A05','D01','D04'].includes(id)?handCadence[discipline().id]*(hero.school?.boost>elapsedFight?1.24:1):1
 }
 function schoolShield(amount,time=3,source=null){
  const h=hero,prior=h.shield
@@ -86,6 +86,7 @@ function lingering(m,power,col,n,key,skill=null){
 function learnContact(evt,m){
  if(evt.used||!evt.main)return
  evt.used=true
+ Schools.attack(evt,m)
  if(['mage','warrior','ranger'].includes(job))focusGain()
  if(evt.heavy)gainEnergy()
  if(evt.third&&Relics.has('tide')){

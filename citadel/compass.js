@@ -26,6 +26,7 @@ const TravelMenu=(()=>{
    if(!touchMode()&&!usingPad)node('kbd',b,key)
    b.dataset.travel=key
   }
+  if(!fight&&!lab&&!trial)add('skills','戰鬥流派','Shift+H',Road.menu)
   if(town)add('house','旅人小屋','J',Lodge.open)
   if(town)add('group','冒險公會','Y',()=>GuildHall.open())
   add('bag',town?'出發旅裝':'背包','B',()=>fight?openModal('backpack'):showBag(true))

@@ -290,6 +290,7 @@ onkeydown=e=>{
  if(modal==='recover')return
  const code=e.code
  if(!initialized||e.isComposing||e.metaKey||e.ctrlKey||e.altKey)return
+ if(code==='KeyH'&&e.shiftKey&&prep()&&!modal&&!drag&&!e.repeat){e.preventDefault();Road.menu();return}
  if(atHome()&&!modal&&!drag&&code==='KeyJ'&&!showingPanel()&&!e.repeat){e.preventDefault();Lodge.open();return}
  if(modal==='guide'&&code==='Tab'){Settings.tab(e);return}
  if(code==='Escape'){
@@ -383,6 +384,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)onblur();mi
 let last=0,lastUI=0
 function loop(now){
  const dt=Math.max(0,Math.min(.08,(now-last)/1000));last=now
+ if(document.querySelector("dialog.road9[open]")){FieldNotes.frame(now);requestAnimationFrame(loop);return}
  if(StarStudio.active){requestAnimationFrame(loop);return}
  TravelMenu.frame()
  if(modal!=='recover')pollGamepad(dt)
@@ -489,6 +491,7 @@ const FieldTools=(()=>{
      stash,run,materials,nextId,profile}=v)
    Relics.unpackField(v.loot)
    phase='fight';bagOpen=false;historyStack=[];tasks=[];fx=[];hero.pending=null
+   if(!hero.school)Schools.begin()
    const p=destination()
    walkmap.way.find(p.x,p.z);walkmap.hunt.find(hero.x/METRE,hero.y/METRE)
    leg.interval=0;Contact.reset();FirstSteps.start();freeHand();renderUI()
@@ -545,7 +548,8 @@ const FieldTools=(()=>{
    stage=key;age=0;next=0;autoStride=null;lastHit=0;lastTotal=0
    if(phase==='shop'){
     if(Adventure8.routes())Adventure8.select(Number(hero.hp>hero.max*.8))
-    const j=offers.findIndex(id=>isCut({id})&&Adventure8.host(id))
+    Road.chooseAI()
+    const j=Schools.choice()
     if(j>=0){
      const host=Adventure8.host(offers[j])
      chooseShop(j)
