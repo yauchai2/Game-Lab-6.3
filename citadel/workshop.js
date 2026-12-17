@@ -45,6 +45,7 @@ function labLoadout(j,k){
  changed();sound('forge')
 }
 function labResult(clear,stopped=false){
+ if(lab.practice)return exitLab()
  const layout=JSON.parse(JSON.stringify(lab.test))
  const parts=orderedSpells().slice(0,2).map(i=>nameOf(i)+(i.cut?'·'+db[i.cut].name:''))
  const title=(paths[run.study]?.[0]||'自選')+'　'+(parts.join(' ＋ ')||'近戰')

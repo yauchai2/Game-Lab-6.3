@@ -23,6 +23,10 @@ const Town=(()=>{
    const letter=d.stars[g.i],gone=!!(profile.shards&(1<<g.i))
    if(letter.hidden!==gone){letter.hidden=gone;world3D.dirty=true}
    const gift=d.souvenirs[g.i],shown=!!(prefs.crowns&(1<<g.i))
+   const extra=d.settlement[g.i]
+   if(extra.hidden!==!shown){extra.hidden=!shown;world3D.dirty=true}
+   const scale=profile.display8===g.i?1.25:.848
+   if(gift.sx!==scale){gift.sx=gift.sy=gift.sz=scale;world3D.dirty=true}
    if(gift.hidden!==!shown){
     gift.hidden=!shown
     gift.unwrapped=shown?elapsed:-1

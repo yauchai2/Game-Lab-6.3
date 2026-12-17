@@ -126,6 +126,14 @@ function moveDart(p,prev){
   if(p.passed.has(m.uid)||along(m,prev,p)>p.radius+(m.k===3?20:0)||!clearShot(prev,m,.09))continue
   p.passed.add(m.uid)
   attackTouch(e,m,p.power,e.key,p.color)
+  if(p.back&&e.main&&!e.recall){
+   e.recall=true;run.returns=(run.returns||0)+1
+   effect('gift',m.x,m.y-68,.53,{str:'回擊',color:'#ffd86a'});sound('focus',m.x)
+  }
+  if(e.type==='stars'&&e.charge&&!e.copy&&!e.toxin){
+   e.toxin=true;m.venom=elapsedFight+3
+   lingering(m,p.power*.2,'#95ea6a',3,'毒鏢')
+  }
   if(p.force)shove(m,e.from,p.force,.14)
   if(p.chain){
    let from=m
@@ -196,6 +204,7 @@ function primaryAttack(e,d,base,reach,arc,mode){
    break
   }
   case 'axe':
+   if(ch)for(const m of nearest(p))if(dist(m,p)<210&&clearShot(p,m))shove(m,p,-38,.12)
    melee();swingHits(e,d,167,third||ch?PI:2.04,base*1.05,m=>{lingering(m,base*.125,'#ff8a51',3,'赤焰');shove(m,p,8,.12)},mode)
    break
   case 'fist':{
@@ -225,7 +234,7 @@ function primaryAttack(e,d,base,reach,arc,mode){
    break
   }
   case 'longbow':
-   extras();dart(e,d,base*1.23,f,{pierce:true,length:811,radius:ch?57:32,speed:1285})
+   extras();dart(e,d,base*(ch?.92:1.23),f,{pierce:true,returns:ch,length:ch?bound(d.range||330,130,465):811,radius:ch?57:32,speed:1285})
    break
   case 'shortbow':
    extras()
@@ -254,6 +263,7 @@ function primaryAttack(e,d,base,reach,arc,mode){
 }
 function performArm(power,reach,angle,mode){
  const h=hero,d=anim.aim||vector(anim.dir),kit=discipline(),p=loc(h)
+ if(journey.chapter===3)Wilds.cover(p,{x:p.x+d.x*300,y:p.y+d.y*300},true)
  const e={key:kit.name,main:true,from:p,type:kit.id,heavy:mode==='heavy',charge:anim.id==='D04',third:anim.id==='D01',color:profession().glow}
  if(!['slash','reverse','heavy'].includes(mode)){
   if(mode==='spin'&&['mage','ranger','assassin'].includes(job)){

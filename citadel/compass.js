@@ -26,6 +26,7 @@ const TravelMenu=(()=>{
    if(!touchMode()&&!usingPad)node('kbd',b,key)
    b.dataset.travel=key
   }
+  if(town)add('house','旅人小屋','J',Lodge.open)
   if(town)add('group','冒險公會','Y',()=>GuildHall.open())
   add('bag',town?'出發旅裝':'背包','B',()=>fight?openModal('backpack'):showBag(true))
   add('map','世界地圖','M',()=>openModal('atlas'))

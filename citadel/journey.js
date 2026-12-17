@@ -41,7 +41,7 @@ function journeyReset(){
  const chapter=Atlas.chapters[prefs.selectedChapter]?prefs.selectedChapter:0
  const route=Dungeons.select(chapter)
  const [x,z]=chapter===0&&route.size===4?[92,147]:Atlas.chapters[chapter].zones[0]
- journeyRestore({chapter,route,at:{x,z},rest:{x,z},seed:Math.floor(Math.random()*2147483647),broken:[],used:[],seen:[0],totems:0})
+ journeyRestore({chapter,route,at:{x,z},rest:{x,z},seed:Lodge.seed(),broken:[],used:[],seen:[0],totems:0})
 }
 function setupTerrain(chapter,route=null){
  const key=JSON.stringify(route)
@@ -49,6 +49,7 @@ function setupTerrain(chapter,route=null){
  terrain=Atlas.survey(chapter,route)
  terrain.routeKey=key
  island=Islands.build(terrain)
+ Wilds.allocate(island,chapter)
  walkmap=Footpaths.network(terrain,island)
  syncLand()
 }
@@ -181,7 +182,7 @@ function walkCamp(dt){
  if(Math.hypot(p.x-q.x,p.z-q.z)>7.37)start()
 }
 function clearShot(a,b,margin=.14){
- return walkmap.direct(a.x/METRE,a.y/METRE,b.x/METRE,b.y/METRE,margin)
+ return !Wilds.cover(a,b)&&walkmap.direct(a.x/METRE,a.y/METRE,b.x/METRE,b.y/METRE,margin)
 }
 function stopAtWall(a,b,margin=.35){
  let dx=b.x-a.x,dz=b.y-a.y,n=Math.ceil(Math.hypot(dx,dz)/10)
@@ -262,6 +263,7 @@ function beginLeg(){
  leg={active:false,danger:false,scouted:false,hold:0,interval:0,focus:0,track:0,start:toMetres(hero),isBoss:false,scoutDelay:FirstSteps.opening()?1.38:wave===1?.27:.04}
  journey.next=journey.walkTo=null
  walkmap.way.find(p.x,p.z)
+ Crossroads.prepare()
  walkmap.hunt.find(hero.x/METRE,hero.y/METRE)
  if(lab||wave===Dungeons.size()+1){
   const start=walkmap.push(p.x-4.1,p.z+2.69)
@@ -275,7 +277,7 @@ function currentDetour(){
 }
 function compassPath(){
  const point=currentDetour()
- if(!point)return walkmap.way
+ if(!point)return Crossroads.guide()
  const route=walkmap.detour??=walkmap.field()
  route.find(point.x,point.z)
  return route
@@ -397,19 +399,10 @@ const Dungeons=(()=>{
   profile.amber=(profile.amber||0)+1+level()+Number(size()===12)
   const pity=profile.pity??={},key=c+'.'+size(),fails=pity[key]||0
   const chance=({4:.25,6:.35,8:.4,10:.5,12:.65})[size()]+fails*.2
-  if(!first&&fails<2&&Math.random()>=chance){pity[key]=fails+1;return}
+  if(!first&&fails<2&&Adventure8.dice(509)()>=chance){pity[key]=fails+1;return}
   pity[key]=0
   const items=profile.vault??=[],pool=Object.keys(db).filter(id=>canWear(id)&&(/^[AGRST]/.test(id)||id===Voyage.arm(job,run.stance)||id==='W09'))
-  const roll=Math.random(),group=roll<.25?'W':roll<.55?'AR':roll<.75?'G':roll<.95?'S':'T'
-  const owned=new Set(items.map(i=>i.id)),fresh=pool.filter(id=>!owned.has(id))
-  const rest=first&&fresh.length?fresh:pool,preferred=rest.filter(id=>group.includes(id[0]))
-  const id=pick(preferred.length?preferred:rest)
-  const quality=Math.random()**(1+(size()-4)*.045+level()*.15)
-  const rank=quality<.01?4:quality<.1?3:quality<.4?2:1
-  const mods=shuffled(Object.keys(Relics.traits)).slice(0,Math.min(rank,3))
-  if(rank===4)mods[2]=Object.keys(Relics.gifts)[c]
-  const prize={id,rank,plus:0,mods,key:(profile.serial||0)+1}
-  profile.serial=prize.key;items.push(prize);report.prize=prize
+  Adventure8.prize(first,pool,items)
  }
  function out(x,y){
   if(!leg.active||lab||trial||phase!=='fight')return false

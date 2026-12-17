@@ -48,6 +48,11 @@ function details(){
  for(const row of shape)for(const filled of row)node('i',diagram,null,filled==='1'?'filled':'')
  closeIcon(head,clearSelection)
  let lines=[]
+ if(!modal&&!shop&&bought&&phase==='shop'&&!lab&&!drag){
+  const bar=node('div',box,null,'pick8')
+  button(bar,'自由試招',Lodge.rehearse,'teal')
+ }
+ Lodge.inspect(box,i)
  const preview=FirstSteps.suggestion(i)
  const users=ownerOf(i.id),branch=branchOf(i.id)
  if(users.length<5)textLine(box,users.map(k=>guild[k].name).join('、')+(users.length===1?'專用':'可用')+(branch?'　·　'+branch.name+(handPiece()===i?'　·　主手':on?'　·　副裝 35% 主攻加成':''):''),'subtle')
@@ -399,6 +404,7 @@ function renderRecap(){
   const keep=tips.querySelector('.bossHint,.trailTip')||tips.firstElementChild
   for(const el of [...tips.children])if(el!==keep)extra.append(el)
  }
+ Lodge.recap(box)
 }
 let finaleStart=0
 function paintFinale(){
@@ -455,8 +461,11 @@ function renderFinish(){
   const row=node('div',box,null,'lastingPrize')
   if(q){icon(row,q.id);node('b',row,'永久收藏　'+Foundry.title(q));row.dataset.grade=q.rank}
   else node('b',row,'本次未掉落永久物品，下次機率提升')
+  Lodge.cards(row)
   node('small',row,'回城按 I 強化　·　金幣 '+(profile.wallet||0)+'　琥珀 '+(profile.amber||0))
  }
+ if(run.returns)textLine(box,'回程攻擊命中 '+run.returns+' 次')
+ if(!win)textLine(box,stageStats?.taken?'試著朝預警圈外翻滾，趁敵人收招時反擊。':'試試另一種技能組合。')
  const back=!win&&WayCamp.available()
  if(back)textLine(box,'可回到本區出發前，裝備和補給一併還原。每趟限一次。','campHint')
  const ft=node('footer',box)
@@ -557,6 +566,7 @@ function renderUI(){
   $('boardStats').textContent='流派與戰力'
   deals.forEach((b,j)=>{
    if(lab){b.disabled=false;b.title=b.ariaLabel='試排 · '+patternSet().shortcuts[j].title;return}
+   b.classList.toggle('held8',phase==='shop'&&!bought&&run.lock===j)
    b.disabled=!!bought||phase!=='shop'
    b.title=b.ariaLabel=db[offers[j]].name+(bought?'（已選取）':' · 四選一')
   })
@@ -587,7 +597,8 @@ function renderUI(){
  if(!$('finish').hidden)renderFinish()
  if(modal==='stats')renderStats()
  if(modal==='book')renderBook()
- syncLesson();details();renderRecap();renderLab();clearPanel()
+ syncLesson();details();if(demo&&demo.el.isConnected)paintDemo(performance.now());renderRecap();renderLab();clearPanel()
+ Lodge.practiceUI()
  TravelMenu.sync()
  mixSound();if(world3D)syncSites()
 }

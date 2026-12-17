@@ -1,8 +1,9 @@
 'use strict'
 // A separate, bookmarkable trial slot leaves the normal party and options intact.
 const rookieSlot=typeof location!=='undefined'&&new URLSearchParams(location.search).get('slot')==='rookie'
-const slotSuffix=rookieSlot?'.Rookie':''
-const oldStorageKey='StarKnight.Voyage.v5'+slotSuffix,storageKey='StarKnight.Voyage.v7'+slotSuffix,prefsKey=storageKey+'.Options'
+const challenge8=typeof location==='undefined'?null:/^W8-([0-4])-(knight|mage|warrior|ranger|assassin)-([0-2])-(\d{1,10})-([012])-([0-3])-([012])$/.exec(new URLSearchParams(location.search).get('challenge')||'')
+const slotSuffix=challenge8?'.Challenge.'+challenge8[0]:rookieSlot?'.Rookie':''
+const oldStorageKey='StarKnight.Voyage.v5'+slotSuffix,v7Key='StarKnight.Voyage.v7'+slotSuffix,storageKey='StarKnight.Voyage.v8'+slotSuffix,prefsKey=storageKey+'.Options'
 let pausedJourney=null
 let home=true
 const atHome=()=>home&&prep()&&!lab&&!trial
@@ -13,7 +14,7 @@ let prefs={audio:true,motion:true,best:0,music:.60,effects:.80,ambience:.50,mini
 function readSettings(){
  try{
   if(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches)prefs.motion=false
-  const raw=JSON.parse(localStorage.getItem(prefsKey)??(rookieSlot?null:localStorage.getItem(oldStorageKey+".Options")))
+  const raw=JSON.parse(localStorage.getItem(prefsKey)??(rookieSlot?null:localStorage.getItem(v7Key+".Options"))??(rookieSlot?null:localStorage.getItem(oldStorageKey+".Options")))
   if(raw)for(const key of Object.keys(prefs))if(typeof raw[key]===typeof prefs[key])prefs[key]=raw[key]
  }catch{saveOK=false}
 }
@@ -46,6 +47,11 @@ function validate(s){
    return Voyage.has(x,y,s.profile)&&!at(x,y,i,s.inventory)
   })))return false
  }else if(!s.inventory.every(i=>cells(i).every(([x,y])=>openCell(x,y)&&!at(x,y,i,s.inventory))))return false
+ const draft=s.run
+ if(draft.fork!=null&&![0,1].includes(draft.fork)||draft.lock!=null&&![0,1,2,3].includes(draft.lock))return false
+ const shelf=v=>Array.isArray(v)&&v.length<=4&&v.every(id=>Object.hasOwn(db,id))
+ if(draft.shelf!=null&&!shelf(draft.shelf))return false
+ if(draft.lastShelves!=null&&(!Array.isArray(draft.lastShelves)||draft.lastShelves.length>2||!draft.lastShelves.every(shelf)))return false
  const tracked=s.run.tracked
  if(tracked!=null&&!(tracked.startsWith?.('path/')?eligiblePaths(s.job).includes(tracked.slice(5)):[...skillPairs,...supportPairs,...gearPairs,...cutPairs].some(p=>p.key===tracked&&usableRule(p,s.job))))return false
  return ['M01','M02','M03','M04'].every(id=>Number.isInteger(s.materials[id])&&s.materials[id]>=0)
@@ -71,7 +77,7 @@ function loadGame(){
  readSettings()
  let state
  try{
-  const raw=localStorage.getItem(storageKey)??(rookieSlot?null:localStorage.getItem(oldStorageKey))
+  const raw=localStorage.getItem(storageKey)??(rookieSlot?null:localStorage.getItem(v7Key))??(rookieSlot?null:localStorage.getItem(oldStorageKey))
   state=JSON.parse(raw)
   if(state?.version===5){
    if(!localStorage.getItem(storageKey+'.before7'))localStorage.setItem(storageKey+'.before7',raw)
@@ -86,6 +92,10 @@ function loadGame(){
  }
  if(state){job=state.job;prefs.selectedChapter=state.journey.chapter;home=state.home!==false&&['ready','shop'].includes(state.phase)}
  reset(false)
+ if(!state&&challenge8&&+challenge8[4]<2147483647){
+  Lodge.challenge(challenge8)
+  return
+ }
  if(!state){saveGame();renderUI();return}
  if(home){
   journey.pin=state.journey.pin

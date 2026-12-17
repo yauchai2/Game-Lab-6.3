@@ -15,9 +15,9 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
   // Keep collision and route data, skip Three.js meshes in the batch harness.
   world3D.load=function(s,d){this.data=s;this.islands=d}
   world3D.resize=()=>{}})
- const {KIT=0,SETS=1,OFFSET=0,CHAPTER=0,LEVEL=0,FPS=30}=process.env
+ const {TACTIC=0,KIT=0,SETS=1,OFFSET=0,CHAPTER=0,LEVEL=0,FPS=30}=process.env
  for(let n=+OFFSET;n<+OFFSET+Number(SETS);n++)for(let stance=0;stance<3;stance++)for(const role of Object.keys(await p.evaluate(()=>guild))){
- const row=await p.evaluate(({role,stance,seed,chapter,l,fps,kit})=>{
+ const row=await p.evaluate(({role,stance,seed,chapter,l,fps,kit,adapt})=>{
   let env=seed,input=seed+410
   Math.random=()=>{env=(Math.imul(env,1664525)+1013904223)>>>0;return env/4294967296}
   const random=()=>{input=(Math.imul(input,1664525)+1013904223)>>>0;return input/4294967296}
@@ -79,6 +79,7 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
    else if(n>=0&&skills[n]?.cd<=0&&d<290&&random()<[.35,.5,.7,.95][l])action(n,a)
    else if(d<reach+35)action('KeyJ',a)
   }
+  let shown=[]
   for(let frame=0;frame<fps*1200&&!ended();frame++){
    t=frame/fps
    if(frame===600*fps)atTen=run.cleared
@@ -86,10 +87,20 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
    if(key!==seen){
     seen=key;autoStride=null;idleSince=t;lastDamage=0
     next=t+(home?22-l*6:phase==='shop'?23-l*6:phase==='blessing'?5:delay)
-    if(phase==='shop')shop=random()<plan?Quartermaster.camp():browse
+    if(phase==='shop'){
+     shown=[...offers]
+     shop=random()<plan?Quartermaster.camp():browse
+     if(adapt){
+      run.fork=Number(hero.hp>hero.max*.8&&l>=2)
+      const j=offers.findIndex(id=>isCut({id})&&Adventure8.host(id))
+      if(j>=0&&random()<.4+.18*l){
+       chooseShop(j);socketGem(storeItem,Adventure8.host(offers[j]));shop=Quartermaster.camp()
+      }
+     }
+    }
     if(phase==='fight'){
      if(!inventory.every(i=>fits(i,i))||gold<0||Object.values(materials).some(v=>v<0))throw Error('invalid layout')
-     waves.push({wave,low:hero.hp,max:hero.max,bought,crafts:run.crafts,at:Math.round(t)})
+     waves.push({wave,shown,low:hero.hp,max:hero.max,bought,cuts:inventory.filter(i=>i.cut).map(i=>i.cut),crafts:run.crafts,at:Math.round(t)})
     }
    }
    if(t>=next){play();next=t+(prep()?.82:delay*(.75+random()*.5))}
@@ -101,8 +112,8 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
    }
   }
   return {role,stance,seed,l,chapter,kit,size:Dungeons.size(),wallet:profile.wallet||0,first,bird:!!run.bird,rescue:!!run.rescue,stage:phase,cleared:run.cleared,atTen:atTen??run.cleared,t:Math.round(t),waves}
- },{role,stance,kit:+KIT,seed:(+KIT===3?84327:4327)+101*n,chapter:+CHAPTER,l:+LEVEL,fps:+FPS})
+ },{role,stance,adapt:+TACTIC,kit:+KIT,seed:(+KIT===3?84327:4327)+101*n,chapter:+CHAPTER,l:+LEVEL,fps:+FPS})
  console.log(JSON.stringify(row));assert.deepEqual(errors,[]);assert.ok(['victory','lose'].includes(row.stage)||row.t===1200)
  }
  }finally{await b.close()}
-})().catch(e=>{console.error(e);process.exitCode=1})
+})().then(()=>process.exit(0)).catch(e=>{console.error(e);process.exitCode=1})

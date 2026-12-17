@@ -1,0 +1,269 @@
+'use strict'
+const Lodge=(()=>{
+ function lock(j){
+  if(bought||phase!=='shop'||modal||drag||marketRoll>=1)return
+  run.lock=j===run.lock?null:j
+  for(const s of historyStack)s.run.lock=run.lock
+  saveGame();sound('pick');renderUI()
+ }
+ function adjacent(i,other){
+  for(let y=0;y<rows;y++)for(let x=0;x<columns;x++){
+   const pos={...i,x,y}
+   if(fits(pos,i)&&edge(pos,other))return pos
+  }
+ }
+ function inspect(box,i){
+  if(i!==storeItem||modal||lab||phase!=='shop')return
+  const row=node('div',box,null,'pick8')
+  const labels=['備戰','換招','配搭','奇遇']
+  node('b',row,labels[offer])
+  if(!marketRoll)button(row,run.lock===offer?'取消鎖定':'鎖定這件再換批',()=>lock(offer),'soft').id='lock8'
+  const p=Adventure8.pair(i.id)
+  if(p&&Voyage.ready('cuts')){
+   const mate=p.a===i.id?p.b:p.a
+   textLine(box,db[mate].name+' ＋ '+db[i.id].name+' → '+p.name,'craftText')
+   demoButton(row,box,p.out)
+   const other=inventory.find(o=>o.id===mate&&!o.extra)
+   const near=other&&adjacent(i,other)
+   if(near&&materials.M01>=2){
+    button(row,'連接並合成 · 魔晶砂 2',()=>{
+     if(drag||!buyAllowed()||!fits(near,i)||!inside(other)||!edge(near,other)||materials.M01<2)return
+     if(!commitPlacement(i,near))return
+     const e=findCrafts(4).find(e=>e.rule===p&&!e.reason&&e.items.includes(i)&&e.items.includes(other))
+     if(e)performCraft(e)
+    },'teal').id='pair8'
+   }
+  }
+  if(!isCut(i)&&!vacancy(i)&&stash.includes(null)){
+   for(const old of inventory){
+    if(old.mate||old.cut||skill(old)||old===handPiece())continue
+    const pos=vacancy(i,inventory.filter(v=>v!==old))
+    if(!pos)continue
+    button(row,'暫存'+nameOf(old)+'並換入',()=>{
+     if(drag||!buyAllowed()||!inside(old)||!stash.includes(null)||!fits(pos,null,inventory.filter(v=>v!==old)))return
+     checkpoint();pay();detach(old);stash[stash.indexOf(null)]=old
+     Object.assign(i,pos);inventory.push(i);finishPlacement(i,true,-1)
+    },'teal')
+    break
+   }
+  }
+  if(!isCut(i)&&!vacancy(i)&&!stash.includes(null)){
+   button(row,'改領整備補給',()=>{
+    if(!buyAllowed())return
+    checkpoint();pay();gainHealth(Math.ceil(hero.max*.3));prepareLife()
+    resetChoice();changed();say('整備補給 · 回復 30% 生命')
+   })
+  }
+ }
+ function rehearse(){
+  if(!prep()||lab||trial||modal||drag||home)return
+  lab={practice:true,bagOpen,real:snapshot(),history:historyStack,bench:{},tab:'G',sample:-1,held:null,summary:null,original:hero.hp}
+  resetField();historyStack=[];run=structuredClone(run);delete run.encounter
+  wave=1;hero.hp=hero.max;run.wounds=0;stash=Array(slots).fill(null)
+  inventory=structuredClone(inventory).filter(i=>i.id[0]!=='C')
+  start();remaining=0;mobs=[];landings=[];hazards=[];coins=[]
+  for(const [dx,dy] of [[2,-1],[3,-2],[4,-3]]){
+   const p=walkmap.push(hero.x/METRE+dx,hero.y/METRE+dy)
+   const m=mob(2,p.x*METRE,p.z*METRE)
+   m.stun=1e6;m.hp=m.max=1e8;m.practice=true;mobs.push(m)
+  }
+  say('自由試招 · 不耗補給，返回後還原')
+ }
+ function practiceUI(){
+  let b=$('endPractice')
+  if(!b){b=button(main,'結束試招',exitLab,'green');b.id='endPractice'}
+  b.hidden=!lab?.practice||!!modal
+ }
+ function recap(box){
+  if(lab||trial||home)return
+  const row=node('div',box,null,'camp8')
+  if(Adventure8.routes()){
+   Adventure8.names[journey.chapter].forEach((name,j)=>{
+    const b=button(row,name+' · '+(j?'精英／武器':'普通／寶石'),()=>Adventure8.select(j),'route8')
+    b.setAttribute('aria-pressed',String((run.fork||0)===j))
+   })
+  }
+  if(bought){
+   button(row,'自由試招',rehearse,'teal').id='try8'
+   if(historyStack.some(s=>!s.bought))button(row,'重新選擇',()=>{
+    if(drag||modal||!bought)return
+    const n=historyStack.findLastIndex(s=>!s.bought)
+    if(n<0)return
+    applySnapshot(historyStack[n]);historyStack.length=n;saveGame();renderUI()
+   },'soft').id='back8'
+  }else if(wave===2&&profile.clears===1&&support({id:offers[2]})){
+   button(row,'看看'+db[offers[2]].name+'怎樣改招',()=>{chooseShop(2);renderUI()},'teal')
+  }else if(wave===3&&offers.some(id=>cuts[id])){
+   const j=offers.findIndex(id=>cuts[id])
+   button(row,'試看「'+cuts[offers[j]][0]+'」',()=>{chooseShop(j);renderUI()},'teal').id='show8'
+  }
+ }
+ function cards(row){
+  if(report.converted){row.replaceChildren();node('b',row,'重複收藏已換成 '+report.converted+' 琥珀');return}
+  if(!report.options||report.claimed)return
+  if(report.options.length===1&&!report.repeat[0])return
+  const group=node('div',row,null,'prizes8')
+  for(const [j,p] of report.options.entries()){
+   const cell=node('div',group),b=button(cell,'',()=>Adventure8.claim(j),'soft')
+   icon(b,p.id);node('b',b,Foundry.title(p));node('small',b,Foundry.lines(p))
+   if(report.repeat[j])button(cell,'改換 '+p.rank+' 琥珀',()=>Adventure8.claim(j,true),'teal')
+  }
+  node('small',row,'永久收藏選一件，直接離開會保留第一件。')
+ }
+ function chart(bar,n,size){
+  const misses=profile.pity?.[n+'.'+size]||0
+  const rate=Math.round(({4:25,6:35,8:40,10:50,12:65})[size]+misses*20)
+  if(profile.completed&1<<n)node('small',bar,'收藏 '+(misses>=2?'必得':rate+'%')+' · '+(size===4?'單件':size===6?'二選一':'三選一'))
+  if(size!==12)return
+  const s=node('select',bar);s.ariaLabel='遠征收藏方向'
+  for(const [v,t] of [['','不限收藏'],['W','武器'],['A','防具'],['R','飾品'],['G','技能'],['S','輔助'],['T','質變']])s.add(new Option(t,v,false,v===profile.focus8))
+  s.onchange=()=>{profile.focus8=s.value;saveGame()}
+ }
+ function recent(){
+  try{return JSON.parse(localStorage.getItem(storageKey+'.journal')||'[]')}catch{return []}
+ }
+ function record(win){
+  if(lab||trial)return
+  const list=recent()
+  const entry={v:8,job,stance:run.stance,seed:journey.seed,c:journey.chapter,w:wave,win,
+   total:Math.round(run.seconds),seconds:Math.round(elapsedFight),taken:stageStats.taken,
+   casts:skills.reduce((n,s)=>n+s.casts,0),cuts:inventory.map(i=>i.cut).filter(Boolean),
+   chosen:bought,crafts:run.crafts,returns:run.returns||0,route:journey.route}
+  profile.discovered8=[...new Set([...(profile.discovered8||[]),...entry.cuts])].filter(id=>cuts[id])
+  try{localStorage.setItem(storageKey+'.journal',JSON.stringify([entry,...list].slice(0,80)))}catch{}
+ }
+ const tales=['花田又有蜜蜂了。蜂農把新蜜送來旅館。','採珠船剛剛靠岸，船長正在碼頭等你。','蕈農帶來了會發光的菌傘，替旅館照亮夜路。','驛站的雪鴞飛回城了，腳上綁著遠方的信。','五座鐘聲在海風中交會，新的遠征航道已經開通。']
+ function open(){
+  if(!atHome()||modal||document.querySelector('dialog.inn8'))return
+  const d=node('dialog',document.body,null,'inn8')
+  d.onclose=()=>d.remove()
+  d.onkeydown=e=>e.stopPropagation()
+  const head=node('header',d)
+  heading(head,'house','旅人小屋')
+  button(head,'×',()=>d.close(),'soft').ariaLabel='關閉'
+  const list=recent(),tab=node('nav',d),page=node('article',d)
+  function show(index){
+   page.replaceChildren()
+   Array.from(tab.children).forEach((b,i)=>b.setAttribute('aria-pressed',String(index===i)))
+   if(!index){
+    node('h3',page,'從五境帶回的紀念品')
+    const grid=node('div',page,null,'souvenirs8')
+    commissions.forEach(([, ,gift],c)=>{
+     const got=!!(prefs.crowns&1<<c)
+     const b=button(grid,got?gift:'？',()=>{profile.display8=c;saveGame();show(0);sound('path')},'soft')
+     b.disabled=!got;b.setAttribute('aria-pressed',String(got&&profile.display8===c))
+    })
+    textLine(page,tales[profile.display8]||'完成章節後挑一件紀念品，聽聽旅伴的消息。')
+    node('h3',page,'旅伴的發現')
+    const found=[...new Set([...(profile.discovered8||[]),...list.flatMap(i=>i.cuts)])]
+    if(!found.length)textLine(page,'把質變寶石鑲進裝備或招式，通過戰區後在這裏回顧。')
+    for(const id of found)if(cuts[id]){const r=node('div',page,null,'pick8');icon(r,id);node('b',r,cuts[id][0]);textLine(r,cuts[id][2])
+     button(r,profile.pinned8===id?'取消追蹤':'下趟追蹤',()=>{
+      profile.pinned8=profile.pinned8===id?null:id;saveGame();show(0)
+     },'soft')}
+   }else if(index===1){
+    if(!list.length)textLine(page,'完成第一區後，這裏會記下你的旅程。')
+    for(const s of list.slice(0,15)){
+     const r=node('div',page,null,'entry8')
+     node('b',r,Atlas.chapters[s.c].name+' · '+s.w+' 區　'+guild[s.job].name)
+     node('small',r,s.seconds+' 秒　施法 '+s.casts+' 次　承傷 '+Math.round(s.taken)+'　'+(s.chosen?db[s.chosen]?.name||'':''))
+    }
+   }else{
+    textLine(page,'分享章節、武器、路線與種子。只在自己的存檔試玩，裝備和選擇會影響結果。')
+    const last=list.find(i=>i.route)
+    const code=node('input',page)
+    code.placeholder='貼上旅程碼';code.ariaLabel='旅程碼'
+    if(last)code.value=['W8',last.c,last.job,last.stance,last.seed,last.route.mode,last.route.level,last.route.variant].join('-')
+    code.onclick=()=>code.select()
+    const msg=node('p',page)
+    button(page,'複製旅程碼',async()=>{
+     code.select()
+     try{await navigator.clipboard.writeText(code.value);msg.textContent='已複製'}catch{msg.textContent='請用系統複製已選取的旅程碼'}
+    },'soft')
+    if(last){
+     const share=new URL(location.href)
+     share.search='';share.hash=''
+     share.searchParams.set('challenge',code.value)
+     if(share.protocol==='https:'||share.protocol==='http:'){
+      button(page,'複製公平挑戰連結',async()=>{
+       try{await navigator.clipboard.writeText(share.href);msg.textContent='已複製挑戰連結，首次開啟使用基礎旅裝及獨立存檔。'}
+       catch{code.value=share.href;code.select();msg.textContent='請用系統複製連結'}
+      },'teal')
+     }
+    }
+    button(page,'用此路線啟程',()=>{
+     const m=/^W8-([0-4])-(knight|mage|warrior|ranger|assassin)-([0-2])-(\d{1,10})-([012])-([0-3])-([012])$/.exec(code.value.trim())
+     if(!m||+m[4]>=2147483647){msg.textContent='旅程碼格式不符';return}
+     const [,c,k,s,seed,mode,level,variant]=m
+     const done=profile.completed,medal=profile.medals?.[c]||0
+     if(pausedJourney||+c&&!(done&1<<(+c-1))||(+mode===1||+level)&&!(done&1<<c)||+mode===2&&!(done&16)||+level>medal||+level>1&&!(done&16)||+level===3&&!profile.expedition){
+      msg.textContent='請先完成暫存旅程，並解鎖對應章節和難度。';return
+     }
+     d.close();moveToRole(k,+s)
+     profile.routes??={};profile.routes[c]={mode:+mode,level:+level,variant:+variant}
+     prefs.selectedChapter=+c;nextSeed=+seed;start()
+    },'green')
+   }
+  }
+  ;['收藏','戰記','同路挑戰'].forEach((t,j)=>button(tab,t,()=>show(j)))
+  show(0);d.showModal()
+ }
+ function challenge(m){
+  const [,c,k,s,value,mode,level,variant]=m
+  job=k;profile=blankSky();profile.clears=2;profile.completed=(1<<Number(c))-1
+  if(+mode===2)profile.completed=31
+  profile.routes={[c]:{mode:+mode,level:+level,variant:+variant}}
+  Voyage.set(k,+s);prefs.selectedChapter=+c
+  home=false;nextSeed=+value;reset(false,+s);syncWorld();start()
+  say('同路挑戰 · 基礎旅裝 · 獨立存檔')
+ }
+ let nextSeed=null
+ function seed(){
+  const s=nextSeed;nextSeed=null
+  return s??Math.floor(Math.random()*2147483647)
+ }
+ return {challenge,seed,open,lock,cards,inspect,chart,recap,practiceUI,rehearse,record}
+})()
+
+// A route choice changes the guide's waypoint, never the walkable mesh.
+// The two paths join before the sealed room. A side quest temporarily overrides the guide.
+const Crossroads=(()=>{
+ function prepare(){
+  if(!Adventure8.routes())return
+  const start=toMetres(hero),path=walkmap.way.path(start.x,start.z)
+  if(path.length<5)return
+  const mid=path[Math.min(path.length-2,Math.floor(path.length*.28))]
+  const dx=mid.x-start.x,dz=mid.z-start.z,len=Math.hypot(dx,dz)
+  if(!len)return
+  const lanes=[]
+  for(const sign of [-1,1]){
+   const point=walkmap.push(mid.x+sign*dz*2.3/len,mid.z-sign*dx*2.3/len)
+   const d=walkmap.way.length(point.x,point.z)
+   lanes.push(d<0||d>walkmap.way.length(mid.x,mid.z)+5?mid:point)
+  }
+  leg.post8=lanes[Adventure8.state()?.path||0]
+ }
+ function guide(){
+  const q=leg.post8
+  if(!q||leg.active)return walkmap.way
+  const p=toMetres(hero)
+  if(Math.hypot(q.x-p.x,q.z-p.z)<1.8||walkmap.way.length(p.x,p.z)<walkmap.way.length(q.x,q.z)-.4){
+   delete leg.post8;return walkmap.way
+  }
+  if(walkmap.guide8?.q!==q){
+   const way=walkmap.field();way.find(q.x,q.z);walkmap.guide8={q,way}
+  }
+  return walkmap.guide8.way
+ }
+ function draw(){
+  if(!leg.post8||leg.active||phase!=='fight'||currentDetour())return
+  const p=world3D.project(leg.post8.x,leg.post8.z,.74)
+  if(!p||p.x<64||p.x>1136||p.y<85||p.y>590)return
+  const n=Adventure8.state()?.path||0
+  ctx.save()
+  label(ctx,'◆',p.x,p.y+(prefs.motion?Math.sin(elapsed*4)*4:0),20,n?'#ffbd57':'#8dffd5','#3f351b',3)
+  label(ctx,Adventure8.names[journey.chapter][n],p.x,p.y-26,17,'#fff4d9','#3a2b25',4)
+  ctx.restore()
+ }
+ return {prepare,guide,draw}
+})()

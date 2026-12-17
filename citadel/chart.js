@@ -27,6 +27,7 @@ function routeMenu(side,n){
  if(cleared&&n)choices.push([1,'短途'])
  if(profile.completed&16)choices.push([2,'遠征'])
  if(choices.length>1)option('路線',choices,'mode')
+ Lodge.chart(bar,n,r.size)
  if(cleared){
   const medals=profile.medals?.[n]||1
   const limit=medals>=3&&profile.expedition?3:medals>=2&&profile.completed&16?2:1

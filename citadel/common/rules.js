@@ -234,20 +234,21 @@ const payable=j=>0
 const saleValue=i=>Math.max(1,Math.floor(costOf(i.id)*.4*factor(i)))+(i.extra?2:0)
 const refreshFee=()=>marketRoll<(1+Number(talent('barter'))+Number(active('C06')))?0:Infinity
 function roll(){
+ const random=Adventure8.dice(20+marketRoll),pick=pool=>Adventure8.choice(pool,random)
  const all=owned(),ids=all.map(i=>i.id)
  const desired=items=>items.filter(p=>usableRule(p)).flatMap(p=>ids.includes(p.a)&&!ids.includes(p.b)?[p.b]:ids.includes(p.b)&&!ids.includes(p.a)?[p.a]:[])
  const category=types=>Object.keys(db).filter(id=>types.includes(id[0])&&canWear(id))
  const gearIds=category('WAR'),gemIds=category('G'),supportIds=category('S')
  const fresh=pool=>pool.filter(id=>!ids.includes(id))
- const weighted=(pool,priority)=>priority.length&&Math.random()<.42?pick(priority):pick(pool)
+ const weighted=(pool,priority)=>priority.length&&random()<.42?pick(priority):pick(pool)
  const fav=discipline().items,possible=gearIds.filter(id=>fav.includes(id)||id[0]==='W')
- const equipment=weighted(Math.random()<.43?(Math.random()<.5?fav:possible):gearIds,desired(gearPairs).concat(all.filter(i=>gear(i)&&i.l<3).map(i=>i.id)))
+ const equipment=weighted(random()<.43?(random()<.5?fav:possible):gearIds,desired(gearPairs).concat(all.filter(i=>gear(i)&&i.l<3).map(i=>i.id)))
  const gem=weighted(fresh(gemIds).length?fresh(gemIds):gemIds,desired(skillPairs))
  const synergies=supportIds.filter(id=>all.some(g=>skill(g)&&db[id].tags.some(t=>t==='通用'||tagged(g,t))))
  const assist=weighted(supportIds,[...desired(supportPairs),...fresh(synergies)])
  const supply=pick(category('C').filter(id=>id!=='C05'||!run.revived))
  const gems=(Voyage.ready('cuts')?category('T'):[]).filter(id=>all.some(i=>accepts(id,i))&&!all.some(i=>i.cut===id||i.id===id))
- offers=[equipment,gem,assist,gems.length&&(wave%2===0&&!marketRoll||Math.random()<.5)?pick(gems):supply]
+ offers=[equipment,gem,assist,gems.length&&(wave%2===0&&!marketRoll||random()<.5)?pick(gems):supply]
  if(!marketRoll&&[2,8].includes(wave)&&!ids.includes('C07'))offers[3]='C07'
  if(!marketRoll&&wave===2){
   // The first shelf should allow learning placement even after a player
@@ -279,7 +280,7 @@ function roll(){
  if(!marketRoll&&wave===6&&gems.includes('T10'))offers[3]='T10'
  const wished=wishedId()
  if(wished&&canWear(wished))offers['WAR'.includes(wished[0])?0:wished[0]==='G'?1:2]=wished
- Dungeons.curate();costs=offers.map(costOf);originalDeals=false;bought=null
+ if(!lab&&!trial)Adventure8.curate();else Dungeons.curate();costs=offers.map(costOf);originalDeals=false;bought=null
 }
 function resetBag(n=Voyage.stance()){
  nextId=1

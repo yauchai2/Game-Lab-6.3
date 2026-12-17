@@ -21,7 +21,7 @@ function reset(persist=true,stance=Voyage.stance()){
 // Only the workshop replays a wave's creature sequence. Cosmetic particles,
 // combat rolls and the player's position must never change the roster.
 function foeRandom(){
- if(!lab)return Math.random()
+ if(!lab)return Adventure8.enemy()
  lab.seed=(lab.seed||10007)*16807%2147483647
  return lab.seed/2147483647
 }
@@ -46,6 +46,7 @@ function start(){
  if(lab){lab.summary=null;lab.seed=10007+wave*211;lab.test=snapshot();lab.historyBeforeTest=historyStack}
  if(!lab&&!trial)Relics.prepare()
  WayCamp.pack()
+ Adventure8.enter()
  saveGame();historyStack=[];resetChoice()
  Contact.reset()
  clearing=0;bagOpen=false;phase='fight';clearActions();bolts=[];droplets=[];hitPause=cameraKick=screenPulse=skillSlot=0;$('toast').hidden=true
@@ -76,8 +77,9 @@ function spawnEnemy(boss=false,px,py,greeter=false){
  const p=px!=null?{x:px,y:py}:spawnPoint(boss)
  constrain(p)
  const bee=wave>=3&&enemyIndex%9===2
- const enemy=mob(boss?0:greeter?2:bee?10:chooseFoe([1,2,3,4,5,6,7,8,9]),p.x,p.y)
+ const enemy=mob(boss?0:greeter?2:bee?10:chooseFoe(Adventure8.types()),p.x,p.y)
  if(greeter)enemy.greeter=true
+ else if(Adventure8.state()?.path&&enemyIndex===1&&!boss){enemy.elite=true;enemy.hp=enemy.max=Math.round(enemy.max*1.45)}
  if(boss&&wave>=8)enemy.cast=.65
  const pause=Math.min(5,landings.filter(a=>a.age<=0).length)*.057
  landings.push({enemy,age:-pause,warning:boss?.68:.36,show:boss?.46:.297})
@@ -128,6 +130,11 @@ const damageTaken={
  mage:[.81,.80,.78],ranger:[.92,.82,.89],assassin:[1.02,1.09,1.01]
 }
 // Four costly waves bring a rescue. Shield and range change typical exposure.
+// Sky chapter only. Address outliers by starting weapon, never by pilot or performance.
+const skyExposure={
+ knight:[1.09,.98,1.205],warrior:[1.16,1.075,1.065],
+ mage:[.81,.81,.84],ranger:[.89,.81,.90],assassin:[1.04,.97,1.055]
+}
 const regionalImpact=[1,.95,.94,1,.95]
 const strain={
  knight:[.15,.10,.055],warrior:[.27,.245,.47],
@@ -167,7 +174,7 @@ function finishWave(){
  if(journey.totems){profile.stars+=journey.totems*2;report.stars+=journey.totems*2;journey.totems=0}
  prefs.best=Math.max(wave,prefs.best);saveSettings()
  const won=wave===Dungeons.size()
- Dungeons.settle(won)
+ Dungeons.settle(won);Lodge.record(true)
  if(!won){wave++;marketRoll=0;roll()}
  const choices=shuffled(Object.keys(boons).filter(k=>!bonus(k))).slice(0,3)
  run.choices=bossWave&&!won?choices:[]
@@ -190,6 +197,7 @@ function endless(){
 }
 function hit(m,value,color='#ffb32a',slow=0,s=null,source=profession().utility[anim?.id==='E07'?0:anim?.id==='D08'?1:2],event=null){
  if(m.hp<=0)return
+ if(m.breakUntil>elapsedFight)value*=1.25
  if((m.k===3||m.elite)&&Relics.has('sun'))value*=1.12
  // Late bosses resist repeated hits within a short burst. A pause to
  // reposition restores the full damage allowance.
@@ -302,12 +310,12 @@ function attackPlayer(m,areaHit=0,ice=false,ram=false){
   afterParry(perfect);return perfect?'perfect':'held'
  }
  const veil=skills.some(s=>s.i.id==='G26'&&inZone(h,s))
- const exposure=!lab&&!trial&&wave>=8&&wave<=12?damageTaken[job][run.stance??0]:1
+ const exposure=!lab&&!trial&&wave>=8&&wave<=12?(terrain.chapter===4&&Dungeons.size()===10?skyExposure:damageTaken)[job][run.stance??0]:1
  // Late elites punish standing still. Manual block resolves before this hit.
  const impact=!lab&&!trial&&wave>=9&&wave<=11&&m.elite?1+.18*(wave-8):1
  const region=wave===12&&terrain.chapter===3&&!lab&&!trial?.82:wave>=8&&wave<=12&&!lab&&!trial?regionalImpact[terrain.chapter]:1
  const aid=summit?(birdCompanion()?.95:1):birdCompanion()?(lightArmour()?.77:job==='warrior'?.94:.85):1
- const dmg=Math.max(1,Math.round(Dungeons.power()*region*impact*exposure*aid*(veil?.5:1)*(areaHit||((m.k===3?(wave===4?13:18):7)+wave*.94)*(ram?1.3:m.elite?1.14:1))-h.defense))
+ const dmg=Math.max(1,Math.round((FirstSteps.opening()&&!stageStats.taken?.5:1)*Dungeons.power()*region*impact*exposure*aid*(veil?.5:1)*(areaHit||((m.k===3?(wave===4?13:18):7)+wave*.94)*(ram?1.3:m.elite?1.14:1))-h.defense))
  // The final boss also pierces passive wards in melee. Manual guards still work.
  const blockable=finale&&m.k===3?Math.ceil(dmg*(areaHit?.16:.39)):areaHit&&m.k===3&&wave>=8?Math.ceil(dmg*.55):dmg
  const absorbed=Math.min(blockable,h.shield),lost=Math.min(h.hp,dmg-absorbed)
@@ -331,7 +339,7 @@ function attackPlayer(m,areaHit=0,ice=false,ram=false){
    playMove('F08',dir);say('不死鳥之羽 · 再戰');sound('forge');renderUI();return
   }
   if(lab){labResult(false);return}
-  $('toast').hidden=true;phase='lose';clearActions();h.pending=null;resetChoice()
+  $('toast').hidden=true;phase='lose';Lodge.record(false);clearActions();h.pending=null;resetChoice()
   WayCamp.fallen()
   recordWave({lost:true,gold:stageStats.coins,heal:0,drops:{}})
   playMove('A07',dir);sound('lose');saveGame();renderUI();return
@@ -363,6 +371,7 @@ function moveRush(m,dt){
  if(!m.flow){m.flow=c.aim;sound('dash',m.x)}
  m.x=c.start.x+(c.end.x-c.start.x)*p;m.y=c.start.y+(c.end.y-c.start.y)*p
  if(prefs.motion&&Math.floor(p*8)>Math.floor((p-dt/.32)*8))dust(m.x,m.y)
+ if(Wilds.rush(m))return
  m.walk=(m.walk+dt*32)%12
  if(!c.touched&&along(hero,prev,m)<(m.k===3?53:35)){
   c.touched=true
@@ -372,6 +381,7 @@ function moveRush(m,dt){
  if(p>=1){m.charge=m.flow=null;m.sprint=m.enraged?3.7:5;m.stun=.38;m.cool=.58}
 }
 function updateEnemy(m,dt){
+ if(m.practice)return
  const h=hero
  for(const k of ['chant','cool','flash','slow','stun','wet','immune','frozen','fire'])m[k]-=dt
  if(m.rates?.size){
@@ -432,7 +442,7 @@ function updateEnemy(m,dt){
  if(r>touchRange(m)){
   m.walk=(m.walk+dt*(m.k===0?15:m.k===3?15.7:21)*(m.slow>0?1-m.rate:1))%12
   const f=dt*pace[m.k]*Seasons.profile().tempo[m.k]*(m.enraged?1.35:1)*Math.min(1.8,1+wave*.035)*(m.slow>0?1-m.rate:1)/r
-  walkEnemy(m,h,f,r)
+  walkEnemy(m,h,f*Wilds.pace(m),r)
  }else if(m.cool<=0){
   const duration=m.k===3?(wave===4?.78:.54):m.elite?.35:FirstSteps.opening()?.78:wave<=4?.55:.42
   m.wind={left:duration,duration,aim:direction(h.x-m.x,h.y-m.y)}
@@ -489,7 +499,7 @@ function update(dt){
   if(phase!=='fight')return
  }
  tickDrops(dt)
- Dungeons.tick(dt)
+ Dungeons.tick(dt);Wilds.tick(dt)
  if(phase!=='fight')return
  for(const a of hazards){
   if(a.m.hp<=0)continue

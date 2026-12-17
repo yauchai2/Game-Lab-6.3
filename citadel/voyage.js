@@ -12,7 +12,7 @@ const Voyage=(()=>{
   [1,0,6,6,8,'高階重鑄'],
   [1,0,6,6,9,'遠征與無盡模式']
  ]
- const grants={market:1,support:1,stars:2,craft:2,lab:3,cuts:5}
+ const grants={market:1,support:1,stars:2,craft:2,lab:3,cuts:2}
  const rank=(p=profile)=>Math.max(p.legacyRank||0,Math.min(p.clears||0,2),p.completed?2+Math.floor(Math.log2(p.completed))+1:0)
  const ready=k=>!!lab||rank()>=grants[k]
  const allow=k=>{
@@ -100,6 +100,10 @@ const Voyage=(()=>{
   if(p.equips!==undefined&&!pairs(p.equips,([k,map])=>pairs(map,([id,key])=>ids.get(key)===id)))return false
   if(p.routes!==undefined&&!pairs(p.routes,([k,r])=>/^[0-4]$/.test(k)&&r&&[0,1,2].includes(r.mode)))return false
   if(p.medals!==undefined&&!pairs(p.medals,([k,v])=>nat(v)&&v<=4))return false
+  if(p.discovered8!=null&&(!Array.isArray(p.discovered8)||p.discovered8.length>12||!p.discovered8.every(id=>Object.hasOwn(cuts,id))))return false
+  if(p.pinned8!=null&&!p.discovered8?.includes(p.pinned8))return false
+  if(p.display8!=null&&(!nat(p.display8)||p.display8>=5))return false
+  if(p.focus8!=null&&!['','W','A','R','G','S','T'].includes(p.focus8))return false
   if(p.pity!==undefined&&!pairs(p.pity,([k,v])=>nat(v)&&v<=2))return false
   if(p.lessonBits!==undefined&&(!Number.isSafeInteger(p.lessonBits)||p.lessonBits<0||p.lessonBits>1023))return false
   if(!Relics.validProfile(p)||!Number.isSafeInteger(p.clears)||p.clears<0)return false

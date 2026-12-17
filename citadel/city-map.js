@@ -221,11 +221,18 @@ const CityMap=(()=>{
    const a=TAU*j/60,r=20.32+rnd(-1.273,2.213)
    ponds.push({x:100+sin(a)*r/.934,z:90+cos(a)*r,y:0})
   }
+  const settlement=[
+   place('basket',-9.68,1.06,1,.8),
+   place('landmarkSkiff',18.87,4.57,.73,.91,.91,.91,.216,'boat'),
+   place('landmarkLamp',-10.15,2.55,1,.86),
+   place('crate',-4.65,8.5,.23,.75),
+   place('landmarkBunting',10.1,-9.81,1)
+  ]
   const souvenirs=gems.map((_,j)=>{
    const a=(j-2)*.679
    return put('souvenir'+j,font.x+1.824*sin(a),font.z+1.824*cos(a),a*.28,.848,.848,.848,font.y+.624,'gift')
   })
-  return {batches,obstacles,dapple,nearby,clear,stars,gems,souvenirs,sites,smoke,ponds,source,gate,van,company,
+  return {batches,obstacles,dapple,nearby,clear,stars,gems,souvenirs,settlement,sites,smoke,ponds,source,gate,van,company,
    trinkets:[],sparks:[],ambience:[],banners:[],trail:[],dressing:[],west:1}
  }
  return {create,spawn,sites,gems,company,gate,van,source}

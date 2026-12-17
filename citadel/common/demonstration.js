@@ -45,6 +45,7 @@ function openDemo(host,id,trigger=null){
 function paintDemo(now){
  if(!demo)return
  const {el,id,c,start,last,step}=demo
+ if(el.parentElement?.classList.contains('pointerCard')&&el.isConnected&&el.parentElement.hidden)return
  if(!el.isConnected||el.closest('[hidden]')){dropDemo();return}
  if(now-last<32||last>=0&&!prefs.motion)return
  if(!el.getClientRects().length){dropDemo();return}

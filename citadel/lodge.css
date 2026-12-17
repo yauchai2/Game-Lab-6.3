@@ -1,0 +1,41 @@
+#controls #recap .camp8,.pick8,.inn8 nav,.souvenirs8,.prizes8{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;pointer-events:auto}
+.camp8:not(:empty),.pick8:not(:empty){padding:9px 0 2px}
+.camp8 button,.pick8 button{min-height:39px;padding:7px 12px;font-size:16px}
+.narrow .camp8 button,.narrow .pick8 button{min-height:54px;font-size:20px}
+#controls .route8[aria-pressed=true],.inn8 [aria-pressed=true]{background:linear-gradient(#15a188,#047462);color:#fff9df;box-shadow:0 3px #004e3c,inset 0 2px #8cdfaa}
+.held8:before{content:'鎖';position:absolute;left:3px;top:2px;font-size:16px;background:#197d65;color:#fff;border-radius:50%;padding:4px 6px;border:2px solid ivory}
+#endPractice{position:absolute;bottom:8%;left:50%;transform:translateX(-50%);z-index:80;pointer-events:auto;padding:14px 24px;font-size:20px}
+.narrow #endPractice{font-size:25px;bottom:20%}
+#finish:has(.prizes8) #finale{height:135px;width:250px}
+#finish:has(.prizes8){max-height:94%;overflow:auto}
+#finish .lastingPrize:has(.prizes8){display:grid;justify-items:center;gap:6px}
+#finish .lastingPrize:has(.prizes8)>:is(img,b){display:none}
+#finish .prizes8{align-items:flex-start;flex-wrap:nowrap}
+#finish .prizes8>div{flex:1;min-width:0}
+#finish .prizes8 button{display:grid;min-width:0;width:100%;padding:9px;justify-items:center;font-size:16px;gap:5px;white-space:normal}
+#finish .prizes8 small{line-height:1.35;font-size:14px;max-width:155px}
+#finish .prizes8 .teal{margin-top:7px}
+.inn8{margin:auto;width:min(490px,92vw);max-height:85dvh;box-sizing:border-box;border:3px solid #fff7df;border-radius:28px;padding:22px;background:linear-gradient(150deg,#fff6dd,#ffe5bd);color:#583218;box-shadow:0 6px #c69761,0 24px 68px #0b251faa;font:600 16px/1.6 system-ui}
+.inn8::backdrop{background:#12261d87;backdrop-filter:blur(5px)}
+.inn8 header{display:flex;align-items:center;justify-content:space-between}
+.inn8 h2{font-size:26px;margin:0}
+.inn8 h3{font-size:18px;margin:14px 0 6px}
+.inn8 button{font:inherit;font-size:15px;min-height:42px;border-radius:15px;padding:7px 12px;cursor:pointer}
+.inn8 nav{margin:15px auto;border-block:1px solid #ca905066;padding:12px 0}
+.inn8 nav button{flex:1;padding:5px}
+.inn8 .pick8,.entry8{padding:11px 0;border-bottom:1px solid #be965558}
+.inn8 .pick8 img{width:40px}
+.inn8 .pick8 p{margin:0;font-size:14px}
+.inn8 small,.inn8 input{display:block}
+.inn8 input{width:100%;padding:12px 8px;box-sizing:border-box;border:1px solid #d9ab77;border-radius:12px;font-size:16px}
+.inn8 .green{margin-left:10px}
+@media(hover:hover){.camp8 button:hover,.inn8 button:hover:not(:disabled),.prizes8 button:hover{filter:brightness(1.09);translate:0 -2px}}
+#controls #recap .route8[aria-pressed=false]{color:#633a20}
+main:not(.narrow) #finish:has(.prizes8) #finale{height:90px;width:167px}
+main:not(.narrow) #finish:has(.prizes8) h2{font-size:30px;margin-bottom:4px}
+main:not(.narrow) #finish:has(.prizes8) footer{margin:10px 0 0}
+main:not(.narrow) #finish:has(.prizes8) .legacy{display:none}
+main:not(.narrow) #finish:has(.prizes8){padding-bottom:5px}
+.pointerCard .demoView{display:block;width:100%;max-width:300px;padding:0;overflow:hidden;margin-top:7px}
+.pointerCard .demoView canvas{width:100%;height:auto;display:block}
+.inn8 article>button{margin:6px 5px 4px 0}

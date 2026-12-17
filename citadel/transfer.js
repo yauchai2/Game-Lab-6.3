@@ -75,6 +75,7 @@ function inspectArchive(raw){
    }
    file.format=storageKey;file.legacy=true;file.home=false
   }
+  if(file.format===v7Key&&s.version===6)file.format=storageKey
   if(file.format===oldStorageKey&&s.version===5)file.format=storageKey
   if(file.format!==storageKey||!Number.isSafeInteger(file.best)||file.best<0)return null
   if(file.crowns===undefined)file.crowns=0

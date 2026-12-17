@@ -290,10 +290,12 @@ onkeydown=e=>{
  if(modal==='recover')return
  const code=e.code
  if(!initialized||e.isComposing||e.metaKey||e.ctrlKey||e.altKey)return
+ if(atHome()&&!modal&&!drag&&code==='KeyJ'&&!showingPanel()&&!e.repeat){e.preventDefault();Lodge.open();return}
  if(modal==='guide'&&code==='Tab'){Settings.tab(e);return}
  if(code==='Escape'){
   e.preventDefault();if(e.repeat)return
-  if(modal==='guide')Settings.back()
+  if(lab?.practice&&!modal)exitLab()
+  else if(modal==='guide')Settings.back()
   else if(modal)leave()
   else if(drag)cancelDrag()
   else if(selected||storeItem)clearSelection()
@@ -540,6 +542,15 @@ const FieldTools=(()=>{
   const key=phase+wave
   if(stage!==key){
    stage=key;age=0;next=0;autoStride=null;lastHit=0;lastTotal=0
+   if(phase==='shop'){
+    if(Adventure8.routes())Adventure8.select(Number(hero.hp>hero.max*.8))
+    const j=offers.findIndex(id=>isCut({id})&&Adventure8.host(id))
+    if(j>=0){
+     const host=Adventure8.host(offers[j])
+     chooseShop(j)
+     if(storeItem)socketGem(storeItem,host)
+    }
+   }
    provision=phase==='shop'?Quartermaster.camp():null
    $('takeOver').textContent=provision?'AI 整備 · 接手':'AI 遊玩中 · 接手'
   }
@@ -603,6 +614,7 @@ const FieldTools=(()=>{
  const state=()=>modal+'|'+phase+'|'+wave
  function close(){
   clearTimeout(timer)
+  if(demo?.el?.parentElement===pop)dropDemo()
   if(anchor&&priorTitle&&!anchor.hasAttribute('title'))anchor.title=priorTitle
   priorTitle=null
   anchor=null;token='';pinned=false;pop.hidden=true
@@ -674,6 +686,15 @@ const FieldTools=(()=>{
   pop.ariaLabel=q.title
   node('strong',pop,q.title)
   if(q.body)node('div',pop,q.body)
+  if(q.shop!=null){
+   const id=offers[q.shop],p=Adventure8.pair(id)
+   if(p&&Voyage.ready('cuts'))node('small',pop,'可合成「'+p.name+'」 · '+cuts[p.out][2])
+   if(cuts[id])node('small',pop,'可鑲嵌 · '+cutDescription(id))
+  }
+  if(q.shop!=null&&pinned===false&&!storeItem&&!selected){
+   const id=offers[q.shop],form=cuts[id]?id:Voyage.ready('cuts')&&Adventure8.pair(id)?.out
+   if(form)openDemo(pop,form)
+  }
   if(!pinned&&q.foot)node('small',pop,q.foot)
   if(pinned){
    const row=node('footer',pop)
@@ -696,7 +717,9 @@ const FieldTools=(()=>{
    const {clientX:x,clientY:y}=e
    timer=setTimeout(()=>{
     if(phaseKey!==state()||!b.isConnected||!b.getClientRects().length)return close()
-    pop.hidden=false;place(x,y)
+    pop.hidden=false
+    if(demo?.el?.parentElement===pop)paintDemo(performance.now())
+    place(x,y)
    },145)
   }
  }
@@ -767,7 +790,7 @@ const FieldTools=(()=>{
    if(q.shop!=null)chooseShop(q.shop)
    else {resetChoice();selected=q.piece}
    renderUI()
-   if(!modal)show(b,e,q,buttons('#card footer button,#card .cutline button'))
+   if(!modal)show(b,e,q,buttons('#card footer button,#card .cutline button,#card .pick8 button'))
   }else if(b.id==='bag'&&!modal)clearSelection()
   else if(q?.spell!=null&&phase==='fight'&&!modal)cycleSkill(q.spell-skillSlot)
   else if(b.matches('.wishTile,[data-role]'))b.click()

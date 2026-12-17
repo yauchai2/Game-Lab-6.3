@@ -80,6 +80,10 @@ function updateBolts(dt){
   for(const m of nearest(prev)){
    if(p.passed.has(m.uid)||along(m,prev,p)>(m.k===3?53:32)||!clearShot(p.orbit?hero:prev,m,.075))continue
    p.passed.add(m.uid)
+   if(p.back&&!p.golden){
+    p.golden=true;p.color='#ffd66b';run.returns=(run.returns||0)+1
+    if(!p.context.chimed){p.context.chimed=true;sound('focus',p.x)}
+   }
    const power=p.scale*(p.orbit?.78:p.back?.85:1)
    shot(p.s,m,power*(p.id==='G22'?1+Math.min(3,p.passed.size-1)*.15:1),p.context);relay(p.s,m,power,p.context,p.passed)
    if(p.orbit)later(.72,()=>p.passed.delete(m.uid))
