@@ -4,7 +4,7 @@ from pathlib import Path
 
 base = Path(__file__).resolve().parent
 def licenses():
-    return '\n\n'.join((base/'vendor'/n).read_text() for n in ('three.LICENSE','Noto-OFL.txt','Phosphor-LICENSE.txt'))
+    return '\n\n'.join((base/'vendor'/n).read_text() for n in ('three.LICENSE','ChironGoRoundTC-OFL.txt','Nunito-OFL.txt','Phosphor-LICENSE.txt'))
 
 def list_sources(html_name):
     page=(base/html_name).read_text(encoding="utf-8")

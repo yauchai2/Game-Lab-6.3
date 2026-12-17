@@ -1,4 +1,4 @@
-"""Optional typography rebuild. Pass the Noto Sans TC variable TrueType file
+"""Optional typography rebuild. Pass ChironGoRoundTC[wght].ttf and Nunito[wght].ttf from Google Fonts
 and optionally @phosphor-icons/core (2.1.1) package directory. Requires fonttools + brotli.
 There is no font service, tracker or remote dependency at runtime.
 """
@@ -11,8 +11,8 @@ from fontTools.varLib.instancer import instantiateVariableFont
 
 base=Path(__file__).resolve().parents[1]
 vendor=base/'vendor'
-tt=Path(sys.argv[1])
-icons=Path(sys.argv[2]) if len(sys.argv)>2 else None
+han,latin=map(Path,sys.argv[1:3])
+icons=Path(sys.argv[3]) if len(sys.argv)>3 else None
 chars=set(chr(i) for i in range(32,127))
 for folder in (base,base/'common',base/'guide',base/'web',base/'title'):
     for f in folder.iterdir():
@@ -20,20 +20,28 @@ for folder in (base,base/'common',base/'guide',base/'web',base/'title'):
             chars.update(f.read_text())
 chars.update((base.parent/'items.js').read_text())
 chars.update('FARBOUND國風渡城冒險設定調音樂音效環境傷害數字減少動態遊戲指南更多返回')
-font=TTFont(tt,recalcTimestamp=False)
-opt=subset.Options()
-opt.hinting=False
-opt.layout_features=['kern','locl','liga']
-sub=subset.Subsetter(opt)
-sub.populate(text=''.join(sorted(chars)))
-sub.subset(font)
-instantiateVariableFont(font,{'wght':(400,900)},inplace=True)
-font.flavor='woff2'
-buf=BytesIO()
-font.save(buf)
 encode=lambda b:base64.b64encode(b).decode('ascii')
-css=['/* Noto Sans TC, SIL OFL 1.1. Phosphor Icons 2.1.1, MIT. See vendor licenses. */',
-     "@font-face{font-family:Travel;src:url('data:font/woff2;base64,"+encode(buf.getvalue())+"') format('woff2');font-display:swap;font-weight:400 900}"]
+css=['/* Nunito and Chiron GoRound TC, SIL OFL 1.1. Phosphor Icons 2.1.1, MIT. See vendor licenses. */']
+# Use the same pair for DOM and canvas, with Latin numbers in both languages.
+for tt,points,coverage,weight in [
+    (latin,range(32,127),'U+0020-007E',900),
+    (han,[ord(c) for c in chars if ord(c)>126],'U+007F-10FFFF',900)
+]:
+    font=TTFont(tt,recalcTimestamp=False)
+    opt=subset.Options()
+    opt.hinting=False
+    opt.layout_features=['kern','locl','liga','tnum']
+    sub=subset.Subsetter(opt)
+    sub.populate(unicodes=points)
+    sub.subset(font)
+    instantiateVariableFont(font,{'wght':(400,weight)},inplace=True)
+    font.flavor='woff2'
+    buf=BytesIO()
+    font.save(buf)
+    missing=[chr(i) for i in points if chr(i).isalnum() and i not in font.getBestCmap()]
+    if missing:print('Missing',missing[:30])
+    css.append("@font-face{font-family:Travel;src:url('data:font/woff2;base64,"+encode(buf.getvalue())+
+               "') format('woff2');font-display:swap;font-weight:400 "+str(weight)+";unicode-range:"+coverage+"}")
 css.append(':root{--type:Travel,sans-serif}body,button,input,textarea,select,option,kbd,code,pre,samp{font-family:var(--type)}')
 if icons is None:
     # A font-only rebuild keeps the licensed icon set byte-for-byte.

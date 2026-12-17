@@ -14,6 +14,7 @@ const path=require('node:path')
   const ready=()=>page.waitForFunction(()=>typeof initialized!=='undefined'&&initialized&&hero&&!document.getElementById('farbound')&&!document.getElementById('arrival'))
   await page.goto(process.env.URL||pathToFileURL(path.resolve(__dirname,'../Wanderers.html')).href)
   await page.waitForSelector('#venture')
+  assert.equal(await page.evaluate(async()=>(await document.fonts.load('800 16px Travel','背包 HP 123')).length),2)
   await page.evaluate(()=>document.fonts.ready)
   assert.ok(await page.evaluate(()=>document.fonts.check('800 16px Travel')&&
    ['body','#venture span','#arrivalCue','kbd'].every(selector=>getComputedStyle(document.querySelector(selector)).fontFamily.startsWith('Travel'))))

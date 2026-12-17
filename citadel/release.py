@@ -21,7 +21,7 @@ def sources():
     files += list(build.artwork().values())
     files += list((root/'UI').glob('*.png'))
     patterns=('*.css','*.html','*.js','*.cjs','*.py','*.md','package.json','package-lock.json',
-              'vendor/three.js','vendor/three.LICENSE','vendor/interface.css','vendor/Noto-OFL.txt','vendor/Phosphor-LICENSE.txt','common/*.js','atelier/*.py','atelier/*.cjs',
+              'vendor/three.js','vendor/three.LICENSE','vendor/interface.css','vendor/ChironGoRoundTC-OFL.txt','vendor/Nunito-OFL.txt','vendor/Phosphor-LICENSE.txt','common/*.js','atelier/*.py','atelier/*.cjs',
               'fixtures/Citadel-v4.json','guide/check.cjs','guide/field.jpg','guide/*.html','guide/*.css','guide/*.js',
               'web/type_assets.py','web/*.css','web/*.html','web/*.js','web/*.cjs')
     for glob in patterns:
