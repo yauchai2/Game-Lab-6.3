@@ -103,7 +103,7 @@ function chartMap(){
  const hint=$('routeHint')
  if(atHome())hint.textContent=routeSummary(n)
  else if(active)hint.textContent=currentDetour()?'青色箭頭引路　·　再點地標取消':'點選支路圖示，設置行進指引'
- if(atHome()||n===journey.chapter){
+ if(!prefs.minimal&&(atHome()||n===journey.chapter)){
   const path=node('span',hint,null,'steps13')
   const size=chartRoute(n).size
   path.ariaLabel=atHome()?size+' 個戰區':'第 '+wave+' 區，共 '+size+' 區'
@@ -123,6 +123,15 @@ function chartMap(){
  const extra=active&&!currentDetour()&&phase==='fight'&&chart.section===stageNumber()&&!leg.active&&leg.guide?'　約 '+leg.guide.meters+' m':''
  node('small',focus,site+'　·　海拔 '+v.h.toFixed(1)+' m'+extra)
  name.style.color=v.boss?'#ad4224':'#126956'
+}
+function foldChart(open){
+ chart.expanded=open
+ const box=$('atlas')
+ box.classList.toggle('unfoldChart',!!open)
+ const more=box.querySelector('.turnRealm')
+ if(more){more.ariaExpanded=String(!!open);more.textContent=open?'收起':'章節'}
+ for(const el of box.querySelectorAll('.destinations>nav,.routeMenu'))el.hidden=!open
+ if(open)box.querySelector('[data-realm][aria-pressed="true"]')?.focus({preventScroll:true})
 }
 function renderChart(){
  const box=$('atlas'),n=chart.chapter,active=n===journey.chapter,map=Atlas.chapters[n]
@@ -166,7 +175,9 @@ function renderChart(){
  }
  const side=node('div',grid,null,'destinations')
  const h=node('header',side)
- node('h2',h,'世界地圖')
+ node('h2',h,map.name)
+ const more=button(h,'章節',()=>foldChart(!chart.expanded),'turnRealm')
+ more.title='其他章節與難度'
  closeIcon(h,leave)
  const links=node('nav',side)
  for(const [i,book] of Atlas.chapters.entries()){
@@ -188,7 +199,7 @@ function renderChart(){
  for(const [kind,name] of Object.entries(waymarks))node('span',legend,name,kind)
  const helper=node('p',side,active?'藍點是角色　·　金冠是首領':map.land,'mapInfo')
  helper.id='routeHint'
- const current=atHome()?'前往'+map.name:'返回'+(phase==='fight'?'戰場':'營地')
+ const current=atHome()?'啟程':'返回'
  const go=button(side,active?current:'前往'+map.name,active&&!atHome()?leave:()=>{
   if(atHome()&&!pausedJourney)(profile.routes??={})[n]=route
   beginChapter(n)
@@ -196,6 +207,7 @@ function renderChart(){
  if(atHome()&&pausedJourney)go.textContent='繼續 '+Atlas.chapters[pausedJourney.journey.chapter].name+' · 第 '+pausedJourney.wave+' 區'
  if(!active&&!atHome()){go.disabled=true;go.textContent='回到風渡城後可前往'}
  else if(!active){helper.textContent=commissionText(n)}
+ foldChart(!!chart.expanded)
  const serial=++chartRequest
  if(scrolls.has(n))chartMap()
  else{

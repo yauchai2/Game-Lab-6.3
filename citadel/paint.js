@@ -132,7 +132,8 @@ function paintFX(){
   }else if(f.type==='coin'){
    const k=t*t
    const k2=METRE/world3D.units
-   const toX=f.x+((narrow?723:950)-foot.x)*k2,toY=f.y+((narrow?64:40)-foot.y)*k2
+   const goal=prefs.minimal?world3D.project(hero.x/METRE,hero.y/METRE,.63):{x:narrow?723:950,y:narrow?64:40}
+   const toX=f.x+(goal.x-foot.x)*k2,toY=f.y+(goal.y-foot.y)*k2
    const x=f.x*(1-k)+toX*k,y=f.y*(1-k)+toY*k-104*Math.sin(PI*t)
    mintToken(ctx,x-14,y-14,28,28)
   }else if(f.type==='fieldPulse'){
@@ -149,7 +150,7 @@ function paintFX(){
    ctx.drawImage(images.W01,f.x+dx-30,f.y-dy-40,60,60)
    shine(ctx,f.x+dx,f.y-dy-10,20,'#ff8b00')
   }else if(f.type==='text'){
-   if(!prefs.numbers&&!f.str.startsWith('−')&&!f.str.startsWith('+')){ctx.restore();continue}
+   if(!prefs.numbers){ctx.restore();continue}
    const n=f.emphasis||0,pop=prefs.motion&&n?Math.sin(PI*Math.min(1,t*3.94))*.106*n:0
    ctx.translate(f.x,f.y-t*40-32);ctx.rotate(-.15);ctx.scale(1+pop,1+pop)
    ctx.shadowBlur=0

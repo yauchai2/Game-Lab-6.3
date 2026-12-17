@@ -1,0 +1,47 @@
+/* The world fills the window. Only projections of real interactables take input. */
+body{overscroll-behavior:none}
+main.narrow:not(.cinema):not(.settingScene):not(.inLab){overflow:visible}
+main.narrow:not(.cinema):not(.settingScene):is(.camping,.fighting,.scenePack,.grounded,.settling,.endScene) :is(#field,#mountains){
+ transform-origin:600px 338px;transform:translate(-280px,358px) scale(calc(2.06 * var(--portrait-fill,1)));mask-image:none;clip-path:none
+}
+main.scenicFit.scenePack:not(.narrow):not(.cinema) :is(#field,#mountains){transform:scale(var(--scene-cover));clip-path:none}
+main.wandering #controls #travelButton.notched{animation:none;background:none;box-shadow:none;opacity:0;transition:opacity .18s;min-width:calc(46 * var(--unit-px));min-height:calc(46 * var(--unit-px))}
+main.wandering #controls #travelButton.notched:is(:hover,:focus-visible,:active){opacity:1}
+main.wandering #controls #travelButton.notched svg{display:none}
+main.wandering #controls #travelButton.notched:before{content:"";display:block;margin:auto;width:40%;height:15%;border-block:4px solid white;filter:drop-shadow(0 1px 3px #002820)}
+main.wandering #controls #home,main.wandering #controls #worldMap,main.wandering .site,main.wandering:not(.fighting) #head,main.grounded #sites,main.grounded #returnCamp{display:none!important}
+main.wandering #controls #lesson:not([hidden]){min-height:0;background:transparent;border:none;color:white;filter:drop-shadow(0 1px 3px #132713);box-shadow:none;text-shadow:-1px -1px 0 #263722,1px 1px 0 #263722,1px -1px 0 #263722,-1px 1px 0 #263722;padding:0;font-size:clamp(18px,calc(var(--unit-px)*15),26px)}
+main.wandering #controls #lesson kbd{color:#153b30;text-shadow:none;background:#fff8df;padding:4px 9px;box-shadow:none;font-size:.89em}
+main.wandering #controls #lesson span{font-size:inherit}
+main.wandering #controls .citySign:not([hidden]){min-width:calc(44 * var(--unit-px));min-height:calc(44 * var(--unit-px));background:none;box-shadow:none;border:none}
+main.wandering #controls .citySign span{background:#11342beb;color:white;border:none;box-shadow:0 2px 3px #1a271537;padding:6px 13px;font-size:clamp(16px,calc(15 * var(--unit-px)),24px)}
+main.wandering #controls .citySign b{color:white}
+main.wandering #controls .citySign kbd{background:transparent;color:#fee7a2;box-shadow:none}
+main.wandering #toast{background:#11362ee6;color:#fff7df;border:none;box-shadow:0 2px 6px #17330b36;font-weight:800;text-shadow:none;pointer-events:none}
+main.wandering.fighting #controls #joystick,main.wandering.narrow.fighting #controls #joystick{background:#123d3820;border:2px solid #fff9;box-shadow:none}
+main.wandering.fighting #joystick i{background:#fff9e3b3;box-shadow:none}
+main.wandering.fighting #controls #head{display:grid;place-items:center;left:24px;top:24px;width:clamp(58px,calc(49 * var(--unit-px)),98px);height:auto;aspect-ratio:1/1;box-shadow:none;background:radial-gradient(circle,#ffe6819e,transparent 72%);padding:0;border:none}
+main.wandering.fighting #controls #head>svg{width:88%;height:88%;stroke:none;filter:drop-shadow(0 0 5px #ffc650)}
+main.wandering.fighting #controls :is(#spells,#fightButtons){transition:opacity .28s;opacity:1;filter:none}
+main.wandering.fighting #controls :is(#spells,#fightButtons).atRest:not(:focus-within):not(:active):not(:has(.teaching)){opacity:0}
+main.wandering.fighting:not(.touch) #controls #fightButtons{display:none}
+main.wandering.fighting:not(.touch) #controls #spells.atRest:not(:focus-within){pointer-events:none}
+main.wandering.fighting:not(.touch) #controls #spells.atRest:not(:focus-within)>*{pointer-events:none}
+main.wandering.fighting #controls :is(#spells,#fightButtons) button:not([hidden]){
+ background-color:#112e298a!important;background-image:none;border:2px solid #fff8dc8c!important;border-radius:50%;
+ text-shadow:none;box-shadow:0 2px 5px #17290e35!important;min-width:calc(var(--unit-px)*44);min-height:calc(var(--unit-px)*44)
+}
+main.wandering.fighting #controls #fightButtons [data-key=KeyJ]{background-color:#17352bd1!important;border-color:#fff7d5!important}
+main.wandering.fighting #controls :is(#spells,#fightButtons) button:active{background-color:#217f63!important;border-color:#fbdf7c!important}
+main.wandering.fighting #controls :is(#spells,#fightButtons) button img{filter:drop-shadow(0 2px 2px #15281f8a)}
+main.wandering.touch.fighting #controls :is(#spells,#fightButtons) button:not(.turnPage) small{display:none}
+main.wandering.fighting #controls :is(#spells,#fightButtons) button.teaching{outline:3px solid #fff4a1;outline-offset:3px}
+main.wandering.touch.fighting #controls #spells .chosen:not(.linkedSpell){box-shadow:0 2px 4px #12201745!important}
+main.wandering:not(.still).fighting #controls #head:not([hidden]) svg{animation:rekindle .8s ease-in-out infinite alternate}
+@keyframes rekindle{to{transform:translateY(-3px) scale(1.08)}}
+body.lightSteps *,body.lightSteps :before,body.lightSteps :after{transition-duration:0s!important;animation-duration:.001ms!important;animation-iteration-count:1!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:0s!important}}
+/* On a touch screen the pause target needs a visible mark during a fight. */
+main.wandering.touch.fighting #controls #travelButton.notched{opacity:.76}
+main.wandering.touch.fighting #controls #travelButton.notched:before{border:0;background:linear-gradient(90deg,#fff 31%,transparent 31% 69%,#fff 69%);height:34%;width:26%;border-radius:2px}
+main.wandering:not(.touch) #controls #travelButton.notched:focus-visible{outline:2px solid white}

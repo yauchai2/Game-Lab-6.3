@@ -84,13 +84,10 @@ const GuildHall=(()=>{
    b.ariaLabel='預覽'+k.name
    b.style.setProperty('--avatar',hue(key))
    b.setAttribute('aria-pressed',key===role)
-   b.append(bust(key,74));node('span',b,k.name)
+   b.title=k.name;b.append(bust(key,74))
    if(key===job){const mark=node('i',b,'✓');mark.ariaHidden='true'}
   }
   const frame=node('div',left,null,'podium')
-  for(const [x,y,r] of [[13,20,27],[88,29,15],[19,9,11],[81,71,19],[9,63,12],[79,19,7]]){
-   const el=node('i',frame);el.style.cssText='left:'+x+'%;top:'+y+'%;width:'+r+'px;height:'+r+'px;--delay:-'+(x%5)*.39+'s'
-  }
   const c=node('canvas',frame,null,'heroCanvas')
   c.oncontextmenu=()=>turn(1)
   c.width=856;c.height=840;c.ariaLabel='左右拖動人物以轉身，輕觸試招'
@@ -123,14 +120,13 @@ const GuildHall=(()=>{
  }
  function fillInfo(){
   const root=$('guild'),k=guild[role],kit=k.kit[branch],s=records[role]
-  const pack=Voyage.layout(role,branch)
   root.style.setProperty('--accent',k.color);root.style.setProperty('--back',hue(role))
   root.style.setProperty('--spark',k.glow)
   const area=readout
   area.replaceChildren()
   const h=node('header',area)
   const text=node('div',h)
-  node('p',text,k.title,'eyebrow')
+  text.title=k.title
   const title=node('h2',text,k.name)
   node('span',title,'♥ '+k.life,'heartTag').title='基礎生命'
   closeIcon(h,leave)
@@ -173,13 +169,11 @@ const GuildHall=(()=>{
    node('p',area,k.technique,'spellInfo')
   }
   const prof=node('div',area,null,'continuity')
-  const name=Atlas.chapters[s.chapter]?.name||'花溪遺跡'
-  node('span',prof,name+' · 旅裝 '+pack.length+' 件')
-  const copy=db[kit.items[0]].name
-  node('span',prof,copy).title='可在背包替換同系裝備。各職業與章節的冒險進度分開保留。'
+  if(section===0)node('span',prof,db[kit.items[0]].name)
+  if(s.journey)node('span',prof,Atlas.chapters[s.chapter]?.name||'花溪遺跡')
   const ft=node('footer',area)
   if(Voyage.ready('lab'))button(ft,'試裝工坊',()=>chooseRole(true),'testKit')
-  const apply=button(ft,role===job&&branch===run.stance?'返回主城':'選用'+k.name,()=>chooseRole(false),'green')
+  const apply=button(ft,role===job&&branch===run.stance?'返回':role===job?'裝備'+kit.name:'選用'+k.name,()=>chooseRole(false),'green')
   apply.insertAdjacentHTML('beforeend',symbol('next'))
  }
  function draw(dt=0){

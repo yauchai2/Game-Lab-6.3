@@ -4,7 +4,7 @@ const C=id=>{const c=$(id).getContext('2d');c.scale(2,2);c.imageSmoothingQuality
 const ctx=C('field'),ui=C('ui'),PI=Math.PI,TAU=2*PI
 const bound=(v,l,r)=>Math.min(r,Math.max(l,v)),pick=a=>a[Math.floor(Math.random()*a.length)]
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
-let scale,narrow=false,initialized=false
+let sceneFit=1,scale,narrow=false,initialized=false
 const meter=C('meters')
 onresize=()=>{
  const w=document.documentElement.clientWidth,h=document.documentElement.clientHeight
@@ -16,6 +16,10 @@ onresize=()=>{
  const unit=portrait?Math.min(w/449,h/795):compact?Math.min(w/758,h/396):Math.min(w/484,h/684)
  // Let the paused scene run all the way under the menu even on wider screens.
  const cover=Math.max(w/1200,h/676)/scale
+ main.style.setProperty('--unit-px',1/scale+'px')
+ sceneFit=portrait?1:cover
+ main.style.setProperty('--portrait-fill',Math.max(1,h/(1392*scale)))
+ main.classList.toggle('scenicFit',sceneFit>1)
  main.style.setProperty('--scene-cover',cover)
  main.style.setProperty('--settings-scale',unit/scale)
  main.style.setProperty('--whole-width',w/scale+'px')
@@ -40,6 +44,9 @@ onresize=()=>{
  if(initialized&&world3D){world3D.resize(renderDensity());paintField()}
 }
 onresize()
+function scenePosition(p){
+ return sceneFit===1?p:{x:600+(p.x-600)*sceneFit,y:338+(p.y-338)*sceneFit}
+}
 function point(e,layer='ui'){
  const r=$(layer).getBoundingClientRect(),k=1200/r.width
  return {x:(e.clientX-r.left)*k,y:(e.clientY-r.top)*k}
@@ -71,8 +78,12 @@ function dot(c,x,y,rx,ry,fill,width=0){
  c.beginPath();c.ellipse(x,y,rx,ry,0,0,TAU)
  if(width){c.lineWidth=width;c.strokeStyle=fill;c.stroke()}else{c.fillStyle=fill;c.fill()}
 }
-function label(c,str,x,y,size,fill='#fffcdf',stroke='#612c10',width=3){
+function label(c,str,x,y,size,fill='#fffcdf',stroke='#612c10',width=3,maxWidth=Infinity){
  c.save();c.font='1000 '+size+'px Travel,sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round'
+ if(Number.isFinite(maxWidth)){
+  const measured=c.measureText(str).width
+  if(measured>maxWidth)c.font='1000 '+(size*maxWidth/measured)+'px Travel,sans-serif'
+ }
  if(width){c.strokeStyle=stroke;c.lineWidth=width;c.strokeText(str,x,y)}
  c.fillStyle=fill;c.fillText(str,x,y);c.restore()
 }
@@ -97,6 +108,7 @@ function line(c,a,b,color,width=2){
 let elapsed=0,modal='',phase='ready',wave=1,gold=22,keys={},goal=null,toastTimer
 const prep=()=>phase==='ready'||phase==='shop'
 function say(msg){
+ if(window.Pouch?.visible()){Pouch.note(msg);return}
  $('toast').textContent=msg;$('toast').hidden=false
  clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,1850)
 }
@@ -153,6 +165,7 @@ function hud(){
  }
  meter.save()
  const showVitals=TravelMenu.hud()
+ if(fight&&prefs.minimal&&!trial&&!lab)Wander.vitals(meter)
  if(showVitals>0){
  meter.globalAlpha=showVitals
  meter.translate(6,3);meter.scale(narrow?1:.82,narrow?1:.82)
@@ -173,7 +186,13 @@ function hud(){
  if(trial&&fight){routeMeter(cx);meter.restore();return}
  const boss=fight&&mobs.find(m=>m.k===3&&m.hp>0)
  const long=camp&&!narrow
- if((camp&&!prefs.minimal)||!prefs.minimal||boss){
+ if(boss&&prefs.minimal){
+  const x=narrow?320:600,y=narrow?54:30,w=narrow?251:226
+  const pct=bound(boss.hp/Math.max(1,boss.max),0,1)
+  rounded(meter,x-w/2-2,y-2,w+4,11,6,'#27201cce')
+  if(pct>0)rounded(meter,x-w/2,y,Math.max(2,w*pct),7,4,'#ffae66')
+  line(meter,{x:x-w*.02,y},{x:x-w*.02,y:y+7},'#71332a',2)
+ }else if(!prefs.minimal){
   const w=long?206:narrow?122:147
   const g=meter.createLinearGradient(cx-w,0,cx+w,0)
   g.addColorStop(0,'#2f262000');g.addColorStop(.25,'#27190e74');g.addColorStop(.75,'#27190e74');g.addColorStop(1,'#2f262000')
@@ -207,6 +226,11 @@ function clearPanel(){
  ui.clearRect(0,0,1200,676)
  if(['viewer','guild','outfit','compass','returnTrip'].includes(modal)||ended()&&!reviewing())return
  if(!['book','stats','stars'].includes(modal)&&(!lab||phase==='fight'||selected))hud()
+ if(showingPanel()&&window.Pouch?.owns())return
+ if(lab&&showingPanel()&&modal!=='backpack'){
+  drawTestCase();drawSamples();drawItems()
+  return
+ }
  if(showingPanel()){
   crop(ui,5,[640,0,513,643],655,17)
   crop(ui,6,[657,0,471,reviewing()?557:617],672,17)

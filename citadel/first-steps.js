@@ -12,7 +12,7 @@ const FirstSteps=(()=>{
  const controls=(desktop,touch,pad)=>usingPad?pad:touchMode()?touch:desktop
  const el=$('lesson')
  let last='',since=0,seen=0,cityAt=0,chapter=null,quiet=0,roadAt=null
- let resumedUntil=0,chainSlot=-1
+ let resumedUntil=0,chainSlot=-1,discovery=0,gateCue=0
  let progress=0,bestDistance=Infinity,lastSite=-1,targetButton=null,lessonEnd=0
  function guideButton(cue){
   const k={attack:'KeyJ',guard:'KeyL',roll:'Space',charge:'KeyK'}[cue]
@@ -29,6 +29,7 @@ const FirstSteps=(()=>{
   return [Math.abs(z)/d>.38?(z<0?'W':'S'):'',Math.abs(x)/d>.38?(x<0?'A':'D'):''].filter(Boolean).join(' + ')
  }
  function show(cue,key,copy){
+  ;[cue,key,copy]=Wander.guide(cue,key,copy)
   const all=cue+'|'+key+'|'+copy
   if(all===last&&!el.hidden){
    if(targetButton&&!targetButton.isConnected)guideButton(cue)
@@ -88,6 +89,34 @@ const FirstSteps=(()=>{
  function city(p){
   if(!cityAt)cityAt=elapsed||.001
   const t=elapsed-cityAt
+  if(prefs.minimal){
+   const gate=Town.guide()
+   const wait=gate.waiting&&t>4
+   if(pausedJourney&&t<3.4)show('return',controls('Enter','敲鐘','RB'),'繼續旅程')
+   else if(!pausedJourney&&t<6.5&&profile.completed&&Spring.ready()&&profile.vault?.length===1&&!profile.vault[0].plus&&
+    Math.hypot(p.x-CityMap.spawn.x,p.z-CityMap.spawn.z)<1.45){
+    // The first trophy brings the guide over from the fountain. Following
+    // it opens the same workshop as the fountain itself. Walking dismisses it.
+    const f=CityMap.source,span=prefs.motion?bound((t-.23)/.98,0,1):1
+    const k=span*span*(3-2*span)
+    if(t>.67)show('spring',controls('I','點小鳥','A'),'強化裝備')
+    else show()
+    return {x:f.x+(p.x-1.9-f.x)*k,z:f.z+(p.z-.83-f.z)*k,h:2.85-1.12*k+.52*Math.sin(Math.PI*k),mode:'spring'}
+   }else if(!profile.clears&&gate.mode==='gate'&&!profile.rangBell){
+    gateCue||=elapsed
+    if(elapsed-gateCue<2.2)show('bell',controls('Enter','','RB'),touchMode()?'輕觸鐘鈴':'啟程')
+    else show()
+   }else if(!profile.clears&&gate.mode==='town'&&(wait||discovery)){
+    discovery||=elapsed
+    const since=elapsed-discovery
+    if(!profile.knowsBag&&since<2.2)show('discover',controls('B','','Y'),touchMode()&&!usingPad?'點自己開背包':'背包')
+    else if(since>2.6&&since<4.9)show('discover',controls('Esc','','☰'),touchMode()&&!usingPad?'長按自己開選單':'選單')
+    else if(wait&&since>5.5&&(since-5.5)%17<2.6)show('discover',controls('Enter','','RB'),touchMode()&&!usingPad?'點小鳥帶路':'啟程')
+    else show()
+   }else show()
+   gate.waiting=wait
+   return gate
+  }
   if(pausedJourney){
    show('return',controls('Enter','續程','RB'),'繼續'+Atlas.chapters[pausedJourney.journey.chapter].name+'第 '+pausedJourney.wave+' 區')
    return null
@@ -126,6 +155,11 @@ const FirstSteps=(()=>{
    // until the player moves or an enemy appears. No timeout or forced travel.
    const lost=stuck>8&&elapsed-quiet>5
    const command=lost?controls('按住 '+go,'沿腳印滑動','沿腳印前進'):go
+   if(prefs.minimal){
+    if(lost&&(stuck-8)%17<2.6)show('discover',go,'跟著小鳥')
+    else show()
+    return
+   }
    show('road',command,lost?'往'+name+'　'+q.meters+' m':'跟著引路鳥去'+name)
   }else if(!done('sprint')&&step>1.1&&profile.clears<2)show('run',controls('按住 Shift','搖桿推到底','按住 A'),controls('奔跑，跟上引路鳥','加速，跟上引路鳥','翻滾後接續奔跑'))
   else show()
@@ -187,7 +221,7 @@ const FirstSteps=(()=>{
    show('spell',controls('右鍵','點技能鎖敵','RT'),copy);return
   }
   if(!done('burst')&&run.radiance===maxEnergy&&closest<(job==='ranger'?270:176)){
-   show('burst',controls('R','點頭像','按下右搖桿'),'釋放「'+profession().finisher+'」');return
+   show('burst',controls('R','點火焰','按下右搖桿'),'釋放「'+profession().finisher+'」');return
   }
   show()
  }
@@ -203,13 +237,18 @@ const FirstSteps=(()=>{
     else show('resume',controls('Enter','啟程','RB'),'從營地繼續第 '+wave+' 區')
    }else if(phase==='fight'&&chapter===journey){
     combat()
-    if(profile.clears<=3||currentDetour())target=route()
+    if(prefs.minimal||profile.clears<=3||currentDetour())target=route()
    }else show()
   }else if(!el.hidden)hide()
   if(place&&Town.tracking&&!modal&&!showingPanel()){
    if(!el.hidden)hide()
    target=Town.postRoute()
   }
+  if(prefs.tips&&prefs.minimal&&!modal&&!lab&&!trial&&!clearing&&!showingPanel()){
+   if(place&&!target&&!Town.tracking)target=Town.guide()
+   else if(!place&&phase==='fight'&&!target)target=route()
+  }
+  if(!place&&atCamp()&&!modal&&!lab&&!trial&&bought)target=TrailUI.onward()
   Postbird.paint(w,target,frameStep)
  }
  // A preview never allocates an item or spends coins. The same placement

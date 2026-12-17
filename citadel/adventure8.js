@@ -76,7 +76,10 @@ const Adventure8=(()=>{
   const lead=orderedSpells()[0]
   const supports=category('S').filter(id=>lead&&compatible(id,null,lead,inventory))
   const wish=wishedId()
-  if(wish&&ok(wish)&&fitsNow(wish))out['WAR'.includes(wish[0])?0:wish[0]==='G'?1:2]=wish
+  if(wish&&ok(wish)&&fitsNow(wish)){
+   const slot='WAR'.includes(wish[0])?0:wish[0]==='G'?1:2
+   if(slot!==run.lock)out[slot]=wish
+  }
   const facets=category('T')
   if(!marketRoll&&facets.includes(profile.pinned8)&&!equippedCut(profile.pinned8))fill(3,[profile.pinned8])
   if(wave===3&&!marketRoll&&!out.some(id=>facets.includes(id))&&facets.some(ok)){
@@ -231,6 +234,7 @@ const Wilds=(()=>{
    const v=projectPoint(p)
    if(!v)continue
    const warn=c===1&&t>3.4||c===4&&t>2
+   if(prefs.minimal&&(c===0||c===3))continue
    ctx.globalAlpha=p.cool?.27:Math.min(1,(elapsedFight-a.origin)*3)
    ctx.beginPath()
    for(let j=0;j<=32;j++){
@@ -240,8 +244,8 @@ const Wilds=(()=>{
    const color=warn?'#ff9e63':ink[c]
    ctx.fillStyle=color+'42';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=color;ctx.stroke()
    const y=v.y-(prefs.motion?Math.sin(elapsed*3)*2:0)
-   label(ctx,['◆','≋','✚','❄','➤'][c],v.x,y,22,color,'#49381f',3)
-   if(elapsedFight-a.origin<3&&prefs.tips&&p===a.nodes[0]&&$('hint').hidden&&$('lesson').hidden&&(!narrow||Math.abs(v.x-600)<150&&y<480))label(ctx,prompts[c],bound(v.x,narrow?522:86,narrow?678:1114),y-24,15,'#fff9dc','#462410',3)
+   if(!prefs.minimal||warn)label(ctx,['◆','≋','✚','❄','➤'][c],v.x,y,22,color,'#49381f',3)
+   if(!prefs.minimal&&elapsedFight-a.origin<3&&prefs.tips&&p===a.nodes[0]&&$('hint').hidden&&$('lesson').hidden&&(!narrow||Math.abs(v.x-600)<150&&y<480))label(ctx,prompts[c],bound(v.x,narrow?522:86,narrow?678:1114),y-24,15,'#fff9dc','#462410',3)
   }
   ctx.restore()
  }
@@ -260,11 +264,15 @@ const Wilds=(()=>{
   for(const [j,p] of island.tokens8.entries()){
    const o=a?.nodes?.[j],hidden=!o||!!o.gone
    if(p.hidden!==hidden){p.hidden=hidden;world3D.dirty=true}
-   if(hidden||!p.matrix||p.ref8===o)continue
+   if(hidden||!p.matrix)continue
+   const brace=prefs.motion&&[0,3].includes(journey.chapter)&&mobs.some(m=>
+    (m.wind||m.charge)&&m.hp>0&&dist(o,m)<380)
+   if(p.ref8===o&&!brace&&!p.brace)continue
+   p.brace=brace
    p.ref8=o;p.x=o.x/METRE;p.z=o.y/METRE;p.y=terrain.height(p.x,p.z)
    p.unwrapped=elapsed-(elapsedFight-a.origin)
    const size=[[.94,.62,.9],[.62,.16,.65],[1.12,1.2,1.12],[.84,1.1,.84],[.72,.84,.72]][journey.chapter]
-   p.matrix.copy(Sculpt.transform(p.x,p.y,p.z,j*1.9,0,0)).scale(new THREE.Vector3(...size))
+   p.matrix.copy(Sculpt.transform(p.x,p.y,p.z,j*1.9,0,brace?.06*Math.sin(elapsed*54):0)).scale(new THREE.Vector3(...size))
    world3D.dirty=true
   }
  }

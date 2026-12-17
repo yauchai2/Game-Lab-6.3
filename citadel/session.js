@@ -10,16 +10,18 @@ const atHome=()=>home&&prep()&&!lab&&!trial
 const slotId=(role,n)=>role+'.'+n
 const guildMap=()=>{profile.berths??={};return profile.berths}
 const lastChapter=k=>Number.isInteger(guildMap()[k])&&Atlas.chapters[guildMap()[k]]?guildMap()[k]:journey.chapter
-let prefs={audio:true,motion:true,best:0,music:.60,effects:.80,ambience:.50,minimal:true,numbers:true,tips:true,touchBar:'auto',zoom:1,detail:'auto',crowns:0,selectedChapter:0},saveOK=true,restarting=false
+let prefs={audio:true,motion:true,best:0,music:.60,effects:.80,ambience:.50,minimal:true,numbers:false,tips:true,touchBar:'auto',zoom:1,detail:'auto',crowns:0,selectedChapter:0},saveOK=true,restarting=false
 function readSettings(){
  try{
   if(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches)prefs.motion=false
   const raw=JSON.parse(localStorage.getItem(prefsKey)??(rookieSlot?null:localStorage.getItem(v9Key+".Options")??localStorage.getItem(v8Key+".Options")??localStorage.getItem(v7Key+".Options"))??(rookieSlot?null:localStorage.getItem(oldStorageKey+".Options")))
   if(raw)for(const key of Object.keys(prefs))if(typeof raw[key]===typeof prefs[key])prefs[key]=raw[key]
  }catch{saveOK=false}
+ window.Paper?.saveNotice()
 }
 function saveSettings(){
  try{localStorage.setItem(prefsKey,JSON.stringify(prefs))}catch{saveOK=false}
+ window.Paper?.saveNotice()
 }
 // Keep a validated preparation record under every live checkpoint.
 function snapshot(){
@@ -75,6 +77,7 @@ function saveGame(){
   if(home&&typeof Town!=='undefined')record.city=Town.where
   localStorage.setItem(storageKey,JSON.stringify(record))
  }catch{saveOK=false}
+ window.Paper?.saveNotice()
 }
 function loadGame(){
  readSettings()
@@ -113,7 +116,7 @@ function loadGame(){
  if(phase==='lose')playMove('A07','SE')
  FirstSteps.resume()
  if(phase==='blessing')say('請選擇通關祝福')
- else if(phase==='shop'&&(!prefs.tips||profile.clears>=8))say('已回到第 '+wave+' 區營地')
+ else if(phase==='shop'&&!prefs.minimal)say('已回到第 '+wave+' 區營地')
  renderUI()
 }
 function moveToRole(role,stance){
@@ -124,7 +127,7 @@ function moveToRole(role,stance){
  reset(false);journey.pin=pin
  playMove('A01','S')
  saveGame();saveSettings();renderUI()
- sound('path');say(profession().name+'　·　'+discipline().name+'　·　'+terrain.book.name)
+ sound('path');if(!prefs.minimal)say(profession().name+'　·　'+discipline().name+'　·　'+terrain.book.name)
 }
 function checkpoint(){
  historyStack.push(snapshot())
@@ -164,9 +167,10 @@ function buyAllowed(){
  return !atHome()&&phase==='shop'&&Voyage.ready('market')&&!modal&&!bought&&offer!=null&&canWear(offers[offer])&&storeItem?.id===offers[offer]&&gold>=payable(offer)
 }
 function pay(){
+ if(storeItem?.uid===-1)storeItem.uid=nextId++
  bought=offers[offer]
  FieldNotes.mark('choice',{id:bought,shown:[...offers],held:inventory.map(i=>i.id),roll:marketRoll})
- sound('coin')
+ sound('pick')
 }
 function detach(i){
  const n=stash.indexOf(i)
@@ -240,7 +244,7 @@ function finishPlacement(i,buy,slot){
  if(!buy)sound(linked?'drop':'pick')
  changed()
  if(inside(i)&&typeof ringPlacement==='function')ringPlacement(i,linked)
- if(buy)say('已選取 '+nameOf(i)+(slot>=0?'，暫存中':'，已上陣'))
+ if(buy&&!window.TrailUI?.active())say('已選取 '+nameOf(i)+(slot>=0?'，暫存中':'，已上陣'))
  return true
 }
 function sendToStash(i){
@@ -332,7 +336,7 @@ function resumeTrip(){
  pausedJourney=null;home=false;job=s.job;prefs.selectedChapter=s.journey.chapter
  reset(false,s.run.stance);applySnapshot(s)
  gold=profile.wallet||0
- bagOpen=phase==='shop'
+ bagOpen=phase==='shop'&&!bought
  saveGame();renderUI();syncWorld()
  if(s.live)FieldTools.restore(s)
  else say('繼續旅程　·　第 '+wave+' 區')

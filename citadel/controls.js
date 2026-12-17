@@ -74,7 +74,7 @@ function openModal(which){
  if(!prep()&&phase!=='fight'&&!(ended()&&(!which||which==='stats')))return
  if(demo)dropDemo()
  dismissArchive()
- if(modal==='outfit')Outfit.cancel()
+ Pouch.cancel()
  if(which&&!modal)backTo=''
  if(which==='guide'&&modal!=='viewer')Settings.reset()
  if(modal==='guide'&&which==='viewer')backTo='guide'
@@ -188,10 +188,12 @@ document.addEventListener('click',e=>{
  }
 },true)
 function landscapeUp(e){
+ // Opening a panel during a long press clears fieldFingers. The browser
+ // can still deliver a click over a newly exposed menu item on release.
+ if(e.type==='pointerup')resolvedTap={at:performance.now(),x:e.clientX,y:e.clientY}
  const p=fieldFingers.get(e.pointerId)
  if(!p)return
  fieldFingers.delete(e.pointerId)
- if(e.type==='pointerup')resolvedTap={at:performance.now(),x:e.clientX,y:e.clientY}
  if(pinch){
   if(!fieldFingers.size){pinch=null;saveSettings()}
  }else if(e.type==='pointerup'&&!modal){
@@ -202,8 +204,12 @@ function landscapeUp(e){
   const pos=picker(point(e,'field'))
   if(atCamp()){
    if(atHome()){Town.tap(pos);return}
+   if(TrailUI.walkTap(pos.screen))return
    if(!brushScene(pos,true)){constrain(pos);goal=pos;rustle(pos.x,pos.y);sound('leaf',pos.x)}
-  }else if(phase==='fight'&&!p.left)action('KeyJ',nearbyAim()||viewAim(pos.screen))
+  }else if(phase==='fight'){
+   if(Wander.onHero(pos.screen)&&Math.hypot(p.ox-p.x,p.oy-p.y)<12&&!leg.danger)TravelMenu.open()
+   else if(!p.left)action('KeyJ',nearbyAim()||viewAim(pos.screen))
+  }
  }
 }
 $('worldMap').onclick=()=>openModal('atlas')
@@ -236,7 +242,7 @@ field.onpointerdown=e=>{
  if(prep()){
   if(atCamp()){
    if(atHome()){if(e.button===0)Town.tap(pos);return}
-   if(e.button===0&&!brushScene(pos,true)){constrain(pos);goal=pos;rustle(pos.x,pos.y);sound('leaf',pos.x)}
+   if(e.button===0&&!TrailUI.walkTap(pos.screen)&&!brushScene(pos,true)){constrain(pos);goal=pos;rustle(pos.x,pos.y);sound('leaf',pos.x)}
   }else clearSelection()
   return
  }
@@ -290,6 +296,7 @@ onkeydown=e=>{
  if(modal==='recover')return
  const code=e.code
  if(!initialized||e.isComposing||e.metaKey||e.ctrlKey||e.altKey)return
+ if(Pouch.key(e)||TrailUI.key(e))return
  if(code==='KeyH'&&e.shiftKey&&prep()&&!modal&&!drag&&!e.repeat){e.preventDefault();Road.menu();return}
  if(atHome()&&!modal&&!drag&&code==='KeyJ'&&!showingPanel()&&!e.repeat){e.preventDefault();Lodge.open();return}
  if(modal==='guide'&&code==='Tab'){Settings.tab(e);return}
@@ -297,11 +304,14 @@ onkeydown=e=>{
   e.preventDefault();if(e.repeat)return
   if(lab?.practice&&!modal)exitLab()
   else if(modal==='guide')Settings.back()
+  else if(modal==='compass')TravelMenu.back()
+  else if(modal==='atlas'&&chart.expanded)foldChart(false)
   else if(modal)leave()
   else if(drag)cancelDrag()
   else if(selected||storeItem)clearSelection()
   else if(prep()&&lab)exitLab()
   else if(prep()&&bagOpen)showBag(false)
+  else if(prefs.minimal&&!trial&&!lab&&!ended())TravelMenu.open()
   else openModal('guide')
   return
  }
@@ -311,7 +321,7 @@ onkeydown=e=>{
  if(modal==='compass'){TravelMenu.hotkey(e);return}
  if(modal==='relics'){Spring.keys(e);return}
  if(!modal&&!lab&&!trial&&!drag&&prep()&&code==='KeyI'&&!e.repeat){e.preventDefault();Spring.open();return}
- if(modal==='outfit'){Outfit.keydown(e);return}
+ if(modal==='outfit')return
  if(!modal&&!trial&&!lab&&code==='KeyP'&&!e.repeat&&phase==='fight'){e.preventDefault();openModal('returnTrip');return}
  if(modal==='guild'){GuildHall.keydown(e);return}
  if(!modal&&code==='KeyP'&&!e.repeat&&prep()&&(!atHome()||atCamp())){e.preventDefault();Town.back();return}
@@ -474,6 +484,7 @@ const FieldTools=(()=>{
    localStorage.setItem(storageKey,JSON.stringify(base))
    lastStable=elapsedFight;saveOK=true
   }catch{saveOK=false}
+  Paper.saveNotice()
  }
  function restore(held=null){
   sync()
@@ -645,14 +656,9 @@ const FieldTools=(()=>{
   if(b===field){
    if(!modal&&atCamp()&&atHome()&&!showingPanel()){
     const hit=townHover.has(e)?townHover.get(e):Town.hit(point(e,'field'),false,true)
-    if(hit)return {...hit,foot:'左鍵'+hit.label+' · 右鍵查看'}
+    if(hit)return {...hit,foot:prefs.minimal?'':'左鍵'+hit.label+' · 右鍵查看'}
    }
    return null
-  }
-  if(b.matches('.shelfItem,.kitCell')){
-   const q=Outfit.inspectTile(b)
-   if(q)return {...item(q.i,q.worn?'已攜帶':'可攜帶','右鍵操作'),kit:q}
-   return {title:'空格',foot:'左鍵放置選取物品'}
   }
   if(b.id==='bag'){
    const [x,y]=gridPoint(point(e)),i=at(x,y)
@@ -771,10 +777,10 @@ const FieldTools=(()=>{
  }
  document.addEventListener('contextmenu',e=>{
   e.preventDefault()
+  if(e.defaultPrevented&&e.target.closest('.pouch,.finds'))return
   if(!initialized||e.pointerType==='touch'||modal==='recover')return
   close()
   if(drag){rotateItem();return}
-  if(modal==='outfit'&&Outfit.dragging){Outfit.rotate();return}
   if(e.target===field){
    if(!modal&&atCamp()&&!showingPanel()){
     const pos=picker(point(e,'field'))
@@ -783,17 +789,14 @@ const FieldTools=(()=>{
      if(hit)show(field,e,hit,[[hit.label,hit.run]])
      else Town.tap(pos)
     }
-    else if(!brushScene(pos,true)){constrain(pos);goal=pos}
+    else if(!TrailUI.walkTap(pos.screen)&&!brushScene(pos,true)){constrain(pos);goal=pos}
    }
    return // Combat casting is handled on pointerdown.
   }
   const b=target(e)
   if(!b||!main.contains(b)||b.disabled||b.matches('.heroCanvas,#journeyMap'))return
   const q=info(b,e)
-  if(q?.kit){
-   q.kit.select()
-   show(b,e,q,buttons('#outfit .kitAct button'))
-  }else if(q?.locked)pocketHint(...q.locked)
+  if(q?.locked)pocketHint(...q.locked)
   else if(q?.piece||q?.shop!=null){
    if(modal&&modal!=='backpack'||!modal&&!prep())return
 

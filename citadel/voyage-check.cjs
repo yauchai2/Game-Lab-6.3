@@ -27,7 +27,7 @@ async function check(){
   for(const k of ['n','l','c']){await key(k);await check('modal===""&&!lab')}
   await key('b')
   await check('modal==="outfit"&&document.querySelectorAll(".kitCell").length===12')
-  await click('[data-stock="W03"]');await key('r');await check('inventory[0].r===1||inventory.find(i=>i.id==="W03").r===1')
+  await click('#kitExpand');await click('[data-stock="W03"]');await key('r');await check('inventory[0].r===1||inventory.find(i=>i.id==="W03").r===1')
   await key('z');await check('inventory[0].r===0')
   if(compact){
    await click('[data-stock="C07"]');await click('#kitQuick')
@@ -89,7 +89,7 @@ async function check(){
   await key('Enter');await check('wave===3&&phase==="shop"&&!pausedJourney')
   await ev('start();finishWave();start();finishWave();Town.back(true)')
   await check('atHome()&&profile.completed===1&&profile.vault.length===1')
-  await key('b');await click('[data-stock="C04"]');await click('#kitQuick')
+  await key('b');await click('#kitExpand');await click('[data-stock="C04"]');await click('#kitQuick')
   await click('[data-belt="C04"]');await check('!automatic("C04")')
   await click('#kitDone');await key('Enter')
   await ev('hero.chill=2;update(.02)')
@@ -97,7 +97,7 @@ async function check(){
   await ev('activate("C04")')
   await check('!active("C04")&&hero.chill===0&&hero.immune>0')
   await ev('finishWave();for(let i=2;i<=4;i++){start();finishWave()};Town.back(true)')
-  await key('b');await click('[data-stock="C04"]');await click('[data-belt="C04"]');await click('#kitDone')
+  await key('b');await click('#kitExpand');await click('[data-stock="C04"]');await click('[data-belt="C04"]');await click('#kitDone')
   await ev('beginChapter(1);hero.chill=2;update(.02)')
   await check('!active("C04")&&hero.chill===0&&hero.immune>0&&wave===1&&journey.chapter===1')
   await ev('inventory.push(make("C02"));skills[0].cd=4;update(.02)')
@@ -107,8 +107,14 @@ async function check(){
   await ev('inventory.push(make("C03"));hero.hp=17;finishWave()')
   await check('hero.hp>80&&!active("C03")&&report.supper&&Voyage.ready("lab")')
   await ev('Town.back(true);profile.lit=wings.slice();profile.clears=5;Outfit.open()')
-  const bounds=await ev(`(()=>{const a=$('outfit').getBoundingClientRect(),b=main.getBoundingClientRect()
-    return [a.left>=b.left,a.top>=b.top,a.bottom<=b.bottom,a.right<=b.right,$('outfit').scrollHeight<=$('outfit').clientHeight+1]})()`)
+  await click('#kitExpand')
+  const bounds=await ev(`(()=>{
+   const root=$('outfit')
+   const inside=el=>{const a=el.getBoundingClientRect()
+    return a.width>0&&a.left>=-1&&a.top>=-1&&a.bottom<=innerHeight+1&&a.right<=innerWidth+1}
+   return [inside(root),inside(root.querySelector('.stitches')),inside(root.querySelector('.kitBench')),
+    root.scrollHeight<=root.clientHeight+1,root.scrollWidth<=root.clientWidth+1]
+  })()`)
   assert(bounds.every(Boolean),JSON.stringify(bounds))
   assert.deepEqual(errors,[])
   console.log(compact?'touch':'mouse','kit, payout, gate, city return, safe restore, unlocks, reserve, chests and supplies OK')

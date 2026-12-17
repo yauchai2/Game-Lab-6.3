@@ -206,7 +206,7 @@ function updateCombatButtons(create=false){
 }
 function restStick(){
  const joy=$('joystick')
- joy.hidden=!narrow||phase!=='fight'||!!modal
+ joy.hidden=prefs.minimal||!narrow||phase!=='fight'||!!modal
  joy.style.left='119px';joy.style.top=active('C02')||active('C04')?'1287px':'1255px';joy.firstChild.style.transform='none'
 }
 function releaseThumb(e){
@@ -254,7 +254,7 @@ function pollGamepad(dt){
   return Math.hypot(x,y)>.22?{x,y}:null
  }
  if(pressed.some(Boolean)||p.axes.some(a=>Math.abs(a)>.25))setPadMode()
- if(window.TrailUI?.pad(first)){heldPad=pressed;return}
+ if(window.Paper?.dialogPad(first)||window.Pouch?.pad(first,pressed,axes)||window.TrailUI?.pad(first)){heldPad=pressed;return}
  if(first(10)&&!modal&&!lab&&!trial)openModal('atlas')
  if(first(9)){
   if(drag)cancelDrag()

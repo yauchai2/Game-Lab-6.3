@@ -14,6 +14,9 @@
 <link rel="stylesheet" href="journals.css">
 <link rel="stylesheet" href="lodge.css">
 <link rel="stylesheet" href="passage.css">
+<link rel="stylesheet" href="wander.css">
+<link rel="stylesheet" href="canvas-pack.css">
+<link rel="stylesheet" href="paper.css">
 </head>
 <body>
 <canvas id="surround" aria-hidden="true" width="280" height="158"></canvas>
@@ -62,7 +65,7 @@
  <div id="panelControls">
   <div id="bag" role="application" tabindex="0" aria-label="8 × 7 背包，方向鍵移動，空白鍵拿起或放下，R 旋轉"></div>
   <button class="hot deal" style="left:699px"></button><button class="hot deal" style="left:810px"></button><button class="hot deal" style="left:922px"></button><button class="hot deal" style="left:1033px"></button>
-  <button class="hot" id="refresh" aria-label="刷新商品"></button>
+  <button class="hot" id="refresh" aria-label="再搜尋"></button>
   <button class="hot" id="go" title="開始戰鬥（Enter）" aria-label="開始戰鬥"></button>
   <button id="boardStats" class="soft" title="查看連接及戰力（T）"></button>
  </div>
@@ -90,7 +93,7 @@
 <section id="compass" class="cream center" aria-modal="true" role="dialog" aria-label="旅人選單" hidden></section>
 <section id="returnTrip" class="cream center" hidden role="dialog" aria-modal="true" aria-label="結束冒險"></section>
 <section id="relics" class="cream center" hidden role="dialog" aria-modal="true" aria-label="收藏工坊與戰利品"></section>
-<section id="outfit" class="cream center" hidden role="dialog" aria-modal="true" aria-label="出發旅裝"></section>
+<section id="outfit" class="pouch" hidden role="dialog" aria-modal="true" aria-label="出發旅裝"></section>
 <section id="guild" class="cream center" hidden role="dialog" aria-modal="true" aria-label="冒險公會"></section>
 <section id="stars" class="cream center" hidden role="dialog" aria-modal="true" aria-label="旅團天賦"></section>
 <section id="guide" class="cream center" role="dialog" aria-modal="true" aria-labelledby="settingTitle" data-view="settings" hidden>
@@ -145,9 +148,10 @@
     <dt>空白鍵</dt><dd>翻滾，按住接續奔跑</dd>
     <dt>K／L</dt><dd>蓄力／格擋</dd>
     <dt>Q／E／F</dt><dd>三個職業招式</dd>
-    <dt>R／點頭像</dt><dd>施放奧義</dd>
+    <dt>R</dt><dd>施放奧義</dd>
     <dt>Z／X</dt><dd>魔力藥水／薄荷糖</dd>
-    <dt>B／I</dt><dd>背包／戰利品或收藏工坊</dd>
+    <dt>B／I</dt><dd>背包／收藏工坊</dd>
+    <dt>1–4／Enter</dt><dd>清場後預選／拾取</dd>
     <dt>R／Z</dt><dd>整備時旋轉／復原</dd>
     <dt>C／T／N</dt><dd>合成表／戰報／天賦</dd>
     <dt>Esc／H</dt><dd>暫停、設定與返回</dd></dl>
@@ -155,15 +159,15 @@
    <div data-manual="expedition" hidden>
     <h3>跟著引路鳥走</h3><p id="fieldHelp"></p>
     <h3>避開預警</h3><p>翻滾離開地面紅圈。面向飛彈，在快碰到時格擋便能反彈。</p>
-    <h3>蓄滿五格</h3><p>技能命中、重擊或閃出紅圈獲得一格能量，精準格擋獲得兩格能量。蓄滿後點頭像爆發。</p>
+    <h3>蓄滿五格</h3><p>技能命中、重擊或閃出紅圈獲得一格能量，精準格擋獲得兩格能量。蓄滿後點火焰施放奧義。</p>
     <h3>挑戰首領</h3><p>五章依次有 4、6、8、8、10 區。封鎖後請擊敗所有敵人。每章首次通關必得永久收藏，通過第五章開放遠征與無盡模式。</p>
-    <h3>營地重試</h3><p>全隊累計通過不足八波時，在第 2 至 8 波倒下，每趟可回到該波出發前一次，還原當時的裝備和補給。</p>
+    <h3>營地重試</h3><p>累計通過不足八區時，在第 2 至 8 區倒下可重試，還原進區時的裝備和補給。每趟一次。</p>
    </div>
    <div data-manual="gear" hidden>
     <h3>選好旅裝</h3><p id="packHelp"></p>
     <h3>拼出招式</h3><p>輔助寶石與技能共邊就會發光。把質變寶石拖到亮框的技能或裝備上，可改變招式。用合成表預覽配方。</p>
     <h3>帶上補給</h3><p>藥水與開箱銅匙要放進背包才生效。暫存物品不會提供加成。</p>
-    <h3>整備與收藏</h3><p>清場免費四選一，僅本趟有效。點選預覽後放入背包，也可直接拖放。電腦按 1–4 預選，Enter 確認。最終首領才會留下永久物品。回城按 I 用金幣強化，再按 B 排入出發旅裝。合成只消耗當局副本。</p>
+    <h3>整備與收藏</h3><p>地上拾獲的物品只在本趟生效。擊敗最終首領才有機會帶回永久收藏。回城後到噴泉用金幣強化。</p>
    </div>
   </div>
  </div>
@@ -303,6 +307,9 @@
 <script src="crossroads.js"></script>
 <script src="hollows.js"></script>
 <script src="lodge.js"></script>
+<script src="wander.js"></script>
+<script src="canvas-pack.js"></script>
 <script src="passage.js"></script>
+<script src="paper.js"></script>
 <script src="controls.js"></script>
 </body></html>

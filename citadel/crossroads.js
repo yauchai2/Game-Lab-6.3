@@ -7,7 +7,7 @@ const Road=(()=>{
   ['藏寶洞穴','使用一把鑰匙，獲得魔晶砂 4 份和護盾。沿路靠近洞穴可再探索寶庫。','C07'],
   ['精英狩獵','第一隻敵人變為精英，通過後優先出現所選類別。','W02'],
   ['時光泉水','把上次錯過的一件物品換進本次四選一的最後一格。','T12'],
-  ['森林商人','用一件旅途裝備交換相容的輔助寶石。物品放在原位或暫存格。','S03']
+  ['林間樹洞','留下一件裝備，取出一顆相容的輔助寶石。','S03']
  ]
  const archive=()=>profile.mastery9??={}
  function event(){
@@ -56,6 +56,23 @@ const Road=(()=>{
   const id=job+'-'+Schools.at(),book=archive(),m=book[id]??={zones:0,bosses:0,clears:0}
   if(win){m.zones++;if(isBoss())m.bosses++;if(wave===Dungeons.size())m.clears++}
  }
+ function discover(){
+  const j=event()
+  if(j<0||modal||drag||document.querySelector('dialog[open]'))return
+  const [name,copy,id]=events[j]
+  const d=node('dialog',document.body,null,'inn8 encounter')
+  const head=node('header',d)
+  icon(head,id);node('h2',head,name)
+  const leave=()=>d.close()
+  closeIcon(head,leave);textLine(d,copy)
+  const choices=node('div',d,null,'choices')
+  plans(j).forEach(([label],k)=>button(choices,label,()=>{
+   if(take(j,k))leave()
+  },'teal'))
+  button(d,'離開',leave,'soft')
+  d.onclose=()=>d.remove();d.onkeydown=e=>e.stopPropagation()
+  d.ariaLabel=name;d.showModal()
+ }
  function menu(){
   if(!prep()||modal||drag||trial||lab||document.querySelector('dialog.inn8'))return
   const d=node('dialog',document.body,null,'inn8 road9')
@@ -101,5 +118,5 @@ const Road=(()=>{
   const b=button(row,j>=0?'奇遇 · '+events[j][0]:Schools.info()[0]+' · 換流派',menu,j>=0?'teal':'soft')
   b.id='school9';b.title=Schools.info()[1]
  }
- return {expedition,event,plans,take,activeRoad,chooseAI,record,menu,camp}
+ return {expedition,event,discover,events,plans,take,activeRoad,chooseAI,record,menu,camp}
 })()

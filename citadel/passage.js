@@ -1,182 +1,279 @@
 'use strict'
-// The quick camp presents a read-only plan. Only commitPlacement owns the
-// transaction, checkpoint and save, just as on the full board.
+// Rewards are projections over the same ground and camera as the fight.
+// Merely inspecting a drop must never allocate an item, roll loot or save.
 window.TrailUI=(()=>{
- const sheet=node('dialog',document.body,null,'trailSheet')
- sheet.id='reward13'
- sheet.setAttribute('aria-labelledby','rewardHeading')
- const header=node('header',sheet)
- const title=node('h2',header)
- title.id='rewardHeading'
- const earnings=node('span',header)
- const rack=node('div',sheet,null,'rack13')
- const detail=node('div',sheet,null,'look13')
- detail.setAttribute('aria-live','polite')
- const footer=node('footer',sheet)
- const more=button(footer,'整理背包',()=>advanced(false))
- const take=button(footer,'',confirm,'take13')
- let previous=null,manual=false,plans=[],index=-1,receipt=null
- function plan(j){
-  const i={id:offers[j],x:0,y:0,skin:'',r:0,l:1,uid:-1}
+ const field=node('section',document.body,null,'finds')
+ field.id='finds';field.hidden=true;field.ariaLabel='戰利品，四選一'
+ const row=node('div',field,null,'groundDrops')
+ const read=node('div',field,null,'pickInfo')
+ read.setAttribute('aria-live','polite')
+ const gearBag=button(field,'',()=>pack(index),'fieldBag','bag')
+ gearBag.ariaLabel=gearBag.title='整理背包（B）'
+ const actions=node('div',field,null,'findActions')
+ const back=button(actions,'',()=>{undo();sync()},'unpick','back')
+ back.ariaLabel=back.title='復原選擇（Z）'
+ const branches=node('div',field,null,'branches')
+ const pathNote=node('small',branches.parentNode,null,'pathNote')
+ pathNote.hidden=true;pathNote.role='status'
+ let pathEnd=0
+ const noteRoute=j=>{
+  if(!prefs.tips)return
+  pathNote.textContent=j?'精英出沒 · 偏向武器':'平穩路線 · 偏向寶石'
+  pathNote.hidden=false;pathEnd=performance.now()+2300
+ }
+ const trace=button(field,'',()=>Road.discover(),'trackEvent')
+ trace.title='看看發生了甚麼（F）';trace.id='meetOnTrail'
+ let pinned=-1
+ let previous,signature='',plans=[],index=-1,packing=false,picking=false,hover=-1
+ let landed=0,picked=0,cache='',oldHeading=null
+ const inField=()=>!trial&&!lab&&!atHome()&&phase==='shop'&&!!report&&!FieldTools.playing
+ const choosing=()=>inField()&&!bought&&offers.length===4&&Voyage.ready('market')
+ const active=()=>choosing()&&!packing
+ const plan=j=>{
+  const r=packing&&offer===j&&storeItem?.id===offers[j]?storeItem.r:0
+  const i={id:offers[j],x:0,y:0,skin:'',r,l:1,uid:-1}
   const rune=Weave.roll(j)
   if(rune?.grade)i.rune11={...rune}
-  const improvement=FirstSteps.suggestion(i,true)
-  const q=improvement?.spot||planMove([i])?.q
-  const slot=q?-1:stash.indexOf(null)
-  const usable=canWear(i.id)&&!isCut(i)&&(!!q||slot>=0)
-  return {i,q,slot,usable,improvement}
+  const host=isCut(i)?Adventure8.host(i.id):null
+  const link=host?null:FirstSteps.suggestion(i,true)
+  const q=host?null:link?.spot||planMove([i])?.q
+  const slot=!host&&!q?stash.indexOf(null):-1
+  return {i,q,link,host,slot}
  }
- function drawGrid(q,link){
-  const grid=node('div',detail,null,'patch13')
-  grid.ariaHidden='true'
-  const squares=[]
-  for(let y=0;y<rows;y++)for(let x=0;x<columns;x++)if(openCell(x,y))squares.push([x,y])
-  const xs=squares.map(p=>p[0]),ys=squares.map(p=>p[1])
-  const left=Math.min(...xs),top=Math.min(...ys)
-  grid.style.gridTemplateColumns='repeat('+(Math.max(...xs)-left+1)+',1fr)'
-  for(const [x,y] of squares){
-   const cell=node('i',grid)
-   cell.style.gridArea=(y-top+1)+'/'+(x-left+1)
-   const hit=i=>i&&cells(i).some(([a,b])=>a===x&&b===y)
-   cell.className=hit(q)?'placed':hit(link)?'joined':inventory.some(hit)?'filled':''
-  }
- }
- function show(j){
-  if(receipt||index===j||!plans[j])return
+ function show(j,preview=false){
+  if(!plans[j]||bought||packing)return
+  const {i,q,link,host,slot}=plans[j]
   index=j
-  const {i,q,slot,usable,improvement}=plans[j]
-  Array.from(rack.children).forEach((b,k)=>b.setAttribute('aria-pressed',String(k===j)))
-  detail.replaceChildren()
-  drawGrid(q,improvement?.skillItem)
-  const words=node('div',detail)
-  const tag=improvement?db[improvement.skillItem.id].name+' ＋ ':''
-  node('strong',words,tag+db[i.id].name)
-  const effect=improvement?.description||(gear(i)?equipmentText(i):db[i.id].effect)
-  textLine(words,effect)
-  if(improvement){
-   const next=stats(improvement.skillItem,[...inventory,q])
-   if(next.p>1&&improvement.description.includes('枚')){
-    const fan=node('div',words,null,'fan13')
-    for(let n=0;n<next.p;n++)node('i',fan).style.setProperty('--offset',((n-(next.p-1)/2)*8)+'px')
-    node('small',fan,'全中約 '+Math.round(next.v*next.p)+' 傷害')
-   }
-  }
-  if(i.rune11)textLine(words,Weave.desc(i.rune11),'affix13')
-  node('small',words,!usable?'打開背包選擇位置':!q?'背包已滿，暫存不生效':offsets(q).length+' 格　·　金色預覽　·　本趟有效')
-  take.textContent=!usable?'查看搭配':!q?'放入暫存':'放入背包'
+  if(!preview)pinned=j
+  Array.from(row.children).forEach((b,k)=>b.setAttribute('aria-pressed',String(j===k)))
+  read.replaceChildren()
+  const title=button(read,'',take,'takeDrop')
+  const name=node('b',title,nameOf(i))
+  const verb=host?'鑲入'+nameOf(host):q?'拾取':slot>=0?'暫存':'整理背包'
+  title.ariaLabel=verb+' '+nameOf(i)
+  node('span',title,verb)
+  const text=link?.description||(gear(i)?equipmentText(i):db[i.id].effect)
+  const hint=link?nameOf(link.skillItem)+'  '+text:host?.cut?'換下'+db[host.cut].name+'　'+text:text
+  textLine(read,hint)
+  if(i.rune11)textLine(read,Weave.desc(i.rune11),'inscription')
+  if(!host&&!q)textLine(read,slot>=0?'暫存不生效':'背包已滿')
+  else if(q&&wave===2&&!profile.completed)textLine(read,(prefs.tips?'四選一 · ':'')+offsets(q).length+' 格 · 本趟有效','lifetime')
+  name.style.setProperty('--gleam',light(i))
  }
- function focusChoice(j){
-  show(j)
-  rack.children[j].focus()
+ const light=i=>['#fff7be','#a2eeff','#ffe170','#e6adff','#ffad58'][i.rune11?.grade||0]
+ function reset(){
+  index=hover=pinned=-1;read.replaceChildren()
+  for(const b of row.children)b.setAttribute('aria-pressed','false')
  }
- function advanced(preview){
-  manual=true
-  sheet.close()
-  if(preview&&!bought&&index>=0)chooseShop(index)
-  renderUI()
- }
- function confirm(){
-  if(!sheet.open||previous!==report||modal||phase!=='shop')return
-  if(receipt&&bought){
-   sheet.close()
-   start()
-   return
-  }
-  const p=plans[index]
-  if(bought||!p||offers[index]!==p.i.id)return
-  if(!p.usable)return advanced(true)
-  if(!p.q&&stash[p.slot])return advanced(true)
-  chooseShop(index)
-  receipt=p
-  if(!commitPlacement(storeItem,p.q,p.slot)){receipt=null;advanced(true);return}
-  title.textContent=p.q?'已裝入背包':'已放入暫存'
-  rack.replaceChildren()
-  icon(rack,p.i.id)
-  const info=node('div',rack)
-  node('strong',info,db[p.i.id].name)
-  textLine(info,p.improvement?.description||(p.q?'這趟冒險生效':'放回背包後才生效'))
-  button(rack,'復原',()=>{receipt=null;sheet.close();undo()}).disabled=!historyStack.length
-  detail.replaceChildren()
-  $('toast').hidden=true
-  const note=node('div',detail)
-  node('strong',note,'下一站　·　第 '+wave+' 區')
-  if(active('C07')&&terrain.shrines.some(s=>s.kind==='chest'&&s.from===report.wave&&!journey.used.includes(s.i))){
-   const site=terrain.shrines.find(s=>s.kind==='chest'&&s.from===report.wave&&!journey.used.includes(s.i))
-   const pin=button(note,'指引到寶箱　›',()=>{
-    journey.pin=journey.pin===site.i?null:site.i
-    saveGame();sound('path');pin.textContent=journey.pin===site.i?'取消寶箱指引':'指引到寶箱　›'
-   })
-   if(journey.pin===site.i)pin.textContent='取消寶箱指引'
-  }else if(isBoss())textLine(note,bossName()+'　·　'+bossHint())
-  else if(wave===3)textLine(note,'敵人瞄準時會出現虛線。飛彈快碰到時，格擋可反彈。')
-  else textLine(note,wave===2?'這件物品只在本趟冒險生效。':'想調整位置或合成？打開背包就可以。')
-  take.textContent='繼續冒險'
-  take.focus()
- }
- function sync(){
-  if(previous!==report){previous=report;manual=false;receipt=null;sheet.close()}
-  const available=phase==='shop'&&report&&bagOpen&&!modal&&!trial&&!lab&&!atHome()&&prefs.minimal&&
-    !FieldTools.playing&&Voyage.ready('market')&&offers.length===4
-  if(!available||manual||bought&&!receipt){sheet.close();return}
-  if(sheet.open||bought||drag||storeItem||selected)return
-  receipt=null;index=-1
-  title.textContent='第 '+report.wave+' 區　選一件'
-  earnings.textContent='+'+report.gold+' 金幣 · 回城用'
-  sheet.classList.toggle('motion13',prefs.motion)
-  rack.replaceChildren()
+ function spawn(){
+  reset();row.replaceChildren();landed=performance.now();cache=''
   plans=offers.map((id,j)=>{
-   const b=button(rack,'',()=>show(j))
-   icon(b,id).alt=''
-   node('span',b,db[id].name)
-   b.onpointerenter=e=>{if(e.pointerType==='mouse')show(j)}
-   b.onfocus=()=>show(j)
-   b.title='預覽'+db[id].name+'　·　拖放到背包'
-   b.ondragstart=e=>e.preventDefault()
-   b.onpointerdown=e=>{
-    if(!e.isPrimary||e.button!==0)return
-    const x=e.clientX,y=e.clientY
-    b.setPointerCapture(e.pointerId)
-    b.onlostpointercapture=()=>{b.onpointermove=null}
-    b.onpointermove=m=>{
-     if(!m.buttons||m.pointerId!==e.pointerId||Math.hypot(m.clientX-x,m.clientY-y)<14)return
-     b.onpointermove=null
-     show(j)
-     advanced(true)
-     const [dx,dy]=offsets(storeItem)[0]
-     beginDrag({isPrimary:true,button:0,pointerId:m.pointerId,clientX:x,clientY:y,preventDefault:()=>m.preventDefault()},storeItem,dx,dy)
-     movePointer(m)
+   const p=plan(j)
+   const b=button(row,'',null,'fieldDrop')
+   b.ariaLabel=db[id].name+'，第 '+(j+1)+' 件'
+   b.dataset.loot=j;b.setAttribute('aria-pressed','false')
+   b.style.setProperty('--gleam',light(p.i))
+   b.style.setProperty('--step',j+'')
+   node('i',b)
+   const im=icon(b,id);im.draggable=false;im.alt=''
+   b.onfocus=()=>{if(b.matches(':focus-visible')&&active())show(j,true)}
+   b.onpointerenter=e=>{
+    if(e.pointerType==='mouse'&&active()){
+     hover=j;show(j,true)
     }
    }
-   b.oncontextmenu=e=>{e.preventDefault();show(j);advanced(true)}
-   return plan(j)
+   b.onpointerleave=()=>{
+    if(hover!==j)return
+    hover=-1
+    if(pinned>=0&&pinned!==index)show(pinned)
+   }
+   b.oncontextmenu=e=>{e.preventDefault();e.stopPropagation();show(j);pack(j)}
+   // Take a snapshot before focus. A hover or keyboard focus before the
+   // first press must not spend the choice on either a touch screen or a mouse.
+   let confirmed=false
+   b.onpointerdown=e=>{confirmed=e.button===0&&pinned===j}
+   b.onclick=e=>{
+    if(picking||!active())return
+    if(e.detail?confirmed&&index===j:pinned===j)take()
+    else show(j)
+    confirmed=false
+   }
+   return p
   })
-  show(Math.max(0,plans.findIndex(p=>p.improvement&&p.usable)))
-  rack.children[index].autofocus=true
-  sheet.showModal()
-  sheet.scrollTop=0
+  gearBag.hidden=false
  }
- sheet.oncancel=e=>{e.preventDefault();advanced(false)}
- sheet.onkeydown=e=>{
-  e.stopPropagation()
-  if(e.repeat&&e.key==='Enter'){e.preventDefault();return}
-  if(receipt)return
-  if(e.key==='Enter'&&rack.contains(e.target)){e.preventDefault();confirm();return}
-  const dir=e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0
-  if(dir||/^[1-4]$/.test(e.key)){e.preventDefault();focusChoice(dir?(index+dir+4)%4:Number(e.key)-1)}
- }
- function pad(first){
-  if(!sheet.open)return false
-  if(first(1))advanced(false)
-  else if(first(0))confirm()
-  else if(receipt&&first(2))rack.querySelector('button').click()
-  else if(!receipt&&(first(14)||first(15)))focusChoice((index+(first(14)?3:1))%4)
-  return true
+ function pack(j=-1){
+  if(!inField()||modal||picking)return
+  packing=true
+  if(!bought&&j>=0&&offers[j])chooseShop(j)
+  else resetChoice()
+  bagOpen=true;sound('bag');renderUI()
  }
  function reopen(){
-  if(drag||bought||modal||phase!=='shop')return
-  manual=false
-  resetChoice()
-  renderUI()
+  if(modal||!inField())return
+  packing=false;signature='';resetChoice()
+  bagOpen=!bought;renderUI();paintField()
  }
- return {sync,pad,reopen}
+ function take(){
+  if(!active()||previous!==report||modal||picking||index<0)return
+  const p=plan(index)
+  if(offers[index]!==plans[index]?.i.id)return
+  if(!p.q&&!p.host&&p.slot<0)return pack(index)
+  const b=row.children[index],where=b.getBoundingClientRect()
+  picking=true
+  try{
+   chooseShop(index)
+   const ok=p.host?socketGem(storeItem,p.host):commitPlacement(storeItem,p.q,p.slot)
+   if(!ok){packing=true;renderUI();return}
+   if(prefs.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    const fly=icon(document.body,p.i.id,'flyHome')
+    const end=position(.82)
+    Object.assign(fly.style,{left:where.x+'px',top:where.y+'px',width:where.width+'px',height:where.height+'px'})
+    const jump=fly.animate([{transform:'scale(.83)'},{transform:'translateY(-21px) scale(1.09)',offset:.31},
+     {transform:'translate('+(end.x-where.left-where.width/2)+'px,'+(end.y-where.top-where.height/2)+'px) scale(.11)',opacity:0}],
+     {duration:390,easing:'ease-in-out'})
+    jump.onfinish=jump.oncancel=()=>fly.remove()
+   }
+   picked=performance.now();sound('gateLift')
+   bagOpen=false;resetChoice();clearActions()
+   $('toast').hidden=true
+   if(p.slot>=0)say('暫存 · '+nameOf(p.i))
+  }finally{picking=false;renderUI()}
+ }
+ function position(height=0){
+  const p=Wander.avatar(height),w=$('field').getBoundingClientRect()
+  return {x:w.left+p.x*w.width/1200,y:w.top+p.y*w.height/676}
+ }
+ function frame(){
+  if(field.hidden)return
+  const now=performance.now()
+  if(bought){
+   if(!pathNote.hidden&&now>pathEnd)pathNote.hidden=true
+   actions.hidden=now-picked>3700||!historyStack.length
+   gearBag.hidden=now-picked>3700
+   return
+  }
+  if(!world3D?.units)return
+  const w=innerWidth,h=innerHeight
+  const step=Math.min(w*.226,h*(h<510?.174:.198),128)
+  const center=position()
+  const x=bound(Math.round(center.x),step*2+3,w-step*2-3)
+  // Keep the flight and the floor label clear of the avatar and safe edge.
+  const gap=h<510?Math.max(100,read.offsetHeight+10):Math.max(136,read.offsetHeight+61)
+  const y=bound(Math.round(center.y+Math.min(step*.92,h*.152)),h*.34,h-gap-step*.56)
+  const k=[x,y,step].join()
+  if(cache!==k){
+   cache=k;field.style.setProperty('--foot-x',x+'px');field.style.setProperty('--foot-y',y+'px')
+   field.style.setProperty('--span',step+'px')
+  }
+  if(index===-1&&!read.hasChildNodes()&&now-landed>1400)textLine(read,'選一件','takeOne')
+ }
+ function onward(){
+  if(!inField()||!bought)return null
+  const p=toMetres(hero),q=destination()
+  const mag=Math.max(.001,Math.hypot(q.x-p.x,q.z-p.z))
+  const dz=(q.z-p.z)/mag,dx=(q.x-p.x)/mag
+  return {x:p.x+dx*2.65,z:p.z+dz*2.65,h:1.03,mode:'road',waiting:true}
+ }
+ function walkTap(p){
+  if(!atCamp()||atHome()||modal||lab||trial)return false
+  if(Wander.onHero(p)){showBag(true);return true}
+  if(bought&&Postbird.hit(p)){start();return true}
+  return false
+ }
+ function sync(){
+  if(picking)return
+  if(previous!==report||!inField()){
+   previous=report;packing=false;signature='';picked=0;oldHeading=null
+  }
+  field.hidden=!inField()||!!modal||packing||!!bought&&bagOpen||!bought&&!choosing()
+  if(field.hidden)return
+  field.classList.toggle('taken',!!bought)
+  row.hidden=read.hidden=!!bought;actions.hidden=!bought;gearBag.hidden=false
+  branches.hidden=!bought
+  const meeting=bought?-1:Road.event()
+  trace.hidden=meeting<0
+  if(meeting>=0){
+   const [label,,img]=Road.events[meeting]
+   trace.replaceChildren();icon(trace,img).alt='';node('span',trace,label)
+  }
+  if(!bought){
+   pathNote.hidden=true
+   const k=offers.join()+marketRoll+JSON.stringify(owned())
+   if(signature!==k){signature=k;spawn()}
+   else if(index>=0)show(index,index!==pinned)
+   for(const [j,b] of Array.from(row.children).entries())b.classList.toggle('pinned',run.lock===j)
+  }else{
+   signature=''
+   // A hidden, still-focused accept button consumes the very next Enter
+   // in Chromium. Return control to the world as soon as the item lands.
+   if(row.childElementCount){row.replaceChildren();reset();plans=[]}
+   if(oldHeading!==report){
+    oldHeading=report;branches.replaceChildren();pathNote.hidden=true
+    if(Adventure8.routes()){
+     for(const [j,name] of Adventure8.names[journey.chapter].entries()){
+      const b=button(branches,name,()=>{Adventure8.select(j);noteRoute(j)})
+      const route=j?'險路，精英出沒，偏向武器':'平穩路線，偏向寶石'
+      b.ariaLabel=name+'，'+route
+      b.onpointerenter=e=>{if(e.pointerType==='mouse')noteRoute(j)}
+      b.onfocus=()=>{if(b.matches(':focus-visible'))noteRoute(j)}
+      const shape=j?'M4 20l5-5m-3-4 7 7M9 12l8-9h4v4l-9 8M3 18l3 3':'M6 5h12l4 6-10 10L2 11zM2 11h20M10 5l-2 6 4 10 4-10-2-6'
+      b.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+shape+'"/></svg>')
+     }
+    }
+   }
+   Array.from(branches.children).forEach((b,k)=>b.setAttribute('aria-pressed',String(k===Number(run.fork===1))))
+  }
+  frame()
+ }
+ function shift(step){
+  const j=index<0?(step>0?0:3):(index+step+4)%4
+  row.children[j]?.focus({preventScroll:true});show(j)
+ }
+ function key(e){
+  if(modal||!inField())return false
+  const k=e.code
+  if(bought&&!bagOpen&&Adventure8.routes()&&['ArrowLeft','ArrowRight'].includes(k)){
+   e.preventDefault();if(!e.repeat)branches.children[Number(k==='ArrowRight')]?.click()
+   return true
+  }
+  if(bought&&!bagOpen&&k==='KeyZ'&&!e.repeat){e.preventDefault();undo();return true}
+  if(!active())return false
+  if(['Tab','KeyC','KeyN','KeyI','KeyV'].includes(k))return false
+  if((k==='Enter'||k==='Space')&&[gearBag,trace].includes(document.activeElement)){
+   e.preventDefault();if(!e.repeat)document.activeElement.click();return true
+  }
+  e.preventDefault()
+  if(e.repeat)return true
+  if(/^Digit[1-4]$/.test(k))show(+k.at(-1)-1)
+  else if(k==='ArrowLeft'||k==='KeyA')shift(-1)
+  else if(k==='ArrowRight'||k==='KeyD')shift(1)
+  else if(k==='Enter'||k==='Space')index>=0?take():shift(1)
+  else if(k==='KeyB')pack(index)
+  else if(k==='KeyM')openModal('atlas')
+  else if(k==='KeyF'&&Road.event()>=0)Road.discover()
+  else if(k==='KeyH')e.shiftKey?Road.menu():openModal('guide')
+  else if(k==='KeyT')openModal('stats')
+  else if(k==='KeyZ')undo()
+  else if(k==='KeyP')openModal('returnTrip')
+  else if(k==='Escape')index>=0?reset():TravelMenu.open()
+  return true
+ }
+ function pad(first){
+  if(inField()&&bought&&!bagOpen&&!modal){
+   if(first(1)&&historyStack.length){undo();return true}
+   if(Adventure8.routes()&&(first(14)||first(15))){
+    branches.children[Number(first(15))]?.click();return true
+   }
+  }
+  if(!active()||modal)return false
+  if(first(1))index>=0?reset():TravelMenu.open()
+  else if(first(0))index>=0?take():shift(1)
+  else if(first(2)||first(3))pack(index)
+  else if(first(5)&&Road.event()>=0)Road.discover()
+  else if(first(14)||first(15))shift(first(14)?-1:1)
+  else if(first(9))TravelMenu.open()
+  return true
+ }
+ return {active,frame,sync,walkTap,reopen,onward,pack,key,pad,plan,get packing(){return packing}}
 })()

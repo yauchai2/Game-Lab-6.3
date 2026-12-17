@@ -4,7 +4,7 @@ const sky={
  east:['晨海','R02',75,25,'解開右側 H1 至 H5，共五格。'],
  dusk:['月灣','R03',25,75,'解開 A6 和底排 A7 至 D7，共五格。'],
  dawn:['曙光','W01',75,75,'解開 H6 和底排 E7 至 H7，共五格。'],
- barter:['花市常客','C06',5,11,'每區可額外更換一次戰利品。','west'],
+ barter:['尋寶好手','C06',5,11,'每區可再搜尋一次戰利品。','west'],
  current:['流水步','A05',95,11,'從地面預警中閃出時，立即取回一半閃避冷卻。','east'],
  heart:['不屈之心','S10',5,89,'完美格擋時回復 8 生命，每 2 秒可觸發一次。','dusk'],
  focus:['破陣引路','T02',95,89,'第三擊命中後，全部主動技能的冷卻各縮短 0.65 秒。','dawn']
@@ -63,11 +63,10 @@ function renderSky(){
  const focused=page.contains(document.activeElement)&&document.activeElement?.dataset?.star
  page.replaceChildren()
  const hd=node('header',page)
- heading(hd,'skills','旅團天賦')
+ heading(hd,'skills','天賦')
  const val=node('b',hd)
- val.append('天賦點 '+profile.stars)
- glyph(val,'ticket')
- val.append('擴充券 '+profile.keys)
+ val.append(profile.stars+' 點')
+ if(profile.keys){glyph(val,'ticket');val.append(profile.keys+' 張擴充券')}
  closeIcon(hd,leave)
  const chart=node('div',page,null,'talentLayout')
  const preview=node('div',chart,null,'packPreview')
@@ -107,7 +106,7 @@ function renderSky(){
  }
  const ft=node('footer',page),text=node('div',ft)
  text.setAttribute('aria-live','polite')
- node('h3',text,name+(parent?'　·　被動天賦':'　·　背包擴充'))
+ node('h3',text,name)
  textLine(text,desc)
  if(!parent){
   const route=trails[k],record=profile.records?.[k],locked=Math.max(run.cleared,prefs.best)<route.lock
@@ -119,7 +118,7 @@ function renderSky(){
  const cost=profile.keys&&wings.includes(k)?'使用擴充券':'解鎖　'+talentCost(k)+' 點'
  const b=button(ft,talent(k)?'已解鎖':parent&&!talent(parent)?'先解鎖'+sky[parent][0]:cost,()=>light(k),'green')
  b.disabled=!canLight(k)
- textLine(page,parent?'擴充對應的背包區域後，即可用天賦點學習。全隊共用。':'完成試煉可免費擴充。通關賺取天賦點，第 3、7、11 區及找齊五封信可得擴充券。','starNote')
+ if(!talent(k))textLine(page,parent?'天賦由全隊共用。':'完成試煉也可解鎖，毋須花費天賦點。','starNote')
  if(focused)page.querySelector('[data-star="'+k+'"]')?.focus({preventScroll:true})
 }
 function pocketMessage(points){

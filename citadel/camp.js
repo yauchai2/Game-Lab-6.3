@@ -9,11 +9,11 @@ function star(c,x,y,r,color,points=4){
  c.closePath();c.strokeStyle=c.fillStyle=color;c.lineWidth=r*.14;c.lineJoin='round';c.stroke();c.fill();c.restore()
 }
 let campHover=-1
-function avoidCart(h){blockCart(h)}
+function avoidCart(h){if(lab)blockCart(h)}
 let quietTime=0,quietPose=0,greeted=false,shopPeek=0
 function campIdle(moving,dt){
  const shop=toGame(journey.sites[2]),near=dist(hero,shop)<161
- const inspect=campHover===2||near||$('vendor').matches(':focus-visible')
+ const inspect=lab&&near
  shopPeek=bound(shopPeek+dt*(inspect?5.6:-7),0,1)
  if(!near)greeted=false
  if(!prefs.motion||moving){
@@ -21,7 +21,7 @@ function campIdle(moving,dt){
   if(['H02','H03','H04'].includes(anim.id))playMove('A01')
  }else if(anim.id==='A01'){
   quietTime+=dt
-  if(near&&!greeted){
+  if(lab&&near&&!greeted){
    greeted=true;quietTime=0
    playMove('H04',facing(shop.x-hero.x,shop.y-hero.y))
   }else if(quietTime>5.8){
@@ -37,6 +37,9 @@ function visitSite(j){
  else if(j===2)showBag(true)
 }
 function closestSite(){
+ // Outside the workshop there are no vendors or counters on the path.
+ // After a pick the only field interaction is the next departure.
+ if(!atHome()&&!lab&&!trial)return 1
  const sites=journey.sites.map(toGame)
  const distances=sites.map(s=>dist(s,hero)),min=Math.min(...distances)
  return min>137?1:distances.indexOf(min)
