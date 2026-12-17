@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20x%3D%226%22%20y%3D%2210%22%20width%3D%2252%22%20height%3D%2252%22%20rx%3D%2212%22%20fill%3D%22%23753e1c%22%2F%3E%3Crect%20x%3D%229%22%20y%3D%228%22%20width%3D%2246%22%20height%3D%2248%22%20rx%3D%2210%22%20fill%3D%22%23d67328%22%2F%3E%3Cpath%20fill%3D%22%23ffbe47%22%20d%3D%22M9%2017h46v14Q32%2044%209%2031Z%22%2F%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23703917%22%20stroke-width%3D%227%22%20d%3D%22M32%2034v11%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2242%22%20r%3D%225%22%20fill%3D%22%23fff28a%22%2F%3E%3Crect%20x%3D%223%22%20y%3D%223%22%20width%3D%2258%22%20height%3D%2217%22%20rx%3D%228%22%20fill%3D%22%2315948e%22%2F%3E%3Cpath%20stroke%3D%22%23ffed97%22%20stroke-width%3D%226%22%20d%3D%22M18%203v17m28%200V3%22%2F%3E%3C%2Fsvg%3E">
 <meta name="theme-color" content="#183527">
-<title>FARBOUND · 遠境旅團</title>
+<title>FARBOUND</title>
 <style>
 :root{--ink:#522d17;--cocoa:#8f5525;--cream:#ffefd4;--ochre:#d39256;--good:#137960;--rust:#b64623;--lift:0 3px 0 #c58b55,0 5px 7px #6e330f24,inset 0 2px #fff9}
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
@@ -1868,15 +1868,15 @@ dialog.inn8.cave11 {width:min(94vw,86vh,660px);height:fit-content;gap:9px;overfl
 <div id="status">正在準備旅裝…</div>
 </main><script>'use strict'
 window.farbound=(()=>{
- const urls={"base": "assets/title_base.9db4d30d34521ec7.png", "face": "assets/title_face.026b680627eef00b.png", "front": "assets/title_front.35adb117b5fac612.png", "hill": "assets/title_hill.3cdda32dcf48941b.png", "hunt": "assets/title_hunt.a5f320f6ff8ae3f0.png", "mage": "assets/title_mage.717ce0afb799ef48.png", "map": "assets/title_map.d759ec22e56957c5.png", "rear": "assets/title_rear.5ab890bcbbc327c8.png", "road": "assets/title_road.c6919590fc6689e7.png", "sky": "assets/title_sky.d01fea66d410ed8e.png", "team": "assets/title_team.bd42c2aaa32e071a.png", "trail": "assets/title_trail.18b054fb68b1af23.png", "trees": "assets/title_trees.b7f70a7fb2c3ef22.png", "valley": "assets/title_valley.785ac1ce21f1525a.png", "zh": "assets/title_zh.24f133ad66cf0670.png"}
+ const urls={"base": "assets/title_base.9db4d30d34521ec7.png", "face": "assets/title_face.026b680627eef00b.png", "front": "assets/title_front.35adb117b5fac612.png", "hill": "assets/title_hill.3cdda32dcf48941b.png", "hunt": "assets/title_hunt.a5f320f6ff8ae3f0.png", "mage": "assets/title_mage.717ce0afb799ef48.png", "map": "assets/title_map.d759ec22e56957c5.png", "rear": "assets/title_rear.5ab890bcbbc327c8.png", "road": "assets/title_road.c6919590fc6689e7.png", "sky": "assets/title_sky.d01fea66d410ed8e.png", "team": "assets/title_team.bd42c2aaa32e071a.png", "trail": "assets/title_trail.18b054fb68b1af23.png", "trees": "assets/title_trees.b7f70a7fb2c3ef22.png", "valley": "assets/title_valley.785ac1ce21f1525a.png"}
  const root=document.createElement('section')
- root.id='farbound';root.setAttribute('aria-label','FARBOUND 遠境旅團')
+ root.id='farbound';root.setAttribute('aria-label','FARBOUND')
  document.body.append(root)
  const stage=document.querySelector('main')
  stage.inert=true
  const params=new URLSearchParams(location.search)
  const zh=params.get('lang')!=='en'
- const sprites={valley:[675,1200],trail:[675,387],trees:[675,986],rear:[641,414],front:[668,507],map:[617,374],zh:[567,1142],sky:[1200,675],hill:[1200,392],road:[1200,453],team:[891,359],mage:[359,364],hunt:[536,384],base:[874,653],face:[857,600]}
+ const sprites={valley:[675,1200],trail:[675,387],trees:[675,986],rear:[641,414],front:[668,507],map:[617,374],sky:[1200,675],hill:[1200,392],road:[1200,453],team:[891,359],mage:[359,364],hunt:[536,384],base:[874,653],face:[857,600]}
 
  const node=(tag,cls,parent=root)=>{
   const el=document.createElement(tag);el.className=cls;parent.append(el);return el
@@ -1905,16 +1905,16 @@ window.farbound=(()=>{
  const valley=piece('valley'),path=piece('road',[238,135,724,195]),trail=piece('trail'),trees=piece('trees')
  const rear=piece('rear'),front=piece('front'),map=piece('map')
  const tall=[valley,path,trail,trees,rear,front,map],wide=[sky,hill,...shadows,axe,rogue,knight,mage,hunt]
- const logo=zh?piece('zh',[0,51,496,184]):piece('base',[0,0,579,175]),letters=zh?null:piece('face',[0,0,564,124])
+ const logo=piece('base',[0,0,579,175]),letters=piece('face',[0,0,564,124])
+ logo.dataset.brand='FARBOUND'
  function control(id,label){
   const b=node('button','');b.id=id;b.type='button';b.setAttribute('aria-label',label);return b
  }
  const start=control('venture','開始遊戲'),volume=control('volume','遊戲聲音')
  const plate=piece('base',[83,542,410,111],start),caption=piece('face',[126,554,309,46],start)
- const touchPlate=zh?piece('zh',[45,1008,397,134],start):null
- const mobile=node('span','',start);mobile.textContent=zh?'點擊出發':'Tap to Start'
+ const mobile=node('span','',start)
  node('i','glint',start)
- const disc=zh?piece('zh',[496,0,71,70],volume):piece('base',[806,0,68,69],volume),speaker=zh?null:piece('face',[810,0,47,41],volume)
+ const disc=piece('base',[806,0,68,69],volume),speaker=piece('face',[810,0,47,41],volume)
  function place(el,x,y,w,h=w*el.ratio){
   Object.assign(el.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'})
  }
@@ -1954,22 +1954,23 @@ window.farbound=(()=>{
    const points=[[-263,174,150],[180,189,130],[434,93,172],[-405,83,116],[-90,19,221],[225,13,222]]
    points.forEach(([u,v,b],i)=>place(shadows[i],x+(u-b/2)*s,group-(v+18)*s,b*s,38*s))
   }
-  const l=(zh?(p?496:466):(p?562:575))*s,y=h*(p?.052:.026)
+  const l=(p?554:575)*s,y=h*(p?.063:.026)
   show(logo);show(letters)
   place(logo,x-l/2,y,l)
-  if(letters)place(letters,x-l*.49,y+l*.018,l*.976)
+  place(letters,x-l*.49,y+l*.018,l*.976)
   const tap=p||matchMedia('(pointer:coarse)').matches
-  const art=zh&&tap
-  const b=(p?385:art?341:409)*s,t=b*(art?touchPlate.ratio:.271)
+  mobile.textContent=zh?(tap?'輕觸出發':'點擊出發'):'Tap to Start'
+  start.setAttribute('aria-label',zh||tap?mobile.textContent:'Click to Start')
+  const b=(p?395:409)*s,t=b*.271
   place(start,x-b/2,h*(p?.914:.905)-t/2,b,t)
-  show(plate,!art);show(touchPlate,art);show(caption,!zh&&!tap)
-  place(art?touchPlate:plate,0,0,b,t);place(caption,b*.123,t*.16,b*.754)
-  mobile.style.display=(zh?!tap:tap)?'grid':'none';mobile.style.fontSize=b*.132+'px'
+  show(plate);show(caption,!zh&&!tap)
+  place(plate,0,0,b,t);place(caption,b*.123,t*.16,b*.754)
+  mobile.style.display=(zh||tap)?'grid':'none';mobile.style.fontSize=b*(zh?.14:.132)+'px'
   const d=Math.max(41,Math.min(92,s*64))
   volume.style.width=volume.style.height=d+'px'
   show(disc);show(speaker)
   place(disc,0,0,d,d)
-  if(speaker)place(speaker,d*.162,d*.175,d*.67,d*.59)
+  place(speaker,d*.162,d*.175,d*.67,d*.59)
  }
  layout()
  const resize=new ResizeObserver(layout);resize.observe(root)
@@ -1981,7 +1982,7 @@ window.farbound=(()=>{
    if(o){audio=o.audio!==false;motion=o.motion!==false;break}
   }
  }catch{}
- if(motion) [axe,rogue,knight,mage,hunt,rear,front,map,logo,letters].filter(Boolean).forEach((el,i)=>{
+ if(motion) [axe,rogue,knight,mage,hunt,rear,front,map,logo,letters].forEach((el,i)=>{
   el.classList.add('party');el.style.animationDelay=Math.min(5,i)*.043+'s'
  })
  else root.querySelector('.glint').hidden=true
