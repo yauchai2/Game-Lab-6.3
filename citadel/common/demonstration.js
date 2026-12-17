@@ -14,6 +14,12 @@ function demoButton(parent,host,id,withIcon=false){
  const b=button(parent,'',()=>openDemo(host,id,b),'demoToggle')
  if(withIcon)icon(b,id)
  node('span',b,'試看')
+ b.addEventListener('pointerenter',e=>{
+  if(e.pointerType==='mouse'&&prefs.motion&&!demo){
+   const t=setTimeout(()=>{if(b.isConnected&&b.matches(':hover')&&!demo)openDemo(host,id,b)},350)
+   b.addEventListener('pointerleave',()=>clearTimeout(t),{once:true})
+  }
+ })
  b.ariaLabel='試看'+cuts[id][0]+'的招式';b.ariaExpanded='false'
  return b
 }

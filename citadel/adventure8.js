@@ -73,14 +73,17 @@ const Adventure8=(()=>{
   const lead=orderedSpells()[0]
   const supports=category('S').filter(id=>lead&&compatible(id,null,lead,inventory))
   const wish=wishedId()
-  if(wish&&ok(wish))out['WAR'.includes(wish[0])?0:wish[0]==='G'?1:2]=wish
+  if(wish&&ok(wish)&&fitsNow(wish))out['WAR'.includes(wish[0])?0:wish[0]==='G'?1:2]=wish
   const facets=category('T')
   if(!marketRoll&&facets.includes(profile.pinned8)&&!equippedCut(profile.pinned8))fill(3,[profile.pinned8])
-  if(wave===3&&!marketRoll)fill(3,['T01','T02','T09'].filter(id=>lead&&accepts(id,lead)),facets)
+  if(wave===3&&!marketRoll&&!out.some(id=>facets.includes(id))&&facets.some(ok)){
+   if(out[3])out[3]=null
+   fill(3,['T01','T02','T09'].filter(id=>lead&&accepts(id,lead)),facets)
+  }
   fill(2,supports.filter(pair),wave===2?[offers[2]]:[],supports,category('S'))
   fill(1,[offers[1]],category('G').filter(id=>!owned().some(i=>i.id===id)),category('G'))
   fill(0,wave===2?[Voyage.arm(job,run.stance)]:[],hero.hp<hero.max*.55?['C01']:[],category('AR'),category('C'))
-  if(state()?.path)fill(3,discipline().items,category('W'))
+  if(run.encounter?.path)fill(3,discipline().items,category('W'))
   fill(3,[offers[3]].filter(id=>['C07','T09','T10'].includes(id)),facets,category('C'))
   for(let j=0;j<4;j++)if(!out[j]){
    fill(j,pool)

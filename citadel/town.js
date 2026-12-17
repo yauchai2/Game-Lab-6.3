@@ -42,6 +42,7 @@ const Town=(()=>{
   where={...CityMap.spawn};to=focus=null;track=null;gleams=[];idle=0
   if(!atHome()){
    if(!ended()&&!suspendTrip())return
+   FieldNotes.mark("back-to-town",{completed:ended(),wave})
    home=true;reset(false)
   }
   bagOpen=false;clearActions();resetChoice();playMove('A01','S')

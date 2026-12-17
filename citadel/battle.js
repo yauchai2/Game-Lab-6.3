@@ -55,7 +55,8 @@ function start(){
  Object.assign(hero,{...b,aimHint:0,hp:bound(b.max-missingLife(),1,b.max),dir:'NE',inv:.7,dash:0,dashTime:b.dash,spin:0,leap:0,lunge:0,guard:0,shield:0,shieldMax:0,flash:0,charge:0,firstSpell:false,
   cloak:false,potion:false,springUntil:0,watch:false,firstHeal:false,fast:0,chill:0,immune:0,hood:false,lastSwing:0,nextHeal:0,leafProc:0,moonProc:0,charged:false,undertow:0,notices:{},paths:pathLinks(),moon:equippedCut('T11'),fold:equippedCut('T12'),trace:null,cometUntil:0,bloom:null,river:equippedCut('T10'),ray:null,shade:equippedCut('T07'),rupture:equippedCut('T08'),glide:null,inDanger:false})
  hero.shieldFrom=null;resetTalent()
- const ward=12*count('A08')+(bonus('dawn')?50:0)
+ const ward=(run.spareWard?30:0)+12*count('A08')+(bonus('dawn')?50:0)
+ delete run.spareWard
  if(ward)grantShield(ward,bonus('dawn')?8:6)
  skills=orderedSpells().map(i=>({...stats(i),zones:[],cd:0,casts:0,damage:0,healed:0,absorbed:0}))
  mobs=[];landings=[];fx=[];coins=[];hazards=[];tasks=[];enemyIndex=0
@@ -132,8 +133,8 @@ const damageTaken={
 // Four costly waves bring a rescue. Shield and range change typical exposure.
 // Sky chapter only. Address outliers by starting weapon, never by pilot or performance.
 const skyExposure={
- knight:[1.09,.98,1.205],warrior:[1.16,1.075,1.065],
- mage:[.81,.81,.84],ranger:[.89,.81,.90],assassin:[1.04,.97,1.055]
+ knight:[1.095,.96,1.20],warrior:[1.14,1.06,1.06],
+ mage:[.80,.823,.85],ranger:[.87,.83,.90],assassin:[1.06,.95,1.09]
 }
 const regionalImpact=[1,.95,.94,1,.95]
 const strain={
@@ -175,7 +176,7 @@ function finishWave(){
  prefs.best=Math.max(wave,prefs.best);saveSettings()
  const won=wave===Dungeons.size()
  Dungeons.settle(won);Lodge.record(true)
- if(!won){wave++;marketRoll=0;roll()}
+ if(!won){wave++;marketRoll=0;roll();FieldNotes.mark("offer",{next:wave,offers:[...offers]})}
  const choices=shuffled(Object.keys(boons).filter(k=>!bonus(k))).slice(0,3)
  run.choices=bossWave&&!won?choices:[]
  phase=won?'victory':run.choices.length?'blessing':'shop'
@@ -211,6 +212,7 @@ function hit(m,value,color='#ffb32a',slow=0,s=null,source=profession().utility[a
   }
  }
  const y=m.y-(m.k===3?72:34),dealt=Math.min(m.hp,value)
+ if(!lab&&!trial&&!stageStats.damage)FieldNotes.mark("first-hit",{seconds:elapsedFight})
  stageStats.damage+=dealt;run.damage+=dealt;if(s)s.damage+=dealt
  if(!s?.i){
   const key=s?.source||source
@@ -339,6 +341,7 @@ function attackPlayer(m,areaHit=0,ice=false,ram=false){
    playMove('F08',dir);say('不死鳥之羽 · 再戰');sound('forge');renderUI();return
   }
   if(lab){labResult(false);return}
+  run.fellTo={kind:m.k,area:!!areaHit,ram};FieldNotes.mark("last-hit",{foe:m.k,area:!!areaHit,ram})
   $('toast').hidden=true;phase='lose';Lodge.record(false);clearActions();h.pending=null;resetChoice()
   WayCamp.fallen()
   recordWave({lost:true,gold:stageStats.coins,heal:0,drops:{}})

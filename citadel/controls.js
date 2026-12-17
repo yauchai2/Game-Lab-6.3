@@ -387,6 +387,7 @@ function loop(now){
  TravelMenu.frame()
  if(modal!=='recover')pollGamepad(dt)
  FieldTools.tick(dt,now)
+ FieldNotes.frame(now)
  if(!modal){
   frameStep=dt
   let t=dt

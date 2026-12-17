@@ -47,11 +47,11 @@ const Lodge=(()=>{
     break
    }
   }
-  if(!isCut(i)&&!vacancy(i)&&!stash.includes(null)){
-   button(row,'改領整備補給',()=>{
+  if(!isCut(i)&&!vacancy(i)){
+   button(row,hero.hp<hero.max?'改領整備補給':'改領下區護盾',()=>{
     if(!buyAllowed())return
-    checkpoint();pay();gainHealth(Math.ceil(hero.max*.3));prepareLife()
-    resetChoice();changed();say('整備補給 · 回復 30% 生命')
+    checkpoint();pay();run.spareWard=hero.hp>=hero.max;gainHealth(Math.ceil(hero.max*.3));prepareLife()
+    resetChoice();changed();say(run.spareWard?'下一區獲得護盾':'整備補給 · 回復 30% 生命')
    })
   }
  }
@@ -106,6 +106,8 @@ const Lodge=(()=>{
   for(const [j,p] of report.options.entries()){
    const cell=node('div',group),b=button(cell,'',()=>Adventure8.claim(j),'soft')
    icon(b,p.id);node('b',b,Foundry.title(p));node('small',b,Foundry.lines(p))
+   const old=profile.vault?.find(o=>o.key!==p.key&&o.id===p.id)
+   if(old)node('small',cell,'已有 '+Foundry.title(old)+' · '+Foundry.lines(old))
    if(report.repeat[j])button(cell,'改換 '+p.rank+' 琥珀',()=>Adventure8.claim(j,true),'teal')
   }
   node('small',row,'永久收藏選一件，直接離開會保留第一件。')
@@ -125,9 +127,11 @@ const Lodge=(()=>{
  function record(win){
   if(lab||trial)return
   const list=recent()
+  FieldNotes.mark(win?"cleared":"defeat",{taken:stageStats.taken,choice:bought,cuts:inventory.map(o=>o.cut).filter(Boolean),offers:[...offers],movement:run.stance})
   const entry={v:8,job,stance:run.stance,seed:journey.seed,c:journey.chapter,w:wave,win,
    total:Math.round(run.seconds),seconds:Math.round(elapsedFight),taken:stageStats.taken,
    casts:skills.reduce((n,s)=>n+s.casts,0),cuts:inventory.map(i=>i.cut).filter(Boolean),
+   parries:stageStats.parries,combos:stageStats.combos,kills:stageStats.kills,
    chosen:bought,crafts:run.crafts,returns:run.returns||0,route:journey.route}
   profile.discovered8=[...new Set([...(profile.discovered8||[]),...entry.cuts])].filter(id=>cuts[id])
   try{localStorage.setItem(storageKey+'.journal',JSON.stringify([entry,...list].slice(0,80)))}catch{}
@@ -154,6 +158,16 @@ const Lodge=(()=>{
      b.disabled=!got;b.setAttribute('aria-pressed',String(got&&profile.display8===c))
     })
     textLine(page,tales[profile.display8]||'完成章節後挑一件紀念品，聽聽旅伴的消息。')
+    const story={knight:'他把盾面最深的刮痕留下，記住替隊友擋下的第一箭。',warrior:'巨斧今天沒有上戰場。她劈了一整車柴，給旅館煮湯。',ranger:'箭筒裡藏著一張手繪地圖，標記沿途每一個鳥巢。',mage:'屋頂的小燈徹夜不熄。她把第一次成功的火球封在燈裡。',assassin:'窗邊多了一束鮮花。沒有人看見她何時來過。'}
+    node('h3',page,guild[job].name+'的旅裝')
+    if(profile.completed)textLine(page,story[job])
+    else textLine(page,'每完成一章，解鎖一種旅裝染色。')
+    const dyes=node('div',page,null,'pick8')
+    ;['原色','夕照','海藍','苔綠','藤紫','朝金'].forEach((name,j)=>{
+     if(j&&!(profile.completed&1<<(j-1)))return
+     const b=button(dyes,name,()=>{profile.thread8??={};profile.thread8[job]=j;saveGame();show(0)},'soft')
+     b.setAttribute('aria-pressed',String((profile.thread8?.[job]||0)===j))
+    })
     node('h3',page,'旅伴的發現')
     const found=[...new Set([...(profile.discovered8||[]),...list.flatMap(i=>i.cuts)])]
     if(!found.length)textLine(page,'把質變寶石鑲進裝備或招式，通過戰區後在這裏回顧。')
@@ -162,10 +176,12 @@ const Lodge=(()=>{
       profile.pinned8=profile.pinned8===id?null:id;saveGame();show(0)
      },'soft')}
    }else if(index===1){
+    FieldNotes.panel(page)
     if(!list.length)textLine(page,'完成第一區後，這裏會記下你的旅程。')
     for(const s of list.slice(0,15)){
      const r=node('div',page,null,'entry8')
      node('b',r,Atlas.chapters[s.c].name+' · '+s.w+' 區　'+guild[s.job].name)
+     if(s.parries||s.combos)node('small',r,s.parries?'精準格擋 '+s.parries+' 次':'連攜 '+s.combos+' 次')
      node('small',r,s.seconds+' 秒　施法 '+s.casts+' 次　承傷 '+Math.round(s.taken)+'　'+(s.chosen?db[s.chosen]?.name||'':''))
     }
    }else{

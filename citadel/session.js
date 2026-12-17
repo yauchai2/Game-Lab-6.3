@@ -162,6 +162,7 @@ function buyAllowed(){
 }
 function pay(){
  bought=offers[offer]
+ FieldNotes.mark('choice',{id:bought,shown:[...offers],held:inventory.map(i=>i.id),roll:marketRoll})
  sound('coin')
 }
 function detach(i){
@@ -282,6 +283,7 @@ function eat(i){
 }
 function refresh(){
  if(atHome()||!Voyage.ready('market')||phase!=='shop'||gold<refreshFee()||bought||modal||drag)return
+ FieldNotes.mark("redraw",{before:[...offers],lock:run.lock})
  gold-=refreshFee();marketRoll++;historyStack=[]
  resetChoice();roll();sound('drop');changed()
 }

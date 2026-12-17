@@ -100,6 +100,7 @@ const Voyage=(()=>{
   if(p.equips!==undefined&&!pairs(p.equips,([k,map])=>pairs(map,([id,key])=>ids.get(key)===id)))return false
   if(p.routes!==undefined&&!pairs(p.routes,([k,r])=>/^[0-4]$/.test(k)&&r&&[0,1,2].includes(r.mode)))return false
   if(p.medals!==undefined&&!pairs(p.medals,([k,v])=>nat(v)&&v<=4))return false
+  if(p.thread8!=null&&!pairs(p.thread8,([k,n])=>Object.hasOwn(guild,k)&&nat(n)&&n<=5))return false
   if(p.discovered8!=null&&(!Array.isArray(p.discovered8)||p.discovered8.length>12||!p.discovered8.every(id=>Object.hasOwn(cuts,id))))return false
   if(p.pinned8!=null&&!p.discovered8?.includes(p.pinned8))return false
   if(p.display8!=null&&(!nat(p.display8)||p.display8>=5))return false

@@ -100,7 +100,7 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
     }
     if(phase==='fight'){
      if(!inventory.every(i=>fits(i,i))||gold<0||Object.values(materials).some(v=>v<0))throw Error('invalid layout')
-     waves.push({wave,shown,low:hero.hp,max:hero.max,bought,cuts:inventory.filter(i=>i.cut).map(i=>i.cut),crafts:run.crafts,at:Math.round(t)})
+     waves.push({wave,bag:inventory.map(i=>i.id),shown,low:hero.hp,max:hero.max,bought,cuts:inventory.filter(i=>i.cut).map(i=>i.cut),crafts:run.crafts,at:Math.round(t)})
     }
    }
    if(t>=next){play();next=t+(prep()?.82:delay*(.75+random()*.5))}
@@ -111,7 +111,7 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
     if(!first&&stageStats.damage)first=Math.round(t)
    }
   }
-  return {role,stance,seed,l,chapter,kit,size:Dungeons.size(),wallet:profile.wallet||0,first,bird:!!run.bird,rescue:!!run.rescue,stage:phase,cleared:run.cleared,atTen:atTen??run.cleared,t:Math.round(t),waves}
+  return {death:run.fellTo,role,stance,seed,l,chapter,kit,size:Dungeons.size(),wallet:profile.wallet||0,first,bird:!!run.bird,rescue:!!run.rescue,stage:phase,cleared:run.cleared,atTen:atTen??run.cleared,t:Math.round(t),waves}
  },{role,stance,adapt:+TACTIC,kit:+KIT,seed:(+KIT===3?84327:4327)+101*n,chapter:+CHAPTER,l:+LEVEL,fps:+FPS})
  console.log(JSON.stringify(row));assert.deepEqual(errors,[]);assert.ok(['victory','lose'].includes(row.stage)||row.t===1200)
  }
