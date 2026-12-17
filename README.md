@@ -1,4 +1,10 @@
-# FARBOUND · 11.0 測試版
+# FARBOUND
+
+[正式遊玩](https://yauchai2.github.io/Game-Lab-6.3/) · [13.0 試玩](https://yauchai2.github.io/Game-Lab-6.3/farbound/) · [任務索引](https://github.com/yauchai2/Game-Lab-6.3/issues/1) · [版本](CHANGELOG.md)
+
+開發從 [協作入口](AGENTS.md) 開始，參閱 [目錄架構](docs/engineering/ARCHITECTURE.md)、[決定紀錄](docs/coordination/DECISIONS.md)、[介面契約](docs/coordination/INTERFACES.md)、[驗證](docs/testing/README.md) 與 [發布](docs/coordination/RELEASE-PLAN.md)。遊戲入口位於 citadel/index.html。尚未整合的遊戲修改不隨工程工具發布。
+
+## 11.0 歷史試玩說明
 
 [新手試玩](https://yauchai2.github.io/Game-Lab-6.3/beta11/?slot=rookie)　｜　[旅人手冊](Wanderers.md)　｜　[穩定版](https://yauchai2.github.io/Game-Lab-6.3/)
 

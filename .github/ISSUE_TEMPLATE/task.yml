@@ -1,0 +1,27 @@
+name: FARBOUND 開發任務
+description: 登記範圍、分支與驗收條件
+title: "FB · "
+labels: ["status:backlog"]
+body:
+  - type: input
+    id: role
+    attributes:
+      label: 負責角色與獨立分支
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: 基準 SHA、修改路徑及相依任務
+    validations:
+      required: true
+  - type: textarea
+    id: criteria
+    attributes:
+      label: 玩家體驗及驗收方式
+    validations:
+      required: true
+  - type: textarea
+    id: risk
+    attributes:
+      label: 存檔、相容性及回退風險

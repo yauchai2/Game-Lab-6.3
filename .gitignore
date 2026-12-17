@@ -46,3 +46,23 @@
 **/.cache/
 **/test-results/
 **/playwright-report/
+
+# Director workspace · explicitly track coordination and verification sources.
+!/.github/
+!/AGENTS.md
+!/CHANGELOG.md
+!/VERSION
+!/docs/
+!/tests/
+!/tools/
+/tools/*
+!/tools/director/
+/tests/*
+!/tests/director/
+**/__pycache__/
+**/*.local
+**/.env*
+**/node_modules/
+**/test-results/
+**/*.log
+**/*.zip
