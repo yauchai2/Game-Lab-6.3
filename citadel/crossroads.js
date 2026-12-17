@@ -95,6 +95,7 @@ const Road=(()=>{
  }
  const expedition=()=>!lab&&!trial&&journey?.route?.mode===2?Math.min(2,Math.floor((wave-1)/4)):-1
  function camp(row){
+  if(expedition()>=0&&run.oath11)node('small',row,Village.oaths[run.oath11]+' · '+Math.ceil(run.clock11||0)+' 秒')
   if(expedition()>=0)node('small',row,['先鋒 · 每區獲得 20 護盾','險路 · 精英先鋒，造成額外 12% 傷害','決戰 · 敵我增傷 15%，隱泉補給'][expedition()])
   const j=event()
   const b=button(row,j>=0?'奇遇 · '+events[j][0]:Schools.info()[0]+' · 換流派',menu,j>=0?'teal':'soft')

@@ -24,6 +24,7 @@ const Adventure8=(()=>{
  }
  function enter(){
   if(lab||trial)return
+  if(wave===1&&Road.expedition()===0)run.oath11=profile.oath11||0
   if(wave>1&&run.roll11)run.dry11=run.roll11.some(q=>q.grade>=3)?0:(run.dry11||0)+1
   const r=dice(1),prev=run.encounter
   const path=routes()?Number(run.fork===1):0

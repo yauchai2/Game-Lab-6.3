@@ -17,7 +17,7 @@ const Hollows=(()=>{
   const a=leg.hollow
   if(!a||leg.active||a.used||Math.hypot(a.x-p.x,a.z-p.z)>1.24)return
   a.used=true;sound('resonance')
-  if(a.kind===3){Hollows.open();return}
+  if(a.kind===3){if(!FieldTools.playing)Hollows.open();return}
   if(a.kind===1){
    if(Village.has(1))healPlayer(20);grantShield(18,19);say('旅人獲救 · 護盾 +18')
    run.rescued11=true
@@ -153,6 +153,19 @@ const Village=(()=>{
  ]
  const has=i=>!!(profile.village11&1<<i)
  function panel(page,refresh){
+  if(profile.completed&16){
+   const choices=node('details',page,null,'oath11')
+   node('summary',choices,'十二區遠征 · '+oaths[profile.oath11||0])
+   oaths.forEach((title,i)=>{
+    const best=profile.best11?.[i]
+    const b=button(choices,title+(best?' · 最快 '+best+' 秒':''),()=>{
+     if(!atHome())return
+     profile.oath11=i;saveGame();refresh();page.querySelector('.oath11').open=true
+    },'soft')
+    b.setAttribute('aria-pressed',String(i===(profile.oath11||0)))
+   })
+   node('small',choices,'只影響下趟十二區遠征。計時包含移動，整備和暫停不計。')
+  }
   const box=node('details',page,null,'village11')
   node('summary',box,'風渡城建設　'+works.filter((_,i)=>has(i)).length+' / 6　·　金幣 '+(profile.wallet||0))
   works.forEach(([name,cost,need,perk],i)=>{
@@ -166,5 +179,6 @@ const Village=(()=>{
    node('small',box,perk)
   })
  }
- return {panel,has}
+ const oaths=['標準','破甲 · 受傷 +18%，勝利多 2 琥珀','疾行 · 首領快攻，720 秒內勝利多 3 琥珀']
+ return {panel,has,oaths}
 })()

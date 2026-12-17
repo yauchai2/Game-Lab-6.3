@@ -412,7 +412,12 @@ const Dungeons=(()=>{
   profile.completed=(profile.completed||0)|1<<c
   profile.medals??={}
   profile.medals[c]=Math.max(profile.medals[c]||0,level()+1)
-  if(r.mode===2)profile.expedition=true
+  if(r.mode===2){
+   profile.expedition=true
+   const k=run.oath11||0,t=Math.ceil(run.clock11||0),record=profile.best11??={}
+   if(t)record[k]=Math.min(t,record[k]||Infinity)
+   profile.amber=(profile.amber||0)+(k===1?2:k===2&&t&&t<=720?3:0)
+  }
   profile.amber=(profile.amber||0)+1+level()+Number(size()===12)*(Village.has(5)?2:1)
   const pity=profile.pity??={},key=c+'.'+size(),fails=pity[key]||0
   const chance=({4:.25,6:.35,8:.4,10:.5,12:.65})[size()]+fails*.2

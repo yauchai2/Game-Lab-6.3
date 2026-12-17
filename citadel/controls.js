@@ -492,6 +492,7 @@ const FieldTools=(()=>{
    Relics.unpackField(v.loot)
    phase='fight';bagOpen=false;historyStack=[];tasks=[];fx=[];hero.pending=null
    if(!hero.school)Schools.begin()
+   else hero.school.kit=Weave.equip()
    const p=destination()
    walkmap.way.find(p.x,p.z);walkmap.hunt.find(hero.x/METRE,hero.y/METRE)
    leg.interval=0;Contact.reset();FirstSteps.start();freeHand();renderUI()

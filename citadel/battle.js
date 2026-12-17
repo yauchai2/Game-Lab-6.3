@@ -91,7 +91,7 @@ function spawnEnemy(boss=false,px,py,greeter=false){
    if(enemy.omen===2)enemy.cast*=.75
   }
  }
- if(boss&&wave>=8)enemy.cast=.65
+ if(boss&&wave>=8)enemy.cast=run.oath11===2?.2:.65
  const pause=Math.min(5,landings.filter(a=>a.age<=0).length)*.057
  landings.push({enemy,age:-pause,warning:boss?.68:.36,show:boss?.46:.297})
  remaining--
@@ -158,6 +158,7 @@ function birdCompanion(){
 function finishWave(){
  $('toast').hidden=true
  if(lab)return labResult(true)
+ if(Road.expedition()>=0)run.clock11=(run.clock11||0)+elapsedFight
  collectAll()
  const base=10+(bossWave?6:0)+Math.round(count('R04')*2)+(bonus('harvest')?5:0)
  gold+=base
@@ -366,7 +367,7 @@ function attackPlayer(m,areaHit=0,ice=false,ram=false){
  const impact=!lab&&!trial&&wave>=9&&wave<=11&&m.elite?1+.18*(wave-8):1
  const region=wave===12&&terrain.chapter===3&&!lab&&!trial?.82:wave>=8&&wave<=12&&!lab&&!trial?regionalImpact[terrain.chapter]:1
  const aid=summit&&job==="knight"&&birdCompanion()?.90:summit?(birdCompanion()?.95:1):birdCompanion()?(lightArmour()?.77:job==='warrior'?.94:.85):1
- const dmg=Math.max(1,Math.round((FirstSteps.opening()&&!stageStats.taken?.5:1)*(Road.activeRoad(2)&&!trial&&!lab?1.12:1)*(Road.expedition()===2?1.15:1)*Dungeons.power()*(summit&&!birdCompanion()?(m.k===3&&m.hp<m.max*.36?1.52:.90):1)*region*impact*exposure*aid*(veil?.5:1)*(areaHit||((m.k===3?(wave===4?13:18):7)+wave*.94)*(ram?1.3:m.elite?1.14:1))-h.defense))
+ const dmg=Math.max(1,Math.round((FirstSteps.opening()&&!stageStats.taken?.5:1)*(Road.activeRoad(2)&&!trial&&!lab?1.12:1)*(Road.expedition()===2?1.15:1)*Dungeons.power()*(run.oath11===1&&!trial&&!lab?1.18:1)*(summit&&!birdCompanion()?(m.k===3&&m.hp<m.max*.36?1.52:.90):1)*region*impact*exposure*aid*(veil?.5:1)*(areaHit||((m.k===3?(wave===4?13:18):7)+wave*.94)*(ram?1.3:m.elite?1.14:1))-h.defense))
  // The final boss also pierces passive wards in melee. Manual guards still work.
  const blockable=finale&&m.k===3?Math.ceil(dmg*(areaHit?.16:.39)):areaHit&&m.k===3&&wave>=8?Math.ceil(dmg*.55):dmg
  const absorbed=Math.min(blockable,h.shield),lost=Math.min(h.hp,dmg-absorbed)
