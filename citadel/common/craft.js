@@ -111,6 +111,11 @@ function performCraft(e){
   inventory=inventory.filter(i=>i!==b)
   a.skin='';a.r=0;a.extra=b.id;a.combo=name
  }
+ // Pass one imprint on to the new instance. The city original stays in the vault.
+ if(b&&(e.rule.key==='level'||[1,2,4].includes(e.tab))){
+  const source=[a,b].filter(i=>i.origin).sort((x,y)=>y.plus-x.plus||y.mods.length-x.mods.length)[0]
+  if(source)Object.assign(result,{origin:source.origin,plus:source.plus,mods:[...source.mods]})
+ }
  if(stamp&&gear(result))result.stamp=stamp
  if(run.tracked===e.rule.key)run.tracked=null
  run.crafts++

@@ -259,6 +259,7 @@ function paintField(){
  FirstSteps.frame(world3D)
  world3D.render()
  syncSites()
+ Dungeons.draw()
  if(ended())return
  if(atCamp())paintDeparture()
  paintDiscovery()

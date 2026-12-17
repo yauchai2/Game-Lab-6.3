@@ -6,7 +6,7 @@ let pendingArchive=null,readSerial=0
 function makeArchive(){
  if(!prep()||trial||lab)return null
  const realms=[]
- return JSON.stringify({format:storageKey,home,best:prefs.best,crowns:prefs.crowns&31,adventure:{...snapshot(),profile},realms})
+ return JSON.stringify({format:storageKey,home,paused:home?pausedJourney:null,best:prefs.best,crowns:prefs.crowns&31,adventure:{...snapshot(),profile},realms})
 }
 // Convert a copy only, after structural checks. Never access another game's
 // localStorage. A v3 tome becomes an oath relic with the same footprint. Other
@@ -75,9 +75,12 @@ function inspectArchive(raw){
    }
    file.format=storageKey;file.legacy=true;file.home=false
   }
+  if(file.format===oldStorageKey&&s.version===5)file.format=storageKey
   if(file.format!==storageKey||!Number.isSafeInteger(file.best)||file.best<0)return null
   if(file.crowns===undefined)file.crowns=0
   if(!Number.isInteger(file.crowns)||file.crowns<0||file.crowns>=32)return null
+  if(s.version===5)migrateTrip(s,file.crowns)
+  if(file.paused&&(!file.home||!validate({...file.paused,profile:s.profile})))return null
   if(!checkPreparation(s,s.profile)||typeof file.home!=='boolean')return null
   const seen=new Set([slotId(s.job,s.journey.chapter)])
   if(file.realms===undefined)file.realms=[]
@@ -151,7 +154,7 @@ async function readArchive(file){
 }
 function acceptArchive(){
  if(!archiveAllowed()||!pendingArchive)return
- const {adventure,best,crowns}=pendingArchive
+ const {adventure,best,crowns,paused}=pendingArchive
  const pick=Number($('legacyTrip')?.value||0)
  if(pick>0){
   const alt=pendingArchive.realms[pick-1]
@@ -161,7 +164,7 @@ function acceptArchive(){
  const prior=profile
  home=pendingArchive.home!==false;job=adventure.job
  dismissArchive();prefs.selectedChapter=adventure.journey.chapter;reset(false)
- profile=adventure.profile
+ profile=adventure.profile;pausedJourney=paused||null
  profile.berths={...prior.berths,...profile.berths}
  if(prior.shards){
   const sent=profile.shards||0
@@ -180,7 +183,13 @@ function acceptArchive(){
  profile.clears=Math.max(prior.clears,profile.clears)
  if(prior.lessonBits)profile.lessonBits=(profile.lessonBits||0)|prior.lessonBits
  Relics.merge(profile,prior)
- profile.packs={...prior.packs,...profile.packs}
+ profile.completed=(profile.completed||0)|(prior.completed||0)
+ profile.legacyRank=Math.max(prior.legacyRank||0,profile.legacyRank||0)
+ // Keep local layouts only when all their pieces exist in the imported collection.
+ for(const [key,list] of Object.entries(prior.packs)){
+  const [role,n]=key.split('.')
+  if(!profile.packs[key]&&Voyage.valid(list,role,+n,profile))profile.packs[key]=list
+ }
  profile.stances={...prior.stances,...profile.stances}
  if(home){reset(false);journey.pin=adventure.journey.pin}
  else applySnapshot(adventure)
@@ -188,7 +197,7 @@ function acceptArchive(){
  prefs.best=Math.max(prefs.best,best,run.cleared)
  saveGame();saveSettings()
  renderUI();sound('forge')
- say('已載入 '+profession().name+'　·　'+(saveOK?terrain.book.name+' 第 '+wave+' 波':'無法自動存檔，離開前請匯出'))
+ say('已載入 '+profession().name+'　·　'+(saveOK?terrain.book.name+' 第 '+wave+' 區':'無法自動存檔，離開前請匯出'))
 }
 // A v4 browser held a separate file for each job and land. Only access
 // those exact keys, on request. This never writes any v4 state.
@@ -242,13 +251,13 @@ function archiveButtons(){
   const describe=a=>{
    const old=pendingArchive.legacy?'舊檔副本　·　':''
    const affected=Object.keys(s.profile.packs).length?'同名旅裝、':''
-   summary.textContent=old+guild[a.job].name+' · '+Atlas.chapters[a.journey.chapter].name+' 第 '+a.wave+' 波，'+spaces+' 格。將取代當前冒險、'+affected+'天賦點和擴充券，保留已解鎖天賦。'+add
+   summary.textContent=old+guild[a.job].name+' · '+Atlas.chapters[a.journey.chapter].name+' 第 '+a.wave+' 區，'+spaces+' 格。將取代當前冒險、'+affected+'天賦點和擴充券，保留已解鎖天賦。'+add
   }
   describe(s)
   if(all.length>1){
    const sel=node('select',bar);sel.id='legacyTrip';sel.ariaLabel='選擇一趟舊冒險繼續'
    sel.onchange=()=>describe(all[Number(sel.value)])
-   all.forEach((a,j)=>node('option',sel,guild[a.job].name+' · '+Atlas.chapters[a.journey.chapter].name+' 第 '+a.wave+' 波').value=j)
+   all.forEach((a,j)=>node('option',sel,guild[a.job].name+' · '+Atlas.chapters[a.journey.chapter].name+' 第 '+a.wave+' 區').value=j)
   }
   button(bar,'取消',()=>{dismissArchive();renderGuide()},'soft').id='cancelLoad'
   button(bar,'確認載入',acceptArchive,'danger').id='confirmLoad'

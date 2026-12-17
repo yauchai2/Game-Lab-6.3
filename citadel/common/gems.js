@@ -54,16 +54,18 @@ function socketGem(gem,host){
  if(!accepts(gem.id,host)){say('可鑲嵌於'+cutDescription(gem.id));return false}
  if(host.cut===gem.id){say('已鑲上同款寶石');return false}
  const shop=gem===storeItem
- if(shop&&!buyAllowed()){say('金幣不足');return false}
+ if(shop&&!buyAllowed()){say('每區只能選一件');return false}
  if(!shop&&!owned().includes(gem)&&lab?.held!==gem)return false
- const old=host.cut,fromBoard=inside(gem),fromSlot=stash.indexOf(gem)
+ const old=host.cut,previous=host.socketBonus,fromBoard=inside(gem),fromSlot=stash.indexOf(gem)
  const back=old&&!fromBoard&&fromSlot<0?vacancy({id:old,r:0}):null
  if(old&&!fromBoard&&fromSlot<0&&!back&&!stash.includes(null)){say('請先騰出一個空位放回舊寶石');return false}
  checkpoint()
  if(shop)pay()
  detach(gem);host.cut=gem.id
+ if(gem.origin)host.socketBonus={origin:gem.origin,mods:[...gem.mods],plus:gem.plus}
+ else delete host.socketBonus
  if(old){
-  const other=make(old)
+  const other={...make(old),...previous}
   if(fromSlot!==-1)stash[fromSlot]=other
   else if(fromBoard||back)inventory.push({...other,x:fromBoard?gem.x:back.x,y:fromBoard?gem.y:back.y})
   else stash[stash.indexOf(null)]=other
@@ -78,7 +80,7 @@ function removeGem(i){
  const n=stash.indexOf(null),q=n<0&&vacancy({id:i.cut,r:0})
  if(n<0&&!q){say('請先在棋盤或暫存騰出一格');return}
  checkpoint()
- const gem=make(i.cut);delete i.cut
+ const gem={...make(i.cut),...i.socketBonus};delete i.cut;delete i.socketBonus
  if(n>=0)stash[n]=gem
  else inventory.push({...gem,x:q.x,y:q.y})
  resetChoice();selected=gem;sound('pick');changed()

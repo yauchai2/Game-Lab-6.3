@@ -40,7 +40,7 @@ function details(){
  const info=node('div',head)
  node('h2',info,nameOf(i)+(i.l>1?' · '+i.l+' 階':''))
  const on=inside(i),shop=i===storeItem
- const where=shop?'商店':on?'上陣':'暫存'
+ const where=shop?'戰利品':on?'上陣':'暫存'
  node('small',info,where+(on?' '+coords(i):'')+' · '+db[i.id].category+' · '+offsets(i).length+' 格')
  const diagram=node('span',head,null,'footprint'),shape=mask(i)
  diagram.style.gridTemplateColumns='repeat('+shape[0].length+', 1fr)'
@@ -121,9 +121,10 @@ function details(){
  }
  if(!preview&&support(i)&&modal!=='backpack')textLine(box,'棋盤上的藍色標記標出能連接技能的空格。','subtle')
  for(const t of lines)textLine(box,t,'subtle')
+ for(const bonus of [i,i.socketBonus])if(bonus?.origin)textLine(box,'收藏副本 +'+bonus.plus+'　'+Foundry.lines(bonus),'result')
  if(modal==='backpack'){
   const used=skills.find(s=>s.i===i)
-  if(used)textLine(box,'本波施放 '+used.casts+' 次　·　冷卻剩餘 '+round(used.cd)+' 秒','craftText')
+  if(used)textLine(box,'本區施放 '+used.casts+' 次　·　冷卻剩餘 '+round(used.cd)+' 秒','craftText')
   box.hidden=false;return
  }
  if(shop){
@@ -136,12 +137,12 @@ function details(){
    }
   }
   const fee=payable(offer)
-  textLine(box,fee>gold?'還差 '+(fee-gold)+' 金幣':preview?'把寶石拖到亮格，或直接買入並連接。每波限一件。':'拖到棋盤或點一下空格購買。每波限買一件。',fee>gold?'conflict':'subtle')
+  textLine(box,fee>gold?'還差 '+(fee-gold)+' 金幣':preview?'拖到亮格，或選取並連接。每區限一件。':'四選一　·　拖至背包或點選空格。',fee>gold?'conflict':'subtle')
   const ft=node('footer',box)
-  const place=button(ft,preview?'買入並連接 · '+fee:'自動放置 · '+fee,()=>autoPlace(i),'green')
+  const place=button(ft,preview?'選取並連接':'自動放置',()=>autoPlace(i),'green')
   if(preview)place.id='buyLink'
   place.disabled=fee>gold
-  const add=button(ft,'買入暫存 · '+fee,()=>sendToStash(i))
+  const add=button(ft,'選入暫存',()=>sendToStash(i))
   add.disabled=fee>gold||!stash.includes(null)
   if(offsets(i).length>1)button(ft,'旋轉',rotateItem,'','rotate')
  }else{
@@ -167,7 +168,7 @@ function details(){
   else if(!preview)button(ft,isCut(i)?'放入空格':'自動上陣',()=>autoPlace(i),'green')
   if(i.mate&&on)button(ft,'拆開',()=>releaseLink(i))
   if(!i.cut&&!i.mate&&lab)button(ft,'取下',()=>{salePending=i;sell(i)})
-  else if(!i.cut&&!i.mate)button(ft,(salePending===i?'確認出售 +':'出售 +')+saleValue(i),()=>sell(i),salePending===i?'danger':'')
+  else if(!i.cut&&!i.mate)button(ft,(salePending===i?'確認拆解':'拆解')+' · '+db.M01.name+' +1',()=>sell(i),salePending===i?'danger':'')
  }
  box.hidden=false
 }
@@ -262,7 +263,7 @@ function renderBook(keep=false){
   const ingredients=r.key==='level'&&!ids.length?'任意同款同級裝備 × 2':r.key==='infuse'?'魔晶砂 × 3 ＋ 任一技能':r.key==='sew'?'金線軸 × 1 ＋ 任一防具':r.key==='brew'?'露草 × 2':display.map(id=>db[id].name).join(' ＋ ')
   node('small',copy,ingredients,'ingredients')
   let effect=r.effect
-  if(r.key==='brew')effect='放在背包。生命低於 35% 時自動回復 35 點，每波一次。'
+  if(r.key==='brew')effect='放在背包。生命低於 35% 時自動回復 35 點，每區一次。'
   if(r.key==='infuse'&&e.items.length){
    const item=e.items[0],now=stats(item)
    const boosted={...item,infused:true}
@@ -318,7 +319,7 @@ function renderStats(keep=false){
  for(const [name,value] of [['生命',Math.ceil(hero.hp)+' / '+b.max],['主攻',b.power],['受傷減免',b.defense],['移速',(b.speed>=1?'+':'')+round((b.speed-1)*100)+'%']]){
   const n=node('div',top);node('small',n,name);node('strong',n,value)
  }
- textLine(page,'第 '+wave+' 波　'+zoneTitle()+'　·　'+mobCount()+' 名敵人'+(isBoss()?'　·　'+bossName():''),'total')
+ textLine(page,'第 '+wave+' 區　'+zoneTitle()+'　·　'+mobCount()+' 名敵人'+(isBoss()?'　·　'+bossName():''),'total')
  if(isBoss()&&!reviewing())textLine(page,bossHint(),'total')
  const nav=node('div',page,null,'statTabs')
  const activePaths=pathLinks()
@@ -368,7 +369,7 @@ function renderRecap(){
  toggle.id='showEarnings'
  toggle.ariaLabel=expanded?'收起戰果':'展開戰果'
  toggle.setAttribute('aria-expanded',String(expanded))
- node('b',toggle,'第 '+report.wave+' 波通過')
+ node('b',toggle,'第 '+report.wave+' 區通過')
  node('span',toggle,'+'+report.gold+' 金幣')
  if(prefs.minimal)glyph(toggle,expanded?'caret':'down')
  else toggle.disabled=true
@@ -393,7 +394,7 @@ function renderRecap(){
  if(isBoss())textLine(tips,'首領　'+bossName()+'　·　'+bossHint(),'bossHint')
  else if(wave===5&&terrain.chapter===0)textLine(tips,'每擊倒 5 隻敵人，生命低於 55% 時自動補血。','bossHint')
  else if(wave===3)textLine(tips,Seasons.profile().archer+'來襲，留意虛線，格擋可反彈。','bossHint')
- if(!tips.children.length)textLine(tips,'下一波　'+zoneTitle()+'　·　'+mobCount()+' 名敵人','subtle')
+ if(!tips.children.length)textLine(tips,'下一區　'+zoneTitle()+'　·　'+mobCount()+' 名敵人','subtle')
  if(prefs.minimal&&!expanded){
   const keep=tips.querySelector('.bossHint,.trailTip')||tips.firstElementChild
   for(const el of [...tips.children])if(el!==keep)extra.append(el)
@@ -440,27 +441,33 @@ function renderFinish(){
  const scene=node('canvas',box);scene.id='finale';scene.width=1080;scene.height=582
  finaleStart=elapsed;paintFinale()
  const complete=(prefs.crowns&31)===31
- node('h2',box,win?(complete?'旅團踏遍五境！':'守住了'+terrain.book.name+'！'):'第 '+wave+' 波　'+profession().name+'倒下了')
+ node('h2',box,win?(complete?'旅團踏遍五境！':'守住了'+terrain.book.name+'！'):'第 '+wave+' 區　'+profession().name+'倒下了')
  if(win){
   Seals.collection(box)
   const [,thanks,gift]=commissions[journey.chapter]
   textLine(box,thanks+'。在主城噴泉找找'+gift+'吧。','returnGift')
  }
  const secs=Math.floor(run.seconds)
- textLine(box,'通過 '+run.cleared+' 波　·　擊退 '+run.kills+' 名敵人　·　合成 '+run.crafts+' 次')
- textLine(box,Math.floor(secs/60)+' 分 '+String(secs%60).padStart(2,'0')+' 秒　·　最佳 '+prefs.best+' 波　·　天賦 '+capacity()+' 格','legacy')
- if(win&&report?.treasure?.quantity)textLine(box,'最後一波　·　新圖樣 '+report.treasure.added+'　·　琥珀 +'+report.treasure.amber,'legacy')
+ textLine(box,'通過 '+run.cleared+' 區　·　擊退 '+run.kills+' 名敵人　·　合成 '+run.crafts+' 次')
+ textLine(box,Math.floor(secs/60)+' 分 '+String(secs%60).padStart(2,'0')+' 秒　·　最佳 '+prefs.best+' 區　·　天賦 '+capacity()+' 格','legacy')
+ if(win){
+  const q=report?.prize
+  const row=node('div',box,null,'lastingPrize')
+  if(q){icon(row,q.id);node('b',row,'永久收藏　'+Foundry.title(q));row.dataset.grade=q.rank}
+  else node('b',row,'本次未掉落永久物品，下次機率提升')
+  node('small',row,'回城按 I 強化　·　金幣 '+(profile.wallet||0)+'　琥珀 '+(profile.amber||0))
+ }
  const back=!win&&WayCamp.available()
- if(back)textLine(box,'可回到本波出發前，裝備和補給一併還原。每趟限一次。','campHint')
+ if(back)textLine(box,'可回到本區出發前，裝備和補給一併還原。每趟限一次。','campHint')
  const ft=node('footer',box)
  button(ft,'回看戰報',()=>openModal('stats'),'teal')
- button(ft,win?'回城整備':'回城重整',()=>Town.back(true))
- if(!win)button(ft,back?'從第 1 波開始':'重新挑戰',()=>{home=true;reset(false);start()},back?'':'green')
- if(back)button(ft,'返回第 '+wave+' 波營地',WayCamp.restore,'green').id='returnToCamp'
+ button(ft,win?'回城整備':'回城重整',()=>Town.back(true),win?'green':'soft')
+ if(!win)button(ft,back?'從第 1 區開始':'重新挑戰',()=>{home=true;reset(false);start()},back?'':'green')
+ if(back)button(ft,'返回第 '+wave+' 區營地',WayCamp.restore,'green').id='returnToCamp'
  if(win){
-  button(ft,'無盡模式',endless)
+  if(profile.completed&16)button(ft,'無盡模式',endless)
   const next=[1,2,3,4].map(k=>(journey.chapter+k)%5).find(k=>!(prefs.crowns>>k&1))??(journey.chapter+1)%5
-  button(ft,'前往'+Atlas.chapters[next].name,()=>beginChapter(next),'green')
+  if(!(profile.completed&1<<next)&&(!next||profile.completed&1<<(next-1)))button(ft,'前往'+Atlas.chapters[next].name,()=>beginChapter(next),'soft')
  }
 }
 function renderBlessing(){
@@ -520,9 +527,9 @@ function renderUI(){
  $('wave').style.left=showingPanel()?'330px':narrow?'250px':'512px'
  $('refresh').hidden=false
  $('refresh').disabled=!lab&&!check&&(!canEdit||phase!=='shop'||!!bought||gold<refreshFee())
- $('refresh').title=check?'查看操作說明':lab?'清空試排':'刷新 · '+refreshFee()+' 金幣（重設復原紀錄）'
+ $('refresh').title=check?'查看操作說明':lab?'清空試排':refreshFee()?'本區已換過':'免費換一組（重設復原紀錄）'
  $('boardStats').hidden=check
- $('go').title=check?'收起背包，繼續戰鬥（B）':'開始第 '+wave+' 波（Enter）'
+ $('go').title=check?'收起背包，繼續戰鬥（B）':'開始第 '+wave+' 區（Enter）'
  $('go').ariaLabel=$('go').title
  $('undo').disabled=!historyStack.length
  $('hint').hidden=true
@@ -551,7 +558,7 @@ function renderUI(){
   deals.forEach((b,j)=>{
    if(lab){b.disabled=false;b.title=b.ariaLabel='試排 · '+patternSet().shortcuts[j].title;return}
    b.disabled=!!bought||phase!=='shop'
-   b.title=b.ariaLabel=db[offers[j]].name+' · '+payable(j)+' 金幣'+(bought?'（已選購）':'')
+   b.title=b.ariaLabel=db[offers[j]].name+(bought?'（已選取）':' · 四選一')
   })
  }
  if(check)deals.forEach(b=>b.disabled=true)
@@ -563,10 +570,10 @@ function renderUI(){
  $('returnTrip').hidden=modal!=='returnTrip'
  if(modal==='returnTrip'){
   const box=$('returnTrip');box.replaceChildren()
-  node('h2',box,'結束這趟冒險？')
-  textLine(box,terrain.book.name+'　·　已通過 '+run.cleared+' 波')
-  textLine(box,'下次從第一波出發。旅裝、圖樣、琥珀和天賦都會保留。')
-  textLine(box,'本次裝備、金幣和未整理的戰利品會清空。','returnLoss')
+  node('h2',box,'暫停旅程回城？')
+  textLine(box,terrain.book.name+'　·　已通過 '+run.cleared+' 區')
+  textLine(box,'再次啟程便可回到這裡，保留當前裝備與戰況。')
+  textLine(box,'新旅裝與強化會在下一趟冒險生效。','returnLoss')
   const ft=node('footer',box)
   button(ft,'繼續冒險',leave,'teal')
   button(ft,'確認回城',()=>Town.back(true),'green').id='confirmReturn'
@@ -614,12 +621,12 @@ function showPathList(page,n,activePaths){
     b.title='移動'+nameOf(i)+' '+label+'，可復原'
     b.onpointerenter=b.onfocus=()=>{plannerGhost=q;clearPanel()}
     b.onpointerleave=b.onblur=()=>{plannerGhost=null;clearPanel()}
-   }else if(missing.length)textLine(copy,(pin?'下次補貨　':'尚欠　')+missing.slice(0,pin?1:2).map(id=>db[id].name).join('、'),'subtle')
+   }else if(missing.length)textLine(copy,(pin?'下次四選一　':'尚欠　')+missing.slice(0,pin?1:2).map(id=>db[id].name).join('、'),'subtle')
    else textLine(copy,'已集齊，請先騰出相鄰空格或將暫存物品放回。','subtle')
   }
   if(!lab&&!reviewing()&&(pin||missing.length)){
    const b=button(action,pin?'取消追蹤':'追蹤',()=>{applyWish(rule);renderStats(true);clearPanel()},pin?'teal':'soft')
-   b.ariaPressed=String(pin);b.title='下次補貨會提供一件所需物品'
+   b.ariaPressed=String(pin);b.title='下次四選一會提供一件所需物品'
   }
   if(!reviewing()){
    const sample=button(action,'試配',()=>borrowPath(k),'teal')
@@ -629,19 +636,19 @@ function showPathList(page,n,activePaths){
   row.onpointerenter=()=>{markItems=pair?[pair.w,pair.i]:inventory.filter(o=>ids.includes(o.id)||skillIds.includes(o.id));clearPanel()}
   row.onpointerleave=()=>{markItems=[];plannerGhost=null;clearPanel()}
  }
- textLine(page,reviewing()?'亮起的流派已在最後一戰生效。移到流派上可查看背包位置。':lab?'試配會換上整套配置，可復原。選擇相同波次可比較上次戰果。':run.tracked?'追蹤中　'+(trackedRule()?.name||'')+'　·　'+(wishedId()?'下次補貨提供 '+db[wishedId()].name:'已集齊物品'):'試配會在工房借用整套裝備。追蹤可在下次補貨時找到所缺物品。','total')
+ textLine(page,reviewing()?'亮起的流派已在最後一戰生效。移到流派上可查看背包位置。':lab?'試配會換上整套配置，可復原。選擇相同戰區可比較上次戰果。':run.tracked?'追蹤中　'+(trackedRule()?.name||'')+'　·　'+(wishedId()?'下次四選一提供 '+db[wishedId()].name:'已集齊物品'):'試配會在工房借用整套裝備。追蹤可在下次四選一時找到所缺物品。','total')
 }
 
 function showWaveLog(page,n){
  if(!run.record.length){
-  const info=node('div',n,null,'empty');node('h3',info,'完成首波後，這裡會記錄你的戰績。')
+  const info=node('div',n,null,'empty');node('h3',info,'完成首區後，這裡會記錄你的戰績。')
   return
  }
  const list=run.record,idx=historyIndex<0?list.length-1:historyIndex,r=list[idx]
  const head=node('header',n,null,'historyNav')
- button(head,'‹ 上一波',()=>{historyIndex=idx-1;renderStats()},'soft').disabled=idx<=0
- node('h3',head,'第 '+r.wave+' 波'+(r.lost?'　失守':''))
- button(head,'下一波 ›',()=>{historyIndex=idx+1;renderStats()},'soft').disabled=idx>=list.length-1
+ button(head,'‹ 上一區',()=>{historyIndex=idx-1;renderStats()},'soft').disabled=idx<=0
+ node('h3',head,'第 '+r.wave+' 區'+(r.lost?'　失守':''))
+ button(head,'下一區 ›',()=>{historyIndex=idx+1;renderStats()},'soft').disabled=idx>=list.length-1
  textLine(n,'擊退 '+r.kills+' 名敵人　·　耗時 '+round(r.seconds)+' 秒　·　受傷 '+Math.round(r.taken)+'　·　金幣 +'+r.gold,'total')
  textLine(n,'精準格擋 '+(r.parries||0)+' 次　·　流派 '+(r.paths||0)+' 次　·　融合 '+r.combos+' 次　·　奧義 '+(r.bursts||0)+' 次','total')
  textLine(n,'回復 '+Math.round(r.healed||0)+' 生命　·　護盾吸收 '+Math.round(r.absorbed||0)+'　·　成功格擋 '+(r.guards||0)+' 次'+(r.reflects?'　·　反彈 '+r.reflects+' 次':''),'total')
@@ -652,5 +659,5 @@ function showWaveLog(page,n){
   const bar=node('div',row)
   node('i',bar).style.width=bound(s.damage/Math.max(1,r.damage)*100,0,100)+'%'
  }
- textLine(page,'本波總傷害 '+Math.round(r.damage)+'　·　保留本次冒險最近 20 波的戰報。','total')
+ textLine(page,'本區總傷害 '+Math.round(r.damage)+'　·　保留本次冒險最近 20 區的戰報。','total')
 }

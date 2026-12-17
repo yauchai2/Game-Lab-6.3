@@ -59,7 +59,7 @@ const Settings=(()=>{
   layoutControls()
   const touch=touchMode()&&!usingPad
   $('fieldHelp').textContent=touch?'點同伴換人，點地面走動。點「啟程」出城，跟著引路鳥前進。兩指開合可縮放。':usingPad?'主城用 A 互動，按 RB 啟程。跟著引路鳥前往戰場，在設定內調整鏡頭距離。':'主城按 Y 換職，F 互動。Enter 啟程，M 開旅圖，P 回城。滾輪或 − 和 ＋ 縮放。'
-  $('packHelp').textContent=(touch?'在主城點旅裝店':usingPad?'在主城按 Y':'在主城按 B')+'預排旅裝。下次出發會按排列帶上裝備。每波結束可以買一件商品，放好才扣款。'
+  $('packHelp').textContent=(touch?'在主城點旅裝店':usingPad?'在主城按 Y':'在主城按 B')+'預排旅裝。每區過關可免費四選一，金幣留在主城強化。最終首領有機會掉落永久收藏。'
   $('detail').value=prefs.detail
   syncLens()
   for(const id of ['music','effects','ambience']){
@@ -77,7 +77,7 @@ const Settings=(()=>{
   let copy=prep()?restore+' 換裝置前，請先匯出存檔。':saveOK?'自動保存位置與戰況。用同一瀏覽器和連結重開後，點繼續再出發。':'未能自動存檔，請在營地匯出備份。'
   if(lab)copy='試排只在工房內生效。離開時會恢復原有配置。'
   if(trial)copy=trial.route.rule+'。紅圈命中扣 1.5 秒，退出會恢復冒險。'
-  if(restarting)copy='確定放棄這趟冒險？本次裝備與金幣會重設。主城旅裝、收藏、天賦和最佳紀錄會保留。'
+  if(restarting)copy='確定放棄這趟冒險？當局副本與未結算金幣會清空。主城旅裝、收藏、天賦和最佳紀錄會保留。'
   $('saveState').textContent=copy
   $('restart').hidden=!!pendingArchive
   $('restart').textContent=trial?'退出試煉':lab?phase==='fight'?'結束試戰':'重置試排':restarting?'確認重開':'新冒險'

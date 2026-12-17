@@ -98,7 +98,7 @@ $('labButton').onclick=()=>lab?exitLab():enterLab()
 $('restart').onclick=()=>{
  if(trial){returnTrail(false,true);return}
  if(lab){if(phase==='fight')labResult(false,true);else{leave();labLoadout(-1)};return}
- if(restarting)reset()
+ if(restarting){pausedJourney=null;reset()}
  else{restarting=true;renderGuide()}
 }
 function syncScreen(){
@@ -404,7 +404,7 @@ Promise.all(pending).then(()=>{
  document.querySelectorAll('img[data-icon]').forEach(im=>im.src=images[im.dataset.icon].src)
  loadRivals()
  bootWorld();initialized=true;loadGame();FieldTools.restore()
- $('status').dataset.arrived=atHome()?'歡迎來到風渡城':prep()?'回到第 '+wave+' 波營地':'繼續旅程'
+ $('status').dataset.arrived=atHome()?'歡迎來到風渡城':prep()?'回到第 '+wave+' 區營地':'繼續旅程'
  $('status').hidden=true;paintField();last=performance.now();requestAnimationFrame(loop)
 }).catch(e=>{$('status').hidden=false;$('status').textContent='3D 場景載入失敗。請使用支援 WebGL 2 的瀏覽器。'+e.message;console.error(e)})
 
@@ -466,18 +466,19 @@ const FieldTools=(()=>{
    lastStable=elapsedFight;saveOK=true
   }catch{saveOK=false}
  }
- function restore(){
+ function restore(held=null){
   sync()
   if(home||!prep())return
   let base
   try{
-   base=JSON.parse(localStorage.getItem(storageKey))
+   base=held||JSON.parse(localStorage.getItem(storageKey))
    if(!base?.live)return
    const v=unpack(base.live)
    if(v.version!==1||v.run.seed!==run.seed||v.route.seed!==journey.seed||
     !journeyValid(v.route)||!goodSky(v.profile)||!model.moves[v.anim.id]||
     !Number.isFinite(v.hero.x)||!Number.isFinite(v.hero.y)||!(v.hero.hp>0)||
     !Array.isArray(v.mobs)||!Array.isArray(v.skills)||!v.loot)throw Error()
+   if(held){v.profile=profile;v.gold=profile.wallet||0}
    WayCamp.pack()
    journeyRestore(v.route)
    ;({hero,mobs,landings,coins,skills,remaining,spawn,anim,combo,elapsedFight,hazards,waveSize,
@@ -488,13 +489,14 @@ const FieldTools=(()=>{
    const p=destination()
    walkmap.way.find(p.x,p.z);walkmap.hunt.find(hero.x/METRE,hero.y/METRE)
    leg.interval=0;Contact.reset();FirstSteps.start();freeHand();renderUI()
-   $('recoverTitle').textContent=terrain.book.name+' · 第 '+wave+' 波'
+   $('recoverTitle').textContent=terrain.book.name+' · 第 '+wave+' 區'
    $('recoverText').textContent=profession().name+'　生命 '+Math.ceil(hero.hp)+' / '+hero.max+'　擊倒 '+stageStats.kills
+   if(held)save()
    modal='recover'
    $('recover').showModal()
   }catch{
    if(!base?.live)return
-   profile=base.profile;modal='';reset(false);applySnapshot(base);renderUI()
+   profile=base.profile||profile;modal='';reset(false);applySnapshot(base);renderUI()
    say('戰況無法載入，已回到出發前')
   }
  }
@@ -588,7 +590,7 @@ const FieldTools=(()=>{
   if(now-lastInfo<450)return
   fps=Math.round(frames*1000/(now-lastInfo));frames=0;lastInfo=now
   const p=home?Town.where:toMetres(hero)
-  $('telemetry').textContent=(rookieSlot?'試玩':'正式')+' · '+fps+' FPS · '+(home?'主城':'第 '+wave+' 波')+' · '+(saveOK?'存檔正常':'存檔失敗')+'\n位置 '+p.x.toFixed(1)+' / '+p.z.toFixed(1)+' · '+anim.id+' · 敵人 '+mobs.length+' · 傷害 '+Math.round(stageStats?.damage||0)
+  $('telemetry').textContent=(rookieSlot?'試玩':'正式')+' · '+fps+' FPS · '+(home?'主城':'第 '+wave+' 區')+' · '+(saveOK?'存檔正常':'存檔失敗')+'\n位置 '+p.x.toFixed(1)+' / '+p.z.toFixed(1)+' · '+anim.id+' · 敵人 '+mobs.length+' · 傷害 '+Math.round(stageStats?.damage||0)
  }
  return {sync,save,restore,tick,get playing(){return bot&&!modal}}
 })()
@@ -614,7 +616,7 @@ const FieldTools=(()=>{
  function item(i,status,action){
   const k=db[i.id]
   const tip=gear(i)?equipmentText(i):k.effect
-  return {title:k.name+(i.l>1?' · '+i.l+' 階':''),body:[tip,i.stamp?Relics.lines(i):''].filter(Boolean).join('　'),
+  return {title:k.name+(i.l>1?' · '+i.l+' 階':''),body:[tip,i.mods?Foundry.lines(i):i.stamp?Relics.lines(i):''].filter(Boolean).join('　'),
    foot:[status,k.area+' 格',action].filter(Boolean).join('  ·  ')}
  }
  function info(b,e){
@@ -638,7 +640,7 @@ const FieldTools=(()=>{
   }
   if(b.matches('.deal')&&!lab&&!b.disabled){
    const j=deals.indexOf(b)
-   if(db[offers[j]])return {...item({id:offers[j],l:1},payable(j)+' 金幣','右鍵選購'),shop:j}
+   if(db[offers[j]])return {...item({id:offers[j],l:1},'四選一','右鍵查看'),shop:j}
   }
   if(b.matches('.slot')){
    const i=stash[+b.dataset.n]
@@ -650,6 +652,8 @@ const FieldTools=(()=>{
   }
   if(b.matches('.wishTile,[data-id]')){
    const id=b.dataset.itemId||b.dataset.id
+   const ownedItem=b.dataset.collectionKey&&profile.vault?.find(v=>v.key===+b.dataset.collectionKey)
+   if(ownedItem)return {title:Foundry.title(ownedItem),body:Foundry.lines(ownedItem),foot:Voyage.slot(id)+' · '+db[id].area+' 格 · 右鍵查看'}
    if(db[id])return item({id,l:1},b.matches('.wishTile')?'收藏':'試排','右鍵查看')
   }
   if(b.matches('[data-role]')&&guild[b.dataset.role]){

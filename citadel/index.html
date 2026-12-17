@@ -42,7 +42,7 @@
  <div id="sites" hidden>
   <button class="site" id="visit" aria-label="天賦 N"><span>天賦<kbd>N</kbd></span></button>
   <button class="site" id="depart" aria-label="啟程 Enter"><span>啟程<kbd>↵</kbd></span></button>
-  <button class="site" id="vendor" aria-label="背包商店 B"><span>背包商店<kbd>B</kbd></span></button>
+  <button class="site" id="vendor" aria-label="戰利品 B"><span>戰利品<kbd>B</kbd></span></button>
  </div>
  <button id="returnCamp" class="round" title="收起背包（B）" aria-label="收起背包"><svg><use href="#i-x"/></svg></button>
  <button id="map" aria-label="天賦">天賦</button>
@@ -87,7 +87,7 @@
 <div id="shade" hidden></div>
 <section id="compass" class="cream center" aria-modal="true" role="dialog" aria-label="旅人選單" hidden></section>
 <section id="returnTrip" class="cream center" hidden role="dialog" aria-modal="true" aria-label="結束冒險"></section>
-<section id="relics" class="cream center" hidden role="dialog" aria-modal="true" aria-label="許願池與戰利品"></section>
+<section id="relics" class="cream center" hidden role="dialog" aria-modal="true" aria-label="收藏工坊與戰利品"></section>
 <section id="outfit" class="cream center" hidden role="dialog" aria-modal="true" aria-label="出發旅裝"></section>
 <section id="guild" class="cream center" hidden role="dialog" aria-modal="true" aria-label="冒險公會"></section>
 <section id="stars" class="cream center" hidden role="dialog" aria-modal="true" aria-label="旅團天賦"></section>
@@ -145,7 +145,7 @@
     <dt>Q／E／F</dt><dd>三個職業招式</dd>
     <dt>R／點頭像</dt><dd>施放奧義</dd>
     <dt>Z／X</dt><dd>魔力藥水／薄荷糖</dd>
-    <dt>B／I</dt><dd>背包／戰利品或許願池</dd>
+    <dt>B／I</dt><dd>背包／戰利品或收藏工坊</dd>
     <dt>R／Z</dt><dd>整備時旋轉／復原</dd>
     <dt>C／T／N</dt><dd>合成表／戰報／天賦</dd>
     <dt>Esc／H</dt><dd>暫停、設定與返回</dd></dl>
@@ -154,14 +154,14 @@
     <h3>跟著引路鳥走</h3><p id="fieldHelp"></p>
     <h3>避開預警</h3><p>翻滾離開地面紅圈。面向飛彈，在快碰到時格擋便能反彈。</p>
     <h3>蓄滿五格</h3><p>技能命中、重擊或閃出紅圈獲得一格能量，精準格擋獲得兩格能量。蓄滿後點頭像爆發。</p>
-    <h3>挑戰首領</h3><p>每章第 4、8、12 波有首領。擊敗首領可得稀有裝備。通關後，可繼續挑戰無盡模式。</p>
+    <h3>挑戰首領</h3><p>五章依次有 4、6、8、8、10 區。封鎖後請擊敗所有敵人。每章首次通關必得永久收藏，通過第五章開放遠征與無盡模式。</p>
     <h3>營地重試</h3><p>全隊累計通過不足八波時，在第 2 至 8 波倒下，每趟可回到該波出發前一次，還原當時的裝備和補給。</p>
    </div>
    <div data-manual="gear" hidden>
     <h3>選好旅裝</h3><p id="packHelp"></p>
     <h3>拼出招式</h3><p>輔助寶石與技能共邊就會發光。把質變寶石拖到亮框的技能或裝備上，可改變招式。用合成表預覽配方。</p>
     <h3>帶上補給</h3><p>藥水與開箱銅匙要放進背包才生效。暫存物品不會提供加成。</p>
-    <h3>收集圖樣</h3><p>清場後保留裝備圖樣。過兩波後回城，用三顆琥珀許願，從未收藏的圖樣抽取一件。</p>
+    <h3>整備與收藏</h3><p>清場免費四選一。最終首領才會留下永久物品。回城按 I 用金幣強化，再按 B 排入出發旅裝。合成只消耗當局副本。</p>
    </div>
   </div>
  </div>
@@ -172,7 +172,7 @@
    <button id="tips" class="settingSwitch" role="switch" aria-checked="true">新手引導<span aria-hidden="true"></span></button>
    <button id="autoPlay" class="settingSwitch" role="switch" aria-checked="false">AI 自動遊玩<span aria-hidden="true"></span></button>
    <button id="diagnostics" class="settingSwitch" role="switch" aria-checked="false">除錯模式<span aria-hidden="true"></span></button>
-   <p id="pilotNote">AI 會按職業購物、重排背包、消耗材料合成、追蹤配方和選祝福，進度會自動保存。點「接手」可停止。</p>
+   <p id="pilotNote">AI 會依流派選戰利品、重排背包、消耗材料合成、追蹤配方和選祝福，進度會自動保存。點「接手」可停止。</p>
    <button id="slotSwap" class="settingLink">新手試玩存檔</button>
    <button id="fullscreen"  class="settingLink" hidden>全螢幕</button>
    <button id="inspect" class="settingLink">角色動作<i class="ink next" aria-hidden="true"></i></button>

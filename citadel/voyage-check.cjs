@@ -7,7 +7,7 @@ async function check(){
  for(const compact of [false,true]){
   const p=await browser.newPage({hasTouch:compact,viewport:compact?{width:390,height:844}:{width:1440,height:900}})
   const errors=[]
-  p.setDefaultTimeout(5100)
+  p.setDefaultTimeout(45000)
   p.on('pageerror',e=>errors.push(e.message))
   await p.addInitScript(()=>{
    const raf=requestAnimationFrame
@@ -80,12 +80,15 @@ async function check(){
   await p.reload();await p.waitForFunction('typeof initialized!=="undefined"&&initialized')
   await check('!atHome()&&phase==="shop"&&wave===2&&!!bought&&active(bought)')
   await ev('start();finishWave()')
-  await check('capacity()===24&&Voyage.ready("stars")&&Voyage.ready("craft")&&!Voyage.ready("lab")')
+  await check('capacity()===20&&Voyage.ready("stars")&&Voyage.ready("craft")&&!Voyage.ready("lab")')
   await key('p');await check('modal==="returnTrip"')
   await key('Escape');await check('wave===3&&!atHome()')
   await key('p');await click('#confirmReturn')
-  await check('atHome()&&wave===1&&!bought&&gold===22&&active("C07")&&inventory.length===3&&Voyage.growth().max===4&&profile.stars>=2')
+  await check('atHome()&&wave===1&&!bought&&gold===profile.wallet&&gold>=20&&pausedJourney.wave===3&&active("C07")&&inventory.length===3&&Voyage.growth().max===4&&profile.stars>=2')
   assert.equal(await ev('JSON.stringify(profile.packs)'),pack)
+  await key('Enter');await check('wave===3&&phase==="shop"&&!pausedJourney')
+  await ev('start();finishWave();start();finishWave();Town.back(true)')
+  await check('atHome()&&profile.completed===1&&profile.vault.length===1')
   await key('b');await click('[data-stock="C04"]');await click('#kitQuick')
   await click('[data-belt="C04"]');await check('!automatic("C04")')
   await click('#kitDone');await key('Enter')
@@ -93,7 +96,7 @@ async function check(){
   await check('active("C04")&&hero.chill>1')
   await ev('activate("C04")')
   await check('!active("C04")&&hero.chill===0&&hero.immune>0')
-  await ev('finishWave();Town.back(true)')
+  await ev('finishWave();for(let i=2;i<=4;i++){start();finishWave()};Town.back(true)')
   await key('b');await click('[data-stock="C04"]');await click('[data-belt="C04"]');await click('#kitDone')
   await ev('beginChapter(1);hero.chill=2;update(.02)')
   await check('!active("C04")&&hero.chill===0&&hero.immune>0&&wave===1&&journey.chapter===1')

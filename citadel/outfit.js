@@ -67,10 +67,10 @@ const Outfit=(()=>{
   const again=button(tools,'復原',undo,'soft','back')
   again.id='kitUndo';again.title='復原上一步（Z）'
   button(tools,'預設',()=>storePack(Voyage.standard(),'已換回基本配置'),'soft')
-  if(Spring.ready())button(tools,'許願池',()=>Spring.open(),'teal').id='visitSpring'
+  if(Spring.ready())button(tools,'收藏工坊',()=>Spring.open(),'teal').id='visitSpring'
   const note=node('small',tools,null,'growthHint')
-  const nw=[...Array(6)].map((_,n)=>Voyage.growth({...profile,clears:n})).find(a=>a.n>g.n&&(a.count>g.count||a.max>g.max))
-  note.textContent=nw?'再過 '+(nw.n-g.n)+' 波　'+(nw.count>g.count?'背包 '+nw.count+' 格':'可帶 '+nw.max+' 件'):g.count===56?'背包已全開':'在天賦頁擴充側袋'
+  const nw=[...Array(8)].map((_,n)=>Voyage.growth({...profile,legacyRank:n})).find(a=>a.n>g.n&&(a.count>g.count||a.max>g.max))
+  note.textContent=nw?Voyage.unlock(nw.n)+'　'+(nw.count>g.count?'背包 '+nw.count+' 格':'可帶 '+nw.max+' 件'):g.count===56?'背包已全開':'在天賦頁擴充側袋'
   const go=button(tools,'整備完成',leave,'green','next')
   go.id='kitDone'
   paint(null,entering);entering=false
@@ -79,7 +79,7 @@ const Outfit=(()=>{
  const tileFor=(x,y)=>field.querySelector('[data-slot="'+x+'-'+y+'"]')
  function paint(recent,arrival=false){
   const current=by(focus)
-  full.textContent=pack.length+' / '+g.max+' 件　·　'+g.count+' 格'
+  full.textContent=pack.length+' / '+g.max+' 件　·　'+pack.flatMap(cells).length+' / '+(g.n<3?g.count:Math.floor(g.count*.75))+' 格'
   for(const b of root.querySelectorAll('[data-stock]')){
    b.classList.toggle('inKit',!!by(b.dataset.stock))
    b.ariaPressed=String(b.dataset.stock===focus)
@@ -120,9 +120,9 @@ const Outfit=(()=>{
   const preview=icon(h,focus)
   preview.style.rotate=rot*90+'deg'
   const i={id:focus,l:1,...Relics.imprint(focus)}
-  node('b',h,Relics.title(i))
-  node('small',h,current?skill(current)&&current===pack.find(skill)?'首招':'已攜帶':db[focus].category)
-  textLine(info,(gear(i)?equipmentText(i):db[focus].effect)+(i.stamp?'　◆ '+Relics.lines(i):''))
+  node('b',h,Relics.title(i)+(i.plus?' +'+i.plus:''))
+  node('small',h,Voyage.slot(focus)+(current?' · 已攜帶':''))
+  textLine(info,(gear(i)?equipmentText(i):db[focus].effect)+(i.mods?'　◆ '+Foundry.lines(i):i.stamp?'　◆ '+Relics.lines(i):''))
   const actions=node('div',info,null,'kitAct')
   supplySwitch(actions,focus,()=>paint())
   if(db[focus].area>1)button(actions,'旋轉',rotate,'soft','rotate').title='旋轉（R）'
@@ -180,7 +180,7 @@ const Outfit=(()=>{
   return proposal.sort((a,b)=>rank(a)-rank(b))
  }
  function best(id){
-  const matching=q=>q.id[0]===id[0]?0:1
+  const matching=q=>Voyage.slot(q.id)===Voyage.slot(id)?0:1
   const old=by(id)
   const removals=old?[old]:[...(pack.length<g.max?[null]:[]),...pack.slice().reverse().sort((a,b)=>matching(a)-matching(b))]
   const valid=i=>Voyage.valid(i,job,run.stance)

@@ -37,6 +37,7 @@ const Town=(()=>{
   }
   where={...CityMap.spawn};to=focus=null;track=null;gleams=[];idle=0
   if(!atHome()){
+   if(!ended()&&!suspendTrip())return
    home=true;reset(false)
   }
   bagOpen=false;clearActions();resetChoice();playMove('A01','S')
@@ -52,7 +53,10 @@ const Town=(()=>{
   if(!atHome()||!atCamp()||modal||drag)return
   to=null
   if(id==='guild')GuildHall.open()
-  if(id==='gate')start()
+  if(id==='gate'){
+   if(profile.completed&&!pausedJourney)openModal('atlas')
+   else start()
+  }
   if(id==='stars')visitSky()
   if(id==='shop')showBag(true)
   if(id==='smith')enterLab()
@@ -286,8 +290,8 @@ const Town=(()=>{
    el.hidden=!visible
    if(!visible)continue
    group.push({x,y,s:size})
-   const caption=small?Spring.ready()?'許願池':count()===5?'廣場噴泉':'信件 '+count()+'/5':p.name
-   if(small)el.ariaLabel=(Spring.ready()?'許願池':'廣場噴泉')+' F'
+   const caption=small?Spring.ready()?'收藏工坊':count()===5?'廣場噴泉':'信件 '+count()+'/5':p.name
+   if(small)el.ariaLabel=(Spring.ready()?'收藏工坊':'廣場噴泉')+' F'
    if(word.textContent!==caption)word.textContent=caption
    key.hidden=small&&!lit||touchMode()
    const pos=[Math.round(x),Math.round(y),+lit,+narrow].join()

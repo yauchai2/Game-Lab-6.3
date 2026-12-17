@@ -186,7 +186,7 @@ function hud(){
    if(f>0)line(meter,{x:cx-w/2,y:56},{x:cx-w/2+w*f,y:56},boss?Seasons.palette[Seasons.profile().elements[Seasons.tier()]][2]:'#ffdc70',4)
    if(!prefs.minimal)label(meter,(boss?'第 '+wave+' 波　':'')+stageStats.kills+' / '+waveSize,cx,73,14,'#fff7d7','#55351d',3)
   }else{
-   label(meter,(atHome()?terrain.book.name+'　':'')+'第 '+wave+' 波'+(isBoss()?'　'+bossName():''),cx,61,16,'#fff6d2','#523612',3)
+   label(meter,(atHome()?terrain.book.name+'　':'')+'第 '+wave+(wave<=Dungeons.size()?' / '+Dungeons.size():'')+' 區'+(isBoss()?'　'+bossName():''),cx,61,16,'#fff6d2','#523612',3)
   }
   if(camp||fight&&!prefs.minimal){
    const x=narrow?528:941,y=narrow?108:40

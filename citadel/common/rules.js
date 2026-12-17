@@ -39,6 +39,8 @@ db.G10.effect='召喚 1 名石衛，每秒造成 25 傷害，持續 9 秒。重�
 db.W15.fit='右下方可放紫晶魔導書或赤熊拳套。'
 db.S09.fit='護壁的盾量從 55 提高到 74.25。'
 db.A02.fit='可原位替換赤羽頭盔。'
+db.C06.name='換物券'
+db.C06.effect='放入背包，每區可額外更換一次四選一。'
 db.M04.effect='縫上護符，最大生命 +10。每件防具限一次。'
 for(const pair of catalog.pairs){
  if(pair.a==='G05'&&pair.b==='G06'){
@@ -53,7 +55,7 @@ for(const [id,effect] of Object.entries({
  G01:'朝瞄準方向發射火球，基礎傷害 40。',
  G02:'在瞄準處點燃火圈，落地及其後每秒造成 18 傷害，維持 4 秒。',
  G04:'向瞄準方向放電，擊中首名敵人後再跳 2 次，每次造成 35 傷害。',
- G06:'在瞄準處標出落點，0.55 秒後隕隕落下，造成 110 傷害。',
+ G06:'在瞄準處標出落點，0.55 秒後隕石落下，造成 110 傷害。',
  G12:'展開跟隨自己的冰霧，每秒造成 20 傷害及 25% 減速，維持 5 秒。',
  S06:'持續時間 ×1.50。再次施放時，重疊的同源法陣會刷新。'
 }))db[id]={...db[id],effect}
@@ -104,8 +106,8 @@ function edge(i,j){
  const B=cells(j)
  for(let [x,y] of cells(i))for(let [a,b] of B)if(Math.abs(x-a)+Math.abs(y-b)===1)return cell((x+a+1)/2,(y+b+1)/2)
 }
-const factor=i=>[0,1,1.65,2.3][i.l]
-const count=(id,bag=inventory)=>bag.reduce((n,i)=>n+(i.id===id?factor(i):0),0)
+const factor=i=>[0,1,1.65,2.3][i.l]*(1+.04*((i.plus||0)+(i.socketBonus?.plus||0)))
+const count=(id,bag=inventory)=>bag.reduce((n,i)=>i.id===id?Math.max(n,factor(i)):n,0)
 const active=(id,bag=inventory)=>bag.some(i=>i.id===id)
 const bonus=id=>perks.includes(id)
 const nameOf=i=>i.combo||(i.stamp?Relics.title(i):db[i.id].name)
@@ -159,10 +161,11 @@ function stats(i,bag=inventory){
  let {v,c,p=1,b=0,r=0,t=0,n=0}=db[i.id].stats
  const links=[...new Set(bag.filter(support).flatMap(s=>linksTo(s,i,bag)))]
  const has=id=>links.includes(id),equipment=[]
- const mult={v:1,c:1,r:1,t:1,slow:0}
+ const mult={v:1,c:1,r:1,t:1,slow:0},linkedIds=new Set()
  for(const w of bag){
   const effect=gearLink(w,i,bag)
-  if(!effect)continue
+  if(!effect||linkedIds.has(w.id))continue
+  linkedIds.add(w.id)
   const [k,a]=effect
   mult[k]+=k==='c'?-a:a
   equipment.push(w)
@@ -181,6 +184,11 @@ function stats(i,bag=inventory){
  if(has('S10'))v*=1.4
  if(has('S12'))v*=1.15
  if(i.infused)v*=1.1
+ v*=1+.04*((i.plus||0)+(i.socketBonus?.plus||0))
+ for(const id of links){
+  const bonus=Math.max(0,...bag.filter(q=>q.id===id&&linksTo(q,i,bag).includes(id)).map(q=>q.plus||0))
+  if(bonus)c*=1-.04*bonus
+ }
  v*=mult.v;c*=Math.max(.45,mult.c);r*=mult.r;t*=mult.t
  const slow=Math.min(.65,Math.max(i.id==='G23'?.48:i.id==='G26'?.45:0,has('S11')?.20:0,tagged(i,'寒冰')?.25+mult.slow:0))
  return {i,form:i.cut,v,c,p,b,r:r*47,t,n,links,equipment,slow,echo:has('S07'),pair:fusion(i,bag)?.key,cd:0}
@@ -202,13 +210,13 @@ function equipmentText(i){
   return [(dmg?'主攻威力 +'+a(dmg):i.id==='W09'?'受傷 −'+a(2):'') || '', '相鄰'+(tag==='通用'?'所有':tag)+'技能'+boost].filter(Boolean).join('。')
  }
  return ({
-  A01:'最大生命 +'+a(25),A02:'每波首次受擊後，移速 +'+a(25)+'%，維持 3 秒。',
-  A03:'每次受傷減少 '+a(3)+' 點，最低 1 點。',A04:'每波首次施法的該次冷卻縮短 '+Math.min(80,a(40))+'%。',
+  A01:'最大生命 +'+a(25),A02:'每區首次受擊後，移速 +'+a(25)+'%，維持 3 秒。',
+  A03:'每次受傷減少 '+a(3)+' 點，最低 1 點。',A04:'每區首次施法的該次冷卻縮短 '+Math.min(80,a(40))+'%。',
   A05:'移動速度 +'+a(12)+'%',A06:'每拾取 5 枚金幣，回復 '+a(3)+' 點生命。',
-  A07:'每波首次跌至 30% 生命以下，獲得 '+a(30)+' 點護盾 4 秒。',A08:'每波開始獲得 '+a(12)+' 點護盾 6 秒。',
+  A07:'每區首次跌至 30% 生命以下，獲得 '+a(30)+' 點護盾 4 秒。',A08:'每區開始獲得 '+a(12)+' 點護盾 6 秒。',
   R01:'相鄰的火焰技能傷害 +'+a(10)+'%',R02:'相鄰的寒冰技能減速額外提高 '+a(5)+' 個百分點。',
-  R03:'每波首次回復生命時額外回復 '+a(12)+' 點。',R04:'每波結算額外獲得 '+Math.round(a(2))+' 金幣。',
-  R05:'同時攜帶水及雷電技能時，兩類技能傷害 +'+a(8)+'%。',R06:'每波首次施放冷卻至少 5 秒的技能，該次冷卻縮短 '+a(1)+' 秒。'
+  R03:'每區首次回復生命時額外回復 '+a(12)+' 點。',R04:'每區結算額外獲得 '+Math.round(a(2))+' 金幣。',
+  R05:'同時攜帶水及雷電技能時，兩類技能傷害 +'+a(8)+'%。',R06:'每區首次施放冷卻至少 5 秒的技能，該次冷卻縮短 '+a(1)+' 秒。'
  })[i.id]||db[i.id].effect
 }
 const boons={
@@ -216,15 +224,15 @@ const boons={
  oak:['古樹之心','A01','生命上限 +45，受傷減少 2 點。'],
  arcane:['魔力湧動','W01','所有傷害技能的威力加成提高 18%。'],
  breeze:['疾風步','A05','移速 +15%，閃避冷卻縮短三分之一。'],
- harvest:['滿載而歸','R04','每波多得 5 金幣，清場額外回復 20 生命。'],
- dawn:['破曉之光','W24','每波首 8 秒獲得 50 護盾。']
+ harvest:['滿載而歸','R04','每區多得 5 金幣，清場額外回復 20 生命。'],
+ dawn:['破曉之光','W24','每區首 8 秒獲得 50 護盾。']
 }
 const pricesByType={G:8,S:6,T:9,W:12,A:10,R:7,M:4,C:5}
 const costOf=id=>pricesByType[id[0]]+(['C05','R04','C06'].includes(id)?2:0)
-const discount=()=>active('C06')?5:0
-const payable=j=>Math.max(1,costs[j]-discount())
+const discount=()=>0
+const payable=j=>0
 const saleValue=i=>Math.max(1,Math.floor(costOf(i.id)*.4*factor(i)))+(i.extra?2:0)
-const refreshFee=()=>talent('barter')&&!marketRoll?0:Math.min(9,3+marketRoll)
+const refreshFee=()=>marketRoll<(1+Number(talent('barter'))+Number(active('C06')))?0:Infinity
 function roll(){
  const all=owned(),ids=all.map(i=>i.id)
  const desired=items=>items.filter(p=>usableRule(p)).flatMap(p=>ids.includes(p.a)&&!ids.includes(p.b)?[p.b]:ids.includes(p.b)&&!ids.includes(p.a)?[p.a]:[])
@@ -271,7 +279,7 @@ function roll(){
  if(!marketRoll&&wave===6&&gems.includes('T10'))offers[3]='T10'
  const wished=wishedId()
  if(wished&&canWear(wished))offers['WAR'.includes(wished[0])?0:wished[0]==='G'?1:2]=wished
- costs=offers.map(costOf);originalDeals=false;bought=null
+ Dungeons.curate();costs=offers.map(costOf);originalDeals=false;bought=null
 }
 function resetBag(n=Voyage.stance()){
  nextId=1

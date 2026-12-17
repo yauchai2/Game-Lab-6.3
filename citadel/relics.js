@@ -21,7 +21,7 @@ const Relics=(()=>{
  const fromKey=key=>({id:baseId(key),stamp:key.slice(4)})
  const toKey=i=>i.id+'-'+i.stamp
  const rare=q=>!!q?.stamp?.includes('.')
- const has=(tag,bag=inventory)=>bag.some(i=>i.stamp?.split('.').includes(tag))
+ const has=(tag,bag=inventory)=>bag.some(i=>i.mods?.includes(tag)||i.socketBonus?.mods?.includes(tag)||i.stamp?.split('.').includes(tag))
  function describe(q){
   const [a,b]=(q.stamp||'').split('.')
   return traits[a]?[traits[a],gifts[b]].filter(Boolean):[]
@@ -39,10 +39,18 @@ const Relics=(()=>{
   return key?fromKey(key):null
  }
  function imprint(id,k=job,n=run.stance,p=profile){
+  const choices=(p.vault||[]).filter(x=>x.id===id)
+  const permanent=choices.find(x=>x.key===p.equips?.[slot(k,n)]?.[id])||choices[0]
+  if(permanent)return {plus:permanent.plus,mods:[...permanent.mods],origin:permanent.key}
   const i=equipped(k,n,p)
   return i?.id===id?{stamp:i.stamp}:{}
  }
  function markOK(i){
+  if(i.socketBonus&&(!i.cut||i.socketBonus.socketBonus||!markOK(i.socketBonus)))return false
+  if(i.origin!==undefined&&(!Number.isSafeInteger(i.origin)||i.origin<1||!Array.isArray(i.mods)))return false
+  if(i.plus!==undefined&&(!Number.isInteger(i.plus)||i.plus<0||i.plus>5))return false
+  if(i.mods!==undefined&&(!Array.isArray(i.mods)||i.mods.length>3||new Set(i.mods).size!==i.mods.length||
+     !i.mods.every(m=>base.includes(m)||season.includes(m))))return false
   if(i.stamp===undefined)return true
   if(!Object.hasOwn(db,i.id)||typeof i.id!=='string')return false
   if(!gear(i)||typeof i.stamp!=='string'||i.stamp.length>14)return false
@@ -131,7 +139,7 @@ const Relics=(()=>{
  }
  function begin(){
   pickups=[];secured=[];schedule=[]
-  if(lab||trial)return
+  if(!run.legacyLoot)return
   let seed=(run.seed^Math.imul(wave,2654435761)^Math.imul(terrain.chapter+1,113099))>>>0
   const rng=()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
   const pick=xs=>xs[Math.floor(rng()*xs.length)]

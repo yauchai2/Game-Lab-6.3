@@ -2,6 +2,38 @@
 // Map data is produced on request. Only the active campaign owns a 3D world.
 let chart={chapter:-1,section:0},chartRequest=0
 const scrolls=new Map()
+function chartRoute(n){
+ if(!atHome()&&n===journey.chapter)return journey.route
+ return Dungeons.restore(n,chart.selection||profile.routes?.[n])
+}
+function routeSummary(n){
+ const r=chartRoute(n)
+ const t=r.mode===1?'6–8':r.mode===2?'25–30':Dungeons.times[n]
+ const boss=Atlas.chapters[n].boss[r.mode||n!==0?2:0]
+ return r.size+' 區 · '+t+' 分鐘 · '+boss
+}
+function routeMenu(side,n){
+ const r=chartRoute(n),cleared=profile.completed&1<<n
+ const bar=node('div',side,null,'routeMenu')
+ const option=(label,items,prop)=>{
+  const sel=node('select',bar);sel.ariaLabel=label
+  for(const [v,name] of items)sel.add(new Option(name,v,false,r[prop]===v))
+  sel.onchange=()=>{
+   chart.selection={...r,[prop]:+sel.value}
+   chart.side=null;chart.section=0;renderChart()
+  }
+ }
+ const choices=[[0,'主線']]
+ if(cleared&&n)choices.push([1,'短途'])
+ if(profile.completed&16)choices.push([2,'遠征'])
+ if(choices.length>1)option('路線',choices,'mode')
+ if(cleared){
+  const medals=profile.medals?.[n]||1
+  const limit=medals>=3&&profile.expedition?3:medals>=2&&profile.completed&16?2:1
+  option('難度',Dungeons.levels.slice(0,limit+1).map((a,j)=>[j,a]),'level')
+  option('路線變化',[[0,'原路'],[1,'東徑'],[2,'西徑']],'variant')
+ }else node('span',bar,'首次通關必得永久收藏')
+}
 // One local request and a thank-you from each settlement. Victory flags are
 // shared by the map, the fountain and save import. No new save slot is needed.
 const commissions=[
@@ -39,7 +71,7 @@ function chartMap(){
  const player=active?{...toMetres(hero),a:Math.atan2(face.y,face.x)}:null
  const size=world3D.width,other=null
  const mini=a.mini
- const v=mini.zones[chart.section]
+ const v=mini.zones[chart.section]||mini.zones[0]
  const options={
   current:active?stageNumber():other?.wave,selected:chart.section,cleared:active?run.cleared:other?.run.cleared||0,
   used:active?journey.used:other?.journey.used||[],player,
@@ -51,11 +83,24 @@ function chartMap(){
   if(pin||phase==='fight'&&!leg.active)options.way=compassPath().path(player.x,player.z)
  }
  Cartographer.map(target,mini,a.bg,options)
+ // Frame the playable route and keep the inverse transform for both input paths.
+ const pts=[...mini.zones,...mini.shrines]
+ if(player&&!atHome())pts.push(player)
+ const xs=pts.map(p=>p.x/Atlas.W),ys=pts.map(p=>p.z/Atlas.D)
+ const span=a=>Math.max(...a)-Math.min(...a)
+ const scale=Math.min(1,Math.max(.52,span(xs)+.23,span(ys)+.25))
+ const start=a=>Math.max(0,Math.min(1-scale,(Math.max(...a)+Math.min(...a)-scale)/2))
+ const left=start(xs),top=start(ys)
+ target.frame={left,top,scale}
+ if(scale<1){
+  const w=target.width,h=target.height
+  target.getContext('2d').drawImage(target,left*w,top*h,w*scale,h*scale,0,0,w,h)
+ }
  const focus=$('chartFocus')
  focus.replaceChildren()
  target.ariaLabel=mini.book.name+'旅圖。點選數字查看目的地，點選支路地標設置指引'
  const hint=$('routeHint')
- if(atHome()&&chart.side==null)hint.textContent=commissionText(n)
+ if(atHome())hint.textContent=routeSummary(n)
  else if(active)hint.textContent=currentDetour()?'青色箭頭引路　·　再點地標取消':'點選支路圖示，設置行進指引'
  const shrine=mini.shrines[chart.side]
  if(shrine){
@@ -63,18 +108,19 @@ function chartMap(){
   const suffix=done?'　·　已領取':pin?'　·　'+Math.round(compassPath().length(player.x,player.z))+' m':''
   const title=node('strong',focus,waymarks[shrine.kind]+suffix)
   title.style.color=pin?'#047f79':'#715028'
-  node('small',focus,'第 '+shrine.from+' 波後　·　'+waypointText[shrine.kind])
+  node('small',focus,'第 '+shrine.from+' 區後　·　'+waypointText[shrine.kind])
   return
  }
- const name=node('strong',focus,(v.i?'第 '+v.i+' 波　':'營地　')+v.name)
- const site=v.boss?mini.book.boss[v.i/4-1]:v.i===0?'起點':v.icon
+ const name=node('strong',focus,(v.i?'第 '+v.i+' 區　':'營地　')+v.name)
+ const site=v.boss?mini.book.boss[v.i===chartRoute(n).size?(n===0&&!chartRoute(n).mode?0:2):chartRoute(n).mode!==2&&(n===1||n===3)?1:Math.max(0,chartRoute(n).bosses.indexOf(v.i))]:v.i===0?'起點':v.icon
  const extra=active&&!currentDetour()&&phase==='fight'&&chart.section===stageNumber()&&!leg.active&&leg.guide?'　約 '+leg.guide.meters+' m':''
  node('small',focus,site+'　·　海拔 '+v.h.toFixed(1)+' m'+extra)
  name.style.color=v.boss?'#ad4224':'#126956'
 }
 function renderChart(){
  const box=$('atlas'),n=chart.chapter,active=n===journey.chapter,map=Atlas.chapters[n]
- const other=null
+ const other=null,route=chartRoute(n),routeKey=JSON.stringify(route)
+ if(scrolls.get(n)?.key!==routeKey)scrolls.delete(n)
  box.replaceChildren()
  const grid=node('div',box,null,'mapGrid')
  const figure=node('div',grid,null,'mapSurface')
@@ -82,10 +128,12 @@ function renderChart(){
  view.onpointerdown=e=>{
   if(e.button!==0)return
   const r=view.getBoundingClientRect()
-  const x=(e.clientX-r.left)/r.width*Atlas.W,z=(e.clientY-r.top)/r.height*Atlas.D
+  if(!view.frame)return
+  const {left,top,scale}=view.frame
+  const x=(left+scale*(e.clientX-r.left)/r.width)*Atlas.W,z=(top+scale*(e.clientY-r.top)/r.height)*Atlas.D
   const shrine=scrolls.get(n)?.mini.shrines.find(p=>Math.hypot(p.x-x,p.z-z)<6.53)
   if(shrine){markSide(shrine);return}
-  const d=map.zones.map(([a,b])=>Math.hypot(x-a,z-b))
+  const d=(scrolls.get(n)?.mini.zones||[]).map(p=>Math.hypot(x-p.x,z-p.z))
   const near=Math.min(...d)
   if(near<21){chart.side=null;chart.section=d.indexOf(near);sound('tap');chartMap()}
  }
@@ -100,11 +148,14 @@ function renderChart(){
  view.onpointermove=e=>{
   if(e.pointerType==='touch')return
   const r=view.getBoundingClientRect()
-  const x=(e.clientX-r.left)/r.width*Atlas.W,z=(e.clientY-r.top)/r.height*Atlas.D
+  if(!view.frame)return
+  const {left,top,scale}=view.frame
+  const x=(left+scale*(e.clientX-r.left)/r.width)*Atlas.W,z=(top+scale*(e.clientY-r.top)/r.height)*Atlas.D
   const site=scrolls.get(n)?.mini.shrines.find(p=>Math.hypot(p.x-x,p.z-z)<6.53)
-  const near=map.zones.findIndex(([a,b])=>Math.hypot(x-a,z-b)<21)
+  const d=(scrolls.get(n)?.mini.zones||[]).map(p=>Math.hypot(x-p.x,z-p.z))
+  const near=Math.min(...d)<21?d.indexOf(Math.min(...d)):-1
   view.style.cursor=site||near>=0?'pointer':'default'
-  view.dataset.tip=site?waymarks[site.kind]+' · '+waypointText[site.kind]:near>=0?'查看區域 '+(near+1):'旅程地圖'
+  view.dataset.tip=site?waymarks[site.kind]+' · '+waypointText[site.kind]:near>=0?(near?'查看第 '+near+' 區':'查看起點'):'旅程地圖'
  }
  const side=node('div',grid,null,'destinations')
  const h=node('header',side)
@@ -114,6 +165,8 @@ function renderChart(){
  for(const [i,book] of Atlas.chapters.entries()){
   const it=button(links,'',()=>{if(chart.chapter!==i){chartStart(i);renderChart();sound('leaf')}})
   it.dataset.realm=i
+  it.disabled=!!(atHome()&&i&&!profile.legacyAccess&&!(profile.completed&1<<(i-1)))
+  it.title=it.disabled?'完成上一章後開放':book.name+' · 主線 '+Dungeons.sizes[i]+' 區'
   it.classList.toggle('picked',i===n)
   it.setAttribute('aria-pressed',String(i===n))
   node('em',it,chapterNames[i])
@@ -122,12 +175,18 @@ function renderChart(){
   if((prefs.crowns>>i)&1)Seals.badge(it,i,true)
  }
  node('div',side,null,'mapFocus').id='chartFocus'
+ if(atHome())routeMenu(side,n)
  const legend=node('div',side,null,'mapKey')
+ if(atHome())legend.style.display='none'
  for(const [kind,name] of Object.entries(waymarks))node('span',legend,name,kind)
  const helper=node('p',side,active?'藍點是角色　·　金冠是首領':map.land,'mapInfo')
  helper.id='routeHint'
  const current=atHome()?'前往'+map.name:'返回'+(phase==='fight'?'戰場':'營地')
- const go=button(side,active?current:'前往'+map.name,active&&!atHome()?leave:()=>beginChapter(n),active&&!atHome()?'teal':'green')
+ const go=button(side,active?current:'前往'+map.name,active&&!atHome()?leave:()=>{
+  if(atHome()&&!pausedJourney)(profile.routes??={})[n]=route
+  beginChapter(n)
+ },active&&!atHome()?'teal':'green')
+ if(atHome()&&pausedJourney)go.textContent='繼續 '+Atlas.chapters[pausedJourney.journey.chapter].name+' · 第 '+pausedJourney.wave+' 區'
  if(!active&&!atHome()){go.disabled=true;go.textContent='回到風渡城後可前往'}
  else if(!active){helper.textContent=commissionText(n)}
  const serial=++chartRequest
@@ -136,10 +195,10 @@ function renderChart(){
   const l=node('span',figure,'展開旅圖…')
   setTimeout(()=>{
    if(serial!==chartRequest||modal!=='atlas')return
-   const region=active?terrain:Atlas.survey(n)
+   const region=active&&terrain.routeKey===routeKey?terrain:Atlas.survey(n,route)
    const {zones,routes,shrines,book,chapter}=region
-   const bg=Cartographer.base(region,active?island:Islands.build(region),'travel',6)
-   scrolls.set(n,{bg,mini:{zones,routes,shrines,book,chapter}})
+   const bg=Cartographer.base(region,region===terrain?island:Islands.build(region),'travel',6)
+   scrolls.set(n,{bg,key:routeKey,mini:{zones:zones.slice(0,route.size+1),routes,shrines,book,chapter}})
    l.hidden=true;chartMap()
   },20)
  }

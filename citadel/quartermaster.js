@@ -210,7 +210,7 @@ const Quartermaster=(()=>{
  }
  let pin=null
  function plan(){
-  if(!Voyage.ready('craft')||wave===finalWave)return
+  if(!Voyage.ready('craft')||wave>Dungeons.size())return
   if(run.tracked&&run.tracked!==pin)return
   const target=goal()
   if(target&&run.tracked!==target.key){
@@ -219,7 +219,7 @@ const Quartermaster=(()=>{
   }
  }
  function camp(){
-  const steps=[['收取',loot],['購入',()=>!bought&&shopping()],['編排',arrange],
+  const steps=[['收取',loot],['選取',()=>!bought&&shopping()],['編排',arrange],
    ['合成',forge],['鑲嵌',socket],['合成',forge],['鑲嵌',socket],['整理',arrange],['追蹤',plan]]
   return ()=>{
    while(steps.length){

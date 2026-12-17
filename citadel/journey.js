@@ -34,23 +34,27 @@ function journeyValid(m){
  return m&&Number.isInteger(m.chapter)&&m.chapter>=0&&m.chapter<5&&Number.isSafeInteger(m.seed)&&spot(m.at)&&spot(m.rest)&&ints(m.broken,256)&&ints(m.used,6)&&ints(m.seen,13)&&(m.pin==null||Number.isInteger(m.pin)&&m.pin>=0&&m.pin<6)&&Number.isInteger(m.totems)&&m.totems>=0&&m.totems<=6
 }
 function journeySave(){
- const {chapter,seed,rest,broken,used,seen,totems,pin}=journey
- return {chapter,seed,rest,at:toMetres(hero),broken,used,seen,totems,pin}
+ const {chapter,seed,rest,broken,used,seen,totems,pin,route}=journey
+ return {chapter,seed,rest,route,at:toMetres(hero),broken,used,seen,totems,pin}
 }
 function journeyReset(){
  const chapter=Atlas.chapters[prefs.selectedChapter]?prefs.selectedChapter:0
- const [x,z]=Atlas.chapters[chapter].zones[0]
- journeyRestore({chapter,at:{x,z},rest:{x,z},seed:Math.floor(Math.random()*2147483647),broken:[],used:[],seen:[0],totems:0})
+ const route=Dungeons.select(chapter)
+ const [x,z]=chapter===0&&route.size===4?[92,147]:Atlas.chapters[chapter].zones[0]
+ journeyRestore({chapter,route,at:{x,z},rest:{x,z},seed:Math.floor(Math.random()*2147483647),broken:[],used:[],seen:[0],totems:0})
 }
-function setupTerrain(chapter){
- if(terrain?.chapter===chapter)return
- terrain=Atlas.survey(chapter)
+function setupTerrain(chapter,route=null){
+ const key=JSON.stringify(route)
+ if(terrain?.chapter===chapter&&terrain.routeKey===key)return
+ terrain=Atlas.survey(chapter,route)
+ terrain.routeKey=key
  island=Islands.build(terrain)
  walkmap=Footpaths.network(terrain,island)
  syncLand()
 }
 function journeyRestore(save){
- setupTerrain(save.chapter)
+ save={...save,route:Dungeons.restore(save.chapter,save.route)}
+ setupTerrain(save.chapter,save.route)
  journey={...save,sites:[],marks:[],burns:[],splashes:[],fly:[],dust:[],hint:null}
  leg={active:false,danger:false,focus:0}
  let changed=false
@@ -89,24 +93,29 @@ function beginChapter(n){
   if(n!==journey.chapter)say('請先回城，再選擇另一章')
   return
  }
+ if(n&&!((profile.completed||0)&1<<(n-1))&&!profile.legacyAccess)return say('先完成上一章')
+ if(pausedJourney){modal='';return resumeTrip()}
  const pin=n===journey.chapter?journey.pin:null
  home=true;prefs.selectedChapter=n;saveSettings();reset(false);journey.pin=pin
  playMove('A01','S')
  saveGame();renderUI();paintField();sound('path')
  start()
 }
-function stageNumber(){return wave<=12?wave:12-(wave-13)%12}
+function stageNumber(){
+ const n=Dungeons.size()
+ return wave<=n?wave:n-(wave-n-1)%n
+}
 function destination(){return terrain.zones[stageNumber()]}
 function zoneTitle(){
  if(wave<=1&&!lab)return terrain.book.name
  return destination().name
 }
 function roadCaption(){
- return leg.active?'第 '+wave+' 波':destination().name
+ return leg.active?'第 '+wave+' 區':destination().name
 }
 function bossName(){
  if(!terrain)return groveBoss()
- return terrain.book.boss[(Math.floor((wave-1)/4))%3]
+ return terrain.book.boss[Dungeons.tier()]
 }
 function buildSites(){
  if(wave===1){
@@ -130,6 +139,11 @@ function buildSites(){
  journey.sites.push(place(right===1?.18:2.96,5.23))
 }
 function campAfterWave(won){
+ // Knockback can leave the hero wedged between scenery and the arena rim.
+ // Move an obstructed campsite to the nearest safe navigation cell on release.
+ const pos=toMetres(hero),safe=Footpaths.node(walkmap.nearest(pos.x,pos.z))
+ if(!won&&(!walkmap.canWalk(pos.x,pos.z,.43)||!walkmap.direct(pos.x,pos.z,safe.x,safe.z,.427)))
+  Object.assign(hero,toGame(safe))
  journey.rest=toMetres(hero)
  journey.marks=[];journey.burns=[];journey.imprint=true
  leg.active=leg.danger=false;leg.focus=0
@@ -143,6 +157,7 @@ function campAfterWave(won){
 }
 function groundBody(p){
  if(!walkmap)return p
+ Dungeons.boundary(p)
  const v=walkmap.push(p.x/METRE,p.y/METRE,p===hero?.427:p.k===3?.42:.38)
  p.x=v.x*METRE;p.y=v.z*METRE
  return p
@@ -172,7 +187,7 @@ function stopAtWall(a,b,margin=.35){
  let dx=b.x-a.x,dz=b.y-a.y,n=Math.ceil(Math.hypot(dx,dz)/10)
  for(let i=1;i<=n;i++){
   const t=i/n
-  if(!walkmap.canWalk((a.x+t*dx)/METRE,(a.y+t*dz)/METRE,margin)){
+  if(Dungeons.out(a.x+t*dx,a.y+t*dz)||!walkmap.canWalk((a.x+t*dx)/METRE,(a.y+t*dz)/METRE,margin)){
    b.x=a.x+(i-1)/n*dx;b.y=a.y+(i-1)/n*dz;return true
   }
  }
@@ -213,7 +228,9 @@ function spawnPoint(boss=false){
 }
 function enterClearing(){
  if(leg.active)return
- leg.active=true
+ leg.active=true;leg.closedAt=elapsedFight
+ for(const m of [...mobs,...landings.map(a=>a.enemy)])Dungeons.boundary(m)
+ journey.pin=null
  if(bossWave&&remaining>0)spawnEnemy(true)
  const front=Math.min(remaining,FirstSteps.opening()?2:4+Math.floor(Math.min(12,wave)/3))
  for(let i=0;i<front;i++)spawnEnemy()
@@ -221,7 +238,7 @@ function enterClearing(){
  if(!lab){
   if(!journey.seen.includes(destination().i))journey.seen.push(destination().i)
   const name=destination().name
-  announce(name,isBoss()?bossName():'第 '+wave+' 波')
+  announce(name,isBoss()?bossName():'第 '+wave+' / '+Dungeons.size()+' 區　·　清敵開路')
  }
  leg.hold=1.84
 }
@@ -246,12 +263,12 @@ function beginLeg(){
  journey.next=journey.walkTo=null
  walkmap.way.find(p.x,p.z)
  walkmap.hunt.find(hero.x/METRE,hero.y/METRE)
- if(lab||wave===13){
+ if(lab||wave===Dungeons.size()+1){
   const start=walkmap.push(p.x-4.1,p.z+2.69)
   Object.assign(hero,toGame(start));world3D.snap=true;enterClearing()
   if(lab)return
  }
- if(!leg.active)announce(p.name,'前往第 '+wave+' 波')
+ if(!leg.active)announce(p.name,'前往第 '+wave+' 區')
 }
 function currentDetour(){
  return Number.isInteger(journey.pin)&&!journey.used.includes(journey.pin)?terrain.shrines[journey.pin]:null
@@ -280,7 +297,7 @@ function journeyStep(dt){
    leg.danger=leg.hold>0;leg.isBoss=boss;mixSound()
   }
   if(!lab){
-   inspectSites(p)
+   if(!leg.active)inspectSites(p)
    updateBearing()
   }
  }
@@ -288,7 +305,7 @@ function journeyStep(dt){
  if(!leg.active){
   const r=Math.hypot(p.x-zone.x,p.z-zone.z)
   if(r<zone.r*.726){enterClearing();return}
-  if(!leg.scouted&&(leg.scoutDelay-=dt)<=0)scouts()
+  if(!leg.scouted&&wave===1&&(leg.scoutDelay-=dt)<=0)scouts()
  }
 }
 function trailLayout(route){
@@ -319,3 +336,131 @@ function adjustZoom(delta){
 function announce(caption,hint){
  journey.hint={caption,hint,at:elapsed}
 }
+
+// One route describes terrain, combat, saves and the expedition board.
+const Dungeons=(()=>{
+ const sizes=[4,6,8,8,10],times=['6–8','9–12','13–17','15–19','19–25']
+ const levels=['普通','困難','英雄','傳奇'],modes=['主線','短途','遠征']
+ const tiers=[[0],[1,2],[0,2],[1,2],[0,1,2]]
+ function restore(c,v={}){
+  const mode=[1,2].includes(v?.mode)?v.mode:0
+  const n=mode===2?12:mode===1?4:sizes[c]
+  return {mode,size:n,variant:[1,2].includes(v?.variant)?v.variant:0,
+   level:[1,2,3].includes(v?.level)?v.level:0,
+   bosses:({4:[4],6:[3,6],8:[4,8],10:[4,7,10],12:[4,8,12]})[n]}
+ }
+ const select=c=>restore(c,profile.routes?.[c])
+ const size=()=>lab||trial?12:journey?.route?.size||12
+ const level=()=>lab||trial?0:journey?.route?.level||0
+ const boss=(n=wave)=>lab||trial||n>size()?n%4===0:journey.route.bosses.includes(n)
+ function tier(){
+  if(lab||trial||wave>size())return Math.floor((wave-1)/4)%3
+  const r=journey.route,j=r.bosses.findIndex(n=>n>=wave)
+  return r.mode===2?j:r.mode===1?2:tiers[journey.chapter][j]??0
+ }
+ function foes(){
+  if(size()===4&&journey.chapter===0&&wave<=4)return [0,10,18,22,15][wave]+level()*2
+  return Math.min(47,9+2*wave+level()*2)+Number(boss())
+ }
+ const vitality=k=>lab||trial?1:(1+.16*level())*(k===3&&wave===size()&&size()<12?[2.45,1.95,1.55,1.5,1.08][journey.chapter]:1)
+ function power(){
+  if(lab||trial)return 1
+  if(wave===size()&&size()===10)return ({knight:1.02,warrior:1.01,assassin:.9,ranger:.80,mage:.80})[job]*(1+.15*level())
+  if(wave===4&&size()===4&&journey.chapter===0)
+   return ({knight:1.9,warrior:1.94,assassin:1.28,ranger:1.07,mage:.80})[job]*(1+.15*level())
+  const base=wave!==size()?1:size()===12?.96:[1.32,1.38,1.50,1.58,1][journey.chapter]
+  return base*(1+.15*level())
+ }
+ function curate(){
+  if(lab||trial)return
+  const pool=Object.keys(db).filter(id=>/^[WGARTSC]/.test(id)&&canWear(id))
+  const lead=orderedSpells()[0]
+  if(lead){
+   const compatibleIds=pool.filter(id=>id[0]==='S'&&compatible(id,null,lead,inventory))
+   if(compatibleIds.length&&!compatibleIds.includes(offers[2]))offers[2]=pick(compatibleIds)
+  }
+  const starter=size()===4?wave===2&&!marketRoll&&!wishedId():wave===2||!discipline().items.includes(offers[0])
+  if(starter)offers[0]=Voyage.arm(job,run.stance)
+  for(let j=0;j<4;j++)if(!pool.includes(offers[j])||offers.indexOf(offers[j])!==j)
+   offers[j]=pick(pool.filter(id=>!offers.includes(id)&&/^[ARSC]/.test(id)))
+ }
+ function settle(won){
+  if(lab||trial)return
+  profile.wallet=(profile.wallet||0)+report.gold
+  gold=profile.wallet
+  if(!won)return
+  const c=journey.chapter,r=journey.route,first=!(profile.completed&1<<c)
+  profile.completed=(profile.completed||0)|1<<c
+  profile.medals??={}
+  profile.medals[c]=Math.max(profile.medals[c]||0,level()+1)
+  if(r.mode===2)profile.expedition=true
+  profile.amber=(profile.amber||0)+1+level()+Number(size()===12)
+  const pity=profile.pity??={},key=c+'.'+size(),fails=pity[key]||0
+  const chance=({4:.25,6:.35,8:.4,10:.5,12:.65})[size()]+fails*.2
+  if(!first&&fails<2&&Math.random()>=chance){pity[key]=fails+1;return}
+  pity[key]=0
+  const items=profile.vault??=[],pool=Object.keys(db).filter(id=>canWear(id)&&(/^[AGRST]/.test(id)||id===Voyage.arm(job,run.stance)||id==='W09'))
+  const roll=Math.random(),group=roll<.25?'W':roll<.55?'AR':roll<.75?'G':roll<.95?'S':'T'
+  const owned=new Set(items.map(i=>i.id)),fresh=pool.filter(id=>!owned.has(id))
+  const rest=first&&fresh.length?fresh:pool,preferred=rest.filter(id=>group.includes(id[0]))
+  const id=pick(preferred.length?preferred:rest)
+  const quality=Math.random()**(1+(size()-4)*.045+level()*.15)
+  const rank=quality<.01?4:quality<.1?3:quality<.4?2:1
+  const mods=shuffled(Object.keys(Relics.traits)).slice(0,Math.min(rank,3))
+  if(rank===4)mods[2]=Object.keys(Relics.gifts)[c]
+  const prize={id,rank,plus:0,mods,key:(profile.serial||0)+1}
+  profile.serial=prize.key;items.push(prize);report.prize=prize
+ }
+ function out(x,y){
+  if(!leg.active||lab||trial||phase!=='fight')return false
+  const a=destination()
+  return (x/METRE-a.x)**2+(y/METRE-a.z)**2>(a.r-.65)**2
+ }
+ function boundary(p){
+  if(!out(p.x,p.y))return
+  const a=destination(),dx=p.x/METRE-a.x,dz=p.y/METRE-a.z
+  const ratio=(a.r-.8)/Math.hypot(dx,dz)
+  p.x=(a.x+dx*ratio)*METRE;p.y=(a.z+dz*ratio)*METRE
+ }
+ function tick(dt){
+  if(!leg.active||lab||trial)return
+  boundary(hero)
+  for(const m of mobs){
+   boundary(m)
+   if(dist(m,hero)<175&&clearShot(m,hero)){m.stranded=0;continue}
+   m.stranded=(m.stranded||0)+dt
+   if(m.stranded>9&&!clearShot(m,hero)&&!m.charge&&!m.wind){
+    Object.assign(m,spawnPoint());m.stranded=0;m.cool=1
+   }
+  }
+  for(const list of [bolts,droplets])for(let j=list.length-1;j>=0;j--)if(out(list[j].x,list[j].y))list.splice(j,1)
+ }
+ function draw(){
+  if(!leg.active||lab||trial||phase!=='fight')return
+  const z=destination(),edge=z.r-.65,ink=['#98f678','#65f5eb','#fab1ff','#acf5ff','#ffdf78'][journey.chapter]
+  const f=prefs.motion?Math.min(1,(elapsedFight-(leg.closedAt||0))*2.8,clearing?clearing*2:1):1
+  const r=edge*(.69+.31*(1-(1-f)**2))
+  ctx.save();ctx.strokeStyle=ink;ctx.fillStyle=ink;ctx.lineWidth=2.5
+  let prev
+  for(let j=0;j<=96;j++){
+   const a=j*TAU/96,x=z.x+r*Math.cos(a),y=z.z+r*Math.sin(a)
+   const p=world3D.project(x,y,.15)
+   if(prev&&p.x>-110&&p.x<1310&&p.y>-80&&p.y<830){
+    const h=(.5+.25*Math.sin(a*12+(prefs.motion?elapsed*2:0)))*world3D.units*f
+    ctx.globalAlpha=.72*f;ctx.beginPath();ctx.moveTo(prev.x,prev.y);ctx.lineTo(p.x,p.y);ctx.stroke()
+    ctx.globalAlpha=.19*f;ctx.lineTo(p.x,p.y-h);ctx.lineTo(prev.x,prev.y-h*.74);ctx.fill()
+    if(j%3===0){
+     const rise=prefs.motion?(elapsed*.52+j*.618)%1:.45
+     ctx.globalAlpha=.8*f*Math.sin(rise*PI)
+     ctx.fillStyle='#fffde3'
+     const y=p.y-rise*world3D.units*1.6
+     ctx.beginPath();ctx.moveTo(p.x,y-5);ctx.lineTo(p.x+2,y);ctx.lineTo(p.x,y+5);ctx.lineTo(p.x-2,y);ctx.fill()
+     ctx.fillStyle=ink
+    }
+   }
+   prev=p
+  }
+  ctx.restore()
+ }
+ return {sizes,times,levels,modes,restore,select,size,boss,level,tier,foes,vitality,power,curate,settle,boundary,out,tick,draw}
+})()

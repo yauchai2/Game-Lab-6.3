@@ -4,23 +4,25 @@
 const Voyage=(()=>{
  const steps=[
   [2,2,4,3,3,'帶上隨身補給'],
-  [2,1,4,4,3,'行商開張，輔助寶石與暫存開放'],
-  [1,1,6,4,4,'可多帶一件，天賦、合成與許願池開放'],
-  [1,1,6,5,4,'試裝工坊與質變寶石開放'],
-  [1,1,6,5,5,'可多帶一件，旅裝店添置防具'],
-  [1,0,6,6,5,'內袋全開，可繼續擴充側袋']
+  [2,1,4,4,3,'四選一、輔助寶石與暫存開放'],
+  [1,1,5,4,4,'天賦與合成開放'],
+  [1,1,6,4,5,'收藏與強化開放'],
+  [1,1,6,5,6,'重鑄與防具開放'],
+  [1,0,6,6,7,'內袋全開，可擴充側袋'],
+  [1,0,6,6,8,'高階重鑄'],
+  [1,0,6,6,9,'遠征與無盡模式']
  ]
- const grants={market:1,support:1,stars:2,craft:2,lab:3,cuts:3}
- const rank=(p=profile)=>Math.min(steps.length-1,p.clears||0)
+ const grants={market:1,support:1,stars:2,craft:2,lab:3,cuts:5}
+ const rank=(p=profile)=>Math.max(p.legacyRank||0,Math.min(p.clears||0,2),p.completed?2+Math.floor(Math.log2(p.completed))+1:0)
  const ready=k=>!!lab||rank()>=grants[k]
  const allow=k=>{
   if(ready(k))return true
-  say('全隊累計通過 '+grants[k]+' 波開放　·　'+(profile.clears||0)+' / '+grants[k])
+  say(unlock(grants[k])+'後開放')
   return false
  }
  function growth(p=profile){
   const n=rank(p),[x,y,w,h,max,note]=steps[n]
-  return {x,y,w,h,max,note,n,next:steps[n+1],count:w*h+5*wings.filter(k=>p.lit.includes(k)).length}
+  return {x,y,w,h,max:max+(n===7?Math.floor(wings.filter(k=>p.lit.includes(k)).length/2):0),note,n,next:steps[n+1],count:w*h+5*wings.filter(k=>p.lit.includes(k)).length}
  }
  function has(x,y,p=profile){
   if(!inBag(x,y))return false
@@ -48,7 +50,12 @@ const Voyage=(()=>{
   if(level>=4)a.push('A01','A05','C06')
   const piece=Relics.equipped(k,n,p)
   if(piece&&!a.includes(piece.id))a.push(piece.id)
+  for(const i of p.vault||[])if(canWear(i.id,k)&&(!branchOf(i.id,k)||branchOf(i.id,k).n===n)&&!a.includes(i.id))a.push(i.id)
   return a
+ }
+ function slot(id,k=job,n=run.stance){
+  if(id===arm(k,n))return '主手'
+  return ({G:'技能',S:'輔助',T:'輔助',C:'補給',W:'副手',R:'飾品'})[id[0]]||({A01:'頭部',A02:'頭部',A05:'鞋子',A06:'手套',A08:'副手'})[id]||'身體'
  }
  function valid(list,k,n,p=profile){
   if(!Array.isArray(list)||!guild[k]?.kit[n]||list.length<2||list.length>growth(p).max)return false
@@ -63,10 +70,37 @@ const Voyage=(()=>{
     used.add(x+y*8)
    }
   }
-  return ids.has(arm(k,n))&&list.some(skill)
+  if(!ids.has(arm(k,n))||!list.some(skill))return false
+  if(p.legacyPacks?.[tag(k,n)]===JSON.stringify(copy(list)))return true
+  const counts={}
+  for(const i of list){
+   const part=slot(i.id,k,n)
+   counts[part]=(counts[part]||0)+1
+   if(counts[part]>(['技能','輔助'].includes(part)?2:1))return false
+  }
+  return rank(p)<3||used.size<=Math.floor(growth(p).count*.75)
  }
  function validProfile(p){
   const pairs=(o,fn)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.entries(o).every(fn)
+  const nat=v=>Number.isSafeInteger(v)&&v>=0
+  if(!['wallet','amber','serial','completed','legacyRank'].every(k=>p[k]===undefined||nat(p[k]))||
+     p.completed>31||p.legacyRank>7)return false
+  const ids=new Map()
+  if(p.vault!==undefined){
+   if(!Array.isArray(p.vault))return false
+   for(const q of p.vault){
+    if(!q||!Object.hasOwn(db,q.id)||!nat(q.key)||!q.key||!(q.key<=p.serial)||ids.has(q.key)||
+       !nat(q.plus)||q.plus>5||![1,2,3,4].includes(q.rank)||!Array.isArray(q.mods)||
+       q.mods.length!==Math.min(q.rank,3)||!Relics.markOK(q))return false
+    if(q.offer&&(!nat(q.offer.at)||!Object.hasOwn(Relics.traits,q.mods[q.offer.at])||
+       !Object.hasOwn(Relics.traits,q.offer.mod)||q.mods.includes(q.offer.mod)))return false
+    ids.set(q.key,q.id)
+   }
+  }
+  if(p.equips!==undefined&&!pairs(p.equips,([k,map])=>pairs(map,([id,key])=>ids.get(key)===id)))return false
+  if(p.routes!==undefined&&!pairs(p.routes,([k,r])=>/^[0-4]$/.test(k)&&r&&[0,1,2].includes(r.mode)))return false
+  if(p.medals!==undefined&&!pairs(p.medals,([k,v])=>nat(v)&&v<=4))return false
+  if(p.pity!==undefined&&!pairs(p.pity,([k,v])=>nat(v)&&v<=2))return false
   if(p.lessonBits!==undefined&&(!Number.isSafeInteger(p.lessonBits)||p.lessonBits<0||p.lessonBits>1023))return false
   if(!Relics.validProfile(p)||!Number.isSafeInteger(p.clears)||p.clears<0)return false
   if(p.manual!=null&&(!Array.isArray(p.manual)||p.manual.length>3||new Set(p.manual).size!==p.manual.length||!p.manual.every(id=>['C02','C03','C04'].includes(id))))return false
@@ -140,7 +174,8 @@ const Voyage=(()=>{
   saveGame()
   return true
  }
- return {growth,has,promote,rank,allow,ready,stance,set,stock,valid,validProfile,layout,standard,arm,plant,commit,arrange,copy}
+ const unlock=n=>n<=2?'累計通過 '+n+' 區':'完成第 '+(n-2)+' 章'
+ return {unlock,slot,growth,has,promote,rank,allow,ready,stance,set,stock,valid,validProfile,layout,standard,arm,plant,commit,arrange,copy}
 })()
 
 

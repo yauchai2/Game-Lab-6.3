@@ -3,7 +3,7 @@
 // reusable patterns. The pouch contains individual items from this expedition.
 const Spring=(()=>{
  const root=$('relics'),R=Relics
- const ready=()=>profile.clears>=2
+ const ready=()=>!!profile.completed||!!profile.legacyRank||profile.clears>=2
  const town=()=>atHome()
  const haul=()=>run.haul||[]
  const view=()=>town()?(shelf==='kept'?R.availableKeys().filter(key=>R.read(profile).kept.includes(key)):R.pool()):haul()
@@ -22,7 +22,7 @@ const Spring=(()=>{
  }
  function recap(p,more){
   const q=focusLoot(),r=report.treasure
-  if(!r&&!q)return
+  if(!r?.quantity&&!q)return
   const row=node('div',more,null,'haulSummary')
   if(q){
    const b=button(p,'',()=>open(),'lootButton')
@@ -34,12 +34,12 @@ const Spring=(()=>{
   if(r?.amber)pill(row,'+'+r.amber)
   if(r?.recycled)node('span',row,'已滿　換取 '+r.recycled*4+' 金幣')
   else if(r?.added)node('span',row,'新圖樣 +'+r.added)
-  if(r&&profile.clears===2&&ready())node('span',row,'回城可許願')
+  if(profile.clears===2)node('span',row,'可在合成表查看配方')
  }
  function open(){
   if(lab||trial||!prep()||drag)return
-  if(town()&&!ready()){say('再過 '+(2-profile.clears)+' 波，許願池就會開放。');return}
-  if(!town()&&!haul().length){say('戰利品已收好。下一波還有新發現！');return}
+  if(town()&&!ready()){say('再過 '+(2-profile.clears)+' 區，收藏工坊就會開放。');return}
+  if(!town()&&!haul().length){say('戰利品已收好。下一區還有新發現！');return}
   shelf=town()&&!R.pool().length?'kept':'found'
   index=town()?Math.max(0,view().indexOf(usingKey())):Math.max(0,haul().indexOf(focusLoot()))
   visit++;unveiling=false;prize='';arrival=true
@@ -70,6 +70,7 @@ const Spring=(()=>{
  }
  function show(){
   if(modal!=='relics')return
+  if(town())return Foundry.show(root)
   const list=view()
   index=bound(index,0,Math.max(0,list.length-1))
   const item=list[index],q=town()?(item?R.fromKey(item):null):item
@@ -102,7 +103,7 @@ const Spring=(()=>{
    const v=town()?R.fromKey(entry):entry
    const tile=button(grid,'',()=>inspect(n),'wishTile')
    tile.disabled=unveiling;tile.ariaPressed=String(n===index)
-   tile.title=tile.ariaLabel=caption(v)+(town()?'':'　第 '+v.wave+' 波')
+   tile.title=tile.ariaLabel=caption(v)+(town()?'':'　第 '+v.wave+' 區')
    tile.dataset.rarity=R.rare(v)?'rare':v.stamp?'fine':'basic'
    tile.dataset.loot=town()?entry:v.id
    tile.dataset.itemId=v.id
@@ -144,7 +145,7 @@ const Spring=(()=>{
    }
    sample(stage,q,'wishProduct').alt=''
    const label=rare?'稀有':q.stamp?'精良':db[q.id].category
-   node('span',stage,(showPrize?'許願成功　':town()?'':'第 '+q.wave+' 波　')+label,'wishRibbon')
+   node('span',stage,(showPrize?'許願成功　':town()?'':'第 '+q.wave+' 區　')+label,'wishRibbon')
    const text=node('div',detail,null,'wishWords')
    text.setAttribute('aria-live','polite')
    node('h3',text,R.title(q))
@@ -177,7 +178,7 @@ const Spring=(()=>{
    const missing=R.price-R.balance()
    const b=button(act,missing>0?'還差 '+missing+' 顆琥珀':'許願一次　'+R.price+' 顆琥珀',wish,'green')
    b.id='wishOnce';b.disabled=missing>0||unveiling
-   if(missing>0)b.title='擊倒敵人並完成這一波來收集琥珀'
+   if(missing>0)b.title='擊倒敵人並完成這一區來收集琥珀'
    return
   }
   const active=key===usingKey(),plan=R.preview(key)
@@ -264,7 +265,7 @@ const Spring=(()=>{
  function keys(e){
   const k=e.code
   if(k==='KeyI'){if(!e.repeat)leave();return}
-  if(unveiling)return
+  if(town()||unveiling)return
   const step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-4,ArrowDown:4}[k]
   if(step){
    e.preventDefault()
@@ -274,3 +275,97 @@ const Spring=(()=>{
  return {open,show,keys,recap,ready,claim}
 })()
 
+
+// Permanent entries never share a mutable stat array with a battle item.
+const Foundry=(()=>{
+ const grades=['','魔法','稀有','史詩','傳奇']
+ const names={...Relics.traits,...Relics.gifts}
+ const title=i=>grades[i.rank]+' · '+db[i.id].name+(i.plus?' +'+i.plus:'')
+ const lines=i=>i.mods.map(m=>names[m].join('　')).join(' · ')
+ let filter='全部',key,confirmKey
+ function show(root){
+  const p=profile,v=p.vault??=[],tag=job+'.'+Voyage.stance()
+  const equips=(p.equips??={})[tag]??={}
+  const shown=v.filter(q=>filter==='全部'||(filter==='裝備'?gear(q):!gear(q)))
+  const q=shown.find(i=>i.key===key)||shown.at(-1)
+  const scroll=root.querySelector('.forgeList')?.scrollTop||0
+  root.replaceChildren();root.className='cream center foundry'
+  const bar=node('header',root)
+  node('h2',bar,'收藏工坊')
+  node('small',bar,'金幣 '+(p.wallet||0)+'　琥珀 '+(p.amber||0))
+  closeIcon(bar,leave)
+  const layout=node('div',root,null,'wishDuo'),left=node('div',layout),nav=node('div',left,null,'forgeActions')
+  for(const a of ['全部','裝備','寶石']){
+   const b=button(nav,a,()=>{filter=a;confirmKey=null;show(root)},a===filter?'teal':'soft')
+   b.ariaPressed=String(a===filter)
+  }
+  const list=node('div',left,null,'forgeList')
+  for(const i of shown.slice().reverse()){
+   const b=button(list,'',()=>{key=i.key;confirmKey=null;show(root)},'wishTile')
+   b.dataset.itemId=i.id;b.dataset.collectionKey=i.key;b.dataset.grade=i.rank;b.title=title(i)
+   b.ariaPressed=String(i===q);icon(b,i.id)
+   node('small',b,'+'+i.plus)
+  }
+  list.scrollTop=scroll
+  const panel=node('div',layout,null,'forgeDetail')
+  if(!q){node('h3',panel,'尚未收藏');textLine(panel,'擊敗章節最終首領，即有機會把物品永久帶回主城。首次通關必得一件。');return}
+  key=q.key
+  const part=Voyage.slot(q.id),usable=Voyage.stock().includes(q.id)
+  const heading=node('h3',panel,title(q));heading.dataset.grade=q.rank
+  textLine(panel,(usable?part:'切換至相容職業或武器方向')+'　·　'+db[q.id].area+' 格')
+  textLine(panel,gear(q)?equipmentText({...q,l:1}):db[q.id].effect)
+  const actions=node('div',panel,null,'forgeActions')
+  function commit(){
+   gold=p.wallet||0
+   Voyage.plant(Voyage.stance());hero.max=hero.hp=maxLife()
+   saveGame();sound('forge');confirmKey=null;show(root)
+  }
+  function purchase(label,cost,amber,go,style='soft'){
+   const b=button(actions,label+'　'+cost+' 金'+(amber?' + '+amber+' 琥珀':''),()=>{
+    if(!atHome()||!v.includes(q)||(p.wallet||0)<cost||(p.amber||0)<amber)return
+    p.wallet-=cost;p.amber=(p.amber||0)-amber;go();commit()
+   },style)
+   b.disabled=(p.wallet||0)<cost||(p.amber||0)<amber
+  }
+  if(q.offer){
+   const {at,mod}=q.offer
+   textLine(panel,'新詞條　'+names[mod].join(' · '))
+   button(actions,'保留原詞條',()=>{delete q.offer;commit()})
+   button(actions,'換成新詞條',()=>{q.mods[at]=mod;delete q.offer;commit()},'green')
+  }else{
+   if(q.plus<5)purchase('強化 +'+(q.plus+1),50*2**q.plus,0,()=>q.plus++,'green')
+   if(q.rank<3)purchase('升至'+grades[q.rank+1],q.rank===1?300:900,q.rank===1?3:8,()=>{
+    q.mods.push(pick(Object.keys(Relics.traits).filter(m=>!q.mods.includes(m))));q.rank++
+   })
+  }
+  for(const [j,m] of q.mods.entries()){
+   const line=node('div',panel,null,'modRow')
+   node('span',line,names[m].join(' · '))
+   if(Relics.traits[m]&&!q.offer){
+    const b=button(line,'重鑄',()=>{
+     if(!atHome()||!v.includes(q)||q.offer||!(p.wallet>=100&&p.amber>=1))return
+     p.wallet-=100;p.amber--
+     q.offer={at:j,mod:pick(Object.keys(Relics.traits).filter(x=>!q.mods.includes(x)))}
+     commit()
+    })
+    b.disabled=!(p.wallet>=100&&p.amber>=1);b.title='100 金幣及 1 琥珀，可保留舊詞條'
+   }
+  }
+  const gain=support(q)?'連接技能冷卻 −4%':isCut(q)?'鑲嵌目標效能 +4%':skill(q)?'技能主數值 +4%':'裝備效能 +4%'
+  node('small',panel,'每級'+gain+'，下趟生效。重鑄需 100 金幣及 1 琥珀。')
+  const footer=node('footer',root,null,'forgeActions')
+  button(footer,'試裝',()=>{leave();enterLab()}).disabled=!Voyage.ready('lab')
+  if(v.some(i=>i!==q&&i.id===q.id)){
+   button(footer,confirmKey===key?'確認分解？':'分解重複款 +'+q.rank+' 琥珀',()=>{
+    if(confirmKey!==q.key){confirmKey=q.key;show(root);return}
+    if(!v.includes(q)||!v.some(i=>i!==q&&i.id===q.id))return
+    v.splice(v.indexOf(q),1);p.amber=(p.amber||0)+q.rank
+    for(const map of Object.values(p.equips))if(map[q.id]===q.key)delete map[q.id]
+    commit()
+   })
+  }
+  if(usable)button(footer,'選用並編排',()=>{equips[q.id]=q.key;commit();Outfit.open(q.id)},'teal')
+  button(footer,'返回',leave)
+ }
+ return {show,title,lines}
+})()

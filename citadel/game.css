@@ -605,3 +605,36 @@ main:not(.still) #finish .realmSeal.gained{animation:sealEarn .69s .21s both cub
  main:not(.still) .shelfItem img,main:not(.still) .wishTile img{transition:scale .14s}
  main:not(.still) .shelfItem:hover img,main:not(.still) .wishTile:hover img{scale:1.09}
 }
+#relics.foundry header small{margin-left:auto;font-size:19px}
+.foundry .forgeList{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;align-content:start;height:315px;overflow:auto;padding:6px}
+.foundry .forgeList button{position:relative;height:92px;width:100%;border:2px solid currentColor;cursor:pointer}
+.foundry .forgeList button[aria-pressed=true]{outline:4px solid #168363}
+.foundry .forgeList img{width:78%;height:78%;object-fit:contain}
+.foundry .forgeList small{position:absolute;bottom:3px;right:7px;background:#fff5db;padding:1px 4px;border-radius:7px}
+.foundry .forgeDetail{background:#fff8e9bb;padding:17px;border-radius:20px;line-height:1.48;overflow:auto;max-height:390px}
+.foundry .forgeDetail h3{font-size:22px;margin:0}
+.foundry .forgeDetail p{margin:6px 0}
+.foundry .modRow,.forgeActions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:10px 0}
+.foundry .modRow{justify-content:space-between;border-top:1px solid #a55c212f;padding-top:7px}
+.foundry .modRow span{flex:1}
+.foundry .modRow button{font-size:14px;padding:6px 10px}
+.foundry footer.forgeActions{justify-content:flex-end;margin:15px 0 0}
+[data-grade="1"]{color:#176494!important}
+[data-grade="2"]{color:#936008!important}
+[data-grade="3"]{color:#7e389a!important}
+[data-grade="4"]{color:#c3480b!important}
+.lastingPrize{display:flex;align-items:center;justify-content:center;gap:9px;border-radius:16px;background:#fff5d6;padding:9px;flex-wrap:wrap}
+.lastingPrize img{width:46px;height:46px;object-fit:contain}
+main:not(.still) .lastingPrize{animation:discoverPrize .52s ease-out}
+@keyframes discoverPrize{0%{opacity:0;transform:translateY(16px) scale(.85)}65%{transform:scale(1.04)}}
+.narrow #relics.foundry{width:602px;max-height:1070px;overflow:auto}
+.narrow #relics.foundry .wishDuo{display:flex;flex-direction:column}
+.narrow .foundry .forgeList{height:210px;grid-template-columns:repeat(5,1fr)}
+.narrow .foundry .forgeDetail{font-size:20px;max-height:450px}
+.narrow .foundry button{min-height:48px}
+#atlas .routeMenu{display:flex;gap:6px;align-items:center;justify-content:center;color:#865328;font-size:16px}
+.routeMenu select{cursor:pointer;min-width:0;flex:1;font:inherit;color:#653817;border:1px solid #d9ab72;border-radius:14px;padding:8px 2px 8px 6px;background:#fff4d9}
+.routeMenu select:hover{background:#ffe1a3}
+#atlas .destinations:has(.routeMenu){gap:8px}
+#atlas nav button:disabled{opacity:.48;cursor:default}
+.narrow #atlas .routeMenu{font-size:22px}

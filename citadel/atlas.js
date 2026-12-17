@@ -124,8 +124,22 @@ const Atlas=(()=>{
   const hill=(1-river)*spread*(2.21+noise(x*.27,z*.27)*1.8+noise(x,z)*.4+d*.052)
   return {ground:s.book.sea?lerp(h,-1.48,spread):h+hill+current*.37,water:bank,waveY:tide}
  }
- function survey(chapter=0){
-  const book=chapters[chapter],zones=book.zones.map(([x,z,r,h,name],i)=>({x,z,r,h,name,i,boss:!!i&&i%4===0,icon:book.details[i]}))
+ function survey(chapter=0,route=null){
+  let book=chapters[chapter]
+  if(route){
+   // Keep distant scenery as a backdrop, but omit inactive connecting roads.
+   const zones=book.zones.map(z=>z.slice()),via=book.via.slice(0,route.size).map(line=>line.map(p=>p.slice()))
+   if(chapter===0&&route.size===4){
+    zones[0].splice(0,2,92,147)
+    zones[3].splice(0,2,159,109)
+    via[0]=[[101,143]];via[2]=[[158,128]];via[3]=[[142,101]]
+   }
+   zones[route.size][2]=Math.max(20,zones[route.size][2])
+   for(const i of route.bosses)zones[i][2]=Math.max(18,zones[i][2])
+   if(route.variant)via.forEach((a,i)=>{if(!book.spans.some(s=>s[0]===i))for(const p of a)p[0]+=((i%2)*2-1)*(route.variant===1?3:-3)})
+   book={...book,zones,via,loops:book.loops.filter(([a,b])=>b<=route.size&&(chapter!==0||route.size!==4||a===1)),spans:book.spans.filter(s=>s[0]<route.size)}
+  }
+  const zones=book.zones.map(([x,z,r,h,name],i)=>({x,z,r,h,name,i,boss:route?route.bosses.includes(i):!!i&&i%4===0,icon:book.details[i]}))
   const streams=book.water.map(([radius,...nodes])=>({radius,line:spline(nodes,1.3)}))
   const routes=[],bridges=[],shrines=[],chests=[],packs=[],steps=[]
   function road(from,to,width,via,side=false){

@@ -5,11 +5,11 @@ let hazards,tasks,waveSize,stageStats,enemyIndex,bossWave,clearing=0
 const walking=['A01','C01','C02','C03','A02','F07','C05','C06','C07']
 const stageNames=['花溪遺跡','回音石階','暮火渡口','無盡花溪']
 const area=()=>Math.min(3,Math.floor((wave-1)/4))
-const isBoss=()=>wave%4===0
+const isBoss=()=>Dungeons.boss()
 const groveBoss=()=>['赤焰守衛','潮晶領主','炎冠魔王','復燃的炎冠'][area()]
-const mobCount=()=>Math.min(47,9+2*wave)+(isBoss()?1:0)
+const mobCount=()=>Dungeons.foes()
 function reset(persist=true,stance=Voyage.stance()){ 
- clearing=0;bagOpen=false;bolts=[];droplets=[];clearActions();wave=1;gold=22;phase='ready';modal='';goal=null;keys={};elapsedFight=0
+ clearing=0;bagOpen=false;bolts=[];droplets=[];clearActions();wave=1;gold=profile.wallet||0;phase='ready';modal='';goal=null;keys={};elapsedFight=0
  $('toast').hidden=true;resetBag(stance)
  hero={x:narrow?281:412,y:narrow?382:439,dir:'NE',hp:180,max:180,shield:0,dash:0,dashTime:1.8,guard:0,inv:0,spin:0,leap:0,lunge:0,flash:0}
  hero.max=hero.hp=maxLife();hero.dashTime=build().dash
@@ -30,14 +30,16 @@ function mob(type,x,y){
  const k=actors[type][6]
  const pressure=bound((wave-7)/5,0,1)
  const scaling=(1+.155*(wave-1)+.009*Math.max(0,wave-6)**2)*(1+.24*pressure)
- const elite=k!==3&&wave>=5&&(enemyIndex+1)%(wave<9?7:5)===0
- const hp=elite?Math.round(defaults[k]*scaling*(1.68+.34*pressure)):k===3?Math.round(defaults[k]*(.60+.22*wave)*(wave===4?.74:wave===8?.86:1+.48*pressure)*Math.max(1,wave/12)):Math.round(defaults[k]*scaling)
+ const elite=k!==3&&(wave===3&&enemyIndex===2||wave>=5&&(enemyIndex+1)%(wave<9?7:5)===0)
+ let hp=elite?Math.round(defaults[k]*scaling*(1.68+.34*pressure)):k===3?Math.round(defaults[k]*(.60+.22*wave)*(wave===4?.74:wave===8?.86:1+.48*pressure)*Math.max(1,wave/12)):Math.round(defaults[k]*scaling)
+ hp=Math.round(hp*Dungeons.vitality(k))
  return {uid:++enemyIndex,type,x,y,k,hp,max:hp,elite,walk:foeRandom()*12,wind:null,charge:null,flow:null,sprint:2+foeRandom()*3,enraged:false,seed:foeRandom()*TAU,cool:.35,flash:0,slow:0,rate:0,stun:0,frozen:0,
   chant:0,cast:(wave>=9&&elite?.45:1.8)+foeRandom()*(wave>=9&&elite?.45:2.4),castCount:0,wet:0,immune:0,fire:0}
 }
 function start(){
  if(!prep()||modal||drag)return
  if(atHome()){
+  if(pausedJourney)return resumeTrip()
   const pin=journey.pin
   home=false;reset(false);journey.pin=pin;syncWorld()
  }
@@ -139,7 +141,7 @@ function finishWave(){
  $('toast').hidden=true
  if(lab)return labResult(true)
  collectAll()
- const base=5+(bossWave?6:0)+Math.round(count('R04')*2)+(bonus('harvest')?5:0)
+ const base=10+(bossWave?6:0)+Math.round(count('R04')*2)+(bonus('harvest')?5:0)
  gold+=base
  // Supper remains available after automatic recovery.
  const rest=(wave>=9?12:27)+(bossWave?26:0)+(bonus('harvest')?20:0)
@@ -152,7 +154,7 @@ function finishWave(){
   run.hardWaves=(run.hardWaves||0)+1
   if(run.hardWaves>=4)run.bird=true
  }
- const floor=lab||trial||wave<3?0:wave===3||wave===7?1:
+ const floor=lab||trial||wave<3?0:Dungeons.boss(wave+1)?1:
   birdCompanion()&&wave<12?.95:wave<=8?.80:wave<12?.55:0
  let heal=gainHealth(Math.max(rest,Math.ceil(hero.max*floor)-hero.hp))
  const supper=hero.hp<hero.max*.6&&automatic('C03')&&consumeItem('C03')
@@ -164,7 +166,8 @@ function finishWave(){
  awardStars(report)
  if(journey.totems){profile.stars+=journey.totems*2;report.stars+=journey.totems*2;journey.totems=0}
  prefs.best=Math.max(wave,prefs.best);saveSettings()
- const won=wave===finalWave
+ const won=wave===Dungeons.size()
+ Dungeons.settle(won)
  if(!won){wave++;marketRoll=0;roll()}
  const choices=shuffled(Object.keys(boons).filter(k=>!bonus(k))).slice(0,3)
  run.choices=bossWave&&!won?choices:[]
@@ -181,6 +184,7 @@ function chooseBoon(k){
  phase='shop';bagOpen=true;changed();shopAction('G06');sound('forge');say('獲得 '+boons[k][0])
 }
 function endless(){
+ if(!(profile.completed&16))return say("完成雲海神域後開放")
  if(phase!=='victory')return
  wave++;phase='shop';bagOpen=true;buildSites();marketRoll=0;roll();changed();playMove('A01','SE')
 }
@@ -222,7 +226,7 @@ function hit(m,value,color='#ffb32a',slow=0,s=null,source=profession().utility[a
  sparkle(m.x,y,color,emphasis?4:2)
  if(m.hp<=0){
   stageStats.kills++;run.kills++
-  Relics.drop(m)
+
   if(!trial&&!lab&&wave<=12&&!m.crystal&&stageStats.kills%5===0&&hero.hp>0&&hero.hp<hero.max*.55){
    healPlayer(birdCompanion()?43:wave<=8?30:17)
    sparkle(hero.x,hero.y-40,'#94ef64',8)
@@ -282,8 +286,11 @@ function attackPlayer(m,areaHit=0,ice=false,ram=false){
  const h=hero
  if(phase!=='fight'||h.inv>0||!areaHit&&m.cool>0)return
  if(!areaHit)m.cool=m.k===3?1.2:1.05
- const finale=wave===12&&!trial&&!lab
- h.inv=birdCompanion()?(lightArmour()?.65:.57):finale&&lightArmour()?.50:wave>=9?.34:.38
+ const finale=wave===Dungeons.size()&&wave>=8&&!trial&&!lab
+ // Spread out chained hits in the cloud arena. A travelling companion
+ // still grants a rescue, but repeated damage no longer extends its advantage.
+ const summit=finale&&wave===10
+ h.inv=summit?(lightArmour()?.60:.52):birdCompanion()?(lightArmour()?.65:.57):finale&&lightArmour()?.50:wave>=9?.34:.38
  const blocking=guardActive()
  const dir=facing(m.x-h.x,m.y-h.y)
  const face=vector(h.dir)
@@ -299,8 +306,8 @@ function attackPlayer(m,areaHit=0,ice=false,ram=false){
  // Late elites punish standing still. Manual block resolves before this hit.
  const impact=!lab&&!trial&&wave>=9&&wave<=11&&m.elite?1+.18*(wave-8):1
  const region=wave===12&&terrain.chapter===3&&!lab&&!trial?.82:wave>=8&&wave<=12&&!lab&&!trial?regionalImpact[terrain.chapter]:1
- const aid=birdCompanion()?(lightArmour()?.77:job==='warrior'?.94:.85):1
- const dmg=Math.max(1,Math.round(region*impact*exposure*aid*(veil?.5:1)*(areaHit||((m.k===3?(wave===4?13:18):7)+wave*.94)*(ram?1.3:m.elite?1.14:1))-h.defense))
+ const aid=summit?(birdCompanion()?.95:1):birdCompanion()?(lightArmour()?.77:job==='warrior'?.94:.85):1
+ const dmg=Math.max(1,Math.round(Dungeons.power()*region*impact*exposure*aid*(veil?.5:1)*(areaHit||((m.k===3?(wave===4?13:18):7)+wave*.94)*(ram?1.3:m.elite?1.14:1))-h.defense))
  // The final boss also pierces passive wards in melee. Manual guards still work.
  const blockable=finale&&m.k===3?Math.ceil(dmg*(areaHit?.16:.39)):areaHit&&m.k===3&&wave>=8?Math.ceil(dmg*.55):dmg
  const absorbed=Math.min(blockable,h.shield),lost=Math.min(h.hp,dmg-absorbed)
@@ -482,6 +489,7 @@ function update(dt){
   if(phase!=='fight')return
  }
  tickDrops(dt)
+ Dungeons.tick(dt)
  if(phase!=='fight')return
  for(const a of hazards){
   if(a.m.hp<=0)continue

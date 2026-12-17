@@ -88,10 +88,18 @@ const FirstSteps=(()=>{
  function city(p){
   if(!cityAt)cityAt=elapsed||.001
   const t=elapsed-cityAt
-  if(t<11&&Spring.ready()&&Relics.balance()>=Relics.price&&!Relics.read(profile).kept.length&&Relics.pool().length){
-   show('spring',controls('I','廣場噴泉','選單'),'花 '+Relics.price+' 顆琥珀許願，抽取永久裝備圖樣')
+  if(pausedJourney){
+   show('return',controls('Enter','續程','RB'),'繼續'+Atlas.chapters[pausedJourney.journey.chapter].name+'第 '+pausedJourney.wave+' 區')
+   return null
+  }
+  if(t<11&&Spring.ready()&&profile.vault?.length&&!profile.vault.some(i=>i.plus)){
+   show('spring',controls('I','廣場噴泉','選單'),'在收藏工坊強化首件永久物品')
    const f=CityMap.source
    return {x:f.x,z:f.z,h:2.94,mode:'spring'}
+  }
+  if(t<25&&profile.completed===1){
+   show('depart',controls('M','城門','地圖'),'選擇第二章「'+Atlas.chapters[1].name+'」')
+   return null
   }
   if(profile.clears!==0){show();return null}
   const atGate=t>6.2||done('walk')
@@ -191,8 +199,8 @@ const FirstSteps=(()=>{
   if(valid){
    if(place)target=city(place)
    else if(atCamp()&&!home&&elapsed<resumedUntil){
-    if(phase==='shop'&&!bought)show('resume',controls('B','背包商店','Y'),'先整備，再挑戰第 '+wave+' 波')
-    else show('resume',controls('Enter','啟程','RB'),'從營地繼續第 '+wave+' 波')
+    if(phase==='shop'&&!bought)show('resume',controls('B','戰利品','Y'),'先整備，再挑戰第 '+wave+' 區')
+    else show('resume',controls('Enter','啟程','RB'),'從營地繼續第 '+wave+' 區')
    }else if(phase==='fight'&&chapter===journey){
     combat()
     if(profile.clears<=3||currentDetour())target=route()
@@ -255,7 +263,7 @@ const FirstSteps=(()=>{
  }
  const hasLink=()=>inventory.find(g=>skill(g)&&inventory.some(i=>supports(i,g)))
  function partnerOffer(){
-  if(!preparing()||profile.clears!==2||bought||!materials.M02||payable(1)>gold||!Relics.has('heart'))return
+  if(!preparing()||profile.clears!==2||bought||!materials.M02)return
   return guildBonds.find(r=>inventory.some(i=>!i.mate&&r.key===pairKey(i.id,offers[1])))
  }
  function hintShelf(){
@@ -392,7 +400,7 @@ const WayCamp=(()=>{
   historyStack=[];hitPause=cameraKick=screenPulse=0;Contact.reset()
   playMove('A01','SE')
   saveGame();renderUI();sound('path')
-  say('回到第 '+wave+' 波出發前，重新整備吧')
+  say('回到第 '+wave+' 區出發前，重新整備吧')
  }
  return {pack,fallen,available,restore}
 })()

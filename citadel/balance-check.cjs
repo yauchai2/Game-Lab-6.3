@@ -15,14 +15,23 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
   // Keep collision and route data, skip Three.js meshes in the batch harness.
   world3D.load=function(s,d){this.data=s;this.islands=d}
   world3D.resize=()=>{}})
- const {SETS=1,OFFSET=0,CHAPTER=0,LEVEL=0,FPS=30}=process.env
+ const {KIT=0,SETS=1,OFFSET=0,CHAPTER=0,LEVEL=0,FPS=30}=process.env
  for(let n=+OFFSET;n<+OFFSET+Number(SETS);n++)for(let stance=0;stance<3;stance++)for(const role of Object.keys(await p.evaluate(()=>guild))){
- const row=await p.evaluate(({role,stance,seed,chapter,l,fps})=>{
+ const row=await p.evaluate(({role,stance,seed,chapter,l,fps,kit})=>{
   let env=seed,input=seed+410
   Math.random=()=>{env=(Math.imul(env,1664525)+1013904223)>>>0;return env/4294967296}
   const random=()=>{input=(Math.imul(input,1664525)+1013904223)>>>0;return input/4294967296}
   profile=blankSky();home=true;job=role;modal='';prefs.selectedChapter=chapter
-  Voyage.set(role,stance);reset(false,stance)
+  Voyage.set(role,stance)
+  const rank=kit===3?0:kit===4?5:chapter
+  profile.completed=(1<<rank)-1;profile.clears=rank*5
+  if(kit===4)profile.routes={[chapter]:{mode:2}}
+  if(kit===1||kit===2){
+   const ids=Voyage.standard(role,stance).map(i=>i.id)
+   profile.vault=ids.slice(0,2).map((id,j)=>({key:j+1,id,rank:kit,plus:kit===1?2:5,mods:(j?['heart','shell']:['edge','gleam']).slice(0,kit)}))
+   profile.serial=2
+  }
+  reset(false,stance)
   const waves=[],plan=[.12,.36,.68,1][l],delay=[.61,.42,.25,.15][l]
   let next=0,seen='',t=0,shop,atTen,first,lastDamage=0,idleSince=0
   function browse(){
@@ -48,9 +57,17 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
    const m=nearest()[0],d=m?dist(m,hero):Infinity
    const a=m&&(leg.active||d<380)&&clearShot(hero,m,.13)?direction(m.x-hero.x,m.y-hero.y,d):null
    const pos=toMetres(hero),q=leg.guide||destination()
+   if(!leg.active&&t-idleSince>10){
+    const way=walkmap.way.steer(pos.x,pos.z,1.6)
+    autoStride=direction(way.x-pos.x,way.z-pos.z);return
+   }
    if(stageStats.damage!==lastDamage){lastDamage=stageStats.damage;idleSince=t}
    const reach=t-idleSince>10?62:({axe:132,maul:136,lance:148,buckler:210,stars:210,wand:220,orb:225,codex:240,longbow:267,shortbow:217,crossbow:250})[discipline().id]||78
    autoStride=a?d>reach*(.68+.105*l)?a:null:leg.active?m?direction(m.x-hero.x,m.y-hero.y):null:direction(q.x-pos.x,q.z-pos.z)
+   if(leg.active&&m&&!a&&t-idleSince>6){
+    const angle=Math.atan2(m.y-hero.y,m.x-hero.x)+1.2*Math.sin(t*.8)
+    autoStride={x:Math.cos(angle),y:Math.sin(angle)}
+   }
    if(!a||random()<[.16,.1,.05,.01][l])return
    if(hero.ray){hero.ray.a=a;return}
    if(!hero.dash&&hazards.some(o=>exposed(hero,o)&&o.life-o.t<.62)&&random()<[.25,.5,.75,.9][l]){
@@ -83,8 +100,8 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
     if(!first&&stageStats.damage)first=Math.round(t)
    }
   }
-  return {role,stance,seed,l,chapter,first,bird:!!run.bird,rescue:!!run.rescue,stage:phase,cleared:run.cleared,atTen:atTen??run.cleared,t:Math.round(t),waves}
- },{role,stance,seed:4327+101*n,chapter:+CHAPTER,l:+LEVEL,fps:+FPS})
+  return {role,stance,seed,l,chapter,kit,size:Dungeons.size(),wallet:profile.wallet||0,first,bird:!!run.bird,rescue:!!run.rescue,stage:phase,cleared:run.cleared,atTen:atTen??run.cleared,t:Math.round(t),waves}
+ },{role,stance,kit:+KIT,seed:(+KIT===3?84327:4327)+101*n,chapter:+CHAPTER,l:+LEVEL,fps:+FPS})
  console.log(JSON.stringify(row));assert.deepEqual(errors,[]);assert.ok(['victory','lose'].includes(row.stage)||row.t===1200)
  }
  }finally{await b.close()}

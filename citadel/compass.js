@@ -15,7 +15,7 @@ const TravelMenu=(()=>{
   const h=node('div',bar)
   const town=atHome(),fight=phase==='fight'
   heading(h,town?'house':fight?'pause':'camp',menuKey())
-  node('small',h,town?profession().name+'　·　'+discipline().name+'　·　背包 '+capacity()+' 格':terrain.book.name+'　第 '+wave+' 波　·　生命 '+Math.ceil(hero.hp)+' / '+hero.max)
+  node('small',h,town?profession().name+'　·　'+discipline().name+'　·　背包 '+capacity()+' 格':terrain.book.name+'　第 '+wave+' 區　·　生命 '+Math.ceil(hero.hp)+' / '+hero.max)
   closeIcon(bar,leave)
   const options=node('nav',page,null,'compassOptions')
   options.ariaLabel='常用功能'
@@ -29,7 +29,7 @@ const TravelMenu=(()=>{
   if(town)add('group','冒險公會','Y',()=>GuildHall.open())
   add('bag',town?'出發旅裝':'背包','B',()=>fight?openModal('backpack'):showBag(true))
   add('map','世界地圖','M',()=>openModal('atlas'))
-  if(!fight&&(town?Spring.ready():run.haul?.length))add(town?'fountain':'chest',town?'許願池':'戰利品 '+run.haul.length,'I',()=>Spring.open())
+  if(!fight&&(town?Spring.ready():run.haul?.length))add(town?'fountain':'chest',town?'收藏工坊':'戰利品 '+run.haul.length,'I',()=>Spring.open())
   if(!fight&&Voyage.ready('stars'))add('skills','旅團天賦','N',()=>visitSky())
   if(!fight&&Voyage.ready('craft'))add('book','合成表','C',()=>openBook())
   if(!fight&&Voyage.ready('lab'))add('hammer','試裝工坊','L',()=>enterLab())
@@ -38,9 +38,9 @@ const TravelMenu=(()=>{
   if(!town)add('house','返回主城','P',()=>openModal('returnTrip'))
   add('gear','設定','H',()=>openModal('guide'))
   const footer=node('footer',page)
-  const prompt=fight?'戰鬥已暫停':town?terrain.book.name+'　·　第 '+wave+' 波':'第 '+wave+' 波　'+zoneTitle()
+  const prompt=fight?'戰鬥已暫停':town?pausedJourney?'續程　'+Atlas.chapters[pausedJourney.journey.chapter].name+' · 第 '+pausedJourney.wave+' 區':terrain.book.name+' · '+Dungeons.size()+' 區':'第 '+wave+' 區　'+zoneTitle()
   node('span',footer,prompt)
-  button(footer,fight?'繼續':'啟程',()=>{leave();if(!fight)start()},'green','next')
+  button(footer,fight?'繼續':town&&pausedJourney?'續程':'啟程',()=>{leave();if(!fight)start()},'green','next')
  }
  function sync(){
   const active=prefs.minimal&&!lab&&!trial&&!showingPanel()&&!modal&&(atCamp()||phase==='fight')

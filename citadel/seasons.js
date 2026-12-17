@@ -19,7 +19,7 @@ const Seasons=(()=>{
   surf:['#006d97','#d6ffff','#42dff8'],spore:['#9511b5','#ffe2fa','#da6dff'],
   solar:['#d3500b','#fff7af','#ffbb28'],bolt:['#6736c4','#f2ffff','#9ac4ff']
  }
- const profile=()=>profiles[terrain?.chapter||0],tier=()=>Math.floor((wave-1)/4)%3
+ const profile=()=>profiles[terrain?.chapter||0],tier=()=>Dungeons.tier()
  function tell(m){
   const chapter=terrain.chapter,b=m.k===3,n=b?tier():0
   const el=b?profile().elements[n]:['ice','surf','spore','ice','bolt'][chapter]
@@ -82,9 +82,9 @@ const Seasons=(()=>{
    lane(aim,54,249,1.3);lane(aim+PI*.5,54,249,1.58);rest=.28
   }
   // Keep ring centres safe. The final boss counters stationary attackers.
-  if(b&&wave>=12&&!hazards.some(h=>h.m===m&&h.inner)){
+  if(b&&(wave>=12||wave>=8&&wave===Dungeons.size()||Dungeons.level()>=2)&&!hazards.some(h=>h.m===m&&h.inner)){
    spot({x:m.x,y:m.y},135,2.15)
-   if(wave===12&&!trial&&!lab)spot(origin,98,.83)
+   if(wave===Dungeons.size()&&!trial&&!lab)spot(origin,98,.83)
    if(m.enraged)spot(origin,109,2.64)
    rest+=.35
   }

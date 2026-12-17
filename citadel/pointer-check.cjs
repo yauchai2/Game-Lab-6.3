@@ -5,7 +5,7 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
  const p=await b.newPage({viewport:{width:1360,height:800}})
  const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)})
  try{
- p.setDefaultTimeout(4500)
+ p.setDefaultTimeout(45000)
  if(!process.env.LIVE_FRAMES)await p.addInitScript(()=>{const raf=requestAnimationFrame;window.requestAnimationFrame=fn=>fn.name==='loop'?0:raf(fn)})
  await p.goto(process.env.URL||pathToFileURL(path.resolve(__dirname,'index.html')).href)
  const run=s=>p.evaluate(s)

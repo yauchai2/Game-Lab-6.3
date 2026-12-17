@@ -147,7 +147,7 @@ function drawShop(){
  if(modal==='backpack'||reviewing()){
   const final=reviewing(),b=final?build():hero,r=final?run.record.at(-1):stageStats
   const metrics=[
-   ['W03','主攻威力',b.power],['A03','傷害減免',b.defense],['S12','融合觸發',(r?.combos||0)+' 次'],['W17','本波擊退',(r?.kills||0)+' / '+(final?mobCount():waveSize)]
+   ['W03','主攻威力',b.power],['A03','傷害減免',b.defense],['S12','融合觸發',(r?.combos||0)+' 次'],['W17','本區擊退',(r?.kills||0)+' / '+(final?mobCount():waveSize)]
   ]
   metrics.forEach(([id,title,v],j)=>{
    const x=751+j*111
@@ -162,7 +162,7 @@ function drawShop(){
   label(ui,'背包唯讀',886,607,16,'#8f5525','#fff2d4',1)
   label(ui,'?',988,607,21,'#8f5525','#fff1d2',2)
  }else if(lab)drawSamples()
- else if(phase==='ready')label(ui,'通過第一波後，行商就會到達',914,503,20,'#965922','#fff2d4',1)
+ else if(phase==='ready')label(ui,'清場後免費選擇一件戰利品',914,503,20,'#965922','#fff2d4',1)
  else{
   const selectedIndex=bought?offers.indexOf(bought):offer
   for(let j=0;j<4;j++){
@@ -188,10 +188,10 @@ function drawShop(){
     ui.drawImage(images[d.id],x-d.width*s/2,494-d.height*s/2,d.width*s,d.height*s)
     ui.restore()
    }
-   if(bought&&j===selectedIndex)label(ui,'已購買',x,550,17,'#6e3b0a','#fff5c7',3)
+   if(bought&&j===selectedIndex)label(ui,'已選取',x,550,17,'#6e3b0a','#fff5c7',3)
    else{
-    mintToken(ui,x-32,532)
-    label(ui,price,x+13,550,22,gold<price?'#bf3420':discount()?'#14814b':'#512b10','#fff0cb',2)
+
+    label(ui,db[offers[j]].name,x,548,Math.min(16,89/db[offers[j]].name.length),'#633d25','#fff4da',2)
    }
    ui.restore()
    if(!bought&&offers[j]===wishedId()){
@@ -217,7 +217,7 @@ function drawShop(){
   if(!prep()||bought||gold<refreshFee())ui.globalAlpha=.4
   ui.filter='brightness(0.45) sepia(.85) saturate(1.9)'
   crop(ui,7,[944,579,40,42],962,591,27,29);ui.restore()
-  label(ui,refreshFee(),1003,607,16,bought?'#b99274':'#76431b','#fff4de',2)
+  label(ui,refreshFee()===0?'換':'—',1003,607,16,bought?'#b99274':'#76431b','#fff4de',2)
  }
  crop(ui,7,[1000,575,118,51],1075,590,56,30)
  label(ui,modal==='backpack'?'繼續':lab?'試戰':'出戰',1067,607,18,'#fff7da','#638630',2)
@@ -314,7 +314,7 @@ function previewDrag(){
  }else if(d.board){
   const bag=[...inventory.filter(i=>i!==d.i),d.q]
   const matches=bag.filter(i=>skill(i)&&(i===d.q||supports(d.q,i,bag)||gearLink(d.q,i,bag)))
-  if(!d.valid)msg=d.i===storeItem&&!buyAllowed()?'金幣不足':d.host?d.host.cut===d.i.id?'已鑲上同款寶石':'適用於'+cutDescription(d.i.id):pocketMessage(cells(d.q))||'重疊或越界　·　按 R 旋轉'
+  if(!d.valid)msg=d.i===storeItem&&!buyAllowed()?'本區已選取':d.host?d.host.cut===d.i.id?'已鑲上同款寶石':'適用於'+cutDescription(d.i.id):pocketMessage(cells(d.q))||'重疊或越界　·　按 R 旋轉'
   else if(d.host)msg=(d.host.cut?'換入':'鑲嵌')+nameOf(d.i)+'　→　'+nameOf(d.host)
   else if(isCut(d.i))msg='放下暫存，或直接疊到亮框的物品上鑲嵌'
   else if(matches.length)msg=matches.map(i=>{

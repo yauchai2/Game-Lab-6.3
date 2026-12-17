@@ -1,7 +1,9 @@
 'use strict'
 // A separate, bookmarkable trial slot leaves the normal party and options intact.
 const rookieSlot=typeof location!=='undefined'&&new URLSearchParams(location.search).get('slot')==='rookie'
-const storageKey='StarKnight.Voyage.v5'+(rookieSlot?'.Rookie':''),prefsKey=storageKey+'.Options'
+const slotSuffix=rookieSlot?'.Rookie':''
+const oldStorageKey='StarKnight.Voyage.v5'+slotSuffix,storageKey='StarKnight.Voyage.v7'+slotSuffix,prefsKey=storageKey+'.Options'
+let pausedJourney=null
 let home=true
 const atHome=()=>home&&prep()&&!lab&&!trial
 const slotId=(role,n)=>role+'.'+n
@@ -11,7 +13,7 @@ let prefs={audio:true,motion:true,best:0,music:.60,effects:.80,ambience:.50,mini
 function readSettings(){
  try{
   if(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches)prefs.motion=false
-  const raw=JSON.parse(localStorage.getItem(prefsKey))
+  const raw=JSON.parse(localStorage.getItem(prefsKey)??(rookieSlot?null:localStorage.getItem(oldStorageKey+".Options")))
   if(raw)for(const key of Object.keys(prefs))if(typeof raw[key]===typeof prefs[key])prefs[key]=raw[key]
  }catch{saveOK=false}
 }
@@ -20,10 +22,10 @@ function saveSettings(){
 }
 // Keep a validated preparation record under every live checkpoint.
 function snapshot(){
- return JSON.parse(JSON.stringify({version:5,job,journey:journeySave(),phase,wave,gold,nextId,inventory,stash,materials,perks,offers,costs,bought,originalDeals,marketRoll,report,run,hp:hero.hp,max:hero.max}))
+ return JSON.parse(JSON.stringify({version:6,job,journey:journeySave(),phase,wave,gold,nextId,inventory,stash,materials,perks,offers,costs,bought,originalDeals,marketRoll,report,run,hp:hero.hp,max:hero.max}))
 }
 function validate(s){
- if(!s||s.version!==5||!Object.hasOwn(guild,s.job)||!journeyValid(s.journey)||!['ready','shop','blessing','victory','lose'].includes(s.phase))return false
+ if(!s||![5,6].includes(s.version)||!Object.hasOwn(guild,s.job)||!journeyValid(s.journey)||!['ready','shop','blessing','victory','lose'].includes(s.phase))return false
  if(!(s.wave>=1&&Number.isInteger(s.wave)&&s.gold>=0&&Number.isInteger(s.gold)&&s.hp>=0&&s.max>0))return false
  if(!s.run||!Relics.validRun(s.run,s.job)||!Number.isInteger(s.run.stance)||!guild[s.job].kit[s.run.stance]||!Array.isArray(s.run.choices)||!s.run.choices.every(id=>boons[id])||!s.perks.every(id=>boons[id]))return false
  if(s.stash.length!==slots||s.offers.length!==4||new Set(s.offers).size!==4||!s.offers.every(id=>canWear(id,s.job)&&'GWARTSC'.includes(id[0]))||s.costs.length!==4||s.costs.some(v=>!Number.isInteger(v)||v<=0))return false
@@ -60,7 +62,7 @@ function saveGame(){
  guildMap()[job]=s.journey.chapter
  saveOK=true
  try{
-  const record={...s,profile,home}
+  const record={...s,profile,home,paused:home?pausedJourney:null}
   if(home&&typeof Town!=='undefined')record.city=Town.where
   localStorage.setItem(storageKey,JSON.stringify(record))
  }catch{saveOK=false}
@@ -68,7 +70,20 @@ function saveGame(){
 function loadGame(){
  readSettings()
  let state
- try{state=JSON.parse(localStorage.getItem(storageKey));if(goodSky(state?.profile))profile=state.profile;if(!validate(state))state=null}catch{state=null}
+ try{
+  const raw=localStorage.getItem(storageKey)??(rookieSlot?null:localStorage.getItem(oldStorageKey))
+  state=JSON.parse(raw)
+  if(state?.version===5){
+   if(!localStorage.getItem(storageKey+'.before7'))localStorage.setItem(storageKey+'.before7',raw)
+   migrateTrip(state,prefs.crowns)
+  }
+  if(goodSky(state?.profile))profile=state.profile
+  if(!validate(state))state=null
+  pausedJourney=state?.home&&state.paused&&validate(state.paused)?state.paused:null
+ }catch{
+  if(state?.version===5){saveOK=false;console.warn('無法轉換舊版存檔，原存檔已保留')}
+  state=null
+ }
  if(state){job=state.job;prefs.selectedChapter=state.journey.chapter;home=state.home!==false&&['ready','shop'].includes(state.phase)}
  reset(false)
  if(!state){saveGame();renderUI();return}
@@ -85,7 +100,7 @@ function loadGame(){
  if(phase==='lose')playMove('A07','SE')
  FirstSteps.resume()
  if(phase==='blessing')say('請選擇通關祝福')
- else if(phase==='shop'&&(!prefs.tips||profile.clears>=8))say('已回到第 '+wave+' 波營地')
+ else if(phase==='shop'&&(!prefs.tips||profile.clears>=8))say('已回到第 '+wave+' 區營地')
  renderUI()
 }
 function moveToRole(role,stance){
@@ -136,9 +151,7 @@ function buyAllowed(){
  return !atHome()&&phase==='shop'&&Voyage.ready('market')&&!modal&&!bought&&offer!=null&&canWear(offers[offer])&&storeItem?.id===offers[offer]&&gold>=payable(offer)
 }
 function pay(){
- const price=payable(offer),ticket=inventory.find(i=>i.id==='C06')
- if(ticket)inventory.splice(inventory.indexOf(ticket),1)
- bought=offers[offer];gold-=price
+ bought=offers[offer]
  sound('coin')
 }
 function detach(i){
@@ -182,7 +195,7 @@ function exchange(i,q,slot,expected){
 function commitPlacement(i,q,slot=-1){
  if(!prep()||modal||atHome()||!i||!canWear(i.id))return false
  const buy=i===storeItem
- if(buy&&!buyAllowed()){say('金幣不足，請選擇其他商品');return false}
+ if(buy&&!buyAllowed()){say('每區只能選一件');return false}
  if(!buy&&lab?.held!==i&&!owned().includes(i))return false
  if(slot<0&&isCut(i)&&q&&at(q.x,q.y,i))return socketGem(i,at(q.x,q.y,i))
  if(slot<0&&(!q||!fits(q,i))){say(q&&pocketMessage(cells(q))||'位置重疊或超出棋盤');return false}
@@ -213,12 +226,12 @@ function finishPlacement(i,buy,slot){
  if(!buy)sound(linked?'drop':'pick')
  changed()
  if(inside(i)&&typeof ringPlacement==='function')ringPlacement(i,linked)
- if(buy)say('已購買 '+nameOf(i)+(slot>=0?'，暫存中':'，已上陣'))
+ if(buy)say('已選取 '+nameOf(i)+(slot>=0?'，暫存中':'，已上陣'))
  return true
 }
 function sendToStash(i){
  const n=stash.indexOf(null)
- if(n===-1)return say('暫存已滿，先放回棋盤或出售一件')
+ if(n===-1)return say('暫存已滿，先放回棋盤或拆解一件')
  commitPlacement(i,null,n)
 }
 function autoPlace(i){
@@ -247,9 +260,9 @@ function autoPlace(i){
 }
 function sell(i){
  if(!prep()||modal||!owned().includes(i)||i.mate)return
- if(i.cut)return say('先取下質變寶石，再出售裝備')
+ if(i.cut)return say('先取下質變寶石，再拆解裝備')
  if(salePending!==i){salePending=i;details();return}
- checkpoint();if(!lab)gold+=saleValue(i);detach(i);resetChoice();changed();sound('coin');say((lab?'已取下 ':'已出售 ')+nameOf(i))
+ checkpoint();if(!lab)materials.M01++;detach(i);resetChoice();changed();sound('coin');say((lab?'已取下 ':'已拆解 ')+nameOf(i))
 }
 function eat(i){
  if(!prep()||!inside(i)||i.id!=='C03')return
@@ -261,4 +274,51 @@ function refresh(){
  if(atHome()||!Voyage.ready('market')||phase!=='shop'||gold<refreshFee()||bought||modal||drag)return
  gold-=refreshFee();marketRoll++;historyStack=[]
  resetChoice();roll();sound('drop');changed()
+}
+
+function migrateTrip(s,crowns){
+ const p=s.profile
+ if(!p||s.version!==5)return
+ const rank=Math.min(5,p.clears||0)
+ p.legacyRank=[0,1,3,4,4,5][rank]
+ p.legacyAccess=true
+ p.legacyPacks=Object.fromEntries(Object.entries(p.packs||{}).map(([k,list])=>[k,JSON.stringify(Voyage.copy(list))]))
+ p.completed=(crowns||0)&31
+ p.wallet=Math.max(0,(s.gold||0)-22);s.gold=p.wallet
+ p.amber=Math.max(0,Relics.balance(p))
+ p.vault=Relics.read(p).kept.map((key,j)=>{
+  const {id,stamp}=Relics.fromKey(key),mods=stamp.split('.')
+  return {id,key:j+1,mods,rank:mods.length,plus:0}
+ })
+ p.serial=p.vault.length
+ const c=s.journey.chapter
+ s.journey.route=Dungeons.restore(c,s.home?{}:{mode:2})
+ s.version=6
+ // The live graph uses the old collision mesh. Resume at its last safe camp.
+ delete s.live
+}
+function suspendTrip(){
+ try{
+  let s
+  if(phase==='fight'){
+   FieldTools.save()
+   s=JSON.parse(localStorage.getItem(storageKey))
+   if(!s?.live||s.run.seed!==run.seed||s.wave!==wave)throw Error()
+   delete s.profile
+  }else s=snapshot()
+  if(!validate(s))throw Error()
+  pausedJourney=s
+  return true
+ }catch{say('暫存失敗，請繼續旅程');return false}
+}
+function resumeTrip(){
+ const s=pausedJourney
+ if(!s||!validate(s))return say('旅程無法載入')
+ pausedJourney=null;home=false;job=s.job;prefs.selectedChapter=s.journey.chapter
+ reset(false,s.run.stance);applySnapshot(s)
+ gold=profile.wallet||0
+ bagOpen=phase==='shop'
+ saveGame();renderUI();syncWorld()
+ if(s.live)FieldTools.restore(s)
+ else say('繼續旅程　·　第 '+wave+' 區')
 }
