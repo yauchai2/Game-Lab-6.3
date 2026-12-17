@@ -15,7 +15,7 @@
 #finish .prizes8 button{display:grid;min-width:0;width:100%;padding:9px;justify-items:center;font-size:16px;gap:5px;white-space:normal}
 #finish .prizes8 small{line-height:1.35;font-size:14px;max-width:155px}
 #finish .prizes8 .teal{margin-top:7px}
-.inn8{margin:auto;width:min(490px,92vw);max-height:85dvh;box-sizing:border-box;border:3px solid #fff7df;border-radius:28px;padding:22px;background:linear-gradient(150deg,#fff6dd,#ffe5bd);color:#583218;box-shadow:0 6px #c69761,0 24px 68px #0b251faa;font:600 16px/1.6 system-ui}
+.inn8{margin:auto;width:min(490px,92vw);max-height:85dvh;box-sizing:border-box;border:3px solid #fff7df;border-radius:28px;padding:22px;background:linear-gradient(150deg,#fff6dd,#ffe5bd);color:#583218;box-shadow:0 6px #c69761,0 24px 68px #0b251faa;font:600 16px/1.6 var(--type)}
 .inn8::backdrop{background:#12261d87;backdrop-filter:blur(5px)}
 .inn8 header{display:flex;align-items:center;justify-content:space-between}
 .inn8 h2{font-size:26px;margin:0}

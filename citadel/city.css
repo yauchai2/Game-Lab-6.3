@@ -67,10 +67,10 @@ main #controls #townSigns{pointer-events:none;inset:0}
 #controls button.citySign{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;display:block;background:none;padding:6px;min-width:70px;height:auto;border:none;box-shadow:none;transition:none;color:#fff}
 #controls button.citySign span,#controls #home{border-radius:42px;background:linear-gradient(137deg,#573118db,#371e11dd);display:flex;align-items:center;gap:7px;justify-content:center;border:1.6px solid #ffebafb8;color:#fff5d6;white-space:nowrap;box-shadow:0 3px 5px #6020083d,0 2px #371a0a52,inset 0 1px #ffda975d;padding:7px 10px 7px 14px;backdrop-filter:blur(5px);transition:transform .17s,background .21s,border-color .12s}
 #controls button.citySign span b{font-size:16px;line-height:1.1;font-weight:800;text-shadow:0 2px 1px #612a0877}
-#controls button.citySign kbd{font:850 13px system-ui;border:1px solid #ffedc155;color:#ffedc1;min-width:22px;line-height:19px;border-radius:8px;text-align:center}
+#controls button.citySign kbd{font:850 13px var(--type);border:1px solid #ffedc155;color:#ffedc1;min-width:22px;line-height:19px;border-radius:8px;text-align:center}
 #controls button#town-gate span{padding:10px 14px 10px 19px;background:linear-gradient(#76c948,#39983c);border:2px solid #fff1a6;box-shadow:0 3px #306733,0 4px 8px #38240a38,inset 0 2px #ceffc658}
 #controls button#town-gate b{font-size:21px;letter-spacing:2px}
-#controls button#town-gate kbd{font:900 20px system-ui;line-height:23px;color:#fff9e3;border:none}
+#controls button#town-gate kbd{font:900 20px var(--type);line-height:23px;color:#fff9e3;border:none}
 #controls button#town-font span{background:#744513b5;padding:6px 12px}
 #controls button#town-font b{font-size:14px;color:#fff6ad}
 #controls button.citySign:is(.closeBy,:hover,:focus-visible) span{transform:translateY(-4px) scale(1.06);border-color:#fff7bf;background-color:#986826}

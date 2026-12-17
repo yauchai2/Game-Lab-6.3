@@ -11,7 +11,7 @@
 #farbound #venture{border-radius:999px}
 #farbound #volume{border-radius:50%;top:max(12px,2.3vh,env(safe-area-inset-top));right:max(12px,1.5vw,env(safe-area-inset-right))}
 #volume[aria-pressed=false]:after{content:"";position:absolute;width:66%;height:7%;border-radius:99px;background:#006660;box-shadow:0 0 0 2px #ffedc8;top:46%;left:15%;transform:rotate(-48deg)}
-#venture span{position:absolute;inset:0 0 12%;display:grid;place-items:center;font-family:ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;font-weight:1000;letter-spacing:-.035em;color:#006162;line-height:1}
+#venture span{position:absolute;inset:0 0 12%;display:grid;place-items:center;font-family:var(--type);font-weight:1000;letter-spacing:-.035em;color:#006162;line-height:1}
 #venture .glint{position:absolute;inset:6% 2% 18%;overflow:hidden;border-radius:999px}
 #venture .glint:after{content:"";position:absolute;top:0;height:100%;width:28%;background:linear-gradient(105deg,transparent,#fff9,transparent);animation:polishTitle 5.8s ease-in-out infinite}
 @keyframes polishTitle{0%,65%{left:-35%}85%,100%{left:110%}}

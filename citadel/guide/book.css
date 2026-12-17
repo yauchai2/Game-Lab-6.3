@@ -1,5 +1,5 @@
 *{box-sizing:border-box}
-:root{--ink:#332617;--blue:#064e56;--teal:#06786c;--dull:#7c6446;--rule:#e8d8bf;--gold:#ffe196;--pad:clamp(16px,3.2vw,43px);font:16px/1.6 "PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;color:var(--ink);background:#fffbf3;accent-color:#088474}
+:root{--ink:#332617;--blue:#064e56;--teal:#06786c;--dull:#7c6446;--rule:#e8d8bf;--gold:#ffe196;--pad:clamp(16px,3.2vw,43px);font:16px/1.6 var(--type);color:var(--ink);background:#fffbf3;accent-color:#088474}
 body,h1,h2,h3,h4,p{margin:0}
 button,a,input{font:inherit;color:inherit;touch-action:manipulation}
 button,a{cursor:pointer;color:inherit;border:0;background:none;padding:0;text-decoration:none;font-weight:650;-webkit-tap-highlight-color:transparent}
@@ -73,7 +73,7 @@ section .choice{display:inline-flex;width:min(100%,320px);margin-right:4px;verti
 .pill,.swatches button{padding:4px 12px 4px 7px;min-height:36px;box-shadow:0 1px 2px #7a441a0d,inset 0 0 0 1px #e6d3b9}
 .pill img,.swatches img,img.inline{width:29px;height:29px}
 .more{background:#e0f1e8;padding:7px 13px}
-.more b{font:700 20px/1 sans-serif}
+.more b{font:700 20px/1 var(--type)}
 .more:hover{background:#c7ebe1}
 
 .chess{--space:27px;position:relative;padding:var(--space) 9px 9px var(--space);border-radius:23px;background:linear-gradient(160deg,#ffeac9,#f6d4a7);box-shadow:0 2px 0 #d2a976,inset 0 2px 0 #fff5e3,0 4px 13px #a86c2a14;border:1px solid #e6c796}

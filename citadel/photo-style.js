@@ -1,7 +1,7 @@
 'use strict'
 // Shadow roots keep the camera panel at device resolution in the full game.
 const portraitStyle=`
-:host{display:block;position:relative;height:100%;width:100%;font-family:ui-rounded,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;font-weight:700;font-size:16px;line-height:1.45;color:#4c2d21;--ink:#4c2d21;--paper:#fff7e8;--muted:#805637;--edge:#ffffffaa;--shade:#6b361624;--y:clamp(18px,4vw,72px);user-select:none;-webkit-user-select:none;color-scheme:light}
+:host{display:block;position:relative;height:100%;width:100%;font-family:var(--type);font-weight:700;font-size:16px;line-height:1.45;color:#4c2d21;--ink:#4c2d21;--paper:#fff7e8;--muted:#805637;--edge:#ffffffaa;--shade:#6b361624;--y:clamp(18px,4vw,72px);user-select:none;-webkit-user-select:none;color-scheme:light}
 *{box-sizing:border-box;outline-offset:5px;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 button,input,select{font:inherit;color:inherit;border:none;line-height:1.3;margin:0;cursor:pointer;min-width:0;touch-action:manipulation}
@@ -41,7 +41,7 @@ header svg{width:38px;height:38px;filter:drop-shadow(0 2px 0 #c8762766)}
 .info{position:absolute;top:42.5%;left:max(var(--y),8vw);transform:translateY(-50%);display:flex;flex-direction:column;align-items:flex-start;pointer-events:none}
 .info>*{margin:0}
 .detail{display:flex;align-items:center;gap:9px;font-size:clamp(13px,1.13vw,18px);letter-spacing:.085em}
-#folio{display:inline-block;color:var(--paper);background:var(--accent);line-height:1;padding:7px 10px;border-radius:14px;font:900 13px/1 ui-rounded,"Arial Rounded MT Bold",sans-serif;letter-spacing:.06em}
+#folio{display:inline-block;color:var(--paper);background:var(--accent);line-height:1;padding:7px 10px;border-radius:14px;font:900 13px/1 var(--type);letter-spacing:.06em}
 h1{font-weight:950;font-size:clamp(36px,4.5vw,87px);line-height:1.55;letter-spacing:.045em;text-shadow:0 2px 0 #fff3}
 .gear{display:flex;gap:3px;position:relative;pointer-events:auto;background:#fff5;border:1px solid #fff6;border-radius:48px;padding:4px}
 .gear button{font-size:clamp(13px,1.18vw,17px);padding:9px clamp(11px,1vw,22px);white-space:nowrap}
@@ -64,7 +64,7 @@ label{font-size:14px}
 input{width:100%;height:18px;accent-color:var(--accent);-webkit-appearance:none;appearance:none;background:transparent;touch-action:none}
 input::-webkit-slider-runnable-track{height:6px;border-radius:100px;background:linear-gradient(90deg,var(--accent) var(--tick),#61412429 var(--tick))}
 input::-webkit-slider-thumb{width:15px;height:15px;appearance:none;-webkit-appearance:none;border:2px solid #fff;box-shadow:0 1px 3px #592d2450;border-radius:50%;margin-top:-4px;background:var(--accent)}
-#speed{font:800 13px/1 ui-rounded,sans-serif;background:#fff7;padding:6px 9px;min-width:49px}
+#speed{font:800 13px/1 var(--type);background:#fff7;padding:6px 9px;min-width:49px}
 nav{display:flex;position:absolute;bottom:max(env(safe-area-inset-bottom),3.7vh);left:50%;transform:translateX(-50%);align-items:center;gap:clamp(9px,1.22vw,22px)}
 nav button{flex:none;height:clamp(56px,5.5vw,86px);aspect-ratio:1;border-radius:50%;background:var(--tone);box-shadow:inset 0 -4px 0 var(--shade),0 3px 0 #59301a27,0 3px 8px #754d2814;border:3px solid var(--paper);transition:transform .23s ease;isolation:isolate}
 nav button canvas{position:absolute;top:-6%;width:110%;height:110%;pointer-events:none;clip-path:circle(49% at 50% 47%);border-radius:50%}

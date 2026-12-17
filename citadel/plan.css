@@ -1,5 +1,5 @@
 *{box-sizing:border-box}
-:root{--ink:#193f3e;--teal:#156c63;--faded:#577469;--gold:#fdd075;--line:#dacedb;--paper:#fff9e9;--stroke:#ddd6bb;color-scheme:light;font:550 15px/1.5 "Avenir Next","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;color:var(--ink);background:#113737}
+:root{--ink:#193f3e;--teal:#156c63;--faded:#577469;--gold:#fdd075;--line:#dacedb;--paper:#fff9e9;--stroke:#ddd6bb;color-scheme:light;font:550 15px/1.5 var(--type);color:var(--ink);background:#113737}
 body{margin:0;min-height:100dvh;background:radial-gradient(ellipse at 50% 42%,#29635b 0%,#163f42 59%,#123638 100%);padding:0 clamp(16px,3.5vw,70px) 18px}
 button,input{font:inherit;color:inherit}button{background:none;appearance:none;border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;transition:color .16s,transform .18s,background .2s,box-shadow .16s}
 button:hover{transform:translateY(-1px)}button:active{transform:scale(.96)}button:focus-visible,canvas:focus-visible,input:focus-visible{outline:3px solid #fcad28;outline-offset:4px}
@@ -13,7 +13,7 @@ header{color:#fff5d9;display:flex;align-items:center;gap:24px;min-height:82px}
 .brand small{color:var(--gold);letter-spacing:.29em;font-size:11px}
 nav{display:flex;gap:6px;margin:auto}
 nav button{font-size:15px;letter-spacing:.016em;min-height:42px;padding-inline:clamp(10px,1.23vw,21px);font-weight:650;border-radius:24px;color:#fcf8de}
-nav span{font-family:Georgia,serif;font-weight:bold;font-size:13px;color:#b4cdc1}
+nav span{font-family:var(--type);font-weight:bold;font-size:13px;color:#b4cdc1}
 nav button:hover,#download:hover{background:#fffeee20}
 nav [aria-pressed=true],nav [aria-pressed=true]:hover{color:#193c39;background:#ffe3a3;box-shadow:0 3px 0 #916129,0 5px 15px #0a161e46}
 nav [aria-pressed=true] span{color:#906328}
@@ -49,7 +49,7 @@ canvas{display:block;width:100%}
 #volume,#tag{font-size:12px;color:#9a5930;letter-spacing:.08em;font-weight:780}
 h2{font-size:clamp(24px,2.03vw,33px);line-height:1.26;letter-spacing:.05em;font-weight:880}
 .sub{display:grid;font-size:13px;gap:2px;text-align:right;color:#5a6c60}
-.sub strong{font:750 15px/1.4 "Avenir Next",system-ui;color:#275455;font-variant-numeric:tabular-nums}
+.sub strong{font:750 15px/1.4 var(--type);color:#275455;font-variant-numeric:tabular-nums}
 .preview{position:relative;isolation:isolate;border-radius:15px;background:#7c9f81;overflow:hidden;aspect-ratio:1200/676;box-shadow:0 3px 4px #44351b20}
 .preview canvas{height:100%;object-fit:cover}
 .readout{pointer-events:none;display:flex;justify-content:space-between;align-items:center;position:absolute;inset:auto 0 0;padding:17px 13px 8px;color:#fffbe7;background:linear-gradient(0deg,#061c25af,transparent);font-size:12px;font-weight:710;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #193f3c;letter-spacing:.03em}

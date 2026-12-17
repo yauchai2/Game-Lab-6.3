@@ -72,7 +72,7 @@ function dot(c,x,y,rx,ry,fill,width=0){
  if(width){c.lineWidth=width;c.strokeStyle=fill;c.stroke()}else{c.fillStyle=fill;c.fill()}
 }
 function label(c,str,x,y,size,fill='#fffcdf',stroke='#612c10',width=3){
- c.save();c.font='1000 '+size+'px "Arial Rounded MT Bold","PingFang TC",sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round'
+ c.save();c.font='1000 '+size+'px Travel,sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round'
  if(width){c.strokeStyle=stroke;c.lineWidth=width;c.strokeText(str,x,y)}
  c.fillStyle=fill;c.fillText(str,x,y);c.restore()
 }

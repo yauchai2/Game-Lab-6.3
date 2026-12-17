@@ -300,7 +300,7 @@ const Guidebook=(()=>{
   c.fillStyle='#fcf3da';c.fillRect(0,0,2160,2130)
   c.fillStyle='#173f40';c.fillRect(0,0,2160,171)
   const title=(x,y,text,size,col,align='left',weight=700)=>{
-   c.font=weight+' '+size+'px "Avenir Next","PingFang TC",system-ui,sans-serif'
+   c.font=weight+' '+size+'px Travel,sans-serif'
    c.fillStyle=col;c.textAlign=align;c.textBaseline='middle';c.fillText(text,x,y)
   }
   c.save();c.translate(120,86)

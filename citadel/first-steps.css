@@ -8,7 +8,7 @@ main #controls #lesson:not([hidden]){
  line-height:1.42;animation:none;text-align:left;white-space:nowrap;backdrop-filter:blur(5px)
 }
 main #controls #lesson:before{display:none}
-main #lesson kbd{font:850 15px/1.1 "PingFang TC",sans-serif;letter-spacing:.6px;
+main #lesson kbd{font:850 15px/1.1 var(--type);letter-spacing:.6px;
  background:linear-gradient(#fff9e4,#ffda8b);border:1px solid #ffe4b1;box-shadow:0 2px #ac6c29;
  color:#553318;text-shadow:none;border-radius:18px;padding:5px 10px;white-space:nowrap}
 main.fighting #controls #lesson:not([hidden]){bottom:64px}
@@ -35,7 +35,7 @@ main.narrow #mixers input{width:106px}
 main.touch.fighting #controls #fightButtons .techniques{
  color:#fff8df;background:linear-gradient(#284947da,#1c312fe0);border:2px solid #dcebd196;
  width:68px!important;height:68px!important;border-radius:50%;align-self:center;padding:0;
- font:900 34px/1 system-ui;box-shadow:0 3px 5px #1f220f54,inset 0 2px 2px #ffffff30
+ font:900 34px/1 var(--type);box-shadow:0 3px 5px #1f220f54,inset 0 2px 2px #ffffff30
 }
 main.touch #controls #fightButtons .techniques b{font:inherit;color:inherit;margin-top:-6px}
 main.touch.fighting #controls #fightButtons:not(.learning) .techniques{position:absolute;bottom:90px;right:163px}

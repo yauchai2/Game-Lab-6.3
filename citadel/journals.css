@@ -22,7 +22,7 @@ main .cream .settingScroll button:focus-visible{outline-offset:-3px}
 #compass .compassOptions button .ink{color:#a76119;font-size:1.18em;transition:scale .12s,rotate .12s}
 #compass .compassOptions button .ink:is(.gear,.map,.skills){color:#138173}
 #compass .compassOptions button .ink:is(.group,.book,.fountain){color:#286f98}
-#compass .compassOptions button kbd{background:#fff8e3;font:750 14px system-ui;line-height:24px;border-color:#edd3aa;box-shadow:0 1px 0 #d4a66b78}
+#compass .compassOptions button kbd{background:#fff8e3;font:750 14px var(--type);line-height:24px;border-color:#edd3aa;box-shadow:0 1px 0 #d4a66b78}
 #compass .compassOptions button:is(:hover,:focus-visible,.padFocus){background:#f5d4a754}
 #compass .compassOptions button:hover .ink{scale:1.12;rotate:-7deg}
 #compass footer{border-top:2px solid var(--rule);padding-top:16px;margin-top:6px}
@@ -183,7 +183,7 @@ main #viewer #exit{font-size:24px;width:43px;height:43px}
 main #viewer .motionRow button{flex:1}
 main #viewer button,main #viewer select{font-size:18px;min-height:43px}
 main #viewer #directions{gap:10px;margin:20px auto}
-main #viewer #directions button{font:900 24px/1.15 system-ui;background:#f6dfb9;box-shadow:0 2px 0 #ce9963;border:0}
+main #viewer #directions button{font:900 24px/1.15 var(--type);background:#f6dfb9;box-shadow:0 2px 0 #ce9963;border:0}
 main #viewer #directions button.active{background:#148e75;color:#fffce9;box-shadow:0 2px 0 #125745}
 main #viewer #directions span{font-size:17px}
 main #viewer .rule{gap:15px;padding:16px 0 4px}

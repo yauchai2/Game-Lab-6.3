@@ -14,6 +14,9 @@ const path=require('node:path')
   const ready=()=>page.waitForFunction(()=>typeof initialized!=='undefined'&&initialized&&hero&&!document.getElementById('farbound')&&!document.getElementById('arrival'))
   await page.goto(process.env.URL||pathToFileURL(path.resolve(__dirname,'../Wanderers.html')).href)
   await page.waitForSelector('#venture')
+  await page.evaluate(()=>document.fonts.ready)
+  assert.ok(await page.evaluate(()=>document.fonts.check('800 16px Travel')&&
+   ['body','#venture span','#arrivalCue','kbd'].every(selector=>getComputedStyle(document.querySelector(selector)).fontFamily.startsWith('Travel'))))
   assert.equal(await page.title(),'FARBOUND')
   assert.equal(await page.getAttribute('#farbound','aria-label'),'FARBOUND')
   for(const [width,height] of [[1672,941],[844,390],[768,1024],[320,568],[390,844]]){

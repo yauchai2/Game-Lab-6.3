@@ -38,7 +38,7 @@ const Cartographer=(()=>{
   }),ink)
  }
  function word(c,text,x,y,k,color){
-  c.font='850 '+k+'px "Avenir Next","PingFang TC","Noto Sans TC",system-ui,sans-serif'
+  c.font='850 '+k+'px Travel,sans-serif'
   c.textAlign='center';c.textBaseline='middle';c.fillStyle=color;c.fillText(text,x,y)
  }
  function north(c,pal){

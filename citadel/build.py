@@ -67,6 +67,7 @@ def release(src,out,plan=False):
 def codex(out):
     root=base/'guide'
     page=(root/'index.html').read_text()
+    page=page.replace('<link rel="stylesheet" href="../vendor/interface.css">','<style>'+(base/'vendor/interface.css').read_text()+'</style>')
     sheet=(root/'book.css').read_text()
     def data(file):
         fmt='jpeg' if file.suffix=='.jpg' else 'png'

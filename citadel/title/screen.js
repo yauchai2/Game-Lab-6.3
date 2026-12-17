@@ -43,7 +43,7 @@ window.farbound=(()=>{
   const b=node('button','');b.id=id;b.type='button';b.setAttribute('aria-label',label);return b
  }
  const start=control('venture','開始遊戲'),volume=control('volume','遊戲聲音')
- const plate=piece('base',[83,542,410,111],start),caption=piece('face',[126,554,309,46],start)
+ const plate=piece('base',[83,542,410,111],start)
  const mobile=node('span','',start)
  node('i','glint',start)
  const disc=piece('base',[806,0,68,69],volume),speaker=piece('face',[810,0,47,41],volume)
@@ -91,13 +91,13 @@ window.farbound=(()=>{
   place(logo,x-l/2,y,l)
   place(letters,x-l*.49,y+l*.018,l*.976)
   const tap=p||matchMedia('(pointer:coarse)').matches
-  mobile.textContent=zh?(tap?'輕觸出發':'點擊出發'):'Tap to Start'
-  start.setAttribute('aria-label',zh||tap?mobile.textContent:'Click to Start')
+  mobile.textContent=zh?(tap?'輕觸出發':'點擊出發'):(tap?'Tap to Start':'Click to Start')
+  start.setAttribute('aria-label',mobile.textContent)
   const b=(p?395:409)*s,t=b*.271
   place(start,x-b/2,h*(p?.914:.905)-t/2,b,t)
-  show(plate);show(caption,!zh&&!tap)
-  place(plate,0,0,b,t);place(caption,b*.123,t*.16,b*.754)
-  mobile.style.display=(zh||tap)?'grid':'none';mobile.style.fontSize=b*(zh?.14:.132)+'px'
+  show(plate)
+  place(plate,0,0,b,t)
+  mobile.style.fontSize=b*(zh?.14:.12)+'px'
   const d=Math.max(41,Math.min(92,s*64))
   volume.style.width=volume.style.height=d+'px'
   show(disc);show(speaker)

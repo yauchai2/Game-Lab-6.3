@@ -78,7 +78,7 @@ main:not(.still) #outfit .inKit::after{animation:buttonIn .22s both}
 .compassOptions button{position:relative;justify-content:flex-start;gap:10px;min-width:0;padding:8px 11px;height:65px;border-radius:18px;background:#fff6e0;border-color:#fff8ea;color:#653914;font-size:17px}
 .compassOptions :is(img,canvas){position:static;width:43px;height:44px;filter:drop-shadow(0 2px 2px #79391235)}
 .compassOptions canvas{background:#ffcd74;border-radius:50%}
-.compassOptions button kbd{margin-left:auto;font:750 13px system-ui;color:#8f5e2b;border:1px solid #d09966a6;border-radius:6px;line-height:22px;min-width:23px}
+.compassOptions button kbd{margin-left:auto;font:750 13px var(--type);color:#8f5e2b;border:1px solid #d09966a6;border-radius:6px;line-height:22px;min-width:23px}
 #compass footer{margin-top:23px;justify-content:space-between}
 #compass footer button{flex-direction:row-reverse;flex:none;min-width:114px;height:43px}
 #compass footer span{color:#875420;font-size:15px;letter-spacing:.4px}

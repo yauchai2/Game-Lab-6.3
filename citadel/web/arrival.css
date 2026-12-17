@@ -4,7 +4,7 @@
 #arrival .parcel>*{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #arrival video{opacity:0}
 #arrival video.running{opacity:1}
-#arrivalCue{font:900 clamp(22px,min(6vw,5vh),34px)/1.2 'Arial Rounded MT Bold',system-ui,sans-serif;text-align:center;letter-spacing:-.025em}
+#arrivalCue{font:900 clamp(22px,min(6vw,5vh),34px)/1.2 var(--type);text-align:center;letter-spacing:-.025em}
 #journeyProgress{margin-top:14px;width:min(31vw,28vh,168px);height:4px;border-radius:6px;background:#e9dbc1;overflow:hidden}
 #journeyProgress:before{content:'';display:block;width:var(--progress,0%);height:100%;border-radius:inherit;background:#00958c;transition:width .16s}
 #arrival.found{opacity:0;pointer-events:none}
