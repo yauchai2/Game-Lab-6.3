@@ -519,7 +519,7 @@ main.inspecting:not(.narrow) #field{transform:none;clip-path:none}
 main.cinema #mountains{filter:blur(6px) brightness(.63)}
 #worldMap{top:19px;right:146px}
 main.narrow #worldMap{right:159px;width:56px;height:56px;top:17px}
-.narrow.fighting :is(#mountains,#field){transform:translate(-694px,0) scale(1.69);mask-image:linear-gradient(black 96%,transparent)}
+.narrow.fighting :is(#mountains,#field){transform:translate(-916px,0) scale(2.06);mask-image:none}
 .narrow.camping :is(#mountains,#field){transform:translate(-916px,0) scale(2.06);mask-image:none}
 .narrow.packed :is(#mountains,#field){transform:translate(-18px,0);mask-image:linear-gradient(black 92%,transparent)}
 .narrow.cinema #field{transform:none}
@@ -1629,9 +1629,110 @@ dialog.inn8.cave11 {width:min(94vw,86vh,660px);height:fit-content;gap:9px;overfl
 .cave11 canvas{position:static;pointer-events:auto;height:auto;display:block;max-height:60dvh;object-fit:fill}
 
 </style>
-<meta name="application-version" content="11.0.0-rc.2">
+<style>
+:root{--ink:#38291c;--cream:#fff1d2;--pine:#133e38;--brass:#ffce58;--lift:0 2px 0 #976336}
+main :is(section.cream,#workbench,#card,#tactics,#recap).cream{
+ background:var(--cream);border:1px solid #fffcdf;border-radius:24px;color:var(--ink);
+ box-shadow:0 4px 0 #c79a61,0 14px 32px #1a211e40
+}
+main .cream button:is(.soft,.green,.teal),main .cream button:not([class]){
+ border:0;box-shadow:none;background:#ecd7b0;color:var(--ink)
+}
+main .cream button.teal{background:var(--pine);color:#fff8e3}
+main .cream button.green,main #go.hot{background:var(--brass);color:var(--ink);text-shadow:none;box-shadow:0 3px #ab631e}
+main .cream button:hover:enabled{outline:3px solid #128675;outline-offset:1px}
+main .cream button:active:enabled{outline:none;box-shadow:inset 0 2px #58260040}
+main #outfit .kitCell{background:#184b43;border:1px solid #39675b;box-shadow:none}
+main #outfit .kitCell.marked{background:#b68730;outline:2px solid #ffce58}
+main #outfit .kitCell.can{background:#378d68}
+main #outfit .kitCell:hover{background:#236f64}
+.swap13{font-weight:900;color:#0d695f}
+.tools13 summary{cursor:pointer;padding:13px 0;font-weight:900}
+.tools13 summary:hover{color:#117768}
+.steps13{display:inline-flex;gap:5px;margin-left:12px;align-items:center}
+.steps13 i{width:12px;height:12px;border-radius:50%;background:#c6b695;color:var(--pine);font:900 13px/12px var(--type)}
+.steps13 i.here{background:var(--brass);outline:2px solid var(--pine)}
+.steps13 i:last-child{background:none;font-size:18px}
+body:has(#reward13[open]) main :is(#controls,#meters,#ui){visibility:hidden}
+.trailSheet{
+ --paper:#fff1d2;--p:clamp(15px,2.4vw,28px);padding:0;width:min(540px,47vw);
+ margin:auto 5vw auto auto;border:0;border-radius:24px;overflow:auto;touch-action:pan-y;
+ max-height:94dvh;color:var(--ink);background:var(--paper);font:800 clamp(15px,1.4vw,18px)/1.4 var(--type);
+ box-shadow:0 4px #b97e40,0 15px 45px #17251e63
+}
+.trailSheet *{touch-action:pan-y}
+.trailSheet::backdrop{background:linear-gradient(90deg,#1525220d,#142e2b70)}
+.trailSheet header,.trailSheet footer,.rack13,.look13{padding:16px var(--p);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.trailSheet header,.rack13{background:var(--pine);color:var(--paper)}
+.trailSheet h2{margin:0;font-size:1.13em}
+.trailSheet header span{font-size:.81em;color:#ffdc81}
+.trailSheet button{background:none;border:none;border-radius:12px;box-shadow:none;color:inherit;padding:7px;min-height:44px;text-shadow:none;font-weight:900}
+.rack13{align-items:stretch;padding-top:3px;padding-bottom:20px;gap:4px}
+.rack13 button[aria-pressed]{flex:1 1 0;flex-direction:column;min-width:0;font-size:.85em;padding:7px 0;white-space:normal;overflow-wrap:anywhere}
+.rack13 button[aria-pressed=true]{background:#276256;box-shadow:0 4px var(--brass);color:#ffe299}
+.rack13 img{width:min(7vw,82px);aspect-ratio:1;object-fit:contain;pointer-events:none}
+.rack13 button[aria-pressed=true] img{transform:translateY(-4px) scale(1.09)}
+.rack13 button:not([aria-pressed]){color:#ffde8b}
+.look13{justify-content:flex-start;gap:18px;min-height:135px}
+.trailSheet p{margin:4px 0;font-size:.91em}
+.look13 strong{color:#116456;font-size:1.12em}
+.look13 small{color:#76522d}
+.patch13{display:grid;flex:none;width:24%;gap:3px;align-content:center;background:#123c36;border-radius:12px;padding:7px}
+.patch13 i{background:#306257;border-radius:18%;aspect-ratio:1}
+.patch13 .filled{background:#99b9a7}
+.patch13 .joined{background:#5bf1df}
+.patch13 .placed{background:var(--brass)}
+.trailSheet footer{border-top:1px solid #d6b68780;padding-block:12px 17px}
+.trailSheet .take13{background:#ffce58;box-shadow:0 4px #bc721e;padding:12px 18px;flex:0 0 60%;border-radius:18px}
+.trailSheet button:hover{background-color:#edd3a2}
+.trailSheet .take13:hover{background-color:#ffdc7d}
+.trailSheet .rack13 button:hover{background-color:#23594f}
+@media(max-aspect-ratio:6/5),(max-width:740px){
+ .trailSheet{width:min(95vw,520px);margin:auto auto max(3dvh,env(safe-area-inset-bottom)) auto}
+ .trailSheet::backdrop{background:linear-gradient(#15252205,#142e2b88)}
+ .rack13 img{width:min(16vw,75px)}
+ .trailSheet .rack13 button[aria-pressed]:focus-visible{outline:none}
+}
+@media(max-height:560px){
+ .trailSheet{width:min(94vw,530px);margin:auto}
+ .trailSheet header,.trailSheet footer,.rack13,.look13{padding-block:6px 10px}
+ .look13{min-height:0}
+ .rack13 img{width:44px}
+ .patch13{width:16%}
+}
+@media(prefers-reduced-motion:no-preference){
+ .motion13[open]{animation:unfold13 .22s ease-out}
+ .motion13 img{transition:transform .14s ease-out}
+ .motion13 .placed{animation:stitch13 .55s ease-out}
+ @keyframes unfold13{from{opacity:0;transform:translateY(18px)}}
+ @keyframes stitch13{from{transform:scale(.5);background:#fff}}
+}
+.trailSheet button{min-height:48px}
+.trailSheet button:focus:not(:focus-visible){outline:none}
+.trailSheet .rack13 button[aria-pressed]:focus-visible{outline:2px dashed #fff1d2;outline-offset:1px}
+.fan13{position:relative;display:flex;padding-left:53px;min-height:26px;align-items:center}
+.fan13 i{position:absolute;left:36px;top:calc(50% + var(--offset));width:11px;height:5px;border-radius:50%;background:#008472}
+body:has(#reward13[open]) #toast{visibility:hidden}
+@media(prefers-reduced-motion:no-preference){
+ .motion13 .fan13 i{animation:fan13 .52s ease-out}
+ @keyframes fan13{from{top:50%;left:0}}
+ .celebrate13>:not(canvas){animation:arrival13 .28s .50s backwards}
+ @keyframes arrival13{from{opacity:0;translate:0 6px}}
+}
+main.narrow.touch.fighting #controls #fightButtons.learning:not(.parrying) .techniques{width:82px!important;height:82px!important}
+main.narrow.touch.fighting #controls #fightButtons.learning:not(.parrying){gap:17px}
+main.narrow.touch.fighting #controls #fightButtons.learning:not(.parrying) [data-key=KeyJ]{background-color:#473622df}
+main.narrow.fighting #joystick{background:#133e3885;border-color:#fff4d9bd}
+main.narrow.fighting #joystick i{opacity:.92}
+main #guide #settingTools:has(.tools13[open]){display:block}
+main #guide #settingTools:has(.tools13[open]) button{min-height:56px;touch-action:pan-y}
+main #guide #settingTools .tools13{touch-action:pan-y}
+main #guide #settingTools summary{touch-action:pan-y;list-style-position:inside}
+
+</style>
+<meta name="application-version" content="13.0.0">
 <meta name="description" content="和五位冒險者一起出發。自由移動、閃避和戰鬥，在背包拼出專屬招式，探索五個國度。">
-<link rel="preload" href="assets/city.16d4d4024408ae6f.js" as="script">
+<link rel="preload" href="assets/city.7b84699e3b828a33.js" as="script">
 <style>#arrival{position:fixed;inset:0;z-index:4500;background:#f9f0df;color:#00777b;transition:opacity .28s}
 #arrival:not([hidden]){display:flex;align-items:center;justify-content:center;flex-direction:column;padding-bottom:min(9vh,11vw)}
 #arrival .parcel{position:relative;width:min(55vw,54vh,322px);aspect-ratio:408/440;mask-image:radial-gradient(ellipse closest-side,#000 92%,transparent 100%);mask-size:134% 134%;mask-position:center;mask-repeat:no-repeat}
@@ -1819,7 +1920,7 @@ dialog.inn8.cave11 {width:min(94vw,86vh,660px);height:fit-content;gap:9px;overfl
     <h3>選好旅裝</h3><p id="packHelp"></p>
     <h3>拼出招式</h3><p>輔助寶石與技能共邊就會發光。把質變寶石拖到亮框的技能或裝備上，可改變招式。用合成表預覽配方。</p>
     <h3>帶上補給</h3><p>藥水與開箱銅匙要放進背包才生效。暫存物品不會提供加成。</p>
-    <h3>整備與收藏</h3><p>清場免費四選一。最終首領才會留下永久物品。回城按 I 用金幣強化，再按 B 排入出發旅裝。合成只消耗當局副本。</p>
+    <h3>整備與收藏</h3><p>清場免費四選一，僅本趟有效。點選預覽後放入背包，也可直接拖放。電腦按 1–4 預選，Enter 確認。最終首領才會留下永久物品。回城按 I 用金幣強化，再按 B 排入出發旅裝。合成只消耗當局副本。</p>
    </div>
   </div>
  </div>
@@ -1828,9 +1929,10 @@ dialog.inn8.cave11 {width:min(94vw,86vh,660px);height:fit-content;gap:9px;overfl
    <button id="audio" class="settingSwitch" role="switch" aria-checked="true">遊戲聲音<span aria-hidden="true"></span></button>
    <button id="minimal" class="settingSwitch" role="switch" aria-checked="true">沉浸顯示<span aria-hidden="true"></span></button>
    <button id="tips" class="settingSwitch" role="switch" aria-checked="true">新手引導<span aria-hidden="true"></span></button>
+   <details class="tools13"><summary>測試工具</summary>
    <button id="autoPlay" class="settingSwitch" role="switch" aria-checked="false">AI 自動遊玩<span aria-hidden="true"></span></button>
    <button id="diagnostics" class="settingSwitch" role="switch" aria-checked="false">除錯模式<span aria-hidden="true"></span></button>
-   <p id="pilotNote">AI 會依流派選戰利品、重排背包、消耗材料合成、追蹤配方和選祝福，進度會自動保存。點「接手」可停止。</p>
+   <p id="pilotNote">AI 會依流派選戰利品、重排背包、消耗材料合成、追蹤配方和選祝福，進度會自動保存。點「接手」可停止。</p></details>
    <button id="slotSwap" class="settingLink">新手試玩存檔</button>
    <button id="fullscreen"  class="settingLink" hidden>全螢幕</button>
    <button id="inspect" class="settingLink">角色動作<i class="ink next" aria-hidden="true"></i></button>
@@ -2040,7 +2142,7 @@ window.farbound=(()=>{
 </section>
 <script>'use strict'
 ;(()=>{
- const release={"blocks":{"motion":["assets/motion.5b16c208436e8ef4.bin",1785696],"heroes":["assets/heroes.0ec9dbf9bc3cecd6.bin",1003377],"friends":["assets/friends.bed95f682220da6c.bin",365584],"visitors":["assets/visitors.fc8aa658cdfca360.bin",826648],"items":["assets/items.d7a0814e25a5bec4.bin",1505048]},"url":"assets/city.16d4d4024408ae6f.js","version":"11.0.0-rc.2"}
+ const release={"blocks":{"motion":["assets/motion.5b16c208436e8ef4.bin",1785696],"heroes":["assets/heroes.0ec9dbf9bc3cecd6.bin",1003377],"friends":["assets/friends.bed95f682220da6c.bin",365584],"visitors":["assets/visitors.fc8aa658cdfca360.bin",826648],"items":["assets/items.d7a0814e25a5bec4.bin",1505048]},"url":"assets/city.7b84699e3b828a33.js","version":"13.0.0"}
  const curtain=document.getElementById('arrival'),progress=document.getElementById('journeyProgress')
  const cue=document.getElementById('arrivalCue'),again=document.getElementById('resumeArrival')
  const stage=document.querySelector('main'),clip=curtain.querySelector('video')
