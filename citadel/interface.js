@@ -402,8 +402,8 @@ function renderRecap(){
  if(report.unlock)textLine(tips,report.unlock,'unlocked')
  if(birdCompanion()){
   const aid=run.rescue||run.revived||active('C05')?'減傷、補給':'減傷、補給與一次救援'
-  textLine(extra,'引路鳥同行　·　'+aid,'meal')
-  if(!isBoss()&&!tips.children.length)textLine(tips,'引路鳥同行　·　'+aid,'trailTip')
+  textLine(extra,'旅途守護　·　'+aid,'meal')
+  if(!isBoss()&&!tips.children.length)textLine(tips,'旅途守護　·　'+aid,'trailTip')
  }
  if(isBoss())textLine(tips,'首領　'+bossName()+'　·　'+bossHint(),'bossHint')
  else if(wave===5&&terrain.chapter===0)textLine(tips,'每擊倒 5 隻敵人，生命低於 55% 時自動補血。','bossHint')
@@ -480,7 +480,7 @@ function renderFinish(){
   if(!report?.claimed&&report?.options&&(report.options.length>1||report.repeat[0]))Lodge.cards(row)
   else if(q){
    node('b',row,Foundry.title(q))
-   node('small',row,'永久收藏　·　'+Foundry.lines(q))
+   node('small',row,'永久收藏 · 回城可裝備　'+Foundry.lines(q))
   }else node('b',row,report?.converted?'已換成 '+report.converted+' 琥珀':'下次取得收藏的機率提升')
  }else if(back)node('small',content,'可回到本區開戰前，每趟一次。')
  const ft=node('footer',content)

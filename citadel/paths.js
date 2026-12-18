@@ -43,7 +43,7 @@ const Footpaths=(()=>{
    for(let i=1;i<count;i++)if(!canWalk(x+i*dx/count,z+i*dz/count,r))return false
    return true
   }
-  function field(){
+  function field(safe=false){
    const queue=new Uint32Array(total),dist=new Int16Array(total),parent=new Int32Array(total),metres=new Float32Array(total)
    let count=0,c=0,end=-1,current=-1,ex=0,ez=0
    function find(x,z){
@@ -62,6 +62,12 @@ const Footpaths=(()=>{
       const q=k+nexts[j]
       if(!packed[q]||dist[q]>=0)continue
       if(j>3&&(!packed[k+nexts[j%2]]||!packed[k+nexts[j>5?3:2]]))continue
+      // A half-metre grid can straddle a notch in the bank. Both endpoints
+      // fit, but the interpolated mid-point can still block a walking body.
+      if(safe){
+       const a=node(k),b=node(q)
+       if(!canWalk((a.x+b.x)/2,(a.z+b.z)/2,.434))continue
+      }
       parent[q]=k;queue[count++]=q;dist[q]=dist[k]+1
       metres[q]=metres[k]+(j<4?1:Math.SQRT2)/Q
      }
@@ -97,7 +103,34 @@ const Footpaths=(()=>{
     reach(i)
     return dist[i]<0?-1:metres[i]
    }
-   return {find,steer,path,length}
+   // Resolve an isolated ledge only when leaving combat. Prefer a short
+   // step with line of sight over a closer point across a rock.
+   function landing(x,z){
+    const k=closest(x,z)
+    reach(k)
+    const here=node(k)
+    if(dist[k]>=0&&canWalk(x,z,.425)&&direct(x,z,here.x,here.z,.427))return {x,z}
+    let point=null,score=Infinity
+    for(let ring=0;ring<=20&&score>(ring-.75)/Q;ring++){
+     const consider=i=>{
+      if(!packed[i])return
+      reach(i)
+      if(dist[i]<0)return
+      const p=node(i),r=Math.hypot(x-p.x,z-p.z)
+      if(r>=score)return
+      const cost=r+(direct(x,z,p.x,p.z,.423)?0:2)
+      if(cost<score){score=cost;point=p}
+     }
+     const id=cell(x,z)
+     if(!ring)consider(id)
+     else for(let j=-ring;j<ring;j++){
+      consider(id+j-n*ring);consider(id-j+n*ring)
+      consider(id-ring-j*n);consider(id+ring+j*n)
+     }
+    }
+    return point||here
+   }
+   return {find,steer,path,length,landing}
   }
   function push(x,z,r=.415){
    let p=s.snap(x,z,r)
@@ -140,7 +173,7 @@ const Footpaths=(()=>{
    }
    return {x,z}
   }
-  return {packed,field,nearest:closest,canWalk,direct,push,slide,rebuild,hunt:field(),way:field()}
+  return {packed,field,nearest:closest,canWalk,direct,push,slide,rebuild,hunt:field(),way:field(true)}
  }
  return {network,node,cell,Q,n,h}
 })()

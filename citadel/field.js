@@ -227,7 +227,7 @@ function bearingMarkers(){
   if(trial.finish==null&&trial.point)guide(trial.point)
   return
  }
- if(leg.guide&&(!leg.active||leg.guide.site)&&(!Postbird.visible||leg.guide.site))guide(toGame(leg.guide))
+ if(leg.guide&&!leg.active&&!leg.danger&&!prefs.minimal)guide(toGame(leg.guide))
  let count=0
  const visibleThreats=prefs.minimal?mobs.filter(m=>m.hp>0&&!m.crystal).sort((a,b)=>dist(hero,a)-dist(hero,b)):mobs
  for(const m of visibleThreats){
@@ -269,9 +269,10 @@ function paintField(){
  world3D.frameAt(state,frameStep)
  GroundMarks.render(world3D)
  FirstSteps.frame(world3D)
+ LivingRim.frame(world3D)
  world3D.render()
  syncSites()
- Dungeons.draw();Wilds.draw();Schools.draw();Crossroads.draw();Hollows.draw()
+ Wilds.draw();Schools.draw();Crossroads.draw();Hollows.draw()
  if(ended())return
  if(atCamp()&&lab)paintDeparture()
  if(!lab&&!trial)window.TrailUI?.frame()

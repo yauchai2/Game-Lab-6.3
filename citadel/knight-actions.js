@@ -97,6 +97,15 @@ function advance(dt){
  const cadence=a.id==='C01'?((keys.KeyG) ? .76 : 1.115):a.id==='A02'?1.211:1
  a.t+=dt*cadence*(phase==='fight'?beatRate(a.id)*({A04:1.33,A05:1.33,D01:1.35,E01:1.55,E02:1.5,E03:1.5,C08:1.1,B01:1.5,B04:1.55,D04:1.2,E04:1.6,E06:1.4,E08:1.38}[a.id]||1):1)
  let index=Math.floor(a.t*20)
+ // Fast weapons can cross more than one keyframe in a simulation step.
+ // Emit intervening contacts once, including the last frame before recovery.
+ if(phase==='fight'&&['A04','A05','D01','D04'].includes(a.id)){
+  for(let j=a.index+1;j<Math.min(index,m.n);j++){
+   a.index=j
+   if(m.events[j])eventAt(m.events[j])
+   if(anim!==a)return
+  }
+ }
  if(index>=m.n){
   if(m.loop){a.t%=m.n/20;index=0}
   else if(phase==='lose'){a.index=m.n-1;return}
@@ -131,7 +140,19 @@ let stick=null,padMove=null,padAim=null,cursor=null,virtualAim=null,padKeys={},m
 let thumbStrike=null,autoStride=null
 let hitPause=0,cameraKick=0,skillSlot=0,screenPulse=0
 function holding(code){return keys[code]||padKeys[code]||mouseKeys[code]||touchKeys[code]}
-function clearActions(){
+function clearActions(keepWalk=false){
+ if(keepWalk){
+  for(const k of Object.keys(keys))if(!/^(Key[WASDG]|Arrow(Left|Right|Up|Down)|Shift(Left|Right)|Space)$/.test(k))delete keys[k]
+  padKeys={};mouseKeys={};touchKeys={}
+  padAim=cursor=virtualAim=thumbStrike=null
+  hero.pending=null
+  return
+ }
+ if(typeof fieldFingers!=='undefined'){
+  fieldFingers.clear();pinch=null
+  stickId=stickCenter=null
+  $('joystick').hidden=true
+ }
  Stride.clear()
  keys={};padKeys={};mouseKeys={};touchKeys={}
  stick=padMove=padAim=cursor=virtualAim=thumbStrike=goal=null
@@ -200,6 +221,7 @@ function readyMove(){
 }
 function action(code,aim,queued=false){
  if(phase!=='fight'||modal||!anim||clearing||trial?.finish!=null)return
+ leg.follow=false
  const h=hero,a=aim||manualAim(code==='KeyJ'&&keys.KeyJ)
  if(code==='Space'){
   if(anim.id==='E08'&&anim.index<14||anim.id==='E07'&&anim.index<13)return
@@ -258,12 +280,20 @@ function moveHero(dt){
    h.pending=null;action(code,a,true)
   }
  }
- if(x||y)goal=null
+ if(x||y){goal=null;leg.follow=false}
+ if(!camp&&leg.follow){
+  if(leg.active||leg.danger||holding('KeyJ')||holding('KeyL'))leg.follow=false
+  else{
+   const p=toMetres(h),via=walkmap.way.steer(p.x,p.z,2)
+   x=via.x-p.x;y=via.z-p.z
+  }
+ }
  if(goal){
   if(dist(goal,h)<6)goal=null
   else{const p=journey.next||goal;x=p.x-h.x;y=p.y-h.y}
  }
  const moving=!!(x||y),d=moving?facing(x,y):h.dir
+ if(camp&&moving&&!walking.includes(anim.id))playMove('A01',d)
  if(camp&&typeof campIdle==='function')campIdle(moving,dt)
  const slow=keys.KeyG
  // Allow steering as soon as the forward foot touches the ground.

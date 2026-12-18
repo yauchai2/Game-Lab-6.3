@@ -313,20 +313,33 @@ function paintSigil(s){
 }
 function paintBolt(p){
  if(p.moon)return paintMoon(p)
- const a=p.trail.map(b=>relativeScreen(p,b))
+ // Smaller echoes leave the main attack and enemy telegraphs legible.
+ const echo=!!p.event?.suppress,k=echo?.67:1
+ const a=(echo?p.trail.slice(-4):p.trail).map(b=>relativeScreen(p,b))
  ctx.save();ctx.translate(0,-36)
  ctx.lineJoin='round';ctx.lineCap='round'
  if(a.length){
   for(let i=0;i<a.length;i++){
    const u=(i+1)/a.length,b=a[i+1]||p
-   ctx.globalAlpha=.27+.67*u
-   line(ctx,a[i],b,p.color,1+u*14)
-   line(ctx,a[i],b,p.id==='G01'?'#ffdc53':'#baffff',1+u*5)
+   ctx.globalAlpha=k*(.27+.67*u)
+   line(ctx,a[i],b,p.color,1+u*14*k)
+   line(ctx,a[i],b,p.id==='G01'?'#ffdc53':'#baffff',1+u*5*k)
   }
  }
- ctx.globalAlpha=1;ctx.translate(p.x,p.y)
+ ctx.globalAlpha=echo?.89:1;ctx.translate(p.x,p.y)
  ctx.rotate(Math.atan2(p.vy*world3D.sn,p.vx))
- if(['longbow','shortbow','crossbow'].includes(p.arm)||['G15','G22'].includes(p.id)){
+ if(echo)ctx.scale(.82,.82)
+ if(p.arm==='sun'){
+  ctx.fillStyle=p.color;ctx.beginPath();ctx.moveTo(-16,-32)
+  ctx.quadraticCurveTo(43,0,-16,32);ctx.quadraticCurveTo(15,0,-16,-32);ctx.fill()
+  ctx.strokeStyle='#fffbdf';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-16,-32)
+  ctx.quadraticCurveTo(43,0,-16,32);ctx.stroke()
+ }else if(p.arm==='lance'){
+  line(ctx,{x:-43,y:0},{x:8,y:0},p.color,6)
+  ctx.fillStyle='#fffad6';ctx.beginPath();ctx.moveTo(31,0);ctx.lineTo(-12,-9)
+  ctx.lineTo(-5,0);ctx.lineTo(-12,9);ctx.fill()
+  line(ctx,{x:-7,y:0},{x:15,y:0},p.color,2)
+ }else if(['longbow','shortbow','crossbow'].includes(p.arm)||['G15','G22'].includes(p.id)){
   const L=p.arm==='longbow'?43:p.arm==='crossbow'?32:26
   line(ctx,{x:-L,y:0},{x:9,y:0},p.color,8)
   line(ctx,{x:-L,y:0},{x:9,y:0},'#fff9bb',3)
@@ -343,7 +356,8 @@ function paintBolt(p){
   for(let k=1;k<5;k++)dot(ctx,-k*9,Math.sin(p.t*32+k)*11,3.5-k*.46,2,p.color)
  }
  if(p.back)dot(ctx,0,0,16,16,'#aaffff',1.8)
- shine(ctx,2,0,12,p.color);ctx.restore()
+ if(!echo)shine(ctx,2,0,12,p.color)
+ ctx.restore()
 }
 function paintTarget(){
  if(!cursor&&!virtualAim&&!padAim&&!(keys.KeyG||hero.aimHint>elapsedFight))return

@@ -50,6 +50,10 @@ function validate(s){
   })))return false
  }else if(!s.inventory.every(i=>cells(i).every(([x,y])=>openCell(x,y)&&!at(x,y,i,s.inventory))))return false
  const draft=s.run
+ if(draft.flourish!=null||draft.lastPick!=null){
+  if(!Number.isInteger(draft.lastPick)||draft.lastPick<2||draft.lastPick>s.wave||
+     !Number.isInteger(draft.flourish)||draft.flourish<1||draft.flourish>Math.min(11,draft.lastPick-1))return false
+ }
  if(draft.road9!=null&&(!Number.isInteger(draft.road9.wave)||draft.road9.wave<3||draft.road9.wave>s.wave||!Number.isInteger(draft.road9.kind)||draft.road9.kind<0||draft.road9.kind>6))return false
  if(draft.hunt9!=null&&!['G','S','W'].includes(draft.hunt9))return false
  if(draft.school9!=null&&(!Number.isInteger(draft.school9)||draft.school9<0||draft.school9>4))return false
@@ -169,6 +173,11 @@ function buyAllowed(){
 function pay(){
  if(storeItem?.uid===-1)storeItem.uid=nextId++
  bought=offers[offer]
+ // Award once on the same undoable transaction as the pick (including a socket).
+ if(!lab&&!trial&&run.lastPick!==wave){
+  run.flourish=Math.min(11,(run.flourish||0)+1)
+  run.lastPick=wave
+ }
  FieldNotes.mark('choice',{id:bought,shown:[...offers],held:inventory.map(i=>i.id),roll:marketRoll})
  sound('pick')
 }
@@ -245,6 +254,18 @@ function finishPlacement(i,buy,slot){
  changed()
  if(inside(i)&&typeof ringPlacement==='function')ringPlacement(i,linked)
  if(buy&&!window.TrailUI?.active())say('已選取 '+nameOf(i)+(slot>=0?'，暫存中':'，已上陣'))
+ return true
+}
+// A completely full loadout must not block the road. Convert only the
+// unclaimed field reward. Nothing the player already owns can be consumed.
+function salvageReward(i){
+ if(lab||trial||!buyAllowed()||!i||i!==storeItem||stash.includes(null))return false
+ const p=TrailUI.plan(offer)
+ if(p.host||p.q||p.slot>=0)return false
+ checkpoint();pay();materials.M01++
+ resetChoice();bagOpen=false;shopAction('B07');changed()
+ TrailUI.reopen()
+ sound('forge');say(db.M01.name+' +1')
  return true
 }
 function sendToStash(i){

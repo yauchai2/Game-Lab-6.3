@@ -78,7 +78,7 @@ const Town=(()=>{
   if(!track)return null
   map.walk.hunt.find(track.x,track.z)
   const q=map.walk.hunt.steer(where.x,where.z,2.74)
-  return {...q,h:1.64,mode:'letter'}
+  return {...q,h:.25,mode:'letter',point:q,origin:where,waiting:true}
  }
  function toggleMail(){
   if(track){track=null;say('已停止帶路');return}
@@ -99,7 +99,7 @@ const Town=(()=>{
   return q.d<2.17?q.p:null
  }
  function visit(){
-  if(Postbird.atForge&&Spring.ready())return interact('font')
+  if(Waywind.atForge&&Spring.ready())return interact('font')
   const q=nearest()
   if(q?.role)GuildHall.open(q.role)
   else if(q)interact(q.id)
@@ -117,7 +117,7 @@ const Town=(()=>{
   map.walk.hunt.find(exit.x,exit.z)
   const next=map.walk.hunt.steer(where.x,where.z,2.65)
   const d=distance(next,where)||1,k=Math.min(d,2.38)/d
-  return {x:where.x+(next.x-where.x)*k,z:where.z+(next.z-where.z)*k,h:1.35,mode:'town',point:next,origin:where,waiting:!to&&idle>4}
+  return {x:where.x+(next.x-where.x)*k,z:where.z+(next.z-where.z)*k,h:.26,mode:'town',point:next,origin:where,waiting:!to&&idle>4}
  }
  let hoverId=null
  function unhover(){hoverId=null}
@@ -135,9 +135,10 @@ const Town=(()=>{
    if(preview)hoverId='gate'
    return command('城門鐘',()=>interact('gate'),'啟程')
   }
-  if(Postbird.hit(p)&&Postbird.atForge&&Spring.ready())return command('引路鳥',()=>interact('font'),'強化裝備')
-  if(Postbird.hit(p))return track?command('引路鳥',()=>aim(track),'找信件'):
-   command('引路鳥',lead,'跟到城門')
+  if(Waywind.hit(p)&&!hitAt(where,.84,.88)){
+   if(Waywind.atForge&&Spring.ready())return command('廣場噴泉',()=>interact('font'),'強化裝備')
+   return track?command('信件小徑',()=>aim(track),'找信件'):command('金葉小徑',lead,'前往城門')
+  }
   const person=roles.find(q=>hitAt(q,.88,.9))
   if(person)return command(guild[person.role].name,()=>{
    if(pausedJourney||!prefs.minimal)GuildHall.open(person.role)
@@ -230,7 +231,10 @@ const Town=(()=>{
  function marks(){
   if(modal||showingPanel())return
   const w=world3D,t=w.clock
-  Postbird.tool(ctx,w)
+  if(Waywind.atForge){
+   const p=w.project(CityMap.source.x,CityMap.source.z,2.26)
+   shine(ctx,p.x,p.y,prefs.motion?14+4*Math.sin(t*3):14,'#ffe393')
+  }
   if(prefs.minimal&&distance(where,CityMap.gate)<4){
    const bell=w.project(CityMap.gate.x,CityMap.gate.z+.8,3.18)
    const n=prefs.motion?(t%2.7)/2.7:0

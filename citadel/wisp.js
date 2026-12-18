@@ -1,166 +1,225 @@
 'use strict'
-// Small, fully modelled guide. Each surface is shaded once in toy-space. It is
-// intentionally independent of the shadow-camera pass and has no hit volume.
-const Postbird=(()=>{
- let root,left,right,eyes,body,time=0,life=0,mode='',target=null
+// Keep navigation inside the scene. The livery of the bell court carries
+// through the landscape as wind-blown leaves, never as a follower or HUD pin.
+const Waywind=(()=>{
  const T=THREE
- function pearl(parent,geo,color){
-  const a=geo.getAttribute('normal'),b=new Float32Array(a.count*3)
-  const c=new T.Color(color),lit=new T.Color(),sun=new T.Color('#fff2bd')
-  for(let i=0;i<a.count;i++){
-   const light=Math.min(1,Math.max(0,.31-.31*a.getX(i)+.6*a.getY(i)+.55*a.getZ(i)))
-   lit.copy(c).multiplyScalar(.41+.69*light).lerp(sun,light**4*.39).toArray(b,i*3)
-  }
-  geo.setAttribute('color',new T.BufferAttribute(b,3))
-  const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true}))
-  parent.add(mesh)
+ let spray,target=null,fade=0,hot=false,time=0
+ const dots=[]
+ function scatter(w){
+  const b=new Sculpt.Form(420)
+  // A dark underside keeps the leaf readable on pale sand and snow.
+  b.leaf(0,-.028,-.34,0,.73,.219,.13,.05,'aa5418',0,.27,6)
+  b.leaf(0,0,-.33,0,.71,.202,.134,.065,(t,j)=>j===0?'fff7b4':j<0?'f79c10':'ffdd31',0,.27,6)
+  b.rod([0,-.016,-.42],[0,.13,.07],.023,'914611',5,.009)
+  const mesh=batch(w,b,'flowersFall',12)
   return mesh
  }
- function sculpt(w){
-  root=new T.Group();root.name='mailfinch';root.visible=false;w.scene.add(root)
-  time=life=0;mode='';target=null
-  body=new T.Group();root.add(body)
-  const part=(p,c,x,y,z,u,v,t,r=0)=>{
-   const m=pearl(p,new T.SphereGeometry(1,12,8),c)
-   m.position.set(x,y,z);m.scale.set(u,v,t);m.rotation.z=r;return m
-  }
-  // Mail finch. The cap, neckerchief and two little tail feathers remain
-  // legible at the normal walking camera. The facing rig follows the route.
-  part(body,'#087985',0,.015,0,.302,.29,.234)
-  part(body,'#fff3bf',0,-.064,.091,.245,.211,.162)
-  part(body,'#12969c',0,.128,.073,.284,.211,.162)
-  part(body,'#e8432f',0,-.118,.084,.265,.069,.222,-.068)
-  part(body,'#ffbc2e',0,-.121,.303,.057,.058,.032)
-  part(body,'#ff6848',.238,-.144,.027,.179,.048,.059,.213)
-  part(body,'#6eaf22',-.068,.325,.025,.065,.149,.07,.806)
-  part(body,'#a8d72c',.045,.334,.013,.062,.12,.074,-.46)
-  part(body,'#db6522',0,.004,.261,.063,.058,.063)
-  part(body,'#ffac22',0,.027,.259,.084,.042,.079)
-  eyes=new T.Group();body.add(eyes);eyes.position.y=.069
-  for(const d of [-1,1]){
-   part(body,'#fff5d8',d*.108,.057,.19,.108,.117,.066)
-   part(eyes,'#302121',d*.107,0,.253,.038,.063,.024)
-   part(eyes,'#fffeed',d*.107-.012,.029,.277,.013,.016,.009)
-   part(body,'#fa8656',d*.166,-.011,.241,.045,.026,.017)
-   part(body,'#ffad1f',d*.087,-.258,.074,.063,.055,.09)
-   part(body,'#055f6a',d*.126,-.23,-.094,.074,.129,.06,d*.35)
-   const g=new T.Group();body.add(g);g.position.set(d*.251,.011,-.021)
-   if(d<0)left=g;else right=g
-   part(g,'#128898',d*.105,.029,.011,.174,.077,.084,d*.32)
-   part(g,'#1abdb3',d*.113,.086,0,.19,.058,.073,d*.397)
-   part(g,'#fef2ba',d*.116,-.043,0,.139,.05,.047,d*.167)
-  }
+ function batch(w,b,id,n){
+  const g=b.mesh(),m=new T.InstancedMesh(g,Paintbox.form(w.uniform,id),n)
+  const colors=new T.InstancedBufferAttribute(new Float32Array(n*3).fill(1),3)
+  colors.setUsage(T.DynamicDrawUsage)
+  g.setAttribute('variety',colors)
+  m.count=0;m.name=id;m.frustumCulled=false;m.visible=false
+  m.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  m.layers.enable(1)
+  w.scene.add(m)
+  return m
  }
-
- // Tiny gold prints lead the eye to the bird. Their position is derived from
- // the next clear navigation segment. Never point through a wall or across water.
- let prints=null,glow=0
- function breadcrumbs(w,goal,dt){
-  if(prints&&prints.parent!==w.scene){prints=null;glow=0}
-  const on=['town','road'].includes(goal?.mode)&&goal.origin&&goal.point&&
-    (goal.waiting||!prefs.minimal&&profile.clears===0&&!Stride.held())
-  if(!on&&(!prints||!glow))return
-  if(!prints){
-   prints=new T.Group();prints.name='finch tracks';w.scene.add(prints)
-   const sole=new T.Shape()
-   sole.moveTo(-.106,-.038);sole.bezierCurveTo(-.119,.18,.119,.18,.106,-.038)
-   sole.bezierCurveTo(.07,-.14,-.07,-.14,-.106,-.038)
-   const toe=new T.Shape()
-   toe.absellipse(0,.213,.088,.052,0,Math.PI*2)
-   const boot=new T.ShapeGeometry([sole,toe],7)
-   const gold=new T.MeshBasicMaterial({color:'#fff4ab',transparent:true,depthWrite:false,side:T.DoubleSide})
-   const rim=new T.MeshBasicMaterial({color:'#bf7505',transparent:true,depthWrite:false,side:T.DoubleSide})
-   for(let i=0;i<6;i++){
-    const pivot=new T.Group()
-    for(let j=0;j<2;j++){
-     const foot=new T.Mesh(boot,j?gold:rim)
-     foot.rotation.x=Math.PI/2;foot.scale.setScalar(j?1:1.24)
-     foot.position.y=j?.022:0;foot.renderOrder=3+j
-     foot.material.forceSinglePass=true
-     pivot.add(foot)
-    }
-    prints.add(pivot)
-   }
-  }
-  const was=glow
-  glow=prefs.motion?bound(glow+dt*(on?4:-6),0,1):Number(!!on)
-  prints.visible=glow>0
-  if(glow!==was){
-   const [rim,gold]=prints.children[0].children
-   rim.material.opacity=.65*glow;gold.material.opacity=.96*glow
-  }
-  if(!on)return
-  const p=goal.origin,next=goal.point
-  const dx=next.x-p.x,dz=next.z-p.z,dist=Math.hypot(dx,dz)
-  if(dist<1.3){prints.visible=false;return}
-  const x=dx/dist,z=dz/dist,turn=Math.atan2(x,z),a=Math.min(4.05,dist)
-  let count=0
-  for(const obj of prints.children){
-   const k=count++,span=.96+k*.49,side=k%2?1:-1
-   if(!(obj.visible=span<a))continue
-   const px=p.x+span*x+side*z*.136,pz=p.z+span*z-side*x*.136
-   obj.position.set(px,w.data.height(px,pz)+.12,pz)
-   obj.rotation.y=turn+.14*side
-   const light=prefs.motion?Math.pow((Math.cos(time*6-k*.85)+1)*.5,4):.45
-   obj.scale.setScalar((1.02+.32*light)*(goal.waiting?1.13:.84))
-  }
- }
- function paint(w,goal,dt){
-  if(!w||!w.data)return
-  breadcrumbs(w,goal,dt)
-  if((!root||root.parent!==w.scene)&&!goal)return
-  if(!root||root.parent!==w.scene)sculpt(w)
-  if(!goal&&life===0)return
+ function paint(w,q,dt){
+  if(!w?.data)return
+  dots.length=0
+  if(spray?.parent!==w.scene){spray=target=null;fade=0;hot=false}
+  if(!spray&&!q)return
+  spray??=scatter(w)
   if(!modal)time+=dt
-  life=prefs.motion?bound(life+(goal?3.45:-4.45)*dt,0,1):Number(!!goal)
-  root.visible=life>0
-  if(!root.visible){mode='';target=null;return}
-  if(goal&&mode!==goal.mode){
-   mode=goal.mode
-   if(!target)target={...goal}
+  const moving=prefs.motion&&!modal
+  if(q&&q.mode!=='gate')target=q
+  else q=null
+  fade=moving?bound(fade+dt*(q?5:-6),0,1):Number(!!q)
+  spray.visible=!!(fade&&target)
+  if(!spray.visible){hot=false;target=null;return}
+  const p=target.origin,next=target.point
+  const dx=next.x-p.x,dz=next.z-p.z,span=Math.hypot(dx,dz)||.01
+  const x=dx/span,z=dz/span,angle=Math.atan2(x,z),len=Math.min(span,6.7)
+  const quiet=!target.waiting&&!hot&&target.mode==='road'
+  const n=Math.min(11,Math.max(3,Math.ceil(len*1.52)))
+  const colors=spray.geometry.getAttribute('variety')
+  const letter=target.mode==='letter'||target.site
+  const start=Math.min(.95,len*.35)
+  spray.count=0
+  for(let i=0;i<n;i++){
+   const u=(i/n+(moving?time*.49:.5/n))%1
+   const crest=Math.sin(u*PI),r=start+(len-start)*u
+   const t=moving?time*4:0
+   const sideways=(.09+.12*crest)*Math.sin(r*3.5+t*.56+i)
+   const xx=p.x+r*x+sideways*z,zz=p.z+r*z-sideways*x
+   const h=.19+crest*(.45+.23*Math.sin(t+i*2.4))
+   const size=fade*(.34+.66*crest)*(hot?1.43:quiet?.9:1.16)*Math.min(1,span)
+   const m=Sculpt.transform(xx,w.data.height(xx,zz)+h,zz,angle+.22*Math.sin(i+t),-.07,.61*Math.sin(t+i),size)
+   spray.setMatrixAt(i,m)
+   colors.setXYZ(i,letter?.42:1.18,hot?1.43:1.12,letter?2.1:hot?1.48:1)
+   spray.count++
+   if(q&&fade>.22)dots.push(w.project(xx,zz,h))
   }
-  const t=prefs.motion?time:0
-  if(goal&&target){
-   const gap=Math.hypot(goal.x-target.x,goal.z-target.z)
-   const u=!prefs.motion||gap>5?1:1-Math.exp(-dt*(goal.mode==='road'?14:7.5))
-   for(const k of ['x','z','h'])target[k]+=(goal[k]-target[k])*u
-  }
-  const {x,z,h}=target
-  root.position.set(x,w.data.height(x,z)+h+.126*Math.sin(t*3.144)+.5*(1-life),z)
-  root.quaternion.copy(w.camera.quaternion)
-  const drive=goal?bound((goal.x-x)*.14,-.35,.35):0
-  body.rotation.set(.09+.05*Math.sin(t*3.87),drive+.18*Math.sin(t*2.16),-.056-drive+.09*Math.cos(t*2.38))
-  const wing=.21+.5*Math.sin(t*13.98)
-  left.rotation.z=-wing;right.rotation.z=wing
-  eyes.scale.y=Math.min(1,.075+Math.abs(t%3.4-2.86)*19)
-  const k=life*life*(3-2*life)+.138*Math.sin(life*Math.PI)
-  root.scale.setScalar(k*(.94+.04*Math.sin(t*4.7))*(mode==='road'?(goal?.waiting?1.38:1.17):(narrow?1.19:1.125)))
-  w.shadowFoot(x,z,.51,.36,.54*k)
- }
- // A small painted tool, anchored to the bird in screen space. New
- // Object3D/Geometry UUIDs consume Math.random() on this Three.js build
- // and would change the seed for the next outing merely by opening town.
- function tool(c,w){
-  if(mode!=='spring'||!root?.visible||root.parent!==w.scene||!target)return
-  const {x,y,z}=root.position,p=w.project(x,z,y-w.data.height(x,z))
-  const u=root.scale.x*w.units
-  c.save()
-  c.translate(p.x+u*.055,p.y+u*.395)
-  c.rotate(.71+(prefs.motion?.06*Math.sin(time*3):0))
-  c.scale(u/40,u/40)
-  rounded(c,-2.9,-8,5.8,19,2.4,'#853911')
-  rounded(c,-1.8,-5,2.1,14,1,'#d98832')
-  rounded(c,-9,-12,18,11,3,'#a9510a')
-  rounded(c,-9,-13,18,10,3,'#ffb613')
-  rounded(c,-8,-12,16,3,1.5,'#ffed86')
-  for(const d of [-10,5])rounded(c,d,-14,5,12,2,'#ffdb53')
-  c.restore()
+  spray.instanceMatrix.needsUpdate=colors.needsUpdate=true
  }
  function hit(p){
-  if(!root?.visible||root.parent!==world3D?.scene||!target||life<.32)return false
-  const q=world3D.project(target.x,target.z,target.h)
-  return Math.hypot(p.x-q.x,p.y-q.y)<Math.max(19,world3D.units*.82)
+  return !!p&&!!dots.length&&dots.some(a=>Math.hypot(a.x-p.x,a.y-p.y)<Math.max(20,world3D.units*.53))
  }
- return {paint,hit,tool,get atForge(){return mode==='spring'&&this.visible&&life>.32},get visible(){return !!root?.visible&&root.parent===world3D?.scene}}
+ function hover(p){hot=hit(p);return hot}
+ return {paint,hit,hover,batch,get visible(){return !!dots.length},get atForge(){return target?.mode==='spring'&&this.visible}}
 })()
 
+// One instanced mesh per landscape. The base of each piece sits just outside
+// the playable edge. A ridge is low on the flanks and tallest across roads.
+const LivingRim=(()=>{
+ let mesh,points,zone,last
+ const scale=new THREE.Vector3()
+ function sculpt(chapter){
+  const b=new Sculpt.Form(137)
+  switch(chapter){
+   case 0:
+    // Two woven roots. One breaks into fresh leaf sprays at the crown.
+    b.tube([[-.79,-.28,0],[-.59,.34,-.04],[-.24,.52,.08],[.22,.26,.15],[.54,.43,0],[.8,-.22,0]],
+      [.3,.24,.216,.24,.21,.28],'86502f',9,0,1,.068)
+    b.tube([[-.57,-.21,.14],[-.32,.22,.12],[.07,.56,-.076],[.44,.68,0],[.71,1.04,.14]],
+      [.28,.2,.153,.108,.013],'b37237',8,0,1,.061)
+    b.tube([[-.04,.5,.02],[-.23,.78,.03],[-.2,1.11,.076]],[.14,.09,.008],'835332',7)
+    for(let i=0;i<6;i++)b.leaf(.3-.09*i,.58+.021*i,0,i*2.4,.51,.19,.22+.18*(i%2),.12,i%2?'9fd33f':'439942',.043)
+    break
+   case 1:{
+    // Sweep one continuous crest across the deck. The profile curls back
+    // toward the beach, so the foam is visible from either end of a bridge.
+    const profile=[
+     [-.31,-.53,'176396'],[.08,-.39,'178abc'],[.35,-.09,'17bec6'],
+     [.59,-.065,'1bced0'],[.78,-.24,'56e8de'],[.71,-.51,'9afcf1'],
+     [.79,-.59,'fffef4'],[.98,-.49,'f4ffff'],[1.12,-.22,'c7ffff'],
+     [1.04,.025,'54e8ec'],[.79,.24,'17c4dc'],[.46,.39,'0d9dc8'],
+     [.07,.54,'197eb2'],[-.31,.64,'1c6790']
+    ]
+    const {V}=Sculpt,l=profile.length
+    const point=(u,j)=>{
+     const [y,z]=profile[j],tip=Math.max(0,y)
+     const level=.88+.147*Math.cos(u*TAU)+.073*Math.sin(u*TAU*2)
+     return V(u*1.83+tip*.082,y*level,z+tip*.12*Math.sin(u*TAU+.42))
+    }
+    for(let i=0;i<=14;i++){
+     const u=i/14-.5
+     for(let j=0;j<l;j++){
+      const dy=point(u,Math.min(j+1,l-1)).sub(point(u,Math.max(0,j-1)))
+      const dx=point(u+.01,j).sub(point(u-.01,j))
+      const a=b.pt(point(u,j),dy.cross(dx).normalize(),profile[j][2])
+      if(i&&j)b.quad(a-l-1,a-l,a,a-1)
+     }
+    }
+    for(const side of [-1,1]){
+     const base=side===-1?0:14*l
+     for(let a=0;a<l/2-1;a++){
+      const q=[a,a+1,l-a-2,l-a-1].map(k=>base+k)
+      b.quad(...(side===1?q:q.reverse()))
+     }
+    }
+    for(const [u,r] of [[-.39,.17],[-.24,.19],[-.1,.155],[.06,.26],[.23,.16],[.37,.14]]){
+     const p=point(u,7)
+     b.orb(p.x,p.y-.021,p.z+.037,r*1.19,r*.64,r*.89,'f5ffff',7,4)
+    }
+    for(const [x,y,z,r] of [[-.36,1.22,-.58,.071],[.2,1.43,-.26,.06],[.52,1.02,-.69,.095],[.31,.78,-.82,.044]]){
+     b.orb(x,y,z,r,1.24*r,r,'abffff',6,4)
+    }
+    break
+   }
+   case 2:
+    // Mycelium twists under a group of luminous spotted caps.
+    b.tube([[-.88,-.13,0],[-.5,.29,0],[0,.19,-.08],[.44,.22,.08],[.91,-.04,0]],[.13,.24,.2,.24,.1],'684a89',7)
+    for(const i of [-1,0,1]){
+     const x=i*.51,h=i===0?1.07:i<0?.61:.43,k=i===0?1:.71
+     b.rod([x*.8,-.12,0],[x,h,0],.22*k,'ebc2f2',8,.12)
+     b.orb(x,h-.026,0,.47*k,.12*k,.43*k,'ffdaac',10,5)
+     b.orb(x,h+.10,0,.49*k,.279*k,.45*k,i?'8250b9':'bc58cf',11,6)
+     for(let j=0;j<4;j++)b.orb(x+.26*k*Math.cos(j*1.57),h+.10+.23*k,.24*k*Math.sin(j*1.57),.074*k,.048*k,.069*k,'fff2ae',6,4)
+    }
+    break
+   case 3:
+    for(const i of [-1,0,1]){
+     const x=i*.485,h=i===0?1.68:i<0?.91:1.22
+     b.tube([[x,-.24,0],[x,.14,0],[x*1.13,h*.61,0],[x*1.39,h,-.1]],[.42,.37,.267,.005],
+      (k,t)=>t>.96?'f3ffff':t>.5?k%2?'b3efff':'72bfef':k%2?'5098dc':'346bba',5)
+    }
+    b.orb(.04,.068,.11,.85,.192,.33,'e3f4ff',10,5,.14)
+    break
+   case 4:
+    // A row of sun-temple stones hangs over the cloud bridge.
+    b.box(0,.065,0,1.57,.36,.61,'aca2ae',.065)
+    b.box(0,.31,0,1.49,.135,.5,'de9932',.036)
+    b.box(0,.69,0,1.34,.58,.419,'fbebca',.065)
+    b.box(0,1,0,1.43,.114,.51,'e8b34e',.032)
+    b.box(0,1.126,0,.47,.165,.431,'ffe795',.027)
+    for(const s of [-1,1]){
+     b.scope(Sculpt.transform(0,.707,s*.222,0,0,PI*.25),()=>{
+      b.box(0,0,0,.39,.39,.066,'ce8c25',.038)
+      b.box(0,0,s*.054,.244,.244,.094,'52dcca',.025)
+     })
+    }
+  }
+  return b
+ }
+ function layout(w,q){
+  const ch=journey.chapter
+  if(mesh?.parent!==w.scene)mesh=Waywind.batch(w,sculpt(ch),'wallRim',128)
+  zone=q;points=[];last=leg
+  const edge=q.r-.65,r=edge+.31,n=Math.ceil(TAU*r/1.42)
+  const roads=[]
+  for(const road of terrain.routes){
+   if(road.from!==q.i&&road.to!==q.i)continue
+   let best=null,gap=Infinity
+   for(const s of road.line){
+    const d=Math.abs(Math.hypot(s.x-q.x,s.z-q.z)-r)
+    if(d<gap){gap=d;best=s}
+   }
+   if(best&&gap<2)roads.push(best)
+  }
+  const rand=Atlas.rng(151+q.i*347+ch),organic=ch!==4
+  for(let j=0;j<n;j++){
+   const a=TAU*j/n,dx=Math.sin(a),dz=Math.cos(a)
+   const x=q.x+r*dx,z=q.z+r*dz
+   // Do not erect a second wall in a river, over a cliff or through buildings.
+   if(!terrain.can(x,z,.08)||!terrain.can(x-dx*.54,z-dz*.54,.03)||!island.clear(x,z,.095))continue
+   const portal=roads.some(p=>Math.hypot(p.x-x,p.z-z)<3.9)
+   const v=.82+rand()*.27,offset=organic?(rand()-.5)*.36:0
+   const turn=organic?(rand()-.5)*(ch===2?.94:ch===3?.58:.32):0
+   const bend=organic?(rand()-.5)*(ch===3?.45:.23):0
+   const height=organic?(portal?(ch===1?1.34:1.15):.60)*(.74+.48*rand()+.18*Math.cos(a*9)):portal?1.22:.65
+   points.push({x:x+dx*offset,z:z+dz*offset,y:terrain.height(x,z),a,turn,bend,scale:height,
+    width:organic?1+rand()*.13:1,v,phase:rand()*TAU,u:j/n})
+  }
+ }
+ function frame(w){
+  if(!leg.active||lab||trial||phase!=='fight'){
+   if(mesh)mesh.visible=false
+   last=null;return
+  }
+  const q=destination(),ch=journey.chapter
+  if(zone!==q||last!==leg||mesh?.parent!==w.scene)layout(w,q)
+  const age=elapsedFight-(leg.closedAt||0),motion=prefs.motion
+  const t=motion?w.clock:0
+  const tint=mesh.geometry.getAttribute('variety')
+  let count=0
+  for(const p of points){
+   const dx=p.x-w.x,dz=p.z-w.z
+   if(Math.abs(dx)>w.width*.61+2||Math.abs(dz)>w.width*.82+3)continue
+   const k=motion?Atlas.smooth(clearing?(clearing-.17*p.u)/.46:(age-.26*p.u)/.45):1
+   if(k<=0)continue
+   const sway=Math.sin(t*2.8+p.a*13+p.phase*.32)
+   const s=k*p.scale*(1+(ch===1?.26:ch===2?.055:0)*sway)
+   const lift=ch===4?.044*(1+sway):0
+   const rise=(1-k)*(ch===4?-1.27:ch===3?-.76:-.22)
+   // Pack only visible instances. Keep the original colours when the camera pans.
+   tint.setXYZ(count,p.v,ch===2?p.v*(1+.16*Math.sin(p.phase)):p.v,ch===0?p.v*.91:p.v)
+   const pose=Sculpt.transform(p.x,p.y+rise+lift,p.z,p.a+p.turn,ch===1?-.18*sway:0,p.bend)
+   mesh.setMatrixAt(count++,pose.scale(scale.set(p.width,s,1)))
+  }
+  tint.needsUpdate=true
+  mesh.visible=!!count;mesh.count=count;mesh.instanceMatrix.needsUpdate=true
+ }
+ return {frame}
+})()

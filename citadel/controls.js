@@ -161,7 +161,7 @@ function landscapeDown(e,sign=null){
  fieldFingers.set(e.pointerId,{x:e.clientX,y:e.clientY,left,sign,ox:e.clientX,oy:e.clientY})
  if(fieldFingers.size===2){
   pinch={zoom:prefs.zoom,span:fingerSpan()}
-  stickId=stickCenter=stick=null;restStick()
+  stickId=stickCenter=stick=null;Stride.touch(0);restStick()
  }else if(fieldFingers.size===1&&phase==='fight'&&left&&stickId===null)touchStart(e)
 }
 function landscapeDrag(e){
@@ -171,7 +171,13 @@ function landscapeDrag(e){
  if(pinch&&fieldFingers.size===2){
   prefs.zoom=bound(pinch.zoom*pinch.span/fingerSpan(),.7,1.59)
   journey.zoomAt=elapsed
- }else if(!pinch&&e.pointerId===stickId)touchMove(e)
+ }else if(!pinch){
+  if(atCamp()&&!p.sign&&stickId===null&&Math.hypot(p.x-p.ox,p.y-p.oy)>10){
+   touchStart({pointerId:e.pointerId,clientX:p.ox,clientY:p.oy})
+   p.walked=true;goal=null
+  }
+  if(e.pointerId===stickId)touchMove(e)
+ }
 }
 // A tap is resolved here on pointerup so we can distinguish a sign, a pinch
 // and a walk. Some browsers subsequently hit-test the compatibility click
@@ -196,7 +202,7 @@ function landscapeUp(e){
  fieldFingers.delete(e.pointerId)
  if(pinch){
   if(!fieldFingers.size){pinch=null;saveSettings()}
- }else if(e.type==='pointerup'&&!modal){
+ }else if(e.type==='pointerup'&&!modal&&!p.walked){
   if(p.sign){
    if(Math.hypot(p.ox-e.clientX,p.oy-e.clientY)<18&&!p.sign.hidden)p.sign.click()
    return
@@ -208,6 +214,7 @@ function landscapeUp(e){
    if(!brushScene(pos,true)){constrain(pos);goal=pos;rustle(pos.x,pos.y);sound('leaf',pos.x)}
   }else if(phase==='fight'){
    if(Wander.onHero(pos.screen)&&Math.hypot(p.ox-p.x,p.oy-p.y)<12&&!leg.danger)TravelMenu.open()
+   else if(Math.hypot(p.ox-p.x,p.oy-p.y)<12&&TrailUI.resume(pos.screen))return
    else if(!p.left)action('KeyJ',nearbyAim()||viewAim(pos.screen))
   }
  }
@@ -247,7 +254,9 @@ field.onpointerdown=e=>{
   return
  }
  if(phase!=='fight')return
- e.preventDefault();field.setPointerCapture(e.pointerId)
+ e.preventDefault()
+ if(e.button===0&&!e.ctrlKey&&TrailUI.resume(pos.screen))return
+ field.setPointerCapture(e.pointerId)
  cursor=pos.screen
  combatMouse(secondary(e)?2:e.buttons||[1,4,2][e.button]||0,true)
 }
@@ -268,16 +277,23 @@ field.onpointermove=e=>{
  if(!initialized||modal)return
  if(e.pointerType==='touch'){landscapeDrag(e);return}
  if(atHome()&&atCamp()){
-  const hit=Town.hit(point(e,'field'),true,true)
+  const pt=point(e,'field'),hit=Town.hit(pt,true,true)
+  Waywind.hover(pt)
   field.style.cursor=hit?'pointer':''
   townHover.set(e,hit)
   return
  }
- if(atCamp()){brushScene(picker(point(e,'field')));return}
+ if(atCamp()){
+  const pt=point(e,'field')
+  field.style.cursor=Waywind.hover(pt)||Wander.onHero(pt)?'pointer':''
+  brushScene(picker(pt));return
+ }
  if(phase!=='fight')return
- cursor={...point(e,'field'),screen:true};combatMouse(e.ctrlKey&&e.buttons===1?2:e.buttons,field.hasPointerCapture(e.pointerId))
+ cursor={...point(e,'field'),screen:true}
+ field.style.cursor=Waywind.hover(TrailUI.safeRoad()?cursor:null)?'pointer':''
+ combatMouse(e.ctrlKey&&e.buttons===1?2:e.buttons,field.hasPointerCapture(e.pointerId))
 }
-field.onpointerleave=e=>{Town.unhover();if(e.pointerType!=='touch'&&!e.buttons)cursor=null}
+field.onpointerleave=e=>{Town.unhover();Waywind.hover(null);field.style.cursor='';if(e.pointerType!=='touch'&&!e.buttons)cursor=null}
 field.onpointerup=field.onpointercancel=field.onlostpointercapture=e=>{
  if(e.pointerType==='touch')landscapeUp(e)
  releaseThumb(e)
@@ -375,6 +391,7 @@ onkeydown=e=>{
   return
  }
  if(phase!=='fight')return
+ if(code==='Enter'&&!e.repeat&&e.target?.tagName!=='BUTTON'&&TrailUI.resume()){e.preventDefault();return}
  if(code==='Space'||code.startsWith('Arrow')||code==='Tab')e.preventDefault()
  keys[code]=true
  if(e.repeat)return
@@ -702,6 +719,11 @@ const FieldTools=(()=>{
   pop.ariaLabel=q.title
   node('strong',pop,q.title)
   if(q.body)node('div',pop,q.body)
+  if(q.spell!=null&&skills[q.spell]){
+   const s=skills[q.spell]
+   if(extraLine(s))node('small',pop,extraLine(s))
+   if(pinned)Pouch.sketch(pop,null,s)
+  }
   if(q.shop!=null){
    const id=offers[q.shop],p=Adventure8.pair(id)
    if(p&&Voyage.ready('cuts'))node('small',pop,'可合成「'+p.name+'」 · '+cuts[p.out][2])
@@ -736,6 +758,10 @@ const FieldTools=(()=>{
     pop.hidden=false
     if(demo?.el?.parentElement===pop)paintDemo(performance.now())
     place(x,y)
+    if(q.spell!=null&&skills[q.spell])timer=setTimeout(()=>{
+     if(phaseKey!==state()||anchor!==b||!b.isConnected||!b.getClientRects().length)return close()
+     Pouch.sketch(pop,null,skills[q.spell]);place(x,y)
+    },635)
    },145)
   }
  }

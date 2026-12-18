@@ -38,6 +38,8 @@ function mob(type,x,y){
 }
 function start(){
  if(!prep()||modal||drag)return
+ const leaving=atCamp()&&!atHome()&&!!bought&&!trial&&!lab
+ const walkingTo=leaving&&goal
  if(atHome()){
   if(pausedJourney)return resumeTrip()
   const pin=journey.pin
@@ -50,7 +52,8 @@ function start(){
  if(!trial&&!lab)run.school9=Schools.at()
  saveGame();historyStack=[];resetChoice()
  Contact.reset()
- clearing=0;bagOpen=false;phase='fight';clearActions();bolts=[];droplets=[];hitPause=cameraKick=screenPulse=skillSlot=0;$('toast').hidden=true
+ clearing=0;bagOpen=false;phase='fight';clearActions(leaving);$('field').style.cursor=''
+ bolts=[];droplets=[];hitPause=cameraKick=screenPulse=skillSlot=0;$('toast').hidden=true
  goal=null;spawn=1.15;elapsedFight=0;combo=0
  const b=build()
  Object.assign(hero,{...b,aimHint:0,hp:bound(b.max-missingLife(),1,b.max),dir:'NE',inv:.7,dash:0,dashTime:b.dash,spin:0,leap:0,lunge:0,guard:0,shield:0,shieldMax:0,flash:0,charge:0,firstSpell:false,
@@ -59,7 +62,7 @@ function start(){
  const ward=(!trial&&!lab&&wave===1&&Village.has(0)?12:0)+(Road.expedition()===0?20:0)+(run.friend9?14:0)+(run.spareWard?30:0)+12*count('A08')+(bonus('dawn')?50:0)
  delete run.spareWard
  if(!lab&&!trial&&wave===10&&Dungeons.size()===10&&run.wind11>=1&&!run.bird){
-  grantShield(26,40);say('引路鳥的羽衣 · 護盾 +26')
+  grantShield(26,40);say('順風加護 · 護盾 +26')
  }
  if(ward)grantShield(hero.shield+ward,Math.max(hero.guard||0,bonus('dawn')?8:6))
  skills=orderedSpells().map(i=>({...stats(i),zones:[],cd:0,casts:0,damage:0,healed:0,absorbed:0}))
@@ -71,6 +74,7 @@ function start(){
  FirstSteps.start()
  if(trial)setTrailStage()
  else beginLeg()
+ if(leaving&&walkingTo)leg.follow=true
  playMove('A01','NE')
  sound('start')
  // A traveller may have just brewed a potion at critically low health.
@@ -93,6 +97,12 @@ function spawnEnemy(boss=false,px,py,greeter=false){
    if(enemy.omen===0)enemy.sprint*=.55
    if(enemy.omen===2)enemy.cast*=.75
   }
+ }
+ // The guard before a chapter boss signals the same ground pattern once.
+ // Clearing it quickly interrupts the cast. No extra enemies or loot.
+ if(!boss&&!greeter&&!trial&&!lab&&wave===Dungeons.size()-1&&enemyIndex===3){
+  enemy.preview=true
+  if(!enemy.elite){enemy.elite=true;enemy.hp=enemy.max=Math.round(enemy.max*1.55)}
  }
  if(boss&&wave>=8)enemy.cast=run.oath11===2?.2:.65
  const pause=Math.min(5,landings.filter(a=>a.age<=0).length)*.057
@@ -136,24 +146,28 @@ function recordWave(rewards){
  run.seconds+=elapsedFight
  return record
 }
-// The bird joins on returning to camp after two tough opening waves.
- // Record this once. Rearranging equipment later cannot toggle eligibility.
+// Grant a safety net after repeated heavy losses. Keep the legacy save
+// key without depicting a companion.
+// Record this once. Rearranging equipment later cannot toggle eligibility.
 // Expedition tuning is based on the starting discipline, never on input device or pilot.
 const damageTaken={
- knight:[1.12,1.16,1.25],warrior:[1.09,1.04,.92],
+ knight:[1.12,1.13,1.17],warrior:[1.035,1,.92],
  mage:[.81,.80,.78],ranger:[.92,.82,.89],assassin:[1.02,1.09,1.01]
 }
 // Four costly waves bring a rescue. Shield and range change typical exposure.
 // The weapon coefficients are fixed. Prior injuries earn assistance separately.
 const skyExposure={
- knight:[1.01,.956,1.16],warrior:[1.09,1.01,1.02],
- mage:[.826,.842,.88],ranger:[.92,.856,.96],assassin:[1.09,.96,1.12]
+ knight:[1.01,.956,1.095],warrior:[1.09,1.01,1.02],
+ mage:[.826,.842,.88],ranger:[.92,.856,.96],assassin:[1.055,.96,1.08]
 }
 const regionalImpact=[1,.95,.94,1,.95]
 const strain={
  knight:[.15,.10,.055],warrior:[.27,.245,.47],
  mage:[.36,.34,.35],ranger:[.255,.42,.18],assassin:[.42,.31,.36]
 }
+// The two eight-zone routes offer only seven prior fights to assess
+// attrition. Count repeated chips on shield and heavy weapons as well.
+const eightZoneStrain={knight:[.135,.095,.042],warrior:[.13,.15,.47]}
 const lightArmour=()=>['mage','ranger','assassin'].includes(job)
 function birdCompanion(){
  return !lab&&!trial&&wave<=12&&run.bird===true
@@ -171,12 +185,15 @@ function finishWave(){
   const load={knight:.17,warrior:.84,mage:.88,ranger:.66,assassin:1.27}
   run.wind11=(run.wind11||0)+stageStats.taken/hero.max/load[job]
  }
- // Early distress uses actual HP lost, independent of the later discipline check.
- if(!lab&&!trial&&wave<=7&&stageStats.taken>=hero.max*(lightArmour()?.33:.39)){
+ // Judge repeat losses at normal-difficulty damage. Otherwise choosing
+ // Legendary by itself makes the second life easier to earn than on Heroic.
+ const injuries=stageStats.taken/(1+.15*Dungeons.level())
+ if(!lab&&!trial&&wave<=7&&injuries>=hero.max*(lightArmour()?.33:.39)){
   run.heavyWaves=(run.heavyWaves||0)+1
   if(run.heavyWaves>=2)run.bird=true
  }
- if(!lab&&!trial&&wave<=11&&stageStats.taken>=hero.max*strain[job][run.stance??0]){
+ const threshold=Dungeons.size()===8&&eightZoneStrain[job]||strain[job]
+ if(!lab&&!trial&&wave<=11&&injuries>=hero.max*threshold[run.stance??0]){
   run.hardWaves=(run.hardWaves||0)+1
   if(run.hardWaves>=4)run.bird=true
  }
@@ -200,7 +217,7 @@ function finishWave(){
  phase=won?'victory':run.choices.length?'blessing':'shop'
  resetChoice();clearActions();bagOpen=false;bolts=[];droplets=[];combo=0;coins=[];skills=[];tasks=[];hazards=[];fx=[]
  campAfterWave(won)
- Object.assign(hero,{shield:0,dash:0,flash:0,chill:0,dir:'SE'})
+ Object.assign(hero,{shield:0,dash:0,flash:0,chill:0,dir:'SE',glide:null,ray:null,pending:null})
  playMove(won?'A08':'B05','SE');sound(won&&report.prize?'keepsake':'win');saveGame();renderUI()
  if(!won&&phase==='shop')campReward()
 }
@@ -354,8 +371,8 @@ function attackPlayer(m,areaHit=0,ice=false,ram=false){
  if(phase!=='fight'||h.inv>0||!areaHit&&m.cool>0)return
  if(!areaHit)m.cool=m.k===3?1.2:1.05
  const finale=wave===Dungeons.size()&&wave>=8&&!trial&&!lab
- // Spread out chained hits in the cloud arena. A travelling companion
- // still grants a rescue, but repeated damage no longer extends its advantage.
+ // Spread out chained hits in the cloud arena. The safety net
+ // grants a rescue without prolonging invulnerability on consecutive hits.
  const summit=finale&&wave===10
  h.inv=summit?(lightArmour()?.60:.52):birdCompanion()?(lightArmour()?.65:.57):finale&&lightArmour()?.50:wave>=9?.34:.38
  const blocking=guardActive()
@@ -391,7 +408,7 @@ function attackPlayer(m,areaHit=0,ice=false,ram=false){
  if(h.hp<=0){
   if(birdCompanion()&&!run.rescue&&!run.revived&&!active('C05')){
    run.rescue=true;h.hp=Math.ceil(h.max*.95);h.inv=2
-   playMove('F08',dir);say('引路鳥的救援 · 每趟一次');sound('forge');renderUI();return
+   playMove('F08',dir);say('旅途守護 · 每趟一次');sound('forge');renderUI();return
   }
   if(!run.revived&&consumeItem('C05')){
    run.revived=true;h.hp=Math.ceil(h.max*.25);h.inv=1
@@ -456,6 +473,10 @@ function updateEnemy(m,dt){
  // Bosses can be interrupted briefly, but repeated casts cannot suppress
  // every late warning. Continue the cast timer during crowd control.
  if(m.hp<=0)return
+ if(m.preview&&!m.wind&&!m.charge&&m.stun<=0&&m.frozen<=0&&dist(m,h)<365&&clearShot(m,h)){
+  m.preview=false
+  Seasons.tell(m,true)
+ }
  if(m.omen===2&&m.cast>0)m.cast-=dt*.18
  if(m.stun>0||m.frozen>0){
   if(m.k===3&&wave>=8&&!m.charge&&!m.wind){
@@ -497,7 +518,7 @@ function updateEnemy(m,dt){
   const separate=Math.min(dt*382,gap-push)
   m.x+=dx*separate;m.y+=dy*separate
  }
- if(m.k===3||m.k===0&&wave>=3||m.elite&&wave>=9){
+ if(m.k===3||m.k===0&&wave>=3||m.elite&&(wave>=9||!lab&&!trial&&wave>=5)){
   m.cast-=dt
   if(m.cast<=0&&r<560&&clearShot(m,h,.14))warning(m)
  }
@@ -549,8 +570,16 @@ function update(dt){
  landEnemies(dt)
  if(leg.active&&remaining>0&&(spawn-=dt)<=0){
   const train=FirstSteps.opening()
-  if(!train||mobs.length+landings.length<4){spawnEnemy();spawn=train?1.52:Math.max(.55,1.18-wave*.035)}
-  else spawn=.31
+  const crowd=mobs.length+landings.length
+  if(train&&crowd>=4)spawn=.31
+  else{
+   // Groups open a window for a spread or a finisher. Reserve the next
+   // spawn interval for recovery. Keep the original roster and headcount.
+   const group=!lab&&!trial&&!bossWave&&wave>=2&&crowd<5
+   const amount=group?Math.min(remaining,wave>=5&&crowd<3?3:2):1
+   for(let j=0;j<amount;j++)spawnEnemy()
+   spawn=train?1.52:amount*Math.max(.55,1.18-wave*.035)
+  }
  }
  updateSkills(dt)
  if(!lab&&phase==='fight'){
