@@ -123,6 +123,11 @@ def write_site(dest, channel="play"):
     page=page.replace('</head>',meta+'</head>')
     params=compact({'blocks':blocks,'url':path,'version':release})
     page=build.title_screen(build.arrival(page,params,publish),publish)
+    if channel=='beta':
+        adapter=(web/'beta-storage.js').read_text()
+        page=page.replace('<head>','<head><script>'+adapter+'</script>',1)
+        if adapter not in page:
+            raise ValueError('Missing beta storage adapter')
     (dest/'index.html').write_text(page)
     print(f'v{release} initial bytes (before HTTP compression)',len(page.encode())+len(game.encode())+sum(v[1] for v in blocks.values()))
     print('total',sum(p.stat().st_size for p in dest.rglob('*') if p.is_file()))
