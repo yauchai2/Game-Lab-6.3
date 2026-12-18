@@ -79,7 +79,7 @@ window.TrailUI=(()=>{
    node('i',b)
    const im=icon(b,id);im.draggable=false;im.alt=''
    const preview=()=>{show(j,true);Pouch.inspect(b,p.i,'本趟有效',p)}
-   b.onfocus=()=>{if(b.matches(':focus-visible')&&active())preview()}
+   b.onfocus=()=>{if(Pouch.inspecting(b)&&active())preview()}
    b.onblur=Pouch.hideHint
    b.onpointerenter=e=>{
     if(e.pointerType==='mouse'&&active()){
@@ -248,7 +248,7 @@ window.TrailUI=(()=>{
       const route=j?'險路，精英出沒，偏向武器':'平穩路線，偏向寶石'
       b.ariaLabel=name+'，'+route
       b.onpointerenter=e=>{if(e.pointerType==='mouse')noteRoute(j)}
-      b.onfocus=()=>{if(b.matches(':focus-visible'))noteRoute(j)}
+      b.onfocus=()=>{if(Pouch.inspecting(b))noteRoute(j)}
       const shape=j?'M4 20l5-5m-3-4 7 7M9 12l8-9h4v4l-9 8M3 18l3 3':'M6 5h12l4 6-10 10L2 11zM2 11h20M10 5l-2 6 4 10 4-10-2-6'
       b.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+shape+'"/></svg>')
      }

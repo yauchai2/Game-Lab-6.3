@@ -216,6 +216,12 @@ window.Pouch=(()=>{
  }
  const tip=node('aside',document.body,null,'gearHint')
  tip.hidden=true;tip.role='tooltip';tip.id='gearHint'
+ // WebKit may focus a slot from a Digit key without :focus-visible.
+ // Keep keyboard previews independent from a tap or a pointer-originated focus.
+ let keyFocus=false
+ window.addEventListener('keydown',()=>{keyFocus=true},true)
+ window.addEventListener('pointerdown',()=>{keyFocus=false},true)
+ const inspecting=b=>document.activeElement===b&&(keyFocus||usingPad||b.matches(':focus-visible'))
  let delay,source
  function hideHint(){
   clearTimeout(delay)
@@ -225,7 +231,7 @@ window.Pouch=(()=>{
  function inspect(b,i,where,plan=null){
   hideHint()
   delay=setTimeout(()=>{
-   if(!b.isConnected||!b.getClientRects().length||hold||!b.matches(':hover,:focus-visible'))return
+   if(!b.isConnected||!b.getClientRects().length||hold||!b.matches(':hover')&&!inspecting(b))return
    source=b;b.setAttribute('aria-describedby',tip.id)
    node('b',tip,nameOf(i)+' · '+where)
    const desc=gear(i)?equipmentText(i):db[i.id].effect
@@ -263,7 +269,7 @@ window.Pouch=(()=>{
    b.onpointerdown=grabs.get(b)
    const where=kind==='stock'||homeKit()?'城鎮旅裝':kind==='reserve'?'暫存 · 不生效':q.stamp||q.mods?'旅裝 · 本趟副本':'本趟有效'
    const detail=()=>inspect(b,q,where,kind==='offer'?TrailUI.plan(j):null)
-   b.onfocus=()=>{if(b.matches(':focus-visible'))detail()}
+   b.onfocus=()=>{if(inspecting(b))detail()}
    b.onblur=hideHint
    b.onpointerenter=e=>{
     if(e.pointerType!=='mouse'||hold)return
@@ -673,5 +679,5 @@ window.Pouch=(()=>{
  window.addEventListener('pointercancel',cancel)
  window.addEventListener('blur',cancel)
  window.addEventListener('resize',cancel)
- return {visible,owns,key,pad,sync,cancel,inspect,hideHint,sketch,get holdingPad(){return hold?.id===padMenu.id},note,highlight,dossier:()=>dossierBox?.isConnected&&visible()?dossierBox:null}
+ return {visible,owns,key,pad,sync,cancel,inspect,inspecting,hideHint,sketch,get holdingPad(){return hold?.id===padMenu.id},note,highlight,dossier:()=>dossierBox?.isConnected&&visible()?dossierBox:null}
 })()

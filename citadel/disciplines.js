@@ -67,6 +67,7 @@ const evolution={
 }
 // Make each speed step legible, with a matching hit budget at high rates.
 const flourishTempo=n=>n<2?1:n<5?1.26:n<7?1.45:n<9?1.60:n<11?1.78:2
+const expandedAttacks={sword:'八方劍陣',lance:'十方槍陣',fist:'十二連震拳',wand:'十方焰火',longbow:'環射十四箭',daggers:'八影襲殺'}
 function flourishShape(type,n,finish){
  const [pair,crown,arm,length,spread]=evolution[type]
  const ring=finish&&n>=3
@@ -75,7 +76,8 @@ function flourishShape(type,n,finish){
  const reach=Math.round(length*(n>=4?1.2:1)*(ring&&count===1?(n>=6?1.48:1.24):1))
  const sweep=count===1?PI:kind==='cleave'?(type==='fist'?.57:1.11):0
  const r=(type==='maul'?101:85)*(n>=8?1.32:1)
- return {kind,type,arm,key:ring?crown:pair,count,reach,spread,ring,sweep,r,
+ const key=ring?(n>=6&&expandedAttacks[type]||crown):pair
+ return {kind,type,arm,key,count,reach,spread,ring,sweep,r,
   angle:j=>ring?j*TAU/count:(j?spread:-spread),
   pierce:n>=4||type==='lance'||(ring&&!['wand','crossbow','orb'].includes(type)),
   returns:type==='buckler'||n>=8&&kind==='dart'&&!ring}
@@ -118,8 +120,10 @@ function flourish(e,d,power,n){
    const origin=shadow?blinkSpot(f.from,a,q.reach*.67):f.from
    const aim=shadow?direction(f.from.x-origin.x+d.x*60,f.from.y-origin.y+d.y*60):a
    if(shadow&&prefs.motion)effect('ghost',origin.x,origin.y,.34,{id:anim.id,dir:facing(aim.x,aim.y),index:anim.index})
-   const end=castSpot(origin,aim,q.reach)
-   if(fist)effect('streak',origin.x,origin.y,.21,{tx:end.x,ty:end.y,color:f.color})
+   if(fist){
+    const end=castSpot(origin,aim,q.reach)
+    effect('streak',origin.x,origin.y,.21,{tx:end.x,ty:end.y,color:f.color})
+   }
    else if(q.count===1)effect(q.type==='axe'?'fissure':'rune',origin.x,origin.y,.42,{r:q.reach,color:f.color})
    else effect('reverse',origin.x,origin.y-39,.23,{angle:Math.atan2(aim.y,aim.x),reach:q.reach,color:f.color})
    const swing=()=>{
@@ -202,7 +206,7 @@ function attackTouch(e,m,value,kind=e.key,color=e.color){
 function impactCircle(e,p,r,value,amount=0,stun=0){
  effect('burst',p.x,p.y,.36,{r,color:e.color})
  strikeScene(p,{x:1,y:0},r,PI)
- for(const m of nearest(p))if(dist(p,m)<=r+(m.k===3?15:0)&&clearShot(p,m,.1)){
+ for(const m of nearest(p))if(!e.targets?.has(m.uid)&&dist(p,m)<=r+(m.k===3?15:0)&&clearShot(p,m,.1)){
   attackTouch(e,m,value)
   shove(m,p,amount,stun)
  }
@@ -242,10 +246,10 @@ function moveDart(p,prev){
     from=next
    }
   }
-  if(p.piercing&&p.explosion&&!p.bloomed){p.bloomed=true;impactCircle(e,loc(m),p.explosion,p.power*.63)}
+  if(e.suppress&&p.piercing&&p.explosion&&!p.bloomed){p.bloomed=true;impactCircle(e,loc(m),p.explosion,p.power*.63)}
   if(!p.piercing&&!p.returns){if(p.explosion)Object.assign(p,loc(m));p.done=true;break}
  }
- if(p.turn){p.turn=false;p.back=true;p.passed.clear();sparkle(p.x,p.y-38,p.color,6)}
+ if(p.turn){p.turn=false;p.back=true;p.passed.clear();if(!e.suppress)sparkle(p.x,p.y-38,p.color,6)}
  if(!p.done)return
  if(p.explosion&&!p.bloomed){
   const spot=loc(p)

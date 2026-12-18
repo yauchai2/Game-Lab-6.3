@@ -16,8 +16,10 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
   world3D.load=function(s,d){this.data=s;this.islands=d}
   Hollows.open=()=>{};world3D.resize=()=>{}})
  const {STYLE="standard",MODE=0,TACTIC=0,KIT=0,SETS=1,OFFSET=0,CHAPTER=0,LEVEL=0,FPS=30}=process.env
+ const difficulty=Number(process.argv.find(arg=>arg.startsWith('--difficulty='))?.split('=')[1]||0)
+ assert.ok([0,1,2,3].includes(difficulty))
  for(let n=+OFFSET;n<+OFFSET+Number(SETS);n++)for(let stance=0;stance<3;stance++)for(const role of (process.env.ROLE?[process.env.ROLE]:Object.keys(await p.evaluate(()=>guild)))){
- const row=await p.evaluate(({style,role,stance,seed,chapter,l,fps,kit,adapt,mode})=>{
+ const row=await p.evaluate(({style,role,stance,seed,chapter,l,fps,kit,adapt,mode,difficulty})=>{
   let env=seed,input=seed+410
   Math.random=()=>{env=(Math.imul(env,1664525)+1013904223)>>>0;return env/4294967296}
   const random=()=>{input=(Math.imul(input,1664525)+1013904223)>>>0;return input/4294967296}
@@ -26,13 +28,14 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
   if(mode)profile.schools9={[role]:mode===1?Math.floor((seed-4327)/101)%5:mode-2}
   const rank=kit===3?0:kit===4?5:chapter
   profile.completed=(1<<rank)-1;profile.clears=rank*5
-  if(kit===4)profile.routes={[chapter]:{mode:2}}
+  if(kit===4||difficulty)profile.routes={[chapter]:{mode:kit===4?2:0,level:difficulty}}
   if(kit===1||kit===2){
    const ids=Voyage.standard(role,stance).map(i=>i.id)
    profile.vault=ids.slice(0,2).map((id,j)=>({key:j+1,id,rank:kit,plus:kit===1?2:5,mods:(j?['heart','shell']:['edge','gleam']).slice(0,kit)}))
    profile.serial=2
   }
   reset(false,stance)
+  if(difficulty!==Dungeons.level())throw Error('route difficulty mismatch')
   const waves=[],plan=[.12,.36,.68,1][l],delay=[.61,.42,.25,.15][l]
   let next=0,seen='',t=0,shop,atTen,first,lastDamage=0,idleSince=0
   function browse(){
@@ -122,8 +125,8 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
     if(!first&&stageStats.damage)first=Math.round(t)
    }
   }
-  return {style,school:run.school9,death:run.fellTo,role,stance,seed,l,chapter,kit,size:Dungeons.size(),wallet:profile.wallet||0,first,bird:!!run.bird,rescue:!!run.rescue,stage:phase,cleared:run.cleared,atTen:atTen??run.cleared,t:Math.round(t),waves}
- },{style:STYLE,role,stance,mode:+MODE,adapt:+TACTIC,kit:+KIT,seed:(+KIT===3?84327:4327)+101*n,chapter:+CHAPTER,l:+LEVEL,fps:+FPS})
+  return {style,difficulty,school:run.school9,death:run.fellTo,role,stance,seed,l,chapter,kit,size:Dungeons.size(),wallet:profile.wallet||0,first,bird:!!run.bird,rescue:!!run.rescue,stage:phase,cleared:run.cleared,atTen:atTen??run.cleared,t:Math.round(t),waves}
+ },{style:STYLE,difficulty,role,stance,mode:+MODE,adapt:+TACTIC,kit:+KIT,seed:(+KIT===3?84327:4327)+101*n,chapter:+CHAPTER,l:+LEVEL,fps:+FPS})
  console.log(JSON.stringify(row));assert.deepEqual(errors,[]);assert.ok(['victory','lose'].includes(row.stage)||row.t===1200)
  }
  }finally{await Promise.race([b.close(),new Promise(resolve=>setTimeout(resolve,4000))])}

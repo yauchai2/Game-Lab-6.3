@@ -22,7 +22,7 @@ const Seasons=(()=>{
  const profile=()=>profiles[terrain?.chapter||0],tier=()=>Dungeons.tier()
  function tell(m,preview=false){
   const chapter=terrain.chapter,b=m.k===3,n=b?tier():0
-  const el=preview?profile().elements[chapter?2:0]:b?profile().elements[n]:['ice','surf','spore','ice','bolt'][chapter]
+  const el=preview?profile().elements[tier()]:b?profile().elements[n]:['ice','surf','spore','ice','bolt'][chapter]
   const count=b?++m.castCount:0
   const [tone,rim,color]=palette[el]
   const aim=Math.atan2(hero.y-m.y,hero.x-m.x),alt=count%2===0
@@ -42,7 +42,7 @@ const Seasons=(()=>{
   }
   if(preview){
    // A single slower version of the final pattern, with normal elite damage.
-   if(chapter===0)spot(origin,94,1.76)
+   if(chapter===0)tier()===2?spot(origin,174,1.92,65):spot(origin,94,1.76)
    if(chapter===1)spot(origin,193,1.8,78)
    if(chapter===2){
     spot(origin,68,1.45)

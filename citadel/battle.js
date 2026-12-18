@@ -148,7 +148,7 @@ function recordWave(rewards){
 }
 // Grant a safety net after repeated heavy losses. Keep the legacy save
 // key without depicting a companion.
- // Record this once. Rearranging equipment later cannot toggle eligibility.
+// Record this once. Rearranging equipment later cannot toggle eligibility.
 // Expedition tuning is based on the starting discipline, never on input device or pilot.
 const damageTaken={
  knight:[1.12,1.16,1.25],warrior:[1.09,1.04,.92],
@@ -211,7 +211,7 @@ function finishWave(){
  phase=won?'victory':run.choices.length?'blessing':'shop'
  resetChoice();clearActions();bagOpen=false;bolts=[];droplets=[];combo=0;coins=[];skills=[];tasks=[];hazards=[];fx=[]
  campAfterWave(won)
- Object.assign(hero,{shield:0,dash:0,flash:0,chill:0,dir:'SE'})
+ Object.assign(hero,{shield:0,dash:0,flash:0,chill:0,dir:'SE',glide:null,ray:null,pending:null})
  playMove(won?'A08':'B05','SE');sound(won&&report.prize?'keepsake':'win');saveGame();renderUI()
  if(!won&&phase==='shop')campReward()
 }
@@ -512,7 +512,7 @@ function updateEnemy(m,dt){
   const separate=Math.min(dt*382,gap-push)
   m.x+=dx*separate;m.y+=dy*separate
  }
- if(m.k===3||m.k===0&&wave>=3||m.elite&&wave>=5){
+ if(m.k===3||m.k===0&&wave>=3||m.elite&&(wave>=9||!lab&&!trial&&wave>=5)){
   m.cast-=dt
   if(m.cast<=0&&r<560&&clearShot(m,h,.14))warning(m)
  }
@@ -564,8 +564,16 @@ function update(dt){
  landEnemies(dt)
  if(leg.active&&remaining>0&&(spawn-=dt)<=0){
   const train=FirstSteps.opening()
-  if(!train||mobs.length+landings.length<4){spawnEnemy();spawn=train?1.52:Math.max(.55,1.18-wave*.035)}
-  else spawn=.31
+  const crowd=mobs.length+landings.length
+  if(train&&crowd>=4)spawn=.31
+  else{
+   // Groups open a window for a spread or a finisher. Reserve the next
+   // spawn interval for recovery. Keep the original roster and headcount.
+   const group=!lab&&!trial&&!bossWave&&wave>=2&&crowd<5
+   const amount=group?Math.min(remaining,wave>=5&&crowd<3?3:2):1
+   for(let j=0;j<amount;j++)spawnEnemy()
+   spawn=train?1.52:amount*Math.max(.55,1.18-wave*.035)
+  }
  }
  updateSkills(dt)
  if(!lab&&phase==='fight'){
