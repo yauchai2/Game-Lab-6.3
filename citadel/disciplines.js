@@ -45,8 +45,100 @@ function traitMeter(){
  meter.restore()
 }
 const handCadence={sword:1,lance:.94,buckler:1,maul:.79,axe:.91,fist:1.49,wand:1.04,orb:1.16,codex:.85,longbow:.98,shortbow:1.45,crossbow:.76,daggers:1.35,stars:1.08,crescent:1.02}
+// Expedition masteries. The same shapes drive combat, the hover rehearsal
+// and the practice checks. The original weapon and its procs stay intact.
+function flourishRank(){return lab||trial?0:run?.flourish||0}
+const evolution={
+ sword:    ['雙翼劍氣','四向劍陣','sun',302,.42],
+ lance:    ['雙列穿刺','六芒槍陣','lance',415,.185],
+ buckler:  ['雙盾回旋','旋盾環陣','buckler',248,.57],
+ axe:      ['雙側斧風','旋風裂地','axe',188,.95],
+ maul:     ['前方連震','環形地裂','maul',177,.6],
+ fist:     ['左右追拳','八方震拳','fist',147,.48],
+ wand:     ['雙焰爆破','六芒焰火','wand',484,.42],
+ orb:      ['雙路跳電','環形連電','orb',442,.52],
+ codex:    ['雙重落雷','雷印包圍','codex',248,.42],
+ longbow:  ['一箭三發','環射十箭','longbow',566,.37],
+ shortbow: ['雙側補射','迴旋箭雨','shortbow',432,.48],
+ crossbow: ['雙翼爆矢','環形爆矢','crossbow',509,.35],
+ daggers:  ['分身夾擊','四影襲殺','daggers',148,.84],
+ stars:    ['五枚飛鏢','旋風鏢陣','stars',448,.59],
+ crescent: ['雙鐮回拉','收割之環','crescent',205,.86]
+}
+// Make each speed step legible, with a matching hit budget at high rates.
+const flourishTempo=n=>n<2?1:n<5?1.26:n<7?1.45:n<9?1.60:n<11?1.78:2
+function flourishShape(type,n,finish){
+ const [pair,crown,arm,length,spread]=evolution[type]
+ const ring=finish&&n>=3
+ const kind=['maul','codex'].includes(type)?'mark':['daggers','axe','crescent','fist'].includes(type)?'cleave':'dart'
+ const count=ring?({sword:4,lance:6,buckler:5,axe:1,maul:6,fist:8,wand:6,orb:6,codex:5,longbow:10,shortbow:12,crossbow:8,daggers:4,stars:12,crescent:1}[type]+(n>=6?(type==='axe'||type==='crescent'?0:4):0)):2
+ const reach=Math.round(length*(n>=4?1.2:1)*(ring&&count===1?(n>=6?1.48:1.24):1))
+ const sweep=count===1?PI:kind==='cleave'?(type==='fist'?.57:1.11):0
+ const r=(type==='maul'?101:85)*(n>=8?1.32:1)
+ return {kind,type,arm,key:ring?crown:pair,count,reach,spread,ring,sweep,r,
+  angle:j=>ring?j*TAU/count:(j?spread:-spread),
+  pierce:n>=4||type==='lance'||(ring&&!['wand','crossbow','orb'].includes(type)),
+  returns:type==='buckler'||n>=8&&kind==='dart'&&!ring}
+}
+function nextFlourish(){
+ const n=flourishRank()+1,id=discipline().id
+ const [pair,crown]=evolution[id],q=flourishShape(id,n,true)
+ if(n===1)return '普攻 · '+pair
+ if(n===3)return '第三擊或蓄力 · '+crown
+ if(n===4)return q.kind==='dart'&&!['lance','buckler'].includes(id)?'追擊貫穿 · 射程 +20%':'追擊距離 +20%'
+ if(n===6)return q.count===1?crown+' · 範圍擴大':'第三擊或蓄力 · 增至 '+q.count+' 道'
+ if(n===8)return q.kind==='mark'?'落點半徑 +32%':q.kind==='cleave'||id==='buckler'?'追擊命中可減速':'側射回旋至身邊'
+ if(n===10)return '第二擊也能觸發環攻'
+ if(n<=11)return '普攻速度 +'+Math.round(100*(flourishTempo(n)-1))+'%'
+ return ''
+}
+function flourish(e,d,power,n){
+ const q=flourishShape(e.type,n,e.third||e.charge||n>=10&&e.second)
+ const f={main:false,from:e.from,key:q.key,type:q.arm,color:e.color,suppress:true,targets:new Set(),
+  chill:n>=8&&(q.kind==='cleave'||e.type==='buckler')?.27:0}
+ const value=power*(q.ring?.34:.26)
+ for(let j=0;j<q.count;j++){
+  const a=turned(d,q.angle(j))
+  if(q.kind==='dart'){
+   // Shortbow and shuriken fire in sequence. All shots still share one hit budget.
+   const launch=()=>dart(f,a,value,q.arm,{length:q.reach,radius:q.arm==='buckler'?32:24,speed:q.arm==='lance'?1200:883,
+    pierce:q.pierce,returns:q.returns,chain:q.arm==='orb'?1:0,blast:q.arm==='crossbow'?71:q.arm==='wand'?59:0})
+   if(['shortbow','stars'].includes(q.arm)&&j)later(q.ring?j*.027:.091,launch)
+   else launch()
+  }else if(q.kind==='mark'){
+   const rune=q.type==='codex'
+   const point=castSpot(f.from,a,rune&&!q.ring?bound(d.range||q.reach,92,q.reach):q.reach*(q.ring?.82:1))
+   effect(rune?'rune':'fissure',point.x,point.y,.42,{r:q.r,color:f.color})
+   later(rune?.19:.084,()=>{
+    if(rune)effect('bolt',point.x,point.y-208,.2,{tx:point.x,ty:point.y-34,color:f.color})
+    impactCircle(f,point,q.r,value)
+   })
+  }else{
+   const shadow=q.type==='daggers',fist=q.type==='fist'
+   const origin=shadow?blinkSpot(f.from,a,q.reach*.67):f.from
+   const aim=shadow?direction(f.from.x-origin.x+d.x*60,f.from.y-origin.y+d.y*60):a
+   if(shadow&&prefs.motion)effect('ghost',origin.x,origin.y,.34,{id:anim.id,dir:facing(aim.x,aim.y),index:anim.index})
+   const end=castSpot(origin,aim,q.reach)
+   if(fist)effect('streak',origin.x,origin.y,.21,{tx:end.x,ty:end.y,color:f.color})
+   else if(q.count===1)effect(q.type==='axe'?'fissure':'rune',origin.x,origin.y,.42,{r:q.reach,color:f.color})
+   else effect('reverse',origin.x,origin.y-39,.23,{angle:Math.atan2(aim.y,aim.x),reach:q.reach,color:f.color})
+   const swing=()=>{
+    for(const m of nearest(origin)){
+     if(f.targets.has(m.uid))continue
+     const range=dist(origin,m)
+     if(range>q.reach+(m.k===3?25:7)||!clearShot(origin,m,.09))continue
+     if((m.x-origin.x)*aim.x+(m.y-origin.y)*aim.y<range*Math.cos(q.sweep)-1)continue
+     attackTouch(f,m,value)
+     if(q.type==='crescent')shove(m,origin,-Math.min(34,range*.32))
+    }
+   }
+   if(shadow||fist)later(shadow?.122:.071,swing)
+   else swing()
+  }
+ }
+}
 function beatRate(id){
- return ['A04','A05','D01','D04'].includes(id)?handCadence[discipline().id]*(hero.school?.boost>elapsedFight?1.24:1):1
+ return ['A04','A05','D01','D04'].includes(id)?flourishTempo(flourishRank())*handCadence[discipline().id]*(hero.school?.boost>elapsedFight?1.24:1):1
 }
 function schoolShield(amount,time=3,source=null){
  const h=hero,prior=h.shield
@@ -101,9 +193,10 @@ function learnContact(evt,m){
  }
 }
 function attackTouch(e,m,value,kind=e.key,color=e.color){
- if(m.hp<=0)return
+ if(m.hp<=0||e.targets?.has(m.uid))return
+ e.targets?.add(m.uid)
  learnContact(e,m)
- hit(m,value,color,0,null,kind,e)
+ hit(m,value,color,e.chill||0,null,kind,e)
  if(!e.suppress)resolveElements(e.heavy?'heavy':'slash',[m])
 }
 function impactCircle(e,p,r,value,amount=0,stun=0){
@@ -126,6 +219,8 @@ function moveDart(p,prev){
  for(const m of nearest(prev)){
   if(p.passed.has(m.uid)||along(m,prev,p)>p.radius+(m.k===3?20:0)||!clearShot(prev,m,.09))continue
   p.passed.add(m.uid)
+  // One secondary hit per enemy per spread, even at point-blank range.
+  if(e.targets?.has(m.uid))continue
   attackTouch(e,m,p.power,e.key,p.color)
   if(p.back&&e.main&&!e.recall){
    e.recall=true;run.returns=(run.returns||0)+1
@@ -139,7 +234,7 @@ function moveDart(p,prev){
   if(p.chain){
    let from=m
    for(let j=0;j<p.chain;j++){
-    const next=nearest(from).find(o=>!p.passed.has(o.uid)&&dist(o,from)<205&&clearShot(from,o))
+    const next=nearest(from).find(o=>!p.passed.has(o.uid)&&!e.targets?.has(o.uid)&&dist(o,from)<205&&clearShot(from,o))
     if(!next)break
     p.passed.add(next.uid)
     effect('bolt',from.x,from.y-39,.23,{tx:next.x,ty:next.y-39,color:p.color})
@@ -147,18 +242,19 @@ function moveDart(p,prev){
     from=next
    }
   }
+  if(p.piercing&&p.explosion&&!p.bloomed){p.bloomed=true;impactCircle(e,loc(m),p.explosion,p.power*.63)}
   if(!p.piercing&&!p.returns){if(p.explosion)Object.assign(p,loc(m));p.done=true;break}
  }
  if(p.turn){p.turn=false;p.back=true;p.passed.clear();sparkle(p.x,p.y-38,p.color,6)}
  if(!p.done)return
- if(p.explosion){
+ if(p.explosion&&!p.bloomed){
   const spot=loc(p)
   impactCircle(e,spot,p.explosion,p.power*.63,p.arm==='crossbow'?38:8,.12)
   if(p.arm==='crossbow'&&e.charge)later(.21,()=>impactCircle(e,spot,p.explosion*1.12,p.power*.55,17,.15))
-  sound('crash',p.x)
+  if(!e.suppress)sound('crash',p.x)
  }
- if(p.arm==='buckler'&&p.back&&dist(hero,p)<42)schoolShield(5)
- sparkle(p.x,p.y-33,p.color,4)
+ if(!e.suppress&&p.arm==='buckler'&&p.back&&dist(hero,p)<42)schoolShield(5)
+ if(!e.suppress)sparkle(p.x,p.y-33,p.color,4)
 }
 function swingHits(e,d,reach,angle,power,each,mode='slash'){
  const origin=e.from
@@ -265,7 +361,7 @@ function primaryAttack(e,d,base,reach,arc,mode){
 function performArm(power,reach,angle,mode){
  const h=hero,d=anim.aim||vector(anim.dir),kit=discipline(),p=loc(h)
  if(journey.chapter===3)Wilds.cover(p,{x:p.x+d.x*300,y:p.y+d.y*300},true)
- const e={key:kit.name,main:true,from:p,type:kit.id,heavy:mode==='heavy',charge:anim.id==='D04',third:anim.id==='D01',color:profession().glow}
+ const e={key:kit.name,main:true,from:p,type:kit.id,heavy:mode==='heavy',charge:anim.id==='D04',third:anim.id==='D01',second:anim.id==='A05',color:profession().glow}
  if(!['slash','reverse','heavy'].includes(mode)){
   if(mode==='spin'&&['mage','ranger','assassin'].includes(job)){
    e.main=false
@@ -305,6 +401,12 @@ function performArm(power,reach,angle,mode){
    h.dash=Math.max(0,h.dash-.74)
    shadowRepeat(f,d,power*.82,reach,angle,mode,.19)
   }
+ }
+ const rank=flourishRank()
+ if(rank){
+  // A faster cadence trades individual hit strength for coverage.
+  power/=flourishTempo(rank)**(job==='mage'||job==='knight'?.5:.75)
+  flourish(e,d,power,rank)
  }
  if(h.moon){
   launchMoon(mode,power,d);bolts.at(-1).event=e

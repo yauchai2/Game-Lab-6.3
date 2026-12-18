@@ -55,9 +55,9 @@ const pw=require('playwright'),assert=require('node:assert/strict')
   await p.reload();await boot()
   assert.equal(await record(),paid)
   assert.equal(await p.locator('.fieldDrop:visible').count(),0)
-  // Walk-up is optional. The guide bird is also a real continuation target.
-  await p.waitForFunction(()=>Postbird.visible)
-  await p.waitForFunction(()=>{const a=TrailUI.onward();return a&&Postbird.hit(world3D.project(a.x,a.z,a.h))})
+  // Walk-up is optional. The leaf trail is also a real continuation target.
+  await p.waitForFunction(()=>Waywind.visible)
+  await p.waitForFunction(()=>{const a=TrailUI.onward();return a&&Waywind.hit(world3D.project(a.x,a.z,a.h))})
   const pt=await p.evaluate(()=>{
    const a=TrailUI.onward(),q=world3D.project(a.x,a.z,a.h),r=$('field').getBoundingClientRect()
    return [r.x+q.x*r.width/1200,r.y+q.y*r.height/676]

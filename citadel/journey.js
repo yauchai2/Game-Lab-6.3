@@ -69,7 +69,13 @@ function journeyRestore(save){
   else if(gone!==t.broken){t.broken=t.p.hidden=gone;changed=true}
  }
  if(changed)walkmap.rebuild()
- const p=walkmap.push(save.at.x,save.at.z)
+ let p=walkmap.push(save.at.x,save.at.z)
+ // Existing saves may already contain a camp on a disconnected bank.
+ if(!home&&!lab&&!trial&&phase==='shop'&&wave<=Dungeons.size()){
+  const q=destination()
+  walkmap.way.find(q.x,q.z)
+  p=walkmap.way.landing(p.x,p.z)
+ }
  Object.assign(hero,toGame(p))
  buildSites()
  world3D.dirty=world3D.snap=true;world3D.resize(renderDensity())
@@ -143,9 +149,11 @@ function buildSites(){
 function campAfterWave(won){
  // Knockback can leave the hero wedged between scenery and the arena rim.
  // Move an obstructed campsite to the nearest safe navigation cell on release.
- const pos=toMetres(hero),safe=Footpaths.node(walkmap.nearest(pos.x,pos.z))
- if(!won&&(!walkmap.canWalk(pos.x,pos.z,.43)||!walkmap.direct(pos.x,pos.z,safe.x,safe.z,.427)))
-  Object.assign(hero,toGame(safe))
+ if(!won){
+  const p=toMetres(hero),q=destination()
+  walkmap.way.find(q.x,q.z)
+  Object.assign(hero,toGame(walkmap.way.landing(p.x,p.z)))
+ }
  journey.rest=toMetres(hero)
  journey.marks=[];journey.burns=[];journey.imprint=true
  leg.active=leg.danger=false;leg.focus=0
@@ -230,7 +238,7 @@ function spawnPoint(boss=false){
 }
 function enterClearing(){
  if(leg.active)return
- leg.active=true;leg.closedAt=elapsedFight
+ leg.follow=false;leg.active=true;leg.closedAt=elapsedFight
  for(const m of [...mobs,...landings.map(a=>a.enemy)])Dungeons.boundary(m)
  journey.pin=null
  if(bossWave&&remaining>0)spawnEnemy(true)
@@ -450,34 +458,5 @@ const Dungeons=(()=>{
   }
   for(const list of [bolts,droplets])for(let j=list.length-1;j>=0;j--)if(out(list[j].x,list[j].y))list.splice(j,1)
  }
- function draw(){
-  if(!leg.active||lab||trial||phase!=='fight')return
-  const z=destination(),edge=z.r-.65,ink=['#98f678','#65f5eb','#fab1ff','#acf5ff','#ffdf78'][journey.chapter]
-  const f=prefs.motion?Math.min(1,(elapsedFight-(leg.closedAt||0))*2.8,clearing?clearing*2:1):1
-  const r=edge*(.69+.31*(1-(1-f)**2))
-  ctx.save();ctx.strokeStyle=ink;ctx.fillStyle=ink;ctx.lineWidth=2.5
-  let prev
-  for(let j=0;j<=96;j++){
-   const a=j*TAU/96,x=z.x+r*Math.cos(a),y=z.z+r*Math.sin(a)
-   const p=world3D.project(x,y,.15)
-   const near=bound((5-Math.hypot(x-hero.x/METRE,y-hero.y/METRE))/3,0,1)
-   const visible=Math.max(near,1-bound((elapsedFight-(leg.closedAt||0)-.8)*2,0,1))
-   if(visible&&prev&&p.x>-110&&p.x<1310&&p.y>-80&&p.y<830){
-    const h=(.5+.25*Math.sin(a*12+(prefs.motion?elapsed*2:0)))*world3D.units*f
-    ctx.globalAlpha=.72*f*visible;ctx.beginPath();ctx.moveTo(prev.x,prev.y);ctx.lineTo(p.x,p.y);ctx.stroke()
-    ctx.globalAlpha=.19*f*visible;ctx.lineTo(p.x,p.y-h);ctx.lineTo(prev.x,prev.y-h*.74);ctx.fill()
-    if(j%3===0){
-     const rise=prefs.motion?(elapsed*.52+j*.618)%1:.45
-     ctx.globalAlpha=.8*f*visible*Math.sin(rise*PI)
-     ctx.fillStyle='#fffde3'
-     const y=p.y-rise*world3D.units*1.6
-     ctx.beginPath();ctx.moveTo(p.x,y-5);ctx.lineTo(p.x+2,y);ctx.lineTo(p.x,y+5);ctx.lineTo(p.x-2,y);ctx.fill()
-     ctx.fillStyle=ink
-    }
-   }
-   prev=p
-  }
-  ctx.restore()
- }
- return {sizes,times,levels,modes,restore,select,size,boss,level,tier,foes,vitality,power,curate,settle,boundary,out,tick,draw}
+ return {sizes,times,levels,modes,restore,select,size,boss,level,tier,foes,vitality,power,curate,settle,boundary,out,tick}
 })()

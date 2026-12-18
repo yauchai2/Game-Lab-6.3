@@ -20,9 +20,9 @@ const Seasons=(()=>{
   solar:['#d3500b','#fff7af','#ffbb28'],bolt:['#6736c4','#f2ffff','#9ac4ff']
  }
  const profile=()=>profiles[terrain?.chapter||0],tier=()=>Dungeons.tier()
- function tell(m){
+ function tell(m,preview=false){
   const chapter=terrain.chapter,b=m.k===3,n=b?tier():0
-  const el=b?profile().elements[n]:['ice','surf','spore','ice','bolt'][chapter]
+  const el=preview?profile().elements[chapter?2:0]:b?profile().elements[n]:['ice','surf','spore','ice','bolt'][chapter]
   const count=b?++m.castCount:0
   const [tone,rim,color]=palette[el]
   const aim=Math.atan2(hero.y-m.y,hero.x-m.x),alt=count%2===0
@@ -39,6 +39,22 @@ const Seasons=(()=>{
    if(!walkmap.canWalk(center.x/METRE,center.y/METRE,.05))return
    stopAtWall(center,start);stopAtWall(center,end)
    hazards.push({...base,...center,r:rad,start,end,life:life+(b&&wave===4?.32:0)})
+  }
+  if(preview){
+   // A single slower version of the final pattern, with normal elite damage.
+   if(chapter===0)spot(origin,94,1.76)
+   if(chapter===1)spot(origin,193,1.8,78)
+   if(chapter===2){
+    spot(origin,68,1.45)
+    for(let j=0;j<4;j++)spot(point(PI*.5*j+.785,137),70,2)
+   }
+   if(chapter===3||chapter===4){
+    const a=chapter===3?.58:aim
+    lane(a,52,213,1.62);lane(a+PI*.5,52,213,chapter===3?1.62:1.96)
+   }
+   m.cast=4.1;m.sprint=Math.max(2.04,m.sprint);m.chant=.6
+   sound(chapter===1?'pulseAlert':'alert',m.x)
+   return
   }
   let rest=0
   if(!b)spot(origin,m.elite&&wave>=9?115:60,m.elite&&wave>=9?.89:1.08)
@@ -106,7 +122,8 @@ const Seasons=(()=>{
    }
    m.lastAim=origin
   }
-  m.cast=b?Math.max(2.05,4.3-.12*wave-(m.enraged?.67:0))+rest:5.4
+  const finale=b&&!lab&&!trial&&wave===Dungeons.size()&&wave>=6
+  m.cast=b?Math.max(finale?1.94:2.05,4.3-.12*wave-(m.enraged?.67:0)-(finale?.34:0))+rest:5.4
   if(b){m.chant=.53;sound(el==='ice'?'glacial':hazards.at(-1)?.inner?'pulseAlert':'alert',m.x)}
  }
  function erupt(a){

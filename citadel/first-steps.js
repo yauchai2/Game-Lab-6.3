@@ -80,11 +80,7 @@ const FirstSteps=(()=>{
   const p=toMetres(hero),q=leg.guide
   const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz)
   if(d<.82)return null
-  // The bird follows the same walkable surface and corners as the player.
-  // At speed it leads further. The trail disappears on the first threat.
-  const idle=elapsed-quiet>2.3||elapsed-progress>5
-  const r=Math.min(d,(idle?3.12:3.92)+.17*Math.sin(world3D.clock*2.1))/d
-  return {x:p.x+dx*r,z:p.z+dz*r,h:1.22,mode:'road',origin:p,point:q,waiting:idle}
+  return {mode:'road',origin:p,point:q,site:q.site,waiting:elapsed-quiet>2.3||elapsed-progress>5}
  }
  function city(p){
   if(!cityAt)cityAt=elapsed||.001
@@ -95,13 +91,9 @@ const FirstSteps=(()=>{
    if(pausedJourney&&t<3.4)show('return',controls('Enter','敲鐘','RB'),'繼續旅程')
    else if(!pausedJourney&&t<6.5&&profile.completed&&Spring.ready()&&profile.vault?.length===1&&!profile.vault[0].plus&&
     Math.hypot(p.x-CityMap.spawn.x,p.z-CityMap.spawn.z)<1.45){
-    // The first trophy brings the guide over from the fountain. Following
-    // it opens the same workshop as the fountain itself. Walking dismisses it.
-    const f=CityMap.source,span=prefs.motion?bound((t-.23)/.98,0,1):1
-    const k=span*span*(3-2*span)
-    if(t>.67)show('spring',controls('I','點小鳥','A'),'強化裝備')
+    if(t>.67)show('spring',controls('I','點噴泉','A'),'強化裝備')
     else show()
-    return {x:f.x+(p.x-1.9-f.x)*k,z:f.z+(p.z-.83-f.z)*k,h:2.85-1.12*k+.52*Math.sin(Math.PI*k),mode:'spring'}
+    return {point:CityMap.source,origin:p,mode:'spring',waiting:true}
    }else if(!profile.clears&&gate.mode==='gate'&&!profile.rangBell){
     gateCue||=elapsed
     if(elapsed-gateCue<2.2)show('bell',controls('Enter','','RB'),touchMode()?'輕觸鐘鈴':'啟程')
@@ -111,7 +103,7 @@ const FirstSteps=(()=>{
     const since=elapsed-discovery
     if(!profile.knowsBag&&since<2.2)show('discover',controls('B','','Y'),touchMode()&&!usingPad?'點自己開背包':'背包')
     else if(since>2.6&&since<4.9)show('discover',controls('Esc','','☰'),touchMode()&&!usingPad?'長按自己開選單':'選單')
-    else if(wait&&since>5.5&&(since-5.5)%17<2.6)show('discover',controls('Enter','','RB'),touchMode()&&!usingPad?'點小鳥帶路':'啟程')
+    else if(wait&&since>5.5&&(since-5.5)%17<2.6)show('discover',controls('Enter','','RB'),touchMode()&&!usingPad?'點金葉帶路':'啟程')
     else show()
    }else show()
    gate.waiting=wait
@@ -124,7 +116,7 @@ const FirstSteps=(()=>{
   if(t<11&&Spring.ready()&&profile.vault?.length&&!profile.vault.some(i=>i.plus)){
    show('spring',controls('I','廣場噴泉','選單'),'在收藏工坊強化首件永久物品')
    const f=CityMap.source
-   return {x:f.x,z:f.z,h:2.94,mode:'spring'}
+   return {point:f,origin:p,mode:'spring',waiting:true}
   }
   if(t<25&&profile.completed===1){
    show('depart',controls('M','城門','地圖'),'選擇第二章「'+Atlas.chapters[1].name+'」')
@@ -133,10 +125,10 @@ const FirstSteps=(()=>{
   if(profile.clears!==0){show();return null}
   const atGate=t>6.2||done('walk')
   if(Math.hypot(p.x-CityMap.spawn.x,p.z-CityMap.spawn.z)>.55)mark('walk')
-  if(!atGate)show('walk',controls('WASD','點地面','左搖桿'),'跟著引路鳥走')
+  if(!atGate)show('walk',controls('WASD','點地面','左搖桿'),'循著金葉走')
   else if(t<12||!done('walk')&&(t-12)%15>10)show('depart',controls('Enter','啟程','RB'),'前往'+terrain.book.name)
   else show()
-  if(!atGate)return {x:p.x+1.44,z:p.z-.38,h:1.61,mode:'town'}
+  if(!atGate)return Town.guide()
   return null
  }
  function roadLesson(step){
@@ -150,18 +142,21 @@ const FirstSteps=(()=>{
   const name=q.site?waymarks[q.site.kind]:destination().name
   const go=controls(arrowHint(p,q),'左側滑動','左搖桿')
   if(opening()&&elapsedFight<2.1&&!leg.scouted&&prefs.minimal)show('arrival',terrain.book.name,commissions[journey.chapter][0])
-  else if(stuck>2.5&&leg.scouted){
+  else if(stuck>2.5&&!leg.follow&&(leg.scouted||wave>1)){
    // Wait for an actual pause before offering help. Retain the destination
    // until the player moves or an enemy appears. No timeout or forced travel.
    const lost=stuck>8&&elapsed-quiet>5
-   const command=lost?controls('按住 '+go,'沿腳印滑動','沿腳印前進'):go
+   const command=lost?controls('按住 '+go,'沿金葉滑動','沿金葉前進'):go
    if(prefs.minimal){
-    if(lost&&(stuck-8)%17<2.6)show('discover',go,'跟著小鳥')
+    if(lost&&(stuck-8)%17<2.6){
+     if(TrailUI.safeRoad()&&!usingPad)show('discover',controls('Enter','',''),touchMode()?'輕觸金葉帶路':'沿路走')
+     else show('discover',go,'沿金葉走')
+    }
     else show()
     return
    }
-   show('road',command,lost?'往'+name+'　'+q.meters+' m':'跟著引路鳥去'+name)
-  }else if(!done('sprint')&&step>1.1&&profile.clears<2)show('run',controls('按住 Shift','搖桿推到底','按住 A'),controls('奔跑，跟上引路鳥','加速，跟上引路鳥','翻滾後接續奔跑'))
+   show('road',command,lost?'往'+name+'　'+q.meters+' m':'沿金葉前往'+name)
+  }else if(!done('sprint')&&step>1.1&&profile.clears<2)show('run',controls('按住 Shift','搖桿推到底','按住 A'),controls('奔跑','加速','翻滾後接續奔跑'))
   else show()
  }
  function combat(){
@@ -249,7 +244,7 @@ const FirstSteps=(()=>{
    else if(!place&&phase==='fight'&&!target)target=route()
   }
   if(!place&&atCamp()&&!modal&&!lab&&!trial&&bought)target=TrailUI.onward()
-  Postbird.paint(w,target,frameStep)
+  Waywind.paint(w,target,frameStep)
  }
  // A preview never allocates an item or spends coins. The same placement
  // solver is used for an explicit one-tap purchase and the board's preview.

@@ -219,14 +219,15 @@ $('thumbZone').onpointerdown=e=>{
 $('thumbZone').onpointermove=e=>{if(e.pointerId===stickId)touchMove(e)}
 $('thumbZone').onpointerup=$('thumbZone').onpointercancel=$('thumbZone').onlostpointercapture=releaseThumb
 function touchStart(e){
- stickId=e.pointerId;stickCenter={x:e.clientX,y:e.clientY}
+ stickId=e.pointerId;stickCenter={x:e.clientX,y:e.clientY,zoom:scale}
  const origin=main.getBoundingClientRect()
  const joy=$('joystick')
  joy.style.left=(e.clientX-origin.left)/scale+'px';joy.style.top=(e.clientY-origin.top)/scale+'px'
  joy.firstChild.style.transform='none';joy.hidden=false
 }
 function touchMove(e){
- const dx=(e.clientX-stickCenter.x)/scale,dy=(e.clientY-stickCenter.y)/scale
+ const zoom=stickCenter.zoom||scale
+ const dx=(e.clientX-stickCenter.x)/zoom,dy=(e.clientY-stickCenter.y)/zoom
  const r=Math.max(46,Math.hypot(dx,dy))
  Stride.touch(r)
  stick={x:dx/r,y:dy/r}
@@ -273,6 +274,7 @@ function pollGamepad(dt){
   else if(first(2))visitSky()
   else if(first(5))start()
  }else if(phase==='fight'){
+  if(!pressed[7])Stride.end('campPad')
   hidePadPointer();padMove=axes(0)
   const a=axes(2)
   padAim=a?direction(a.x,a.y,Math.min(438,Math.hypot(a.x,a.y)*347)):null

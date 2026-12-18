@@ -58,8 +58,8 @@ const Settings=(()=>{
   renderPage()
   layoutControls()
   const touch=touchMode()&&!usingPad
-  $('fieldHelp').textContent=touch?'點同伴換人，點鳥帶路，敲響城門鐘出發。長按自己開選單。兩指縮放。':usingPad?'A 互動，RB 出發，跟著鳥前往戰場。選單內可調整鏡頭。':'點同伴換人，F 互動，Enter 啟程，M 看地圖，P 回城。滾輪縮放。'
-  $('packHelp').textContent=touch?'點自己打開背包。清區後點物品看效果，再點拾取。點小鳥前進。':usingPad?'Y 整理。左右預覽，A 拾取。拾取後 B 復原，左右選路，RB 前進。':'按 B 整理。清區後移到物品上看效果，右鍵編排。拾取後 Z 復原，左右鍵選路，Enter 前進。'
+  $('fieldHelp').textContent=touch?'點同伴換人，點金葉帶路，敲響城門鐘出發。長按自己開選單。兩指縮放。':usingPad?'A 互動，RB 出發，沿金葉前往戰場。選單內可調整鏡頭。':'點同伴換人，F 互動，Enter 啟程，M 看地圖，P 回城。滾輪縮放。'
+  $('packHelp').textContent=touch?'點自己打開背包。清區後點物品看效果，再點拾取。點金葉前進。':usingPad?'Y 整理。左右預覽，A 拾取。拾取後 B 復原，左右選路，RB 前進。':'按 B 整理。清區後移到物品上看效果，右鍵編排。拾取後 Z 復原，左右鍵選路，Enter 前進。'
   $('detail').value=prefs.detail
   syncLens()
   for(const id of ['music','effects','ambience']){

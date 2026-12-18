@@ -47,9 +47,9 @@ const url=process.env.URL||pathToFileURL(path.resolve(process.argv[2]||process.e
  assert.equal(await read('prefs.zoom'),1)
  await compass('M');await wait('modal==="atlas"')
  await tap('#atlas header button.icon');await wait('!modal')
- const bird='((s)=>world3D.project(s.x,s.z,s.h))(Town.guide())'
- await wait('Postbird.hit('+bird+')')
- await page.touchscreen.tap(...await point(bird))
+ const wind='((s)=>world3D.project(s.x,s.z,s.h))(Town.guide())'
+ await wait('Waywind.hit('+wind+')')
+ await page.touchscreen.tap(...await point(wind))
  await wait('Town.guide().mode==="gate"')
  await page.touchscreen.tap(...await point('world3D.project(CityMap.gate.x,CityMap.gate.z+.8,3.12)'))
  await wait('leg.danger&&phase==="fight"')

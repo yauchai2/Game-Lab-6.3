@@ -3,9 +3,16 @@
 // of its recovery, even if the cooldown finishes before the button is released.
 const Stride=(()=>{
  const bonus=.55,presses=new Set()
- let effort=0,far=false
+ // Remember the physical modifier across a pick or a bag redraw. A roll is
+ // an action and is intentionally not replayed on the next screen.
+ let effort=0,far=false,shift=false
+ const modifier=e=>{shift=e.shiftKey}
+ window.addEventListener('keydown',modifier,true)
+ window.addEventListener('keyup',modifier,true)
+ window.addEventListener('blur',()=>{shift=false})
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)shift=false})
  const active=()=>!modal&&!drag&&(atCamp()||phase==='fight'&&!clearing)
- const held=()=>!!(presses.size||far&&stick||keys.ShiftLeft||keys.ShiftRight)
+ const held=()=>!!(presses.size||far&&stick||shift||keys.ShiftLeft||keys.ShiftRight)
  function begin(source,aim){
   if(!active()||presses.has(source))return
   presses.add(source)

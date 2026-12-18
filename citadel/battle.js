@@ -38,6 +38,8 @@ function mob(type,x,y){
 }
 function start(){
  if(!prep()||modal||drag)return
+ const leaving=atCamp()&&!atHome()&&!!bought&&!trial&&!lab
+ const walkingTo=leaving&&goal
  if(atHome()){
   if(pausedJourney)return resumeTrip()
   const pin=journey.pin
@@ -50,7 +52,8 @@ function start(){
  if(!trial&&!lab)run.school9=Schools.at()
  saveGame();historyStack=[];resetChoice()
  Contact.reset()
- clearing=0;bagOpen=false;phase='fight';clearActions();bolts=[];droplets=[];hitPause=cameraKick=screenPulse=skillSlot=0;$('toast').hidden=true
+ clearing=0;bagOpen=false;phase='fight';clearActions(leaving);$('field').style.cursor=''
+ bolts=[];droplets=[];hitPause=cameraKick=screenPulse=skillSlot=0;$('toast').hidden=true
  goal=null;spawn=1.15;elapsedFight=0;combo=0
  const b=build()
  Object.assign(hero,{...b,aimHint:0,hp:bound(b.max-missingLife(),1,b.max),dir:'NE',inv:.7,dash:0,dashTime:b.dash,spin:0,leap:0,lunge:0,guard:0,shield:0,shieldMax:0,flash:0,charge:0,firstSpell:false,
@@ -59,7 +62,7 @@ function start(){
  const ward=(!trial&&!lab&&wave===1&&Village.has(0)?12:0)+(Road.expedition()===0?20:0)+(run.friend9?14:0)+(run.spareWard?30:0)+12*count('A08')+(bonus('dawn')?50:0)
  delete run.spareWard
  if(!lab&&!trial&&wave===10&&Dungeons.size()===10&&run.wind11>=1&&!run.bird){
-  grantShield(26,40);say('引路鳥的羽衣 · 護盾 +26')
+  grantShield(26,40);say('順風加護 · 護盾 +26')
  }
  if(ward)grantShield(hero.shield+ward,Math.max(hero.guard||0,bonus('dawn')?8:6))
  skills=orderedSpells().map(i=>({...stats(i),zones:[],cd:0,casts:0,damage:0,healed:0,absorbed:0}))
@@ -71,6 +74,7 @@ function start(){
  FirstSteps.start()
  if(trial)setTrailStage()
  else beginLeg()
+ if(leaving&&walkingTo)leg.follow=true
  playMove('A01','NE')
  sound('start')
  // A traveller may have just brewed a potion at critically low health.
@@ -93,6 +97,12 @@ function spawnEnemy(boss=false,px,py,greeter=false){
    if(enemy.omen===0)enemy.sprint*=.55
    if(enemy.omen===2)enemy.cast*=.75
   }
+ }
+ // The guard before a chapter boss signals the same ground pattern once.
+ // Clearing it quickly interrupts the cast. No extra enemies or loot.
+ if(!boss&&!greeter&&!trial&&!lab&&wave===Dungeons.size()-1&&enemyIndex===3){
+  enemy.preview=true
+  if(!enemy.elite){enemy.elite=true;enemy.hp=enemy.max=Math.round(enemy.max*1.55)}
  }
  if(boss&&wave>=8)enemy.cast=run.oath11===2?.2:.65
  const pause=Math.min(5,landings.filter(a=>a.age<=0).length)*.057
@@ -136,7 +146,8 @@ function recordWave(rewards){
  run.seconds+=elapsedFight
  return record
 }
-// The bird joins on returning to camp after two tough opening waves.
+// Grant a safety net after repeated heavy losses. Keep the legacy save
+// key without depicting a companion.
  // Record this once. Rearranging equipment later cannot toggle eligibility.
 // Expedition tuning is based on the starting discipline, never on input device or pilot.
 const damageTaken={
@@ -354,8 +365,8 @@ function attackPlayer(m,areaHit=0,ice=false,ram=false){
  if(phase!=='fight'||h.inv>0||!areaHit&&m.cool>0)return
  if(!areaHit)m.cool=m.k===3?1.2:1.05
  const finale=wave===Dungeons.size()&&wave>=8&&!trial&&!lab
- // Spread out chained hits in the cloud arena. A travelling companion
- // still grants a rescue, but repeated damage no longer extends its advantage.
+ // Spread out chained hits in the cloud arena. The safety net
+ // grants a rescue without prolonging invulnerability on consecutive hits.
  const summit=finale&&wave===10
  h.inv=summit?(lightArmour()?.60:.52):birdCompanion()?(lightArmour()?.65:.57):finale&&lightArmour()?.50:wave>=9?.34:.38
  const blocking=guardActive()
@@ -391,7 +402,7 @@ function attackPlayer(m,areaHit=0,ice=false,ram=false){
  if(h.hp<=0){
   if(birdCompanion()&&!run.rescue&&!run.revived&&!active('C05')){
    run.rescue=true;h.hp=Math.ceil(h.max*.95);h.inv=2
-   playMove('F08',dir);say('引路鳥的救援 · 每趟一次');sound('forge');renderUI();return
+   playMove('F08',dir);say('旅途守護 · 每趟一次');sound('forge');renderUI();return
   }
   if(!run.revived&&consumeItem('C05')){
    run.revived=true;h.hp=Math.ceil(h.max*.25);h.inv=1
@@ -456,6 +467,10 @@ function updateEnemy(m,dt){
  // Bosses can be interrupted briefly, but repeated casts cannot suppress
  // every late warning. Continue the cast timer during crowd control.
  if(m.hp<=0)return
+ if(m.preview&&!m.wind&&!m.charge&&m.stun<=0&&m.frozen<=0&&dist(m,h)<365&&clearShot(m,h)){
+  m.preview=false
+  Seasons.tell(m,true)
+ }
  if(m.omen===2&&m.cast>0)m.cast-=dt*.18
  if(m.stun>0||m.frozen>0){
   if(m.k===3&&wave>=8&&!m.charge&&!m.wind){
@@ -497,7 +512,7 @@ function updateEnemy(m,dt){
   const separate=Math.min(dt*382,gap-push)
   m.x+=dx*separate;m.y+=dy*separate
  }
- if(m.k===3||m.k===0&&wave>=3||m.elite&&wave>=9){
+ if(m.k===3||m.k===0&&wave>=3||m.elite&&wave>=5){
   m.cast-=dt
   if(m.cast<=0&&r<560&&clearShot(m,h,.14))warning(m)
  }

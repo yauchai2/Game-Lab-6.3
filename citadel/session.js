@@ -50,6 +50,7 @@ function validate(s){
   })))return false
  }else if(!s.inventory.every(i=>cells(i).every(([x,y])=>openCell(x,y)&&!at(x,y,i,s.inventory))))return false
  const draft=s.run
+ if(draft.flourish!=null&&(!Number.isInteger(draft.flourish)||draft.flourish<0||draft.flourish>11||!Number.isInteger(draft.lastPick)||draft.lastPick>s.wave||draft.lastPick<1))return false
  if(draft.road9!=null&&(!Number.isInteger(draft.road9.wave)||draft.road9.wave<3||draft.road9.wave>s.wave||!Number.isInteger(draft.road9.kind)||draft.road9.kind<0||draft.road9.kind>6))return false
  if(draft.hunt9!=null&&!['G','S','W'].includes(draft.hunt9))return false
  if(draft.school9!=null&&(!Number.isInteger(draft.school9)||draft.school9<0||draft.school9>4))return false
@@ -169,6 +170,11 @@ function buyAllowed(){
 function pay(){
  if(storeItem?.uid===-1)storeItem.uid=nextId++
  bought=offers[offer]
+ // Award once on the same undoable transaction as the pick (including a socket).
+ if(!lab&&!trial&&run.lastPick!==wave){
+  run.flourish=Math.min(11,(run.flourish||0)+1)
+  run.lastPick=wave
+ }
  FieldNotes.mark('choice',{id:bought,shown:[...offers],held:inventory.map(i=>i.id),roll:marketRoll})
  sound('pick')
 }

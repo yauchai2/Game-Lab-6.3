@@ -112,7 +112,143 @@ window.Pouch=(()=>{
   glow(i,'landed')
   if(link)grid.querySelectorAll('.pact').forEach(d=>d.classList.add('connect'))
  }
+ // A short, silent rehearsal on paper. It shares the combat geometry and
+ // skill stats but never constructs a live actor, schedules a hit or rolls.
+ function sketch(host,shape,spell=null){
+  if(!shape&&!spell)return
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+  svg.setAttribute('viewBox','-55 -39 110 78')
+  svg.setAttribute('aria-hidden','true')
+  svg.classList.add('rehearsal')
+  if(prefs.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches)svg.classList.add('playing')
+  host.append(svg)
+  const add=(tag,attrs)=>{
+   const el=document.createElementNS(svg.namespaceURI,tag)
+   for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v)
+   svg.append(el);return el
+  }
+  const dot=(x,y,r,c)=>add('circle',{cx:x,cy:y,r,class:c})
+  const draw=(path,c='ink')=>add('path',{d:path,pathLength:1,class:c})
+  const point=(p,a,r)=>[p[0]+Math.cos(a)*r,p[1]+Math.sin(a)*r]
+  const line=(p,a,r,back=false)=>{
+   const end=point(p,a,r),l=point(end,a+2.54,5),h=point(end,a-2.54,5)
+   draw('M'+p+' L'+end+' M'+l+' L'+end+' '+h)
+   if(back)draw('M'+end+' Q'+point(p,a+.55,r*.54)+' '+p,'return')
+  }
+  const ring=shape?.ring,center=ring||spell&&spell.r&&!spell.p?[0,0]:[-27,0]
+  const fan=(n,angle)=>{for(let j=0;j<n;j++)line(center,(j-(n-1)/2)*angle,60)}
+  if(shape){
+   const q=shape
+   if(!ring)draw('M'+center+' h65','lead')
+   for(let j=0;j<q.count;j++){
+    const a=q.angle(j),len=ring?30:50
+    if(q.kind==='dart')line(center,a,len,q.returns)
+    else if(q.kind==='mark'){
+     const p=point(center,a,len*.78)
+     dot(...p,Math.min(14,q.r*len/q.reach),'burst')
+    }else if(q.count===1)dot(0,0,30,'burst')
+    else if(q.type==='daggers'){
+     const shadow=point(center,a,len)
+     dot(...shadow,3,'actor');line(shadow,a+PI,len-5)
+    }else if(q.type==='fist')line(center,a,len)
+    else{
+     const l=point(center,a-q.sweep,len*.76),r=point(center,a+q.sweep,len*.76)
+     draw('M'+l+' A'+len*.76+' '+len*.76+' 0 0 1 '+r)
+    }
+   }
+  }else if(spell.n){
+   for(let j=0;j<Math.min(spell.n,6);j++)dot(10+j%3*13,spell.n>3?Math.floor(j/3)*16-8:0,4,'burst')
+  }else if(spell.b){
+   draw('M'+center+' L0 9 15 -10'+(spell.b>1?' 29 8':'')+(spell.b>2?' 39 -8':''))
+   dot(0,9,4,'target');dot(15,-10,4,'target')
+   if(spell.b>1)dot(29,8,4,'target')
+   if(spell.b>2)dot(39,-8,4,'target')
+  }else if(spell.r){
+   dot(8,0,Math.min(31,spell.r/6+5),'burst')
+   if(spell.t)dot(8,0,Math.min(22,spell.r/8+3),'return')
+  }else if(['G07','G08'].includes(spell.i.id)){
+   draw('M-14 0 H22 M4 -18 V18')
+   dot(4,0,26,'burst')
+  }else fan(spell.p,Math.min(.32,.96/Math.max(1,spell.p-1)))
+  dot(...center,4.1,'actor')
+ }
+ function recipe(i){
+  const choices=[]
+  for(const book of books)for(const r of book.rules){
+   if(![r.a,r.b].includes(i.id)||!usableRule(r)||['level','sew','infuse','brew'].includes(r.key))continue
+   if(book.type==='skill'&&i.mate||['support','cut'].includes(book.type)&&i.extra)continue
+   const other=i.id===r.a?r.b:r.a
+   if(db[other])choices.push({r,book,other,ready:inventory.some(v=>v!==i&&v.id===other)})
+  }
+  const entry=choices.find(e=>e.ready)||choices[0]
+  if(!entry)return gear(i)&&i.l<3?'同款同階 × 2 → '+(i.l+1)+' 階':''
+  const {other,r,book}=entry
+  const fee=book.cost?' ＋ '+db[book.cost].name+' × '+book.amount:''
+  return '配 '+db[other].name+fee+' → '+(r.name||db[r.out]?.name||'合成')
+ }
+ function study(host,i,plan=null,showMix=true){
+  const held=inside(i)
+  const piece=plan?.q?{...i,...plan.q}:i
+  const bag=held?inventory:plan?.q?[...inventory,piece]:[piece]
+  const linked=plan?.link?.skillItem||support(i)&&held&&inventory.find(g=>skill(g)&&supports(i,g))
+  const s=skill(piece)?stats(piece,bag):linked?stats(linked,bag):null
+  const reward=!!plan
+  const n=flourishRank()+(reward?1:0)
+  const weapon=!!branchOf(i.id)
+  const shape=n&&n<=11&&!homeKit()&&(!s&&reward||weapon)?flourishShape(discipline().id,n,true):null
+  if(s||shape){
+   const sheet=node('div',host,null,'study')
+   sketch(sheet,shape,s)
+   const copy=node('div',sheet)
+   if(s){
+    if(linked)node('b',copy,nameOf(linked))
+    node('span',copy,statLine(s))
+    if(extraLine(s))node('small',copy,extraLine(s))
+   }else{
+    node('b',copy,discipline().name+' · '+shape.key)
+    node('span',copy,(n>=10?'第二、三擊或蓄力':n>=3?'第三擊或蓄力':'每次普攻')+' · 攻速 '+Math.round(flourishTempo(n)*100)+'%')
+   }
+  }
+  if(i.cut)node('small',host,db[i.cut].name+' · '+db[i.cut].effect)
+  if(isCut(i))node('small',host,'可鑲入 '+cutDescription(i.id))
+  const mix=recipe(i)
+  if(showMix&&mix)node('small',host,mix)
+ }
+ const tip=node('aside',document.body,null,'gearHint')
+ tip.hidden=true;tip.role='tooltip';tip.id='gearHint'
+ let delay,source
+ function hideHint(){
+  clearTimeout(delay)
+  if(source?.getAttribute('aria-describedby')===tip.id)source.removeAttribute('aria-describedby')
+  source=null;tip.hidden=true;tip.replaceChildren()
+ }
+ function inspect(b,i,where,plan=null){
+  hideHint()
+  delay=setTimeout(()=>{
+   if(!b.isConnected||!b.getClientRects().length||hold||!b.matches(':hover,:focus-visible'))return
+   source=b;b.setAttribute('aria-describedby',tip.id)
+   node('b',tip,nameOf(i)+' · '+where)
+   const desc=gear(i)?equipmentText(i):db[i.id].effect
+   if(desc&&(!plan||plan.link||desc.includes('。')&&desc.split('。')[1]))node('span',tip,desc)
+   if(!plan&&i.rune11)node('span',tip,Weave.desc(i.rune11))
+   if(i.mods||i.stamp)node('small',tip,i.mods?Foundry.lines(i):Relics.lines(i))
+   study(tip,i,plan)
+   tip.hidden=false
+   const r=b.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight
+   // Prefer the outside of the four items so the hero stays in sight.
+   const side=r.x+r.width*.5>innerWidth*.5?1:-1
+   const left=side>0?r.right+10:r.left-w-10
+   const above=r.top>h+18
+   const lateral=left>8&&left+w<innerWidth-8&&(!above||!!plan)
+   tip.style.left=bound(lateral?left:r.left+(r.width-w)/2,8,innerWidth-w-8)+'px'
+   tip.style.top=bound(lateral?r.top-h-6:above?r.top-h-10:r.bottom+10,8,innerHeight-h-8)+'px'
+   if(prefs.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+    tip.animate([{opacity:0,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:130})
+  },780)
+ }
+ for(const event of ['blur','resize','scroll','pointerdown','keydown'])window.addEventListener(event,hideHint,true)
  function clearHover(){
+  hideHint()
   clearTimeout(hoverTimer);hovering=null
   grid?.querySelectorAll('.hovered').forEach(b=>b.classList.remove('hovered'))
   if(notice?.classList.contains('hoverNote')){notice.hidden=true;notice.classList.remove('hoverNote')}
@@ -125,14 +261,19 @@ window.Pouch=(()=>{
   if(q){
    grabs.set(b,e=>begin(e,q,kind,j,dx,dy))
    b.onpointerdown=grabs.get(b)
+   const where=kind==='stock'||homeKit()?'城鎮旅裝':kind==='reserve'?'暫存 · 不生效':q.stamp||q.mods?'旅裝 · 本趟副本':'本趟有效'
+   const detail=()=>inspect(b,q,where,kind==='offer'?TrailUI.plan(j):null)
+   b.onfocus=()=>{if(b.matches(':focus-visible'))detail()}
+   b.onblur=hideHint
    b.onpointerenter=e=>{
     if(e.pointerType!=='mouse'||hold)return
-    clearHover();hovering=q
+    clearHover();hovering=q;detail()
     if(inside(q))glow(q,'hovered')
     hoverTimer=setTimeout(()=>{
      if(hovering===q&&q!==choice()){
       const state=kind==='stock'?(Outfit.by(q.id)?'已攜帶':'可攜帶'):kind==='reserve'?'暫存':kind==='cell'?'背包':'戰利品'
       note(nameOf(q)+' · '+state);notice.classList.add('hoverNote')
+      clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>notice.hidden=true,475)
      }
     },280)
    }
@@ -262,6 +403,9 @@ window.Pouch=(()=>{
    textLine(area,link?nameOf(link.skillItem)+'　'+link.description:gear(i)?equipmentText(i):db[i.id].effect)
    if(i.rune11)textLine(area,Weave.desc(i.rune11),'engraved')
   }
+  const mix=recipe(i)
+  if(!openInfo&&mix)textLine(area,mix,'recipeLine')
+  if(!openInfo&&(skill(i)||support(i)||branchOf(i.id))&&(touchMode()||usingPad))study(area,i,i===storeItem?TrailUI.plan(offer):null,false)
   const act=node('div',area,null,'kitAct')
   if(homeKit())homeSheet(area,i,act)
   else fieldSheet(area,i,act)
@@ -358,7 +502,11 @@ window.Pouch=(()=>{
   const x=bounds.x+Math.floor((e.clientX-r.left)/u)
   const y=bounds.y+Math.floor((e.clientY-r.top)/u)
   const b=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-reserve]')
-  const slot=b?Number(b.dataset.reserve):-1
+  // Inside the board, an invalid placement remains a failed move. A short
+  // gutter prevents a near miss at an edge from becoming an unequip.
+  const margin=Math.min(9,u*.14)
+  d.returning=d.kind==='cell'&&!b&&(e.clientX<r.left-margin||e.clientX>r.right+margin||e.clientY<r.top-margin||e.clientY>r.bottom+margin)
+  const slot=b?Number(b.dataset.reserve):d.returning&&!homeKit()?stash.indexOf(null):-1
   d.slot=slot;d.swap=null
   const q=d.q;Object.assign(q,{x:x-d.dx,y:y-d.dy})
   const m=mask(q)
@@ -369,6 +517,15 @@ window.Pouch=(()=>{
    transform:'translate(-50%,-50%) rotate('+q.r*90+'deg)'
   })
   root.querySelectorAll('.can,.bad,.exchange').forEach(b=>b.classList.remove('can','bad','exchange'))
+  d.ghost.classList.toggle('stowing',d.returning)
+  if(d.returning){
+   d.ok=homeKit()?Voyage.valid(Voyage.layout().filter(a=>a.id!==d.i.id),job,run.stance):slot>=0
+   d.message=homeKit()?(d.ok?'放開收回旅裝':'保留武器和至少一招'):(d.ok?'放開移入暫存 · 暫停生效':'暫存已滿')
+   notice.textContent=d.message;notice.hidden=false;clearTimeout(noticeTimer)
+   if(!homeKit()&&d.ok)root.querySelector('[data-reserve="'+slot+'"]')?.classList.add('can')
+   return
+  }
+  if(d.message){notice.hidden=true;d.message=''}
   if(homeKit()){
    d.ok=!!Outfit.candidate({id:q.id,x:q.x,y:q.y,r:q.r})
   }else{
@@ -382,6 +539,7 @@ window.Pouch=(()=>{
  }
  function cancel(){
   if(!hold)return
+  if(hold.message&&notice)notice.hidden=true
   hold.ghost?.remove();hold=null
   root?.querySelectorAll('.can,.bad,.exchange').forEach(b=>b.classList.remove('can','bad','exchange'))
  }
@@ -392,6 +550,12 @@ window.Pouch=(()=>{
   cancel()
   if(!d.moved)return
   suppressClick=true
+  if(d.returning){
+   if(!d.ok)return note(d.message)
+   if(homeKit()){Outfit.select(d.i.id);Outfit.remove();if(saveOK)note('已收回 · '+nameOf(d.i))}
+   else if(commitPlacement(d.i,null,d.slot)&&saveOK)note('已暫存 · '+nameOf(d.i))
+   return
+  }
   if(!d.ok&&!d.swap)return note('位置不合')
   if(d.kind==='offer'){
    if(bought||offers[d.j]!==d.q.id)return
@@ -429,7 +593,7 @@ window.Pouch=(()=>{
   }
   if(k==='Enter'||k==='Space'){
    if(!e.repeat&&root.contains(document.activeElement))return true
-   if(!e.repeat&&k==='Enter'&&bought&&!modal){close();start()}
+   if(!e.repeat&&k==='Enter'&&bought&&!modal){close();TrailUI.depart()}
    else if(!e.repeat)toggle()
    e.preventDefault();return true
   }
@@ -509,5 +673,5 @@ window.Pouch=(()=>{
  window.addEventListener('pointercancel',cancel)
  window.addEventListener('blur',cancel)
  window.addEventListener('resize',cancel)
- return {visible,owns,key,pad,sync,cancel,get holdingPad(){return hold?.id===padMenu.id},note,highlight,dossier:()=>dossierBox?.isConnected&&visible()?dossierBox:null}
+ return {visible,owns,key,pad,sync,cancel,inspect,hideHint,sketch,get holdingPad(){return hold?.id===padMenu.id},note,highlight,dossier:()=>dossierBox?.isConnected&&visible()?dossierBox:null}
 })()

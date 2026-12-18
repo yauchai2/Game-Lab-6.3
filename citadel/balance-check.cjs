@@ -110,7 +110,7 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
     }
     if(phase==='fight'){
      if(!inventory.every(i=>fits(i,i))||gold<0||Object.values(materials).some(v=>v<0))throw Error('invalid layout')
-     waves.push({wave,event:run.road9?.wave===wave?run.road9.kind:null,rare:!!run.encounter?.rare,bag:inventory.map(i=>i.id),shown,low:hero.hp,max:hero.max,bought,cuts:inventory.filter(i=>i.cut).map(i=>i.cut),crafts:run.crafts,at:Math.round(t)})
+     waves.push({wave,rank:run.flourish||0,event:run.road9?.wave===wave?run.road9.kind:null,rare:!!run.encounter?.rare,bag:inventory.map(i=>i.id),shown,low:hero.hp,max:hero.max,bought,cuts:inventory.filter(i=>i.cut).map(i=>i.cut),crafts:run.crafts,at:Math.round(t)})
     }
    }
    if(t>=next){play();next=t+(prep()?.82:delay*(.75+random()*.5))}
