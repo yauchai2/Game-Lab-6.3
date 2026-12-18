@@ -183,8 +183,8 @@ function blockCart(h){
 function walkCamp(dt){
  if(modal||!atCamp())return
  const p=toMetres(hero),q=journey.rest
- if(goal&&!walkmap.direct(p.x,p.z,goal.x/METRE,goal.y/METRE,.38)){
-  journey.walkTo??=walkmap.field()
+ if(goal&&!walkmap.direct(p.x,p.z,goal.x/METRE,goal.y/METRE,.427)){
+  journey.walkTo??=walkmap.field(true)
   journey.walkTo.find(goal.x/METRE,goal.y/METRE)
   journey.next=toGame(journey.walkTo.steer(p.x,p.z,3))
  }else journey.next=null
@@ -386,7 +386,7 @@ const Dungeons=(()=>{
   if(size()===8&&wave===8){
    // Trigger only from observed losses, never from an AI difficulty or account age.
    const strained=run.hardWaves>=2||run.heavyWaves>=1
-   const cover=job==='knight'?((run.hardWaves||strained) ? .665 : 1):job==='warrior'?(strained?.93:1.067):
+   const cover=job==='knight'?(strained?.625:run.hardWaves?.665:1):job==='warrior'?(strained?.93:1.067):
     birdCompanion()&&job!=='ranger'?(journey.chapter===2?1.14:1.10):1
    return (journey.chapter===2?1.54:1.62)*cover*(1+.15*level())
   }

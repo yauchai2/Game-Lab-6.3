@@ -151,20 +151,23 @@ function recordWave(rewards){
 // Record this once. Rearranging equipment later cannot toggle eligibility.
 // Expedition tuning is based on the starting discipline, never on input device or pilot.
 const damageTaken={
- knight:[1.12,1.16,1.25],warrior:[1.09,1.04,.92],
+ knight:[1.12,1.13,1.17],warrior:[1.035,1,.92],
  mage:[.81,.80,.78],ranger:[.92,.82,.89],assassin:[1.02,1.09,1.01]
 }
 // Four costly waves bring a rescue. Shield and range change typical exposure.
 // The weapon coefficients are fixed. Prior injuries earn assistance separately.
 const skyExposure={
- knight:[1.01,.956,1.16],warrior:[1.09,1.01,1.02],
- mage:[.826,.842,.88],ranger:[.92,.856,.96],assassin:[1.09,.96,1.12]
+ knight:[1.01,.956,1.095],warrior:[1.09,1.01,1.02],
+ mage:[.826,.842,.88],ranger:[.92,.856,.96],assassin:[1.055,.96,1.08]
 }
 const regionalImpact=[1,.95,.94,1,.95]
 const strain={
  knight:[.15,.10,.055],warrior:[.27,.245,.47],
  mage:[.36,.34,.35],ranger:[.255,.42,.18],assassin:[.42,.31,.36]
 }
+// The two eight-zone routes offer only seven prior fights to assess
+// attrition. Count repeated chips on shield and heavy weapons as well.
+const eightZoneStrain={knight:[.135,.095,.042],warrior:[.13,.15,.47]}
 const lightArmour=()=>['mage','ranger','assassin'].includes(job)
 function birdCompanion(){
  return !lab&&!trial&&wave<=12&&run.bird===true
@@ -182,12 +185,15 @@ function finishWave(){
   const load={knight:.17,warrior:.84,mage:.88,ranger:.66,assassin:1.27}
   run.wind11=(run.wind11||0)+stageStats.taken/hero.max/load[job]
  }
- // Early distress uses actual HP lost, independent of the later discipline check.
- if(!lab&&!trial&&wave<=7&&stageStats.taken>=hero.max*(lightArmour()?.33:.39)){
+ // Judge repeat losses at normal-difficulty damage. Otherwise choosing
+ // Legendary by itself makes the second life easier to earn than on Heroic.
+ const injuries=stageStats.taken/(1+.15*Dungeons.level())
+ if(!lab&&!trial&&wave<=7&&injuries>=hero.max*(lightArmour()?.33:.39)){
   run.heavyWaves=(run.heavyWaves||0)+1
   if(run.heavyWaves>=2)run.bird=true
  }
- if(!lab&&!trial&&wave<=11&&stageStats.taken>=hero.max*strain[job][run.stance??0]){
+ const threshold=Dungeons.size()===8&&eightZoneStrain[job]||strain[job]
+ if(!lab&&!trial&&wave<=11&&injuries>=hero.max*threshold[run.stance??0]){
   run.hardWaves=(run.hardWaves||0)+1
   if(run.hardWaves>=4)run.bird=true
  }

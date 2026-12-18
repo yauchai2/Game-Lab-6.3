@@ -18,7 +18,7 @@ window.TrailUI=(()=>{
  let pathEnd=0
  const noteRoute=j=>{
   if(!prefs.tips)return
-  pathNote.textContent=j?'精英出沒 · 偏向武器':'平穩路線 · 偏向寶石'
+  pathNote.textContent=(usingPad||touchMode()?'':(j+1)+' · ')+(j?'精英出沒 · 偏向武器':'平穩路線 · 偏向寶石')
   pathNote.hidden=false;pathEnd=performance.now()+2300
  }
  const trace=button(field,'',()=>Road.discover(),'trackEvent')
@@ -52,14 +52,13 @@ window.TrailUI=(()=>{
   const verb=host?'鑲入'+nameOf(host):q?'拾取':slot>=0?'暫存':'整理背包'
   title.ariaLabel=verb+' '+nameOf(i)
   node('span',title,verb)
-  const text=link?.description||(gear(i)?equipmentText(i):db[i.id].effect)
+  const text=link?.description||Pouch.detailsText(i)
   const hint=link?nameOf(link.skillItem)+'  '+text:host?.cut?'換下'+db[host.cut].name+'　'+text:text
   textLine(read,touchMode()||usingPad?hint:hint.split('。')[0])
   if(i.rune11)textLine(read,Weave.desc(i.rune11),'inscription')
-  if(!host&&!q)textLine(read,slot>=0?'暫存不生效':'背包已滿')
+  if(!host&&!q)textLine(read,slot>=0?'暫存不生效':'放不下 · 可改取素材')
   const change=nextFlourish()
-  if(change)textLine(read,'任選一件 · '+change,'lifetime')
-  if(prefs.tips&&wave===2&&!profile.completed)textLine(read,'只限本趟 · 首領收藏可帶回城','lifespan')
+  if(change)textLine(read,'本趟 · 任選皆得 '+change.replace('普攻 · ',''),'lifetime')
   name.style.setProperty('--gleam',light(i))
  }
  const light=i=>['#fff7be','#a2eeff','#ffe170','#e6adff','#ffad58'][i.rune11?.grade||0]
@@ -86,19 +85,42 @@ window.TrailUI=(()=>{
      hover=j;preview()
     }
    }
-   b.onpointerleave=()=>{
+   b.onpointerleave=e=>{
+    if(e.pointerType!=='mouse')return
     Pouch.hideHint()
     if(hover!==j)return
     hover=-1
     if(pinned>=0&&pinned!==index)show(pinned)
    }
-   b.oncontextmenu=e=>{e.preventDefault();e.stopPropagation();show(j);pack(j)}
+   b.oncontextmenu=e=>{
+    e.preventDefault();e.stopPropagation()
+    if(e.pointerType==='touch'||contact)return
+    show(j);pack(j)
+   }
    // Take a snapshot before focus. A hover or keyboard focus before the
    // first press must not spend the choice on either a touch screen or a mouse.
-   let confirmed=false
-   b.onpointerdown=e=>{confirmed=e.button===0&&pinned===j}
+   let confirmed=false,contact=null,studied=false
+   b.onpointerdown=e=>{
+    confirmed=e.button===0&&pinned===j;studied=false
+    if(e.pointerType!=='touch'||!e.isPrimary||!active())return
+    contact=e
+    // Inspect in place. Releasing a long press, even on a pinned item,
+    // must never spend a reward or send the gesture into the bag.
+    Pouch.inspect(b,p.i,'本趟有效',p,()=>{
+     if(contact!==e||!active())return false
+     confirmed=false;studied=true;show(j,true)
+     return true
+    })
+   }
+   b.onpointermove=e=>{
+    if(contact&&Math.hypot(e.clientX-contact.clientX,e.clientY-contact.clientY)>12){
+     contact=null;confirmed=false;studied=true;Pouch.hideHint()
+    }
+   }
+   b.onpointerup=()=>{contact=null}
+   b.onpointercancel=()=>{contact=null;confirmed=false;Pouch.hideHint()}
    b.onclick=e=>{
-    if(picking||!active())return
+    if((studied&&e.detail)||picking||!active())return
     if(e.detail?confirmed&&index===j:pinned===j)take()
     else show(j)
     confirmed=false
@@ -173,9 +195,11 @@ window.TrailUI=(()=>{
    field.style.setProperty('--span',step+'px')
   }
   if(index===-1&&!read.hasChildNodes()&&now-landed>420){
-   textLine(read,prefs.tips&&wave===2&&!profile.completed?
-    usingPad?'方向鍵選擇 · A 拾取':touchMode()?'選一件 · 再點拾取':'1–4 預覽 · Enter 拾取':'選一件','takeOne')
-   if(prefs.tips&&!profile.completed&&wave===2)textLine(read,'戰利品只限本趟 · 首領收藏可帶回城','lifetime')
+   const first=prefs.tips&&wave===2&&!profile.completed
+   textLine(read,first?
+    usingPad?'方向鍵選擇 · A 拾取':touchMode()?'點選預覽 · 再點拾取':'1–4 預覽 · Enter 拾取':'選一件','takeOne')
+   if(first)textLine(read,'戰利品限本趟 · 最終首領可掉落永久收藏','lifetime')
+   else if(nextFlourish())textLine(read,'任選皆得 · '+nextFlourish(),'lifetime')
   }
  }
  function onward(){
@@ -239,7 +263,11 @@ window.TrailUI=(()=>{
    if(oldHeading!==report){
     oldHeading=report;branches.replaceChildren();pathNote.hidden=true
     if(prefs.tips&&wave<=3&&!profile.completed){
-     pathNote.textContent=usingPad?'按 RB 出發':touchMode()?'輕觸金葉前往下一區':'WASD 自行前進 · Enter 沿路走'
+     const paired=inventory.some(s=>support(s)&&inventory.some(g=>supports(s,g)))
+     const walking=usingPad?'按 RB 出發':touchMode()?'輕觸金葉前進':'WASD 移動 · Enter 沿路走'
+     pathNote.textContent=wave===3&&profile.clears===2?
+      (usingPad?'Y 背包':touchMode()?'點自己':'B 背包')+' · 相鄰物品可試合成':
+      paired&&profile.clears===1?'寶石相鄰生效 · '+(usingPad?'RB 出發':touchMode()?'輕觸金葉前進':'Enter 沿路走'):walking
      pathNote.hidden=false;pathEnd=performance.now()+4200
     }
     if(Adventure8.routes()){
@@ -247,6 +275,7 @@ window.TrailUI=(()=>{
       const b=button(branches,name,()=>{Adventure8.select(j);noteRoute(j)})
       const route=j?'險路，精英出沒，偏向武器':'平穩路線，偏向寶石'
       b.ariaLabel=name+'，'+route
+      b.setAttribute('aria-keyshortcuts',String(j+1))
       b.onpointerenter=e=>{if(e.pointerType==='mouse')noteRoute(j)}
       b.onfocus=()=>{if(Pouch.inspecting(b))noteRoute(j)}
       const shape=j?'M4 20l5-5m-3-4 7 7M9 12l8-9h4v4l-9 8M3 18l3 3':'M6 5h12l4 6-10 10L2 11zM2 11h20M10 5l-2 6 4 10 4-10-2-6'
@@ -270,8 +299,16 @@ window.TrailUI=(()=>{
    if(!e.repeat)depart()
    return true
   }
-  if(bought&&!bagOpen&&Adventure8.routes()&&!e.repeat&&['ArrowLeft','ArrowRight'].includes(k)){
-   e.preventDefault();branches.children[Number(k==='ArrowRight')]?.click()
+  // Give movement keys back to the player immediately. Left/right only
+  // select a fork if its controls have keyboard focus.
+  const forkKey=['Digit1','Digit2'].includes(k)||branches.contains(document.activeElement)&&['ArrowLeft','ArrowRight'].includes(k)
+  if(bought&&!bagOpen&&Adventure8.routes()&&forkKey){
+   e.preventDefault()
+   if(!e.repeat){
+    const b=branches.children[Number(k==='Digit2'||k==='ArrowRight')]
+    if(k.startsWith('Arrow'))b?.focus({preventScroll:true})
+    b?.click()
+   }
    return true
   }
   if(bought&&!bagOpen&&k==='KeyZ'&&!e.repeat){e.preventDefault();undo();return true}

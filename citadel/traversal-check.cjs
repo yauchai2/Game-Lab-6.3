@@ -15,9 +15,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
    profile=blankSky();profile.completed=31;profile.clears=30
    start()
   })
+  // STRESS=48 adds 48 deterministic samples around each exit and bridge.
+  const stress=Number(process.env.STRESS||0)
+  assert.ok(Number.isInteger(stress)&&stress>=0&&stress<=512)
   let total=0,stalls=0
   for(const mode of [0,1,2])for(let chapter=0;chapter<5;chapter++){
-   const info=await p.evaluate(({chapter,mode})=>{
+   const info=await p.evaluate(({chapter,mode,stress})=>{
     let count=0,worst=0
     const bad=[]
     for(let variant=0;variant<3;variant++){
@@ -26,8 +29,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
      journeyRestore({...classicPosition(1),chapter,route:path,at:{x,z},rest:{x,z}})
      for(wave=2;wave<=path.size;wave++){
       const prev=terrain.zones[wave-1]
-      for(let j=0;j<9;j++){
-       const a=j*TAU/8,r=j?prev.r-.8:0
+      const random=Atlas.rng(50001+chapter*10000+mode*1000+variant*100+wave)
+      for(let j=0;j<9+stress;j++){
+       const a=j<9?j*TAU/8:random()*TAU
+       const r=j>=9?(prev.r-.65)*(j%4?1-random()*.06:Math.sqrt(random())):j?prev.r-.8:0
        const startPos=walkmap.push(prev.x+Math.cos(a)*r,prev.z+Math.sin(a)*r,.427)
        Object.assign(hero,toGame(startPos))
        campAfterWave(false)
@@ -52,11 +57,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
      }
     }
     return {count,worst,bad}
-   },{chapter,mode})
+   },{chapter,mode,stress})
    console.log(JSON.stringify({mode,chapter,...info}))
    total+=info.count;stalls+=info.bad.length
   }
   console.log({total,stalls})
+  assert.equal(total,303*(9+stress))
   assert.equal(stalls,0)
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

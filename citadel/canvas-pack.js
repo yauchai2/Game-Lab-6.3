@@ -135,7 +135,8 @@ window.Pouch=(()=>{
    draw('M'+p+' L'+end+' M'+l+' L'+end+' '+h)
    if(back)draw('M'+end+' Q'+point(p,a+.55,r*.54)+' '+p,'return')
   }
-  const ring=shape?.ring,center=ring||spell&&spell.r&&!spell.p?[0,0]:[-27,0]
+  const ring=shape?.ring,self=spell&&['G05','G07','G08','G12','G17','G26'].includes(spell.i.id)
+  const center=ring||self?[0,0]:[-27,0]
   const fan=(n,angle)=>{for(let j=0;j<n;j++)line(center,(j-(n-1)/2)*angle,60)}
   if(shape){
    const q=shape
@@ -163,28 +164,50 @@ window.Pouch=(()=>{
    dot(0,9,4,'target');dot(15,-10,4,'target')
    if(spell.b>1)dot(29,8,4,'target')
    if(spell.b>2)dot(39,-8,4,'target')
+  }else if(spell.i.id==='G07'){
+   draw('M-21 -19 Q-9 -19 0 -27 Q9 -19 21 -19 C22 8 17 17 0 26 C-17 17 -22 8 -21 -19 Z')
+  }else if(spell.i.id==='G08'){
+   draw('M-16 0 H16 M0 -16 V16')
+   dot(0,0,26,'burst')
   }else if(spell.r){
-   dot(8,0,Math.min(31,spell.r/6+5),'burst')
-   if(spell.t)dot(8,0,Math.min(22,spell.r/8+3),'return')
-  }else if(['G07','G08'].includes(spell.i.id)){
-   draw('M-14 0 H22 M4 -18 V18')
-   dot(4,0,26,'burst')
+   const cx=self?0:13
+   if(!self)draw('M'+center+' H13','lead')
+   dot(cx,0,Math.min(31,spell.r/6+5),'burst')
+   if(spell.t)dot(cx,0,Math.min(22,spell.r/8+3),'return')
   }else fan(spell.p,Math.min(.32,.96/Math.max(1,spell.p-1)))
   dot(...center,4.1,'actor')
  }
  function recipe(i){
+  if(i.cut&&gear(i))return '合成前先取下鑲石'
   const choices=[]
   for(const book of books)for(const r of book.rules){
    if(![r.a,r.b].includes(i.id)||!usableRule(r)||['level','sew','infuse','brew'].includes(r.key))continue
    if(book.type==='skill'&&i.mate||['support','cut'].includes(book.type)&&i.extra)continue
    const other=i.id===r.a?r.b:r.a
-   if(db[other])choices.push({r,book,other,ready:inventory.some(v=>v!==i&&v.id===other)})
+   if(!db[other])continue
+   const owned=inventory.filter(v=>v!==i&&v.id===other&&!v.mate&&!v.extra&&!v.cut)
+   const near=inside(i)&&owned.some(v=>edge(i,v))
+   const score=Number(owned.length>0)*2+Number(near)*2+Number(!book.cost||materials[book.cost]>=book.amount)
+   choices.push({r,book,other,score,near})
   }
-  const entry=choices.find(e=>e.ready)||choices[0]
-  if(!entry)return gear(i)&&i.l<3?'同款同階 × 2 → '+(i.l+1)+' 階':''
-  const {other,r,book}=entry
+  const entry=choices.sort((a,b)=>b.score-a.score)[0]
+  const twin=gear(i)&&i.l<3&&inventory.some(v=>v!==i&&v.id===i.id&&v.l===i.l&&!v.cut)
+  if(!entry||twin&&entry.score<2)return gear(i)&&i.l<3?'同款同階相鄰 → '+(i.l+1)+' 階':''
+  const {other,r,book,near}=entry
   const fee=book.cost?' ＋ '+db[book.cost].name+' × '+book.amount:''
-  return '配 '+db[other].name+fee+' → '+(r.name||db[r.out]?.name||'合成')
+  return (near?'已相鄰 · ':'相鄰 ')+db[other].name+fee+' → '+(r.name||db[r.out]?.name||'合成')
+ }
+ function ownership(i,kind){
+  if(kind==='reserve'||stash.includes(i))return '暫存 · 未生效'
+  if(i.origin||homeKit()&&profile.vault?.some(v=>v.id===i.id))return homeKit()?'永久收藏':'本趟使用 · 原件留城'
+  if(kind==='stock'||homeKit())return '出發旅裝'
+  return '本趟有效'
+ }
+ function detailsText(i){
+  const s=gear(i)?equipmentText(i):db[i.id].effect
+  if(['C02','C03','C04'].includes(i.id)&&!automatic(i.id))
+   return {C02:'按 Z · 所有技能冷卻縮短 1.5 秒',C03:'整備時食用 · 回復 30% 生命',C04:'按 X · 解除減速並免疫 3 秒'}[i.id].replace(/^按 [ZX]/,touchMode()||usingPad?'手動使用':'$&')
+  return s
  }
  function study(host,i,plan=null,showMix=true){
   const held=inside(i)
@@ -194,8 +217,13 @@ window.Pouch=(()=>{
   const s=skill(piece)?stats(piece,bag):linked?stats(linked,bag):null
   const reward=!!plan
   const n=flourishRank()+(reward?1:0)
-  const weapon=!!branchOf(i.id)
-  const shape=n&&n<=11&&!homeKit()&&(!s&&reward||weapon)?flourishShape(discipline().id,n,true):null
+  const weapon=branchOf(i.id)
+  const shape=n&&n<=11&&!homeKit()&&weapon?.id===discipline().id?flourishShape(weapon.id,n,true):null
+  if(weapon&&!shape)node('small',host,weapon.name+' · '+(weapon.id===discipline().id?weapon.desc.split('。')[0]:'在城鎮切換武器招式'))
+  if(support(i)&&!s){
+   const partner=inventory.find(g=>skill(g)&&compatible(i.id,null,g,inventory))
+   node('small',host,i.id==='S12'?'同時緊貼兩枚技能':partner?'緊貼「'+nameOf(partner)+'」生效':'靠著相容技能才生效')
+  }
   if(s||shape){
    const sheet=node('div',host,null,'study')
    sketch(sheet,shape,s)
@@ -205,14 +233,16 @@ window.Pouch=(()=>{
     node('span',copy,statLine(s))
     if(extraLine(s))node('small',copy,extraLine(s))
    }else{
-    node('b',copy,discipline().name+' · '+shape.key)
+    node('b',copy,(reward?'任選皆得':discipline().name)+' · '+shape.key)
     node('span',copy,(n>=10?'第二、三擊或蓄力':n>=3?'第三擊或蓄力':'每次普攻')+' · 攻速 '+Math.round(flourishTempo(n)*100)+'%')
    }
   }
   if(i.cut)node('small',host,db[i.cut].name+' · '+db[i.cut].effect)
   if(isCut(i))node('small',host,'可鑲入 '+cutDescription(i.id))
-  const mix=recipe(i)
-  if(showMix&&mix)node('small',host,mix)
+  if(showMix){
+   const mix=recipe(i)
+   if(mix)node('small',host,mix)
+  }
  }
  const tip=node('aside',document.body,null,'gearHint')
  tip.hidden=true;tip.role='tooltip';tip.id='gearHint'
@@ -228,14 +258,18 @@ window.Pouch=(()=>{
   if(source?.getAttribute('aria-describedby')===tip.id)source.removeAttribute('aria-describedby')
   source=null;tip.hidden=true;tip.replaceChildren()
  }
- function inspect(b,i,where,plan=null){
+ function inspect(b,i,where,plan=null,press=null){
   hideHint()
   delay=setTimeout(()=>{
-   if(!b.isConnected||!b.getClientRects().length||hold||!b.matches(':hover')&&!inspecting(b))return
+   if(!b.isConnected||!b.getClientRects().length||hold)return
+   if(press){if(!press())return}
+   else if(!b.matches(':hover')&&!inspecting(b))return
    source=b;b.setAttribute('aria-describedby',tip.id)
    node('b',tip,nameOf(i)+' · '+where)
-   const desc=gear(i)?equipmentText(i):db[i.id].effect
-   if(desc&&(!plan||plan.link||desc.includes('。')&&desc.split('。')[1]))node('span',tip,desc)
+   const desc=detailsText(i)
+   if(desc)node('span',tip,desc)
+   if(i.id==='C07')node('small',tip,'留在背包 · 走近上鎖寶箱時使用')
+   else if(['C02','C03','C04'].includes(i.id))node('small',tip,automatic(i.id)?'已開啟自動使用':'手動使用')
    if(!plan&&i.rune11)node('span',tip,Weave.desc(i.rune11))
    if(i.mods||i.stamp)node('small',tip,i.mods?Foundry.lines(i):Relics.lines(i))
    study(tip,i,plan)
@@ -250,7 +284,7 @@ window.Pouch=(()=>{
    tip.style.top=bound(lateral?r.top-h-6:above?r.top-h-10:r.bottom+10,8,innerHeight-h-8)+'px'
    if(prefs.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
     tip.animate([{opacity:0,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:130})
-  },780)
+  },press?490:780)
  }
  for(const event of ['blur','resize','scroll','pointerdown','keydown'])window.addEventListener(event,hideHint,true)
  function clearHover(){
@@ -267,7 +301,7 @@ window.Pouch=(()=>{
   if(q){
    grabs.set(b,e=>begin(e,q,kind,j,dx,dy))
    b.onpointerdown=grabs.get(b)
-   const where=kind==='stock'||homeKit()?'城鎮旅裝':kind==='reserve'?'暫存 · 不生效':q.stamp||q.mods?'旅裝 · 本趟副本':'本趟有效'
+   const where=ownership(q,kind)
    const detail=()=>inspect(b,q,where,kind==='offer'?TrailUI.plan(j):null)
    b.onfocus=()=>{if(inspecting(b))detail()}
    b.onblur=hideHint
@@ -370,7 +404,10 @@ window.Pouch=(()=>{
    if(q){
     if(q.host)button(act,'鑲入'+nameOf(q.host),()=>socketGem(i,q.host),'accept')
     else if(q.q)button(act,q.link?'拾取並連接':'拾取',()=>place(i,q.q),'accept')
-    else if(q.slot<0)textLine(host,'背包已滿，先騰出空格')
+    else if(q.slot<0){
+     button(act,'改取'+db.M01.name+' ×1',()=>salvageReward(i),'accept salvageReward')
+     textLine(host,'放不下 · 可整理背包，或把這件戰利品換成素材')
+    }
     if(!marketRoll){
      const keep=button(act,run.lock===offer?'取消保留':'保留這件',()=>Lodge.lock(offer))
      keep.ariaPressed=String(run.lock===offer);keep.className='pinLoot'
@@ -403,15 +440,15 @@ window.Pouch=(()=>{
   const area=node('div',host,null,'kitInfo')
   const title=node('h3',area)
   node('b',title,nameOf(i)+(i.l>1?' ×'+i.l:''))
-  node('small',title,offsets(i).length+' 格')
+  node('small',title,ownership(i)+' · '+offsets(i).length+' 格')
   if(!openInfo){
    const link=!homeKit()&&!view()&&i===storeItem?TrailUI.plan(offer).link:null
-   textLine(area,link?nameOf(link.skillItem)+'　'+link.description:gear(i)?equipmentText(i):db[i.id].effect)
+   textLine(area,link?nameOf(link.skillItem)+'　'+link.description:detailsText(i))
    if(i.rune11)textLine(area,Weave.desc(i.rune11),'engraved')
   }
   const mix=recipe(i)
   if(!openInfo&&mix)textLine(area,mix,'recipeLine')
-  if(!openInfo&&(skill(i)||support(i)||branchOf(i.id))&&(touchMode()||usingPad))study(area,i,i===storeItem?TrailUI.plan(offer):null,false)
+  if(!openInfo&&(skill(i)||support(i)||branchOf(i.id))&&(touchMode()||usingPad||i===storeItem))study(area,i,i===storeItem?TrailUI.plan(offer):null,false)
   const act=node('div',area,null,'kitAct')
   if(homeKit())homeSheet(area,i,act)
   else fieldSheet(area,i,act)
@@ -679,5 +716,5 @@ window.Pouch=(()=>{
  window.addEventListener('pointercancel',cancel)
  window.addEventListener('blur',cancel)
  window.addEventListener('resize',cancel)
- return {visible,owns,key,pad,sync,cancel,inspect,inspecting,hideHint,sketch,get holdingPad(){return hold?.id===padMenu.id},note,highlight,dossier:()=>dossierBox?.isConnected&&visible()?dossierBox:null}
+ return {visible,owns,key,pad,sync,cancel,inspect,inspecting,detailsText,hideHint,sketch,get holdingPad(){return hold?.id===padMenu.id},note,highlight,dossier:()=>dossierBox?.isConnected&&visible()?dossierBox:null}
 })()

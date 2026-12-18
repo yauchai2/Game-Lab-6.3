@@ -152,7 +152,7 @@ const LivingRim=(()=>{
    const a=TAU*j/n,dx=Math.sin(a),dz=Math.cos(a)
    const x=q.x+r*dx,z=q.z+r*dz
    // Do not erect a second wall in a river, over a cliff or through buildings.
-   if(!terrain.can(x-dx*.54,z-dz*.54,.03)||!island.clear(x,z,.095))continue
+   if(!terrain.can(x,z,.08)||!terrain.can(x-dx*.54,z-dz*.54,.03)||!island.clear(x,z,.095))continue
    const portal=roads.some(p=>Math.hypot(p.x-x,p.z-z)<3.9)
    const v=.82+rand()*.27,offset=organic?(rand()-.5)*.36:0
    const turn=organic?(rand()-.5)*(ch===2?.94:ch===3?.58:.32):0

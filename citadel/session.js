@@ -256,6 +256,18 @@ function finishPlacement(i,buy,slot){
  if(buy&&!window.TrailUI?.active())say('已選取 '+nameOf(i)+(slot>=0?'，暫存中':'，已上陣'))
  return true
 }
+// A completely full loadout must not block the road. Convert only the
+// unclaimed field reward. Nothing the player already owns can be consumed.
+function salvageReward(i){
+ if(lab||trial||!buyAllowed()||!i||i!==storeItem||stash.includes(null))return false
+ const p=TrailUI.plan(offer)
+ if(p.host||p.q||p.slot>=0)return false
+ checkpoint();pay();materials.M01++
+ resetChoice();bagOpen=false;shopAction('B07');changed()
+ TrailUI.reopen()
+ sound('forge');say(db.M01.name+' +1')
+ return true
+}
 function sendToStash(i){
  const n=stash.indexOf(null)
  if(n===-1)return say('暫存已滿，先放回棋盤或拆解一件')

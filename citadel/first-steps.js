@@ -141,7 +141,11 @@ const FirstSteps=(()=>{
   const stuck=Math.max(elapsed-quiet,elapsed-progress)
   const name=q.site?waymarks[q.site.kind]:destination().name
   const go=controls(arrowHint(p,q),'左側滑動','左搖桿')
-  if(opening()&&elapsedFight<2.1&&!leg.scouted&&prefs.minimal)show('arrival',terrain.book.name,commissions[journey.chapter][0])
+  if(!profile.completed&&wave===Dungeons.size()&&elapsedFight<2.3&&flourishRank()>=3)
+   show('mastery',controls('按住左鍵','按住攻擊','按住 X'),'第三擊 · '+flourishShape(discipline().id,flourishRank(),true).key)
+  else if(!profile.completed&&wave===Dungeons.size()&&elapsedFight<4.7)
+   show('prize','','擊敗首領 · 帶回首件永久收藏')
+  else if(opening()&&elapsedFight<2.1&&!leg.scouted&&prefs.minimal)show('arrival',terrain.book.name,commissions[journey.chapter][0])
   else if(stuck>2.5&&!leg.follow&&(leg.scouted||wave>1)){
    // Wait for an actual pause before offering help. Retain the destination
    // until the player moves or an enemy appears. No timeout or forced travel.

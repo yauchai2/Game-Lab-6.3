@@ -16,10 +16,11 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
   world3D.load=function(s,d){this.data=s;this.islands=d}
   Hollows.open=()=>{};world3D.resize=()=>{}})
  const {STYLE="standard",MODE=0,TACTIC=0,KIT=0,SETS=1,OFFSET=0,CHAPTER=0,LEVEL=0,FPS=30}=process.env
+ const allPicks=process.argv.includes('--all-picks')
  const difficulty=Number(process.argv.find(arg=>arg.startsWith('--difficulty='))?.split('=')[1]||0)
  assert.ok([0,1,2,3].includes(difficulty))
  for(let n=+OFFSET;n<+OFFSET+Number(SETS);n++)for(let stance=0;stance<3;stance++)for(const role of (process.env.ROLE?[process.env.ROLE]:Object.keys(await p.evaluate(()=>guild)))){
- const row=await p.evaluate(({style,role,stance,seed,chapter,l,fps,kit,adapt,mode,difficulty})=>{
+ const row=await p.evaluate(({style,role,stance,seed,chapter,l,fps,kit,adapt,mode,difficulty,allPicks})=>{
   let env=seed,input=seed+410
   Math.random=()=>{env=(Math.imul(env,1664525)+1013904223)>>>0;return env/4294967296}
   const random=()=>{input=(Math.imul(input,1664525)+1013904223)>>>0;return input/4294967296}
@@ -60,6 +61,15 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
    if(phase==='blessing'){chooseBoon(random()<plan?Quartermaster.boon():run.choices[0]);return}
    if(prep()){
     if(shop){if(shop())return;shop=null}
+    // Keep the historical matrix comparable, with an opt-in second pass
+    // matching the playable UI where each exit requires one reward.
+    if(allPicks&&phase==='shop'&&!bought){
+     const j=0,p=TrailUI.plan(j)
+     chooseShop(j)
+     const ok=p.host?socketGem(storeItem,p.host):p.q||p.slot>=0?commitPlacement(storeItem,p.q,p.slot):salvageReward(storeItem)
+     if(!ok||!bought)throw Error('Unclaimable exit '+chapter+'/'+wave)
+    }
+    if(allPicks&&phase==='shop'&&wave<=12&&flourishRank()!==wave-1)throw Error('Missed gain at '+wave)
     start();return
    }
    if(phase!=='fight'||clearing){autoStride=null;return}
@@ -126,7 +136,7 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
    }
   }
   return {style,difficulty,school:run.school9,death:run.fellTo,role,stance,seed,l,chapter,kit,size:Dungeons.size(),wallet:profile.wallet||0,first,bird:!!run.bird,rescue:!!run.rescue,stage:phase,cleared:run.cleared,atTen:atTen??run.cleared,t:Math.round(t),waves}
- },{style:STYLE,difficulty,role,stance,mode:+MODE,adapt:+TACTIC,kit:+KIT,seed:(+KIT===3?84327:4327)+101*n,chapter:+CHAPTER,l:+LEVEL,fps:+FPS})
+ },{style:STYLE,difficulty,allPicks,role,stance,mode:+MODE,adapt:+TACTIC,kit:+KIT,seed:(+KIT===3?84327:4327)+101*n,chapter:+CHAPTER,l:+LEVEL,fps:+FPS})
  console.log(JSON.stringify(row));assert.deepEqual(errors,[]);assert.ok(['victory','lose'].includes(row.stage)||row.t===1200)
  }
  }finally{await Promise.race([b.close(),new Promise(resolve=>setTimeout(resolve,4000))])}
