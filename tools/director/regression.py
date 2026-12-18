@@ -1,4 +1,7 @@
 """Run independent FARBOUND checks in disposable browser contexts."""
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
 import argparse
 import json
 import os
@@ -12,7 +15,7 @@ SUITES = {
     'field': 'contact desktop-flow flow traversal evolution field-ui passage field pad',
     'history': 'relic pace first intro adventure',
     'opening': 'ten-minute pilot',
-    'safety': 'save-safety bag-random',
+    'safety': 'clock save-safety bag-random',
 }
 
 def main():
@@ -22,8 +25,22 @@ def main():
     p.add_argument('--timeout', type=int, default=240)
     args = p.parse_args()
     args.output.mkdir(parents=True, exist_ok=False)
-    results = {}
     env = {k:v for k,v in os.environ.items() if k not in ('URL','SRC','OLD','PW','NODE_OPTIONS')}
+    if 'field' in args.suites:
+        # passage exercises the built title page. No pre-existing service or fixed port.
+        from tempfile import TemporaryDirectory
+        from contextlib import ExitStack
+        with ExitStack() as stack:
+            site=Path(stack.enter_context(TemporaryDirectory()))/'play'
+            subprocess.run(['python3','-B','citadel/web.py','--out',site],cwd=ROOT,check=True)
+            http=stack.enter_context(ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=str(site))))
+            Thread(target=http.serve_forever,daemon=True).start()
+            stack.callback(http.shutdown)
+            return checks(args,env,'http://127.0.0.1:%s/'%http.server_port)
+    return checks(args,env,None)
+
+def checks(args,env,url):
+    results={}
     for suite in args.suites:
         for case in SUITES[suite].split():
             if case in results:
@@ -32,7 +49,7 @@ def main():
             with (args.output / (case+'.log')).open('w') as log:
                 try:
                     status = subprocess.run(['node',case+'-check.cjs'],cwd=ROOT/'citadel',
-                        env=env,stdout=log,stderr=subprocess.STDOUT,timeout=args.timeout).returncode
+                        env=dict(env,URL=url) if case=='passage' else env,stdout=log,stderr=subprocess.STDOUT,timeout=args.timeout).returncode
                 except subprocess.TimeoutExpired:
                     status = 'timeout'
             results[case] = dict(status=status,seconds=round(time.monotonic()-start,2))

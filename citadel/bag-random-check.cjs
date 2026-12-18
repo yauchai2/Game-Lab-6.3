@@ -16,6 +16,9 @@ const pw=require('playwright'),assert=require('node:assert/strict')
     job=k;home=false;modal='';profile=blankSky();reset(false,n)
     const ledger=()=>JSON.stringify([owned().map(i=>[i.uid,i.id,i.l,i.cut]).sort(),materials,gold,nextId])
     const balance=ledger()
+    const first=inventory[0]
+    if(commitPlacement(first,null,.5)||commitPlacement(first,{...first,r:4})||
+       commitPlacement(first,{...first,x:NaN}))throw Error('Invalid preview accepted')
     for(let j=0;j<6667;j++){
      total++
      const items=owned(),i=items[rand(items.length)]

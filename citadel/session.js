@@ -2,7 +2,9 @@
 // A separate, bookmarkable trial slot leaves the normal party and options intact.
 const rookieSlot=typeof location!=='undefined'&&new URLSearchParams(location.search).get('slot')==='rookie'
 const challenge8=typeof location==='undefined'?null:/^W9-([0-4])-(knight|mage|warrior|ranger|assassin)-([0-2])-(\d{1,10})-([012])-([0-3])-([012])(?:-([0-4]))?$/.exec(new URLSearchParams(location.search).get('challenge')||'')
-const slotSuffix=challenge8?'.Challenge.'+challenge8[0]:rookieSlot?'.Rookie':''
+// Only the build can select a channel. Query strings select a slot within it.
+const saveChannel=document.querySelector('meta[name="farbound-channel"]')?.content
+const slotSuffix=(saveChannel==='beta'?'.Beta':saveChannel==='dev'?'.Dev':'')+(challenge8?'.Challenge.'+challenge8[0]:rookieSlot?'.Rookie':'')
 const oldStorageKey='StarKnight.Voyage.v5'+slotSuffix,v7Key='StarKnight.Voyage.v7'+slotSuffix,v8Key='StarKnight.Voyage.v8'+slotSuffix,v9Key='StarKnight.Voyage.v9'+slotSuffix,storageKey='StarKnight.Voyage.v11'+slotSuffix,prefsKey=storageKey+'.Options'
 let pausedJourney=null
 let home=true
@@ -29,6 +31,7 @@ function snapshot(){
 }
 function validate(s){
  if(!s||![5,6].includes(s.version)||!Object.hasOwn(guild,s.job)||!journeyValid(s.journey)||!['ready','shop','blessing','victory','lose'].includes(s.phase))return false
+ if(!Number.isSafeInteger(s.nextId)||s.nextId<1||!Number.isFinite(s.hp)||!Number.isFinite(s.max))return false
  if(!(s.wave>=1&&Number.isInteger(s.wave)&&s.gold>=0&&Number.isInteger(s.gold)&&s.hp>=0&&s.max>0))return false
  if(!s.run||!Relics.validRun(s.run,s.job)||!Number.isInteger(s.run.stance)||!guild[s.job].kit[s.run.stance]||!Array.isArray(s.run.choices)||!s.run.choices.every(id=>boons[id])||!s.perks.every(id=>boons[id]))return false
  if(s.stash.length!==slots||s.offers.length!==4||new Set(s.offers).size!==4||!s.offers.every(id=>canWear(id,s.job)&&'GWARTSC'.includes(id[0]))||s.costs.length!==4||s.costs.some(v=>!Number.isInteger(v)||v<=0))return false
@@ -83,8 +86,8 @@ function saveGame(){
  }catch{saveOK=false}
  window.Paper?.saveNotice()
 }
-function loadGame(){
- readSettings()
+function loadGame(settingsReady=false){
+ if(!settingsReady)readSettings()
  const state=Checkpoints.load()
  if(state)profile=state.profile
  pausedJourney=state?.home?state.paused||null:null

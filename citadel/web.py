@@ -57,7 +57,9 @@ def model_block(group):
     header=compact([group,fields]).encode()+b'\n'
     return gzip.compress(header+columns,compresslevel=6,mtime=0)
 
-def write_site(dest):
+def write_site(dest, channel="play"):
+    if channel not in ("play","beta","dev"):
+        raise ValueError("unknown save channel")
     if dest.exists() and any(dest.iterdir()):
         raise SystemExit('Choose a new or empty output directory.')
     (dest/'assets').mkdir(parents=True,exist_ok=True)
@@ -115,6 +117,7 @@ def write_site(dest):
     page=re.sub(r'<link rel="stylesheet" href="([^"]+)">',lambda m:'<style>\n'+(here/m[1]).read_text()+'\n</style>',page)
     page=re.sub(r'<script src="([^"]+)"></script>\s*','',page)
     meta='<meta name="application-version" content="'+release+'">\n'
+    meta+=f'<meta name="farbound-channel" content="{channel}">\n'
     meta+='<meta name="description" content="和五位冒險者一起出發。自由移動、閃避和戰鬥，在背包拼出專屬招式，探索五個國度。">\n'
     meta+=f'<link rel="preload" href="{path}" as="script">\n'
     page=page.replace('</head>',meta+'</head>')
@@ -127,5 +130,7 @@ def write_site(dest):
 if __name__=='__main__':
     ap=argparse.ArgumentParser()
     ap.add_argument('--out',type=Path,default=here.parent/'dist')
-    write_site(ap.parse_args().out)
+    ap.add_argument('--channel',choices=['play','beta','dev'],default='play')
+    args=ap.parse_args()
+    write_site(args.out,args.channel)
 

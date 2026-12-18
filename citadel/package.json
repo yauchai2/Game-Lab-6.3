@@ -9,8 +9,10 @@
     "build": "python3 -B build.py && node reference.cjs",
     "web": "python3 -B web.py",
     "test": "node city-check.cjs && node voyage-check.cjs && node expedition-check.cjs && node route-check.cjs && node pointer-check.cjs && node menu-check.cjs && node adventure8-check.cjs && node migration8-check.cjs && node journeys9-check.cjs && node journey11-check.cjs",
+    "test:safety": "node clock-check.cjs && node save-safety-check.cjs && node bag-random-check.cjs",
     "test:legacy": "node relic-check.cjs && node pace-check.cjs && node first-check.cjs && node intro-check.cjs && node adventure-check.cjs",
     "test:balance": "node balance-check.cjs",
+    "test:campaign": "node campaign-loot-check.cjs && node pilot-check.cjs --campaign",
     "test:pilot": "node pilot-check.cjs",
     "test:journey": "node playtest.cjs",
     "test:opening": "node ten-minute-check.cjs"

@@ -48,7 +48,16 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
  },{role,stance,chapter:(Number(process.env.CHAPTER||0)+(process.env.TOUR?n:0))%5,seed: +process.env.SEED+101*n||4327+101*n})
  console.log(JSON.stringify(row))
  assert.deepEqual(errors,[])
- if(!process.env.BASELINE){assert.deepEqual(row.problems,[]);assert.ok(row.camps[1].links>0);assert.ok(row.camps[2].items.some(i=>i.includes("&")));assert.ok(row.cleared>=4&&row.crafts>0&&row.bought>=row.cleared-1)}
+ if(process.argv.includes('--campaign')){
+  assert.deepEqual(row.problems,[])
+  assert.equal(row.stage,'victory')
+  assert.equal(row.cleared,4)
+  assert.equal(row.camps.length,4)
+  assert.ok(row.crafts>0)
+  for(const camp of row.camps.slice(1)){
+   assert.ok(camp.bought&&camp.links>0,'each gate keeps a reward and a linked skill')
+  }
+ }else if(!process.env.BASELINE){assert.deepEqual(row.problems,[]);assert.ok(row.camps[1].links>0);assert.ok(row.camps[2].items.some(i=>i.includes("&")));assert.ok(row.cleared>=4&&row.crafts>0&&row.bought>=row.cleared-1)}
  }
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

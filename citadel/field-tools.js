@@ -21,15 +21,24 @@ const FieldTools=(()=>{
   return table
  }
  function unpack(table){
+  if(!Array.isArray(table)||!table.length||table.some(row=>!Array.isArray(row)||!['a','m','s','o'].includes(row[0])||!Array.isArray(row[1])))throw Error('Invalid graph')
   const list=table.map(([k])=>k==='a'?[]:k==='m'?new Map():k==='s'?new Set():{})
-  const ref=v=>v&&typeof v==='object'?list[v.id]:v
+  function ref(v){
+   if(!v||typeof v!=='object')return v
+   if(!Number.isInteger(v.id)||v.id<0||v.id>=list.length)throw Error('Invalid link')
+   return list[v.id]
+  }
   table.forEach(([,pairs],i)=>{
    const dest=list[i]
    for(const [key,value] of pairs){
     const k=ref(key),v=ref(value)
     if(dest instanceof Map)dest.set(k,v)
     else if(dest instanceof Set)dest.add(v)
-    else if(!['__proto__','constructor','prototype'].includes(k))dest[k]=v
+    else{
+     if(typeof k!=='string'||['__proto__','constructor','prototype'].includes(k))throw Error('Invalid key')
+     if(Array.isArray(dest)&&(!/^\d+$/.test(k)||Number(k)>=pairs.length))throw Error('Invalid index')
+     dest[k]=v
+    }
    }
   })
   return list[0]
@@ -69,7 +78,9 @@ const FieldTools=(()=>{
    if(v.version!==1||v.run.seed!==run.seed||v.route.seed!==journey.seed||
     !journeyValid(v.route)||!goodSky(v.profile)||!model.moves[v.anim.id]||
     !Number.isFinite(v.hero.x)||!Number.isFinite(v.hero.y)||!(v.hero.hp>0)||
-    !Array.isArray(v.mobs)||!Array.isArray(v.skills)||!v.loot)throw Error()
+    ![v.mobs,v.skills,v.inventory,v.stash,v.landings,v.hazards,v.coins,v.bolts,v.droplets].every(Array.isArray)||
+    !v.mobs.every(m=>m&&Number.isFinite(m.x)&&Number.isFinite(m.y)&&Number.isFinite(m.hp))||
+    !v.leg||!v.stageStats||!v.loot||!Number.isFinite(v.elapsedFight))throw Error()
    if(held){v.profile=profile;v.gold=profile.wallet||0}
    WayCamp.pack()
    journeyRestore(v.route)

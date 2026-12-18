@@ -12,6 +12,14 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
  await p.waitForFunction('typeof initialized!=="undefined"&&initialized&&!!hero')
  await run("prefs.motion=false;prefs.audio=false;window.leaks=0;window.addEventListener('contextmenu',e=>{if(!e.defaultPrevented)window.leaks++});renderUI()")
  const right=async sel=>p.locator(sel).first().click({button:'right'})
+ // Short feedback lasts only 475ms before the full tooltip takes over.
+ const hoverText=async(root,text)=>{
+  await p.waitForFunction(([root,text])=>{
+   const n=document.querySelector(root+' .hoverNote')
+   return n&&!n.hidden&&n.getClientRects().length&&n.textContent.includes(text)
+  },[root,text],{timeout:5000})
+  await p.waitForSelector('#gearHint:visible',{timeout:5000})
+ }
  const menu=p.locator('.pointerCard')
  const read=async()=>{await menu.waitFor({state:'visible'});return menu.innerText()}
  // The bell itself is the entrance on the default screen.
@@ -29,7 +37,7 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
  const weapon='[data-stock="W03"]'
  const before=await run('JSON.stringify(inventory)')
  await p.locator(weapon).hover()
- assert.ok((await p.locator('#outfit .hoverNote:visible').innerText()).includes('已攜帶'))
+ await hoverText('#outfit','已攜帶')
  assert.equal(await run('JSON.stringify(inventory)'),before)
  await right(weapon)
  assert.equal(await run("modal"),'outfit')
@@ -66,7 +74,7 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
  await p.keyboard.press('b')
  const cell=await run(`(()=>{const [x,y]=cells(inventory.find(i=>i.id==='W03'))[0];return '#carry [data-slot="'+x+'-'+y+'"]'})()`)
  await p.locator(cell).hover()
- assert.ok((await p.locator('#carry .hoverNote:visible').innerText()).includes('晨曦長劍'))
+ await hoverText('#carry','晨曦長劍')
  await right(cell)
  assert.ok(await run("selected?.id==='W03'"))
  await p.locator('#carry .kitAct button').filter({hasText:'暫存'}).click()

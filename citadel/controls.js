@@ -439,10 +439,11 @@ function loop(now){
  else if(TableArrival.pending())clearPanel()
  requestAnimationFrame(loop)
 }
-Promise.all([...pending,window.farbound?.ready]).then(()=>{
+Promise.all([...pending,window.farbound?.ready]).then(async()=>{
  document.querySelectorAll('img[data-icon]').forEach(im=>im.src=images[im.dataset.icon].src)
  loadRivals()
- bootWorld();initialized=true;loadGame()
+ bootWorld();readSettings();await Checkpoints.chooseLegacy()
+ initialized=true;loadGame(true)
  if(window.farbound){
   prefs.audio=window.farbound.audio;saveSettings();initSound();mixSound()
  }

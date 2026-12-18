@@ -19,6 +19,8 @@ const url=require('node:url').pathToFileURL(__dirname+'/index.html').href
   await evalGame("localStorage.clear();localStorage.setItem(storageKey,'{broken')")
   await open(p)
   assert.ok(await evalGame("!saveOK&&localStorage.getItem(storageKey)==='{broken'"),'a corrupt primary must survive startup')
+  assert.ok(await evalGame(`profile.wallet=73;openModal('guide');Settings.go('files');pendingArchive=inspectArchive(makeArchive());acceptArchive();
+   saveOK&&localStorage.getItem(storageKey+'.damaged')==='{broken'&&JSON.parse(localStorage.getItem(storageKey)).profile.wallet===73`),'confirmed import preserves unreadable source')
   await evalGame("localStorage.clear()")
   await open(p)
   assert.ok(await evalGame("for(let n=41;n<46;n++){profile.wallet=n;saveGame()} saveOK"))
@@ -42,6 +44,12 @@ const url=require('node:url').pathToFileURL(__dirname+'/index.html').href
   assert.ok(await evalGame('!profile.wallet&&rookieSlot'))
   await open(p)
   assert.equal(await evalGame('profile.wallet'),200)
+  await evalGame(`const old=JSON.parse(localStorage.getItem(storageKey));localStorage.clear()
+    for(const [name,n] of [[v9Key,91],[v8Key,81]]){old.profile.wallet=n;localStorage.setItem(name,JSON.stringify(old))}`)
+  await p.goto(url)
+  await p.locator('#chooseLegacy button').filter({hasText:'v8'}).click()
+  await p.waitForFunction(()=>initialized&&hero)
+  assert.ok(await evalGame('profile.wallet===81&&JSON.parse(localStorage.getItem(v9Key)).profile.wallet===91&&!localStorage.getItem(storageKey+".pending")'))
   assert.deepEqual(errors,[])
   console.log('PASS malformed primary, backups, stale tab, quota and rookie isolation')
  }finally{await browser.close()}
