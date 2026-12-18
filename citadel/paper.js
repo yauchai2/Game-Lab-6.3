@@ -13,7 +13,10 @@ window.Paper=(()=>{
  }
  const warning=node('div',document.body,'未能儲存 · 請在設定匯出存檔','saveWarning')
  warning.role='status';warning.hidden=true
- function saveNotice(){warning.hidden=saveOK}
+ function saveNotice(){
+  warning.hidden=saveOK
+  if(!saveOK)warning.textContent=Checkpoints.reason||'未能儲存 · 請在設定匯出存檔'
+ }
  function sync(){
   saveNotice()
   const screen=screens.includes(modal)?modal:!$('finish').hidden?'finish':!$('blessing').hidden?'blessing':''

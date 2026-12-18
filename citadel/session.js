@@ -79,27 +79,15 @@ function saveGame(){
  try{
   const record={...s,profile,home,paused:home?pausedJourney:null}
   if(home&&typeof Town!=='undefined')record.city=Town.where
-  localStorage.setItem(storageKey,JSON.stringify(record))
+  saveOK=!!Checkpoints.write(record)
  }catch{saveOK=false}
  window.Paper?.saveNotice()
 }
 function loadGame(){
  readSettings()
- let state
- try{
-  const raw=localStorage.getItem(storageKey)??(rookieSlot?null:localStorage.getItem(v9Key)??localStorage.getItem(v8Key)??localStorage.getItem(v7Key))??(rookieSlot?null:localStorage.getItem(oldStorageKey))
-  state=JSON.parse(raw)
-  if(state?.version===5){
-   if(!localStorage.getItem(storageKey+'.before7'))localStorage.setItem(storageKey+'.before7',raw)
-   migrateTrip(state,prefs.crowns)
-  }
-  if(goodSky(state?.profile))profile=state.profile
-  if(!validate(state))state=null
-  pausedJourney=state?.home&&state.paused&&validate(state.paused)?state.paused:null
- }catch{
-  if(state?.version===5){saveOK=false;console.warn('無法轉換舊版存檔，原存檔已保留')}
-  state=null
- }
+ const state=Checkpoints.load()
+ if(state)profile=state.profile
+ pausedJourney=state?.home?state.paused||null:null
  if(state){job=state.job;prefs.selectedChapter=state.journey.chapter;home=state.home!==false&&['ready','shop'].includes(state.phase)}
  reset(false)
  if(!state&&challenge8&&+challenge8[4]<2147483647){
@@ -107,6 +95,7 @@ function loadGame(){
   return
  }
  if(!state){saveGame();renderUI();return}
+ if(Checkpoints.reason)say(Checkpoints.reason)
  if(home){
   journey.pin=state.journey.pin
   if(state.city&&Number.isFinite(state.city.x)&&Number.isFinite(state.city.z)){
@@ -188,7 +177,15 @@ function detach(i){
 }
 // A proposed exchange is a dry run. Keep both instance IDs, links, rotations
 // and sockets. A loose facet dropped on a board item always tries to socket.
+// A stale preview must never substitute its item shape or write an invalid slot.
+function validPlacement(i,q,slot){
+ if(!i||!Number.isInteger(slot)||slot< -1||slot>=slots)return false
+ if(!q)return slot>=0
+ if(!Number.isInteger(q.r)||q.r<0||q.r>3)return false
+ return slot>=0||Number.isInteger(q.x)&&Number.isInteger(q.y)
+}
 function swapPlan(i,q,slot=-1){
+ if(!validPlacement(i,q,slot))return null
  if(!prep()||modal||!i||!canWear(i.id)||i===storeItem||!owned().includes(i)||slot>=slots)return null
  const src=stash.indexOf(i),toStash=slot>=0
  if(toStash&&src>=0||!toStash&&(!q||isCut(i)))return null
@@ -221,6 +218,8 @@ function exchange(i,q,slot,expected){
 }
 function commitPlacement(i,q,slot=-1){
  if(!prep()||modal||atHome()||!i||!canWear(i.id))return false
+ if(!validPlacement(i,q,slot))return false
+ if(slot<0)q={...i,x:q.x,y:q.y,r:q.r}
  const buy=i===storeItem
  if(buy&&!buyAllowed()){say('每區只能選一件');return false}
  if(!buy&&lab?.held!==i&&!owned().includes(i))return false
