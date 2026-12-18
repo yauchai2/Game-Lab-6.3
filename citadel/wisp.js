@@ -87,16 +87,47 @@ const LivingRim=(()=>{
     b.tube([[-.04,.5,.02],[-.23,.78,.03],[-.2,1.11,.076]],[.14,.09,.008],'835332',7)
     for(let i=0;i<6;i++)b.leaf(.3-.09*i,.58+.021*i,0,i*2.4,.51,.19,.22+.18*(i%2),.12,i%2?'9fd33f':'439942',.043)
     break
-   case 1:
-    // A curling wave with a broken foamy lip, facing the interior.
-    for(let i=0;i<3;i++){
-     const x=(i-1)*.51,h=i===1?.99:.77
-     b.tube([[x,-.28,.03],[x,.24,.07],[x+.06,h*.74,.065],[x+.14,h,-.18],[x+.15,h-.08,-.34]],
-      [.47,.43,.333,.218,.07],(i,t)=>t>.9?'d6ffff':t>.56?'5ee6dc':t>.28?'1cbacc':'1972a3',9,0,.71)
-     b.orb(x+.14,h,-.25,.33,.15,.18,'e5ffff',8,5,.12)
-     b.orb(x-.04,h+.17,-.22,.073,.082,.072,'b3ffff',7,4)
+   case 1:{
+    // Sweep one continuous crest across the deck. The profile curls back
+    // toward the beach, so the foam is visible from either end of a bridge.
+    const profile=[
+     [-.31,-.53,'176396'],[.08,-.39,'178abc'],[.35,-.09,'17bec6'],
+     [.59,-.065,'1bced0'],[.78,-.24,'56e8de'],[.71,-.51,'9afcf1'],
+     [.79,-.59,'fffef4'],[.98,-.49,'f4ffff'],[1.12,-.22,'c7ffff'],
+     [1.04,.025,'54e8ec'],[.79,.24,'17c4dc'],[.46,.39,'0d9dc8'],
+     [.07,.54,'197eb2'],[-.31,.64,'1c6790']
+    ]
+    const {V}=Sculpt,l=profile.length
+    const point=(u,j)=>{
+     const [y,z]=profile[j],tip=Math.max(0,y)
+     const level=.88+.147*Math.cos(u*TAU)+.073*Math.sin(u*TAU*2)
+     return V(u*1.83+tip*.082,y*level,z+tip*.12*Math.sin(u*TAU+.42))
+    }
+    for(let i=0;i<=14;i++){
+     const u=i/14-.5
+     for(let j=0;j<l;j++){
+      const dy=point(u,Math.min(j+1,l-1)).sub(point(u,Math.max(0,j-1)))
+      const dx=point(u+.01,j).sub(point(u-.01,j))
+      const a=b.pt(point(u,j),dy.cross(dx).normalize(),profile[j][2])
+      if(i&&j)b.quad(a-l-1,a-l,a,a-1)
+     }
+    }
+    for(const side of [-1,1]){
+     const base=side===-1?0:14*l
+     for(let a=0;a<l/2-1;a++){
+      const q=[a,a+1,l-a-2,l-a-1].map(k=>base+k)
+      b.quad(...(side===1?q:q.reverse()))
+     }
+    }
+    for(const [u,r] of [[-.39,.17],[-.24,.19],[-.1,.155],[.06,.26],[.23,.16],[.37,.14]]){
+     const p=point(u,7)
+     b.orb(p.x,p.y-.021,p.z+.037,r*1.19,r*.64,r*.89,'f5ffff',7,4)
+    }
+    for(const [x,y,z,r] of [[-.36,1.22,-.58,.071],[.2,1.43,-.26,.06],[.52,1.02,-.69,.095],[.31,.78,-.82,.044]]){
+     b.orb(x,y,z,r,1.24*r,r,'abffff',6,4)
     }
     break
+   }
    case 2:
     // Mycelium twists under a group of luminous spotted caps.
     b.tube([[-.88,-.13,0],[-.5,.29,0],[0,.19,-.08],[.44,.22,.08],[.91,-.04,0]],[.13,.24,.2,.24,.1],'684a89',7)
@@ -157,7 +188,7 @@ const LivingRim=(()=>{
    const v=.82+rand()*.27,offset=organic?(rand()-.5)*.36:0
    const turn=organic?(rand()-.5)*(ch===2?.94:ch===3?.58:.32):0
    const bend=organic?(rand()-.5)*(ch===3?.45:.23):0
-   const height=organic?(portal?1.15:.60)*(.74+.48*rand()+.18*Math.cos(a*9)):portal?1.22:.65
+   const height=organic?(portal?(ch===1?1.34:1.15):.60)*(.74+.48*rand()+.18*Math.cos(a*9)):portal?1.22:.65
    points.push({x:x+dx*offset,z:z+dz*offset,y:terrain.height(x,z),a,turn,bend,scale:height,
     width:organic?1+rand()*.13:1,v,phase:rand()*TAU,u:j/n})
   }

@@ -93,6 +93,9 @@ main.narrow.settingScene #guide #resume{height:62px}
 #guide .settingScroll p{font-size:.84em;line-height:1.63;font-weight:650}
 #guide .settingLink,#guide .settingSwitch,#guide .settingCircle{color:var(--brown)}
 #guide .settingScroll #fieldHelp{min-height:auto}
+#weaponSteps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin:4px 0 10px}
+#weaponSteps figure{margin:0;min-width:0;text-align:center;color:#156b59;line-height:1.4;font-size:.78em;font-weight:800}
+#weaponSteps .rehearsal{max-width:100%;width:6em;height:4em;margin:0 auto 4px}
 #guide #journeyActions{padding-top:18px}
 #guide #saveState{display:flex;flex-wrap:wrap;gap:11px;line-height:1.65;background:none;font-family:var(--type);font-weight:690;font-size:.85em;color:#73401a;justify-content:start;border-radius:0;padding:14px 0 22px;margin:0;border-bottom:2px solid var(--rule)}
 #guide #saveState :is(span,select){flex:1 0 100%;width:100%;white-space:normal}

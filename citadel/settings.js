@@ -7,8 +7,22 @@ const Settings=(()=>{
  const topics=[...panel.querySelectorAll('[data-manual]')]
  const sections={settings:'設定',manual:'遊戲指南',more:'更多設定',files:'存檔與旅程'}
  let topic='control',view='settings'
+ // Illustrate the selected discipline with the same geometry as its real attacks.
+ // Build only inside the optional guide and never advance the player's run.
+ function weaponLesson(){
+  const weapon=discipline(),steps=$('weaponSteps')
+  $('weaponLesson').textContent=weapon.name+' · 本趟普攻'
+  steps.replaceChildren()
+  for(const n of [1,3]){
+   const shape=flourishShape(weapon.id,n,true)
+   const figure=node('figure',steps)
+   Pouch.sketch(figure,shape)
+   node('figcaption',figure,(n===1?'首次':'第三次')+' · '+shape.key)
+  }
+ }
  function syncTopic(name){
   topic=name
+  if(name==='gear')weaponLesson()
   for(const el of topics)el.hidden=el.dataset.manual!==name
   for(const b of panel.querySelectorAll('[data-topic]'))b.setAttribute('aria-pressed',String(b.dataset.topic===name))
   $('manualBody').scrollTop=0
@@ -59,7 +73,7 @@ const Settings=(()=>{
   layoutControls()
   const touch=touchMode()&&!usingPad
   $('fieldHelp').textContent=touch?'點同伴換人，點金葉帶路，敲響城門鐘出發。長按自己開選單。兩指縮放。':usingPad?'A 互動，RB 出發，沿金葉前往戰場。選單內可調整鏡頭。':'點同伴換人，F 互動，Enter 啟程，M 看地圖，P 回城。滾輪縮放。'
-  $('packHelp').textContent=touch?'點自己打開背包。清區後點物品看效果，再點拾取。點金葉前進。':usingPad?'Y 整理。左右預覽，A 拾取。拾取後 B 復原，左右選路，RB 前進。':'按 B 整理。清區後移到物品上看效果，右鍵編排。拾取後 Z 復原，左右鍵選路，Enter 前進。'
+  $('packHelp').textContent=touch?'點自己打開背包。戰利品長按看詳情，點兩次拾取。拖出背包可暫存。點金葉前進。':usingPad?'Y 整理。左右預覽，A 拾取。拾取後 B 復原，左右選路，RB 前進。':'游標停留看招式和配方，右鍵編排。按 B 整理，拖出背包可暫存。拾取後 Z 復原。分岔時按 1 或 2 選路，Enter 前進。'
   $('detail').value=prefs.detail
   syncLens()
   for(const id of ['music','effects','ambience']){

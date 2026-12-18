@@ -102,7 +102,7 @@ function chartMap(){
  target.ariaLabel=mini.book.name+'旅圖。點選數字查看目的地，點選支路地標設置指引'
  const hint=$('routeHint')
  if(atHome())hint.textContent=routeSummary(n)
- else if(active)hint.textContent=currentDetour()?'青色箭頭引路　·　再點地標取消':'點選支路圖示，設置行進指引'
+ else if(active)hint.textContent=currentDetour()?'支路已標記　·　再點地標取消':'點選支路圖示，設置行進指引'
  if(!prefs.minimal&&(atHome()||n===journey.chapter)){
   const path=node('span',hint,null,'steps13')
   const size=chartRoute(n).size

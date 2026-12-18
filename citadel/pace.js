@@ -5,20 +5,27 @@ const Stride=(()=>{
  const bonus=.55,presses=new Set()
  // Remember the physical modifier across a pick or a bag redraw. A roll is
  // an action and is intentionally not replayed on the next screen.
- let effort=0,far=false,shift=false
+ let effort=0,far=false,shift=false,runKey=false
  const modifier=e=>{shift=e.shiftKey}
  window.addEventListener('keydown',modifier,true)
  window.addEventListener('keyup',modifier,true)
- window.addEventListener('blur',()=>{shift=false})
- document.addEventListener('visibilitychange',()=>{if(document.hidden)shift=false})
+ // Only remember a Space that was pressed in the world. A Space used
+ // to choose a reward never enters begin() and must not start a sprint.
+ const release=()=>{shift=runKey=false;presses.clear();far=false;effort=0}
+ window.addEventListener('blur',release)
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)release()})
  const active=()=>!modal&&!drag&&(atCamp()||phase==='fight'&&!clearing)
- const held=()=>!!(presses.size||far&&stick||shift||keys.ShiftLeft||keys.ShiftRight)
+ const held=()=>!!(presses.size||far&&stick||runKey||shift||keys.ShiftLeft||keys.ShiftRight)
  function begin(source,aim){
   if(!active()||presses.has(source))return
+  if(source==='keyboard')runKey=true
   presses.add(source)
   if(phase==='fight'&&source!=='run')action('Space',aim||manualAim())
  }
- function end(source){presses.delete(source)}
+ function end(source){
+  if(source==='keyboard')runKey=false
+  presses.delete(source)
+ }
  function clear(){presses.clear();far=false;effort=0}
  function walk(dt,moving,permitted=true){
   const run=held()&&moving&&permitted&&active()&&!keys.KeyG
