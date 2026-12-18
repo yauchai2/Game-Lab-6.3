@@ -68,7 +68,7 @@ const {pathToFileURL}=require('node:url')
    await s(`
     leg.active=true;landings=[];stageStats.damage=0;fx=[];hazards=[];bolts=[];playMove('A01','E')
     remaining=spawn=1000
-    mobs=(${override}?[78,190,296,427]:[76,254,390]).map(dx=>mob(1,hero.x+dx,hero.y))
+    mobs=(${override}?[78,190,296,427]:[76,254,390]).map(dx=>({...mob(1,hero.x+dx,hero.y),testRange:dx}))
     for(const m of mobs){m.stun=${override}?5:.65;m.hp=m.max=80000}
     resetTalent();hero.shield=0;hero.dash=3
     hero.river=${override}
@@ -89,6 +89,8 @@ const {pathToFileURL}=require('node:url')
    const result=await page.evaluate(()=>{
     const moments=[]
     for(let f=0;f<103;f++){
+     // Keep range fixtures in place even if the gate borders a cliff.
+     for(const m of mobs){m.x=hero.x+m.testRange;m.y=hero.y}
      update(1/60)
      if(f%6===0)paintField()
      if(stageStats.damage!==(moments.at(-1)?.damage||0)){
@@ -114,7 +116,7 @@ const {pathToFileURL}=require('node:url')
    if(role==='assassin')assert(contact.dash<=0&&contact.pips===1)
   }
   assert.equal(unique.size,5)
-  assert(await s(`phase='victory';renderFinish();$('finish').textContent.includes(commissions[journey.chapter][2])`))
+  assert(await s(`phase='victory';renderFinish();renderStats();$('stats').querySelector('.statTabs button:last-child').click();$('finish').ariaLabel==='通關'&&$('stats').textContent.includes(commissions[journey.chapter][2])`))
   assert.deepEqual(errors,[])
   console.log('Five professions, meter, manual activation, class effects and meteor override OK')
  }finally{await browser.close()}

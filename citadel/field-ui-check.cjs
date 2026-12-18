@@ -137,6 +137,7 @@ async function landscape(){
    const original=Storage.prototype.setItem,record=localStorage.getItem(storageKey)
    try{
     Storage.prototype.setItem=()=>{throw Error('storage fixture')}
+    profile.wallet=(profile.wallet||0)+1 // Unchanged saves skip the storage write.
     saveGame()
     return !saveOK&&!document.querySelector('.saveWarning').hidden&&localStorage.getItem(storageKey)===record
    }finally{Storage.prototype.setItem=original}

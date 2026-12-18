@@ -77,6 +77,8 @@ function inspectArchive(raw){
   }
   if([v7Key,v8Key,v9Key].includes(file.format)&&s.version===6)file.format=storageKey
   if(file.format===oldStorageKey&&s.version===5)file.format=storageKey
+  // A user-selected main archive can be copied into Beta, never the reverse.
+  if(slotSuffix==='.Beta'&&file.format==='StarKnight.Voyage.v11'&&s.version===6)file.format=storageKey
   if(file.format!==storageKey||!Number.isSafeInteger(file.best)||file.best<0)return null
   if(file.crowns===undefined)file.crowns=0
   if(!Number.isInteger(file.crowns)||file.crowns<0||file.crowns>=32)return null
@@ -162,6 +164,7 @@ function acceptArchive(){
   if(!alt)return
   Object.assign(adventure,alt)
  }
+ if(!Checkpoints.authorizeImport())return say('未能安全載入，請保留備份並重新整理')
  const prior=profile
  home=pendingArchive.home!==false;job=adventure.job
  dismissArchive();prefs.selectedChapter=adventure.journey.chapter;reset(false)
@@ -204,10 +207,11 @@ function acceptArchive(){
 // those exact keys, on request. This never writes any v4 state.
 const previousCity='StarKnight.Citadel.v4'
 function hasPreviousCity(){
+ if(slotSuffix)return false
  try{return !!localStorage.getItem(previousCity)}catch{return false}
 }
 function previewPreviousCity(){
- if(!archiveAllowed()||pendingArchive)return
+ if(slotSuffix||!archiveAllowed()||pendingArchive)return
  const read=k=>{
   try{
    const raw=localStorage.getItem(previousCity+k)
