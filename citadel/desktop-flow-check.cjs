@@ -52,8 +52,21 @@ const pw=require('playwright'),assert=require('node:assert/strict')
   await key('Enter')
   await ev(`Object.assign(hero,toGame(destination()));finishWave();stepWorld()`)
   await check("wave===2&&TrailUI.active()&&!bought&&flourishRank()===0")
-  // Every open cell and reserve slot is occupied. Taking material must
-  // spend a single reward, survive validation and leave all held items intact.
+  for(const [width,height] of [[568,320],[1440,900]]){
+   await p.setViewportSize({width,height})
+   await p.waitForFunction('innerWidth==='+width+'&&innerHeight==='+height)
+   await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    stepWorld();done()
+   }))))
+   await key('2')
+   await p.waitForSelector('#gearHint:visible')
+   const r=await p.locator('#gearHint').boundingBox(),a=await p.locator('[data-loot="1"]').boundingBox()
+   assert(r.x>=0&&r.x+r.width<=width&&r.y>=0&&r.y+r.height<=height)
+   assert(r.x+r.width<=a.x||r.x>=a.x+a.width||r.y+r.height<=a.y||r.y>=a.y+a.height)
+   await key('Escape')
+   await check('!bought&&$("gearHint").hidden')
+  }
+  console.log('PASS preview avoids the selected reward, including short landscape')
   await key('1')
   await p.keyboard.down('Space')
   await check('atCamp()&&bought&&!Stride.held()&&!hero.dash')
@@ -67,6 +80,8 @@ const pw=require('playwright'),assert=require('node:assert/strict')
   await key('z')
   await check('TrailUI.active()&&!bought&&!flourishRank()')
   console.log('PASS Space used for picking never rolls, held run survives packing')
+  // Every open cell and reserve slot is occupied. Taking material must
+  // spend a single reward, survive validation and leave all held items intact.
   await ev(`window.emptyCamp=snapshot()
    const fill=(x,y)=>({id:'C01',uid:nextId++,l:1,r:0,x,y,skin:''})
    for(let y=0;y<rows;y++)for(let x=0;x<columns;x++)

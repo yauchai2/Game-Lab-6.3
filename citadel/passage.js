@@ -287,9 +287,17 @@ window.TrailUI=(()=>{
   }
   frame()
  }
+ function focusDrop(j){
+  const b=row.children[j],p=plans[j]
+  if(!b||!p)return
+  // Escape closes the preview without moving focus. The same digit
+  // should open it again even when the browser fires no new focus event.
+  if(document.activeElement===b)Pouch.inspect(b,p.i,'本趟有效',p)
+  else b.focus({preventScroll:true})
+  show(j)
+ }
  function shift(step){
-  const j=index<0?(step>0?0:3):(index+step+4)%4
-  row.children[j]?.focus({preventScroll:true});show(j)
+  focusDrop(index<0?(step>0?0:3):(index+step+4)%4)
  }
  function key(e){
   if(modal||!inField())return false
@@ -320,8 +328,7 @@ window.TrailUI=(()=>{
   e.preventDefault()
   if(e.repeat)return true
   if(/^Digit[1-4]$/.test(k)){
-   const j=+k.at(-1)-1
-   row.children[j]?.focus({preventScroll:true});show(j)
+   focusDrop(+k.at(-1)-1)
   }
   else if(k==='ArrowLeft'||k==='KeyA')shift(-1)
   else if(k==='ArrowRight'||k==='KeyD')shift(1)

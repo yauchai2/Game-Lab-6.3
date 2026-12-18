@@ -274,11 +274,17 @@ window.Pouch=(()=>{
    if(i.mods||i.stamp)node('small',tip,i.mods?Foundry.lines(i):Relics.lines(i))
    study(tip,i,plan)
    tip.hidden=false
-   const r=b.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight
+   const r=b.getBoundingClientRect()
+   // In a shallow landscape viewport the vertical clamp can put a long
+   // recipe over the very piece being studied. Fit it beside that piece.
+   const room=Math.max(r.left,innerWidth-r.right)-20
+   tip.style.maxWidth=innerHeight<510&&room>=210?Math.min(318,room)+'px':''
+   const w=tip.offsetWidth,h=tip.offsetHeight
    // Prefer the outside of the four items so the hero stays in sight.
    const side=r.x+r.width*.5>innerWidth*.5?1:-1
-   const left=side>0?r.right+10:r.left-w-10
    const above=r.top>h+18
+   let left=side>0?r.right+10:r.left-w-10
+   if(!above&&(left<=8||left+w>=innerWidth-8))left=side>0?r.left-w-10:r.right+10
    const lateral=left>8&&left+w<innerWidth-8&&(!above||!!plan)
    tip.style.left=bound(lateral?left:r.left+(r.width-w)/2,8,innerWidth-w-8)+'px'
    tip.style.top=bound(lateral?r.top-h-6:above?r.top-h-10:r.bottom+10,8,innerHeight-h-8)+'px'
