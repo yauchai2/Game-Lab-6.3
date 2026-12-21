@@ -87,5 +87,8 @@ const Weave=(()=>{
   textLine(g,'每格基礎機率 · 普通 45%　魔法 30%　稀有 17%　史詩 7%　傳奇 1%。連續四區未見史詩或傳奇，下一區至少一件史詩。品質只限旅途，消耗品使用後效果結束。')
   for(const [name,d] of legends)textLine(g,name+' · '+d)
  }
- return {paint,pattern,guide,portals,deal,roll,desc,adorn,draft,equip,grades}
+ function validDeal(q){
+  return q&&Object.hasOwn(db,q.id)&&[0,1,2,3,4].includes(q.grade)&&Number.isInteger(q.myth)&&q.myth>=0&&q.myth<legends.length
+ }
+ return {paint,pattern,guide,portals,deal,roll,desc,adorn,draft,equip,grades,validDeal}
 })()

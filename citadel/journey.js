@@ -46,11 +46,11 @@ function journeyReset(){
 function setupTerrain(chapter,route=null){
  if(chapter===0&&route?.size===4&&Techniques.enabled())route={...route,bridge15:true}
  const key=JSON.stringify(route)
- if(terrain?.chapter===chapter&&terrain.routeKey===key)return
+ if(terrain?.chapter===chapter&&terrain.routeKey===key&&terrain.rules15===Techniques.enabled())return
  terrain=Atlas.survey(chapter,route)
- terrain.routeKey=key
+ terrain.routeKey=key;terrain.rules15=Techniques.enabled()
  island=Islands.build(terrain)
- Wilds.allocate(island,chapter)
+ Wilds.allocate(island,chapter,route)
  island.beacon11=island.put('crystal',100,90);island.beacon11.hidden=true;island.beacon11.spin='gift'
  walkmap=Footpaths.network(terrain,island)
  syncLand()
@@ -252,7 +252,8 @@ function enterClearing(){
  if(!lab){
   if(!journey.seen.includes(destination().i))journey.seen.push(destination().i)
   const name=destination().name
-  announce(name,isBoss()?bossName():'第 '+wave+' / '+Dungeons.size()+' 區　·　清敵開路')
+  const teach=prefs.tips&&wave===1&&Landplay.tips[Landplay.upcoming()[0]]
+  announce(name,teach||(isBoss()?bossName():'第 '+wave+' / '+Dungeons.size()+' 區　·　清敵開路'))
  }
  leg.hold=1.84
 }
@@ -302,6 +303,7 @@ function updateBearing(){
 }
 function journeyStep(dt){
  const p=toMetres(hero),zone=destination()
+ if(leg.options15)Crossroads.cross(p)
  if((leg.interval-=dt)<=0){
   leg.interval=.167
   walkmap.hunt.find(p.x,p.z)

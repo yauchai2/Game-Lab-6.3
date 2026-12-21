@@ -82,6 +82,7 @@ function elementAt(id,p,r=65,s=null){
  if(phase!=='fight'||trial||lab||!p||!Number.isFinite(p.x)||!Number.isFinite(p.y))return
  const v=toMetres(p),pool=pondAt(p)
  const electric=['G04','G17','G21'].includes(id),fire=['G01','G02','G16','G18'].includes(id),ice=['G03','G12','G19'].includes(id)
+ if(fire)Landplay.attack(p,{x:1,y:0},r,PI,false,true)
  if(fire||electric||ice){
   for(const t of island.trinkets)if(!t.broken&&t.key!=='chest'&&Math.hypot(t.x-v.x,t.z-v.z)<r/METRE+.43)crack(t)
  }

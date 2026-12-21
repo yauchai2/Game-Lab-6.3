@@ -26,8 +26,23 @@ const Road=(()=>{
   if(j===2)a.push(['接受試煉',()=>{}])
   if(j===3&&active('C07'))a.push(['用鑰匙開門',()=>{consumeItem('C07');materials.M01+=4;run.spareWard=true}])
   if(j===4)for(const [family,label] of [['W','武器'],['S','輔助寶石'],['G','技能']])a.push(['追尋'+label,()=>{run.hunt9=family}])
-  if(j===5&&run.lock!==3)for(const id of new Set((run.lastShelves||[]).flat().reverse())){
-   if(!offers.includes(id)&&canWear(id)&&(cuts[id]?Adventure8.host(id):vacancy({id,r:0})))a.push([db[id].name,()=>{offers[3]=id;costs[3]=costOf(id);run.shelf=[...offers]}])
+  if(j===5&&Techniques.enabled()){
+   const old=run.roll11||[]
+   const to=old[3]
+   if(run.lock!==3&&!run.protected15?.includes(3)&&to&&!bought){
+    for(const q of run.skipped15||[]){
+     const id=q.id
+     if(!Weave.validDeal(q)||offers.includes(id)||!canWear(id)||!Finds.usable(id))continue
+     if(id==='C05'&&run.revived||id==='C07'&&(!Finds.chestAhead()||active(id,owned())))continue
+     if(id[0]==='T'&&(!Voyage.ready('cuts')||equippedCut(id)))continue
+     if(to.grade>=3&&q.grade<3&&!old.slice(0,3).some(v=>v.grade>=3))continue
+     a.push([db[to.id].name+' → '+db[id].name+(q.grade?' · '+Weave.grades[q.grade]:''),()=>{
+      offers[3]=id;costs[3]=costOf(id);old[3]={...q};run.shelf=[...offers]
+     }])
+    }
+   }
+  }else if(j===5&&run.lock!==3)for(const id of new Set((run.lastShelves||[]).flat().reverse())){
+   if(!offers.includes(id)&&canWear(id)&&(cuts[id]?Adventure8.host(id):vacancy({id,r:0})))a.push([db[id].name,()=>{offers[3]=id;costs[3]=costOf(id);run.shelf=[...offers];if(run.roll11?.[3])run.roll11[3].id=id}])
   }
   if(j===6){
    const id=Object.keys(db).filter(id=>id[0]==='S'&&canWear(id)&&orderedSpells().some(g=>compatible(id,null,g,inventory))).sort((a,b)=>Number(b===Schools.info()[3])-Number(a===Schools.info()[3]))[0]

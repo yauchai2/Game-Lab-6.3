@@ -109,11 +109,15 @@ const Finds=(()=>{
   const signature=fresh(profession().signature)
   const [, ,cut,aux]=Schools.info()
   const direction=run.encounter?.path?kind('W'):kind('GS')
+  const protect=[]
   if(natural&&run.hunt9){
-   fill(out[0]?3:0,kind(run.hunt9))
+   const j=out[0]?3:0
+   fill(j,kind(run.hunt9))
+   if(out[j]?.[0]===run.hunt9)protect.push(j)
    delete run.hunt9
   }
   if(natural&&pool.includes(profile.pinned8))fill(out[3]?0:3,[profile.pinned8])
+  if(out.includes(profile.pinned8))protect.push(out.indexOf(profile.pinned8))
   if(natural&&wave===3&&id==='wand'&&!active('G20'))fill(out[1]?0:1,['G20'])
   if(starter){
    fill(3,['C07'])
@@ -130,6 +134,10 @@ const Finds=(()=>{
   // Different solutions to the next encounter. Existing school and route
   // hints change the pool, never combat strength or a fixed menu price.
   if(hero.hp<hero.max*.58)fill(0,fresh(['C01','C03']),['C03'])
+  if(run.encounter?.route15){
+   if(run.encounter.path)fill(0,discipline().items.filter(k=>!active(k)),fresh(kind('W')),kind('W'))
+   else fill(1,fresh(bonds),signature,fresh(kind('G')),kind('G'))
+  }
   if(!starter&&natural&&wave===2&&random()<.5)fill(3,['C07'])
   fill(2,fresh([gem]),fresh(compatibleIds),compatibleIds,kind('S'))
   fill(1,fresh(bonds),signature,fresh(kind('G')),kind('G'))
@@ -145,11 +153,12 @@ const Finds=(()=>{
   const actions=()=>new Set(out.filter(v=>v&&fits(v)).map(purpose))
   for(const item of Object.keys(quick)){
    if(actions().size>=2||out.includes(item))continue
-   const slot=out.findIndex((v,j)=>j!==pinned&&j!==reserved&&(!fits(v)||out.some((w,k)=>k!==j&&purpose(w)===purpose(v))))
+   const slot=out.findIndex((v,j)=>j!==pinned&&j!==reserved&&!protect.includes(j)&&(!fits(v)||out.some((w,k)=>k!==j&&purpose(w)===purpose(v))))
    if(slot>=0)out[slot]=item
   }
   offers=out;run.shelf=[...out]
   Weave.deal()
+  run.protected15=[...new Set([reserved,pinned,...protect].filter(j=>Number.isInteger(j)&&j>=0))]
  }
  function takeQuick(i){
   if(!Techniques.enabled()||i!==storeItem||!buyAllowed()||!quick[i.id]||vacancy(i))return false

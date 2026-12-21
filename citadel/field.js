@@ -280,7 +280,7 @@ function paintField(){
  if(modal==='viewer'){paintViewer();return}
  if(atHome()){Town.paint();openLandscape();return}
  const signals=combatSignals(),state=makeFrame(signals)
- Practice.models(island);Wilds.models();Hollows.model()
+ Practice.models(island);Wilds.models();Hollows.model();Crossroads.markers()
  world3D.frameAt(state,frameStep)
  GroundMarks.render(world3D)
  FirstSteps.frame(world3D)

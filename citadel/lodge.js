@@ -299,14 +299,45 @@ const Crossroads=(()=>{
    const d=walkmap.way.length(point.x,point.z)
    lanes.push(d<0||d>walkmap.way.length(mid.x,mid.z)+5?mid:point)
   }
-  leg.post8=lanes[Adventure8.state()?.path||0]
+  const enc=Adventure8.state()
+  leg.post8=lanes[enc?.path||0]
+  // If the two markers would merge in a narrow pass the player's menu
+  // selection stands. Nothing in the fork changes the walkable grid.
+  if(!enc?.route15||enc.signed15||Math.hypot(lanes[0].x-lanes[1].x,lanes[0].z-lanes[1].z)<3.6)return
+  if(lanes.some(q=>Math.hypot(q.x-start.x,q.z-start.z)<3.2||Math.hypot(q.x-destination().x,q.z-destination().z)<destination().r*.76))return
+  leg.options15=lanes
+  leg.forkBorn=elapsed
+ }
+ function cross(p){
+  if(!leg.options15||!leg.post8||leg.active||currentDetour())return
+  const j=leg.options15.findIndex(q=>Math.hypot(p.x-q.x,p.z-q.z)<1.33)
+  if(j<0)return
+  const a=Adventure8.state()
+  if(!a)return
+  a.path=j;a.signed15=true
+  delete leg.options15;delete leg.post8
+  sound('path')
+  if(prefs.motion)sparkle(hero.x,hero.y-23,j?'#ffd161':'#90ffda',8)
+ }
+ function markers(){
+  if(!island?.posts15)return
+  const on=phase==='fight'&&!leg.active&&!currentDetour()&&leg.options15&&leg.post8
+  for(const [j,token] of island.posts15.entries()){
+   const q=on&&leg.options15[j]
+   if(token.hidden!==!q){token.hidden=!q;world3D.dirty=true}
+   if(!q||!token.matrix||token.ref15===q)continue
+   const size=j?.60:.58
+   token.ref15=q;token.x=q.x;token.z=q.z;token.y=terrain.height(q.x,q.z);token.unwrapped=leg.forkBorn
+   token.matrix.copy(Sculpt.transform(q.x,token.y,q.z,0)).scale(new THREE.Vector3(size,size,size))
+   world3D.dirty=true
+  }
  }
  function guide(){
   const q=leg.post8
   if(!q||leg.active)return walkmap.way
   const p=toMetres(hero)
-  if(Math.hypot(q.x-p.x,q.z-p.z)<1.8||walkmap.way.length(p.x,p.z)<walkmap.way.length(q.x,q.z)-.4){
-   delete leg.post8;return walkmap.way
+  if(Math.hypot(q.x-p.x,q.z-p.z)<(leg.options15?1.25:1.8)||walkmap.way.length(p.x,p.z)<walkmap.way.length(q.x,q.z)-1.2){
+   delete leg.options15;delete leg.post8;return walkmap.way
   }
   if(walkmap.guide8?.q!==q){
    const way=walkmap.field();way.find(q.x,q.z);walkmap.guide8={q,way}
@@ -315,6 +346,25 @@ const Crossroads=(()=>{
  }
  function draw(){
   if(!leg.post8||leg.active||phase!=='fight'||currentDetour())return
+  if(leg.options15){
+   ctx.save()
+   ctx.globalAlpha=prefs.motion?bound((elapsed-leg.forkBorn)*2,0,1):1
+   const h=toMetres(hero)
+   leg.options15.forEach((q,j)=>{
+    const p=world3D.project(q.x,q.z,j?2.84:1.87)
+    if(!p||p.y<12||p.y>618)return
+    const near=Math.hypot(q.x-h.x,q.z-h.z)<3.7
+    const hue=j?'#ffe099':'#b9ffed'
+    label(ctx,j?'精英 · 武器':'平路 · 寶石',p.x,Math.max(p.y,57)+(prefs.motion?Math.sin(elapsed*3)*2:0),near?19:16,hue,'#392916',4)
+    for(let t=1;t<5;t++){
+     const f=1-t*.64/Math.max(Math.hypot(q.x-leg.start.x,q.z-leg.start.z),4)
+     const a=world3D.project(leg.start.x+(q.x-leg.start.x)*f+.09*(t%2?1:-1),leg.start.z+(q.z-leg.start.z)*f,.06)
+     if(a)dot(ctx,a.x,a.y,4,2.65,hue)
+    }
+   })
+   ctx.restore()
+   return
+  }
   const p=world3D.project(leg.post8.x,leg.post8.z,.74)
   if(!p||p.x<64||p.x>1136||p.y<85||p.y>590)return
   const n=Adventure8.state()?.path||0
@@ -323,5 +373,5 @@ const Crossroads=(()=>{
   label(ctx,Adventure8.names[journey.chapter][n],p.x,p.y-26,17,'#fff4d9','#3a2b25',4)
   ctx.restore()
  }
- return {prepare,guide,draw}
+ return {prepare,guide,draw,cross,markers}
 })()

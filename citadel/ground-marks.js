@@ -128,11 +128,13 @@ const GroundMarks=(()=>{
  const ready=m=>m.hp>0&&!m.crystal&&(m.wind||m.charge&&m.charge.t<m.charge.wind)
  function render(w){
   const u=w.uniform
-  if(phase!=='fight'||!hazards.length&&!landings.length&&!mobs.some(ready)){u.uInlay.value.z=0;return}
+  const ground=Landplay.read()
+  if(phase!=='fight'||!ground&&!hazards.length&&!landings.length&&!mobs.some(ready)){u.uInlay.value.z=0;return}
   if(!texture)setup()
   const x=hero.x/METRE,z=hero.y/METRE,size=Math.min(43,Math.max(20,w.width*1.04)),unit=target.width/(METRE*size)
   c.resetTransform();c.clearRect(0,0,target.width,target.height)
   c.setTransform(unit,0,0,unit,target.width/2-hero.x*unit,target.height/2-hero.y*unit)
+  if(ground)Landplay.draw(c,ground,Adventure8.state().nodes)
   for(const a of landings)arrival(a)
   for(const m of mobs)if(ready(m))telegraph(m)
   for(const a of hazards)if(a.start)lane(a);else circle(a)

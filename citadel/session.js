@@ -68,6 +68,8 @@ function validate(s){
  if(draft.fork!=null&&![0,1].includes(draft.fork)||draft.lock!=null&&![0,1,2,3].includes(draft.lock))return false
  const shelf=v=>Array.isArray(v)&&v.length<=4&&v.every(id=>Object.hasOwn(db,id))
  if(draft.shelf!=null&&!shelf(draft.shelf))return false
+ if(draft.protected15!=null&&(!Array.isArray(draft.protected15)||draft.protected15.length>4||!draft.protected15.every(j=>[0,1,2,3].includes(j))))return false
+ if(draft.skipped15!=null&&(!Array.isArray(draft.skipped15)||draft.skipped15.length>4||!draft.skipped15.every(Weave.validDeal)))return false
  if(draft.lastShelves!=null&&(!Array.isArray(draft.lastShelves)||draft.lastShelves.length>2||!draft.lastShelves.every(shelf)))return false
  const tracked=s.run.tracked
  if(tracked!=null&&!(tracked.startsWith?.('path/')?eligiblePaths(s.job).includes(tracked.slice(5)):[...skillPairs,...supportPairs,...gearPairs,...cutPairs].some(p=>p.key===tracked&&usableRule(p,s.job))))return false

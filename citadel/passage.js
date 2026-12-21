@@ -18,7 +18,8 @@ window.TrailUI=(()=>{
  let pathEnd=0
  const noteRoute=j=>{
   if(!prefs.tips)return
-  pathNote.textContent=(usingPad||touchMode()?'':(j+1)+' · ')+(j?'精英出沒 · 偏向武器':'平穩路線 · 偏向寶石')
+  const ahead=Landplay.forecast()
+  pathNote.textContent=(ahead?ahead+' · ':'')+(usingPad||touchMode()?'':(j+1)+' · ')+(j?'精英出沒 · 偏向武器':'平穩路線 · 偏向寶石')
   pathNote.hidden=false;pathEnd=performance.now()+2300
  }
  const trace=button(field,'',()=>Road.discover(),'trackEvent')
