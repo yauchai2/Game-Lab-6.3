@@ -451,8 +451,7 @@ function paintFinale(){
    // Follow the hand, including frames where the raised weapon crosses the face.
    const r=37*Math.min(1,(t-.3)*3),a=px<x?-1:1
    const xx=x+a*Math.max(105,Math.abs(x-px)+26),yy=bound(py-23+Math.sin(t*3)*3,44,205)
-   dot(c,xx,yy,r*1.03,r*1.03,'#fffbdbed')
-   c.drawImage(images[q.id],xx-r,yy-r,r*2,r*2)
+   drawSprite(c,images[q.id],xx-r,yy-r,r*2,r*2)
    shine(c,xx+a*r*.75,yy-r*.64,7+3*Math.cos(t*4))
   }else shine(c,px,py,10+5*Math.cos(t*4))
  }

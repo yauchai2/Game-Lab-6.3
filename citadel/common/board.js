@@ -1,22 +1,10 @@
 'use strict'
 let salePending=null,markItems=[],plannerGhost=null
-function drawOne(i){
+function drawOne(i,bag=inventory){
  const pos=cell(i.x,i.y),rows=mask(i),w=53*rows[0].length,h=52*rows.length
- const d=db[i.id],skin=variants[i.skin]
  ui.save()
- ui.translate(pos.x+w/2,pos.y+h/2);ui.rotate(i.r*PI/2)
- const x=-(i.r%2?h:w)/2,y=-(i.r%2?w:h)/2
- if(!skin||i.skin==='book'){
-  ui.shadowColor='#5b230866';ui.shadowBlur=7;ui.shadowOffsetY=5
-  ui.drawImage(images[i.id],x,y,-2*x,-2*y)
- }else{
-  if(i.skin==='emerald')crop(ui,8,[0,0,64,65],x-6,y-4)
-  if(i.skin==='fire')crop(ui,8,[156,104,114,115],x-9,y-4)
-  if(i.skin==='lightning')crop(ui,8,[270,55,56,142],x-1,y-1,54,139)
-  if(i.skin==='jewel'){ui.save();ui.globalAlpha*=.5;crop(ui,8,[269,0,57,55],x-2,y-3);ui.restore()}
-  ui.shadowColor='#50220c68';ui.shadowBlur=9;ui.shadowOffsetY=7
-  crop(ui,11,skin[2],x+skin[3],y+skin[4])
- }
+ ui.shadowColor='#5b230866';ui.shadowBlur=7;ui.shadowOffsetY=5
+ drawPiece(ui,i,pos.x+w/2,pos.y+h/2,52,bag)
  ui.restore()
  const [mx,my]=cells(i)[0],p=cell(mx,my)
  if(i.stamp){
@@ -31,12 +19,10 @@ function drawOne(i){
   label(ui,status,p.x+42,p.y+8,15,'#fff4b1','#913909',2)
  }
  if(i.cut){
-  dot(ui,p.x+10,p.y+40,14,14,'#593221');dot(ui,p.x+10,p.y+40,13,13,'#ffde86')
-  ui.drawImage(images[i.cut],p.x-4,p.y+26,28,28)
+  drawSprite(ui,images[i.cut],p.x-4,p.y+26,28,28)
  }
  if(i.extra){
-  dot(ui,p.x+40,p.y+39,16,16,'#ffdc63')
-  ui.drawImage(images[i.extra],p.x+25,p.y+24,30,30)
+  drawSprite(ui,images[i.extra],p.x+25,p.y+24,30,30)
  }
 }
 function outline(i,color){
@@ -83,15 +69,15 @@ function drawItems(){
  const preview=exchange?exchange.bag:draft&&drag.valid?[...bag,draft]:bag
  drawLocks();Weave.paint();boardGuides(preview);FirstSteps.socket()
  for(const [index,i] of bag.entries()){
-  if(!TableArrival.pending()){drawOne(i);continue}
+  if(!TableArrival.pending()){drawOne(i,preview);continue}
   const m=mask(i),p=cell(i.x+m[0].length*.5,i.y+m.length*.5)
-  ui.save();TableArrival.place(index,false,p.x,p.y);drawOne(i);ui.restore()
+  ui.save();TableArrival.place(index,false,p.x,p.y);drawOne(i,preview);ui.restore()
  }
  if(isCut(drag?.i||selected||storeItem))for(const host of cutHosts(drag?.i||selected||storeItem)){
   outline(host,drag?.host===host?'#ffb510':'#12bda3')
  }
  if(draft){
-  ui.save();ui.globalAlpha=drag.valid?.88:.5;drawOne(draft);ui.restore()
+  ui.save();ui.globalAlpha=drag.valid?.88:.5;drawOne(draft,preview);ui.restore()
   outline(draft,drag.valid?'#58c93f':drag.pendingSwap?'#ffa01d':'#f65336')
  }
  for(const [n,i] of preview.entries()){
@@ -138,8 +124,7 @@ function drawItems(){
   const {x,y}=drag.pos,i=drag.q,d=db[i.id]
   const w=d.width,h=d.height,k=Math.min(80/w,80/h)
   ui.save();ui.globalAlpha=.92
-  ui.translate(x,y);ui.rotate(i.r*PI/2)
-  ui.shadowColor='#4b201384';ui.shadowBlur=18;ui.drawImage(images[i.id],-w*k/2,-h*k/2,w*k,h*k)
+  ui.shadowColor='#4b201384';ui.shadowBlur=18;drawPiece(ui,i,x,y,k)
   ui.restore()
  }
 }
@@ -153,7 +138,7 @@ function drawShop(){
    const x=751+j*111
    ui.save();TableArrival.place(j,true,x,519)
    const d=db[id],k=Math.min(46/d.width,44/d.height)
-   ui.drawImage(images[id],x-d.width*k/2,487-d.height*k/2,d.width*k,d.height*k)
+   drawSprite(ui,images[id],x-d.width*k/2,487-d.height*k/2,d.width*k,d.height*k)
    label(ui,title,x,520,14,'#965922','#fff2d4',1)
    label(ui,v,x,545,20,'#63300f','#fff2d4',2,90)
    ui.restore()
@@ -166,28 +151,16 @@ function drawShop(){
  else{
   const selectedIndex=bought?offers.indexOf(bought):offer
   for(let j=0;j<4;j++){
-   const t=tileArt[j],x=751+j*111,price=payable(j)
+   const x=751+j*111
    ui.save()
    TableArrival.place(j,true,x,516)
    ui.save()
    if(bought&&j!==selectedIndex)ui.globalAlpha*=.32
-   crop(ui,9,t,694+t[0],448)
-   if(j!==1){
-    const g=ui.createLinearGradient(0,463,0,568);g.addColorStop(0,'#ffe7c900');g.addColorStop(1,'#ffe7c9c9')
-    rounded(ui,700+j*111,455,103,111,15,g)
-   }
-   if(j===1&&selectedIndex!==1){
-    ui.beginPath();ui.roundRect(811,454,105,114,15);ui.clip()
-    crop(ui,9,[125,11,90,103],810,453,107,116)
-   }
-   if(originalDeals){
-    const r=shopArt[j];crop(ui,11,r,700+r[0],60+r[1])
-   }else{
-    const d=db[offers[j]],s=Math.min(76/d.width,68/d.height)
-    ui.save();ui.shadowColor='#64311159';ui.shadowBlur=8;ui.shadowOffsetY=5
-    ui.drawImage(images[d.id],x-d.width*s/2,494-d.height*s/2,d.width*s,d.height*s)
-    ui.restore()
-   }
+   ui.save()
+   ui.shadowColor=j===selectedIndex?'#ffaa00':'#64311159'
+   ui.shadowBlur=j===selectedIndex?14:8;ui.shadowOffsetY=j===selectedIndex?0:5
+   drawSprite(ui,images[offers[j]],x-38,460,76,68)
+   ui.restore()
    if(bought&&j===selectedIndex)label(ui,'已選取',x,550,17,'#6e3b0a','#fff5c7',3)
    else{
 
@@ -198,11 +171,6 @@ function drawShop(){
    if(!bought&&offers[j]===wishedId()){
     rounded(ui,x-49,455,43,21,9,'#087d73')
     label(ui,'追蹤',x-27,466,13,'#fff8e0','#116755',1)
-   }
-   if(j===selectedIndex){
-    ui.save();ui.shadowBlur=13;ui.shadowColor='#ffaa00';ui.beginPath();ui.roundRect(x-53,452,106,116,18)
-    ui.lineWidth=4;ui.strokeStyle='#ffb32d';ui.stroke();ui.lineWidth=1;ui.strokeStyle='#fffedb';ui.stroke();ui.restore()
-    crop(ui,10,[157,0,46,48],766+j*111,448)
    }
    ui.restore()
   }
@@ -390,7 +358,7 @@ slotButtons.forEach((b,j)=>{
    if(prev)commitPlacement(prev,null,j)
    return
   }
-  resetChoice();selected=stash[j];placeFromOther(e,selected);renderUI()
+  resetChoice();selected=stash[j];beginDrag(e,selected,...reserveAnchor(e,selected));renderUI()
  }
  b.onclick=e=>{if(!e.detail&&prep()&&!modal){
   if(stash[j]){resetChoice();selected=stash[j];renderUI()}

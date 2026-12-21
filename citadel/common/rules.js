@@ -60,9 +60,6 @@ for(const [id,effect] of Object.entries({
  S06:'持續時間 ×1.50。再次施放時，重疊的同源法陣會刷新。'
 }))db[id]={...db[id],effect}
 const offersDefault=['W09','G01','S03','A04']
-const shopArt=[[10,392,86,88],[119,398,86,81],[240,394,70,84],[334,397,94,88]]
-const tileArt=[[0,0,114,128],[114,0,113,128],[227,0,108,128],[335,0,112,128]]
-const prices=[[0,85,65,32],[114,85,57,32],[224,85,58,32],[334,85,62,32]]
 // A uid identifies one instance through rotations, crafting, undo and checkpoint reloads.
 let lab=null,nextId=1,inventory,stash,offers,costs,bought,selected,offer,drag,originalDeals,storeItem
 let materials,perks,run,historyStack=[],marketRoll=0,report=null
@@ -287,12 +284,13 @@ function roll(){
  if(wished&&canWear(wished))offers['WAR'.includes(wished[0])?0:wished[0]==='G'?1:2]=wished
  if(!lab&&!trial)Adventure8.curate();else Dungeons.curate();costs=offers.map(costOf);originalDeals=false;bought=null
 }
-function resetBag(n=Voyage.stance()){
+function resetBag(n=Voyage.stance(),resumeJourney=true){
  nextId=1
  materials={M01:0,M02:1,M03:0,M04:0}
  perks=[];run={rules15:1,radiance:0,kills:0,seconds:0,revived:false,crafts:0,damage:0,record:[],choices:[],cleared:0}
  historyStack=[];marketRoll=0;report=null;bought=null;originalDeals=false
- selected=offer=storeItem=drag=null;Voyage.plant(n);Chronicle.resume()
+ selected=offer=storeItem=drag=null;Voyage.plant(n)
+ if(resumeJourney)Chronicle.resume()
 }
 // One tracked named pair can guide the NEXT restock without replacing the current four offers.
 function trackedRule(){

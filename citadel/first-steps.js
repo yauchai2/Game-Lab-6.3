@@ -304,7 +304,7 @@ const FirstSteps=(()=>{
   ui.beginPath();ui.roundRect(p.x-21,p.y-21,42,42,10);ui.stroke()
   ui.setLineDash([])
   ui.globalAlpha=.67
-  ui.drawImage(images[spot.id],p.x-18,p.y-18,36,36)
+  drawSprite(ui,images[spot.id],p.x-18,p.y-18,36,36)
   ui.globalAlpha=1
   dot(ui,joint.x,joint.y,7,7,'#109e90')
   shine(ui,joint.x,joint.y,7,'#fffbe2')
