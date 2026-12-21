@@ -424,7 +424,7 @@ function createAreaSpells(draw){
   for(const f of traces)if(f.t<f.life)paints[f.kind]?.(f)
  }
  return {
-  prepare,contact,
+  prepare,contact,surface:{ground,sheet,spark},
   meteor(q,r,delay,scale){
    sound('fallingRock',q.x)
    const hand=scale===1&&anim?.spell?.i?.id==='G06'?muzzle():null

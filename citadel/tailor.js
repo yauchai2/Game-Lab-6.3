@@ -216,23 +216,25 @@ const Tailor=(()=>{
   }else if(role==='ranger'){
    const small=name==='shortbow',cross=name==='crossbow'
    const power=clamp(Math.max(hold,soft((t+1)/Math.max(1,hit||3))*soft((.84-f)/.96)*h))
-   const pull=cross?.18*power:(small?.398:.61)*power
+   const mend=spellId==='G08'&&id==='E03'
+   const pull=mend?0:cross?.18*power:(small?.398:.61)*power
    const recoil=hit===undefined?0:Math.exp(-2*(f-.714)*(f-.714))
    // Elevate the bow and nock together during the one skyward draw.
    const loft=spellId==='G24'&&id==='E02'?focus:0
    const lift=.137*focus+.056*breath+.044*step-.083*recoil+.246*loft
-   const aim=Math.max(focus,hold),restAngle=1-aim
+   const aim=mend?.22*focus:Math.max(focus,hold),restAngle=1-aim
    const r=orient(cross?.157:+.054*restAngle-.025+.023*breath, (cross?.274:.821)*restAngle-.143*recoil-.487*cheer-.68*loft,(cross?.618:1.365)*restAngle-.02*focus)
    const hand=pos(.767+.14*aim-.091*recoil-.105*guard,(cross?.38:.569)+.272*restAngle-(cross?.293:.418)*aim-.19*guard,-.144+lift-.121*restAngle+.117*guard+.261*cheer)
    hand.lerp(left,down)
    let tail=cross?offset(hand,r,-.407,0,.151):small?offset(hand,r,-.455-pull,-.079,.081):offset(hand,r,-.211-pull,-.249,.075)
    const palm=cross?offset(hand,r,-.448,-.121,-.043):offset(tail,r,0,-.147-.11*recoil)
    if(!cross)palm.lerp(pos(.376,-.622,-.31+.163*step),1-aim)
+   if(mend)palm.lerp(pos(.661,-.24,.174+.058*seq),focus)
    palm.lerp(right,down)
    arm(true,hand,r);arm(false,palm,r,-.364)
    put(2,hand,r);put(3,tail,r)
    a[194]=cross?.424+pull:pull
-   a[195]=clamp(Math.max(hold,h&&f<.05?soft((t+.271)/1.823):0)-down)
+   a[195]=mend?0:clamp(Math.max(hold,h&&f<.05?soft((t+.271)/1.823):0)-down)
    tip=1.224;near=.48
   }else if(role==='warrior'&&name==='maul'){
    const heave=clamp(wind+hold+.748*cheer)
@@ -255,7 +257,8 @@ const Tailor=(()=>{
    const book=name==='codex',orb=name==='orb',float=.046*Math.sin(clock+.74)
    const gesture=focus*seq,swish=soft((f+1.65)/2.2)*focus
    const summon=id==='E02'&&spellId==='G06'?focus:0
-   const lower=id==='E02'&&spellId==='G12'?focus*seq:0
+   const pointDown=spellId==='G02'?.68:spellId==='G11'?.92:spellId==='G12'?1:0
+   const lower=id==='E02'?pointDown*focus*seq:0
    const high=Math.max(hold,wind,cheer,summon*.68)
    const r=book?orient(.078,.439-.232*gesture,.32+.064*breath):orb?orient(.31+clock,-1.33+.992*gesture-.163*high,-.05):orient(-.184*(1-focus),-1.111+1.026*swish-.307*high+.07*step-.708*summon+.58*lower,-1.759+1.732*focus)
    const hand=book?pos(.693+.16*gesture,-.233,-.202+float+.236*high):
@@ -273,6 +276,11 @@ const Tailor=(()=>{
    const hand=pos(.39-.17*step,-.761,-.298+.101*step+.032*breath).lerp(right,clamp(action))
    const r=orient(.064,-lift+.049*breath+.073*step,name==='axe'?-1.478:-1.818).slerp(sword,clamp(action))
    if(name==='axe')r.multiply(turn(-1.334+1.528*focus+.88*hold+.74*down))
+   if(spellId==='G07'&&id==='E03'&&role==='warrior'){
+    // Draw the weapon against the back shoulder to brace inside the ward.
+    hand.lerp(pos(.027,-.79,.09),focus)
+    r.slerp(orient(-.33,-1.28,-2.58),focus)
+   }
    if(name==='daggers')r.multiply(turn(-.215))
    if(mirror){
     const lead=first-.83*second
@@ -283,6 +291,7 @@ const Tailor=(()=>{
    const back=two?soft((f+1.33)/2.781)*focus:0
    const hand2=pos(.446+.424*back+.177*guard+.139*step,.609-.56*back-.19*guard,-.31+.248*back+.308*guard+.121*wind-.092*step).lerp(left,down)
    const nr=orient(-.16,-.399+.69*back,1.38-2.159*back)
+   if(spellId==='G07'&&id==='E03'&&role==='warrior')hand2.lerp(pos(.818,.44,.041),focus)
    if(mirror){
     hand2.lerp(pos(.47-.93*first+1.18*second,.55+.09*first-.39*second,.25*first-.24-.19*second),coil)
     nr.slerp(orient(.22,-.26+.44*second,.68+1.86*first-3.29*second),coil)

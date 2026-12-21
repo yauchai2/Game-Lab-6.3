@@ -78,16 +78,17 @@ const Players3D=(()=>{
    let key=held?5:index
    let fraction=held?.13*Math.sin(Math.min(Math.PI,(time-5)*.46)):Math.max(0,time-index)
    const sky=id==='E02'&&(spell==='G06'&&role==='mage'||spell==='G24'&&role==='ranger')
-   if(sky&&index>=7){
-    // Let the gaze and grip linger through the upward release. The final
+   const ground=id==='E02'&&role==='mage'&&(spell==='G02'||spell==='G11')
+   if((sky||ground)&&index>=7){
+    // Let the gaze and grip linger through a directed release. The final
     // recovery blends back into the original key before locomotion resumes.
     const t=Math.min(1,Math.max(0,(time-11)/5)),ease=t*t*(3-2*t)
-    const eased=7+Math.min(.63,.148*(time-7))
+    const eased=7+Math.min(ground?1.09:.63,(ground?.31:.148)*(time-7))
     const pose=eased+(time-eased)*ease
     key=Math.min(index,Math.floor(pose))
     fraction=Math.max(0,pose-key)
    }
-   let data=Knight.sample(id,dir,key,fraction,role,hand,id==='E01'||id==='E02'?actor.spellTip:null,spell)
+   let data=Knight.sample(id,dir,key,fraction,role,hand,id==='E01'||id==='E02'||id==='E03'?actor.spellTip:null,spell)
    if(sky){
     const lift=Math.max(0,Math.min(1,(time-1)/5,(16-time)/4))
     new T.Quaternion().fromArray(data,4).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),-.39*lift)).toArray(data,4)
@@ -209,8 +210,8 @@ const Players3D=(()=>{
    const grade=m.hue||[1.015,1.01,1]
    uniforms.hue.value.fromArray(grade)
    const recoil=m.reaction
-   actor.position.set(x+(recoil?.x||0),y+.012+(recoil?.rise||0),z+(recoil?.z||0))
-   actor.rotation.set((recoil?.z||0)*.57,m.yaw||0,-(recoil?.x||0)*.57,'ZXY')
+   actor.position.set(x+(recoil?.x||0),y+.012+(recoil?.rise||0)+(m.surge?.rise||0),z+(recoil?.z||0))
+   actor.rotation.set((recoil?.z||0)*.57+(m.surge?.pitch||0),m.yaw||0,-(recoil?.x||0)*.57+(m.surge?.roll||0),'ZXY')
    actor.scale.setScalar(m.scale||1)
    const squash=(m.squash||0)+(recoil?.squash||0)
    if(squash){actor.scale.y*=1-squash;actor.scale.x*=1+squash*.62;actor.scale.z*=1+squash*.62}

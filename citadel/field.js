@@ -9,6 +9,7 @@ function enemyModel(m,death=0){
  const k=actorId(m),wind=m.wind||m.draw||m.charge
  const d=wind?.aim||{x:hero.x-m.x,y:hero.y-m.y}
  const v=toMetres(m),t=m.stun>0?.08:0
+ SpellStage.elements.slide(m,v)
  const modifiers=[
   [1.014,1.016,.98],[1.04,1.1,1.04],[.95,1,1.12],[.96,1.035,1.13],[1.08,1,1.042]
  ][terrain.chapter]
@@ -326,7 +327,7 @@ function paintField(){
   shine(ctx,-8,-7,5+4*Math.sin(u*2),'#ffcc00')
  })
  for(const s of skills){
-  if(s.i.id!=='G12')for(const z of s.zones)atObject(z.center,p=>paintZone(s,p,z.color,z.r))
+  if(!['G02','G05','G12'].includes(s.i.id))for(const z of s.zones)atObject(z.center,p=>paintZone(s,p,z.color,z.r))
   if(s.mine)atObject(s.mine.center,()=>paintSigil(s))
   if(s.zone?.center)atObject(s.zone.center,p=>paintZone(s,p,s.zone.color))
  }
@@ -338,10 +339,16 @@ function paintField(){
  if(goal)atObject(goal,p=>dot(ctx,p.x,p.y,13,7,'#fffacd',2))
  atObject(hero,()=>{
   // The 3D release already includes the charge, so skip the stock sword glint.
-  if(!SpellStage.owns(anim?.spell))return paintPlayer(signals)
+  const ward=SpellStage.elements.guarded(),casting=SpellStage.owns(anim?.spell)
+  if(!casting&&!ward)return paintPlayer(signals)
+  if(!casting&&signals?.swing)paintBladePath()
   const points=actorPoints()
   if(signals)paintCombatSignals(signals,points)
-  if(hero.shield>0){
+  if(!casting){
+   poseGlints(anim.id,anim.index,points,1)
+   SpellStage.elements.gesture(points)
+  }
+  if(hero.shield>0&&!ward){
    dot(ctx,hero.x,hero.y-54,66,67,'#70eeff24')
    dot(ctx,hero.x,hero.y-54,66,67,'#ceffffbd',2)
    shine(ctx,points[2].x,points[2].y,14,'#25edff')

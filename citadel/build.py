@@ -98,11 +98,11 @@ def codex(out):
 if __name__=='__main__':
     p=argparse.ArgumentParser()
     p.add_argument('--out',type=Path,default=base.parent)
-    p.add_argument('--skill-lab',action='store_true',help='Only build the standalone six-spell rehearsal')
+    p.add_argument('--skill-lab',action='store_true',help='Only build the standalone twelve-spell rehearsal')
     opts=p.parse_args()
     opts.out.mkdir(exist_ok=True,parents=True)
     if opts.skill_lab:
-        release('index.html',opts.out/'FARBOUND-Six.html',skill_lab=True)
+        release('index.html',opts.out/'FARBOUND-Twelve.html',skill_lab=True)
         sys.exit(0)
     release('index.html',opts.out/'Wanderers.html')
     release('photo.html',opts.out/'Wanderers-Heroes.html',True)

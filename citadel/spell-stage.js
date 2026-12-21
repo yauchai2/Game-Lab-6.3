@@ -8,13 +8,14 @@ const SpellStage=(()=>{
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  const traces=[]
  let serial=0,world,quiet
- const palette={G01:0xff740c,G04:0xbc64ff,G06:0xff7952,G12:0x81efff,G24:0x5efad9,G27:0xff509b}
+ const palette={G02:0xff7024,G03:0x50caff,G05:0x33f5da,G07:0x59b9ff,G08:0x81ec32,G11:0x4bddff,
+  G01:0xff740c,G04:0xbc64ff,G06:0xff7952,G12:0x81efff,G24:0x5efad9,G27:0xff509b}
  function owns(s){return s&&s.form!=='T09'&&Object.hasOwn(palette,s.i?.id)}
  function spark(color){
   for(const id in palette)if(magicColors[id]===color)return true
   return false
  }
- function projectile(p){return p.id==='G01'||p.id==='G04'&&p.orbit}
+ function projectile(p){return p.id==='G01'||p.id==='G03'||p.id==='G04'&&p.orbit}
  function reset(){traces.length=0;serial=0}
  function tick(dt){
   let n=0
@@ -22,7 +23,13 @@ const SpellStage=(()=>{
   traces.length=n
  }
  function add(kind,life,data){
-  if(traces.length>=96)traces.shift()
+  if(traces.length>=144){
+   // Decorative contacts can retire early in a crowd. Prefer keeping the
+   // active casts, their impacts, and the visible knockback in progress.
+   const j=traces.findIndex(f=>['scorch','windHit','cold','rime','vortex','lastMotes'].includes(f.kind))
+   if(j<0)traces.shift()
+   else traces.splice(j,1)
+  }
   const f={kind,t:0,life,seed:++serial,...data}
   traces.push(f)
   return f
@@ -33,8 +40,8 @@ const SpellStage=(()=>{
  }
  // Take the point on the rig at the release key, independent of rendering rate.
  function muzzle(){
-  if(!owns(anim?.spell)||!['E01','E02'].includes(anim.id))return at(hero,1.12)
-  const index=anim.id==='E01'?5:7
+  if(!owns(anim?.spell)||!['E01','E02','E03'].includes(anim.id))return at(hero,1.12)
+  const index=anim.id==='E02'?7:5
   const tip=vec(),d=Knight.sample(anim.id,anim.dir,index,0,job,discipline().id,tip,anim.spell.i.id)
   const k=Players3D.heroScale,s=k*3.43/256
   return at(hero,.014).addScaledVector(tip,k).add(vec(s*d[190],s*d[189]/.79,s*d[191]/.62))
@@ -65,7 +72,8 @@ const SpellStage=(()=>{
   if(!p.orbit){
    v.muzzle=muzzle()
    v.wake.push({pos:v.muzzle,t:0})
-   if(!index)add('gate',.31,{point:v.muzzle,axis:vec(Math.cos(p.angle+(p.s.p-1)*.11),0,Math.sin(p.angle+(p.s.p-1)*.11)),scale:v.size})
+   if(!index&&p.id==='G03')elements.nock(v.muzzle,v.size)
+   else if(!index)add('gate',.31,{point:v.muzzle,axis:vec(Math.cos(p.angle+(p.s.p-1)*.11),0,Math.sin(p.angle+(p.s.p-1)*.11)),scale:v.size})
   }
  }
  function track(p){
@@ -84,6 +92,10 @@ const SpellStage=(()=>{
  }
  function strike(p,m){
   const v=trail(p)
+  if(p.id==='G03'){
+   if(!p.returns&&!p.orbit)v.connected=true
+   return elements.shatter(center(m),v.size,m.x)
+  }
   const arc=p.id==='G04'
   add('hit',arc?.56:.66,{point:center(m),arc,scale:v.size,hop:0})
   if(!p.returns&&!p.orbit)v.connected=true
@@ -92,6 +104,10 @@ const SpellStage=(()=>{
  function finish(p){
   const v=trail(p)
   if(p.orbit)return
+  if(p.id==='G03'){
+   if(!v.connected&&!p.back)elements.shatter(at(p,1.12),v.size*.58,p.x,p.travel+1<p.max?'wall':'miss')
+   return elements.trail(v.wake,p.t,v.size)
+  }
   if(!v.connected&&!p.back){
    const wall=p.travel+1<p.max
    add('hit',.37,{point:at(p,1.04),scale:v.size*(wall?.69:.39),arc:false,miss:true})
@@ -105,7 +121,7 @@ const SpellStage=(()=>{
  const scene=new T.Scene(),geometry=new T.BufferGeometry()
  // Leave space for overlapping volleys, the reflected step and their echoes
  // on dense waves. Upload only live vertices and keep 16-bit indices.
- const stride=10,capacity=40960,data=new Float32Array(capacity*stride)
+ const stride=10,capacity=61440,data=new Float32Array(capacity*stride)
  const buffer=new T.InterleavedBuffer(data,stride).setUsage(T.DynamicDrawUsage)
  for(const [key,n,start] of [['position',3,0],['tint',4,3],['shape',3,7]]){
   geometry.setAttribute(key,new T.InterleavedBufferAttribute(buffer,n,start))
@@ -113,7 +129,9 @@ const SpellStage=(()=>{
  const indices=new Uint16Array(capacity/4*6)
  for(let i=0,j=0;i<capacity;i+=4,j+=6)indices.set([i,i+1,i+2,i+2,i+1,i+3],j)
  geometry.setIndex(new T.BufferAttribute(indices,1))
+ const wardPhase=new T.Vector4(),wardTouch=new T.Vector4()
  const mat=new T.ShaderMaterial({
+  uniforms:{wardPhase:{value:wardPhase},wardTouch:{value:wardTouch}},
   transparent:true,depthWrite:false,depthTest:true,side:T.DoubleSide,forceSinglePass:true,
   blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,
   vertexShader:`
@@ -126,6 +144,7 @@ const SpellStage=(()=>{
     gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);
    }`,
   fragmentShader:`
+   uniform vec4 wardPhase,wardTouch;
    varying vec4 ink;
    varying vec3 form;
    void main(){
@@ -203,7 +222,7 @@ const SpellStage=(()=>{
      rose=mix(rose,vec3(1.19,1.03,1.1),max(max(bevel*.87,face),ridge*.73*shine));
      c.rgb*=rose;
      c*=smoothstep(-1.,-.37,d)*(1.-smoothstep(.71,.98,d));
-    }else{
+    }else if(mode<13.5){
      // One quad per contact. The three caustic arcs open with the glints
      // instead of spending hundreds of ribbon vertices per struck enemy.
      float split=mode-12.;
@@ -217,6 +236,7 @@ const SpellStage=(()=>{
      c.rgb*=vec3(1.,1.,.92)*line+vec3(.53,.23,.44)*exp(-467.*d*d);
      c.a*=line;
      c*=mask;
+    ${elementShader}
     }
     gl_FragColor=c;
    }`
@@ -334,6 +354,7 @@ const SpellStage=(()=>{
  function flight(p){
   const v=trail(p)
   const q=v.wake.at(-1)?.pos||at(p,1.12),k=v.size
+  if(p.id==='G03')return elements.dart(p,v,q)
   if(p.id==='G04'){
    const pts=v.wake.map((a,i)=>point(a.pos.clone(),(i+1)/v.wake.length))
    if(!quiet)beam(pts,k,.84)
@@ -466,16 +487,26 @@ const SpellStage=(()=>{
   vertex(a.x,a.y,a.z,base,alpha,cover,0,0,0);vertex(b.x,b.y,b.z,outer,end,cover,0,0,0)
   vertex(c.x,c.y,c.z,base,alpha,cover,0,0,0);vertex(d.x,d.y,d.z,outer,end,cover,0,0,0)
  }
+ // Parametric surfaces with continuous texture coordinates across the seam.
+ function section(a,b,c,d,alpha,cover,kind,x0,x1,y0=0,y1=1){
+  if(count>=capacity||alpha<.002)return
+  vertex(a.x,a.y,a.z,0xffffff,alpha,cover,x0,y0,kind)
+  vertex(b.x,b.y,b.z,0xffffff,alpha,cover,x0,y1,kind)
+  vertex(c.x,c.y,c.z,0xffffff,alpha,cover,x1,y0,kind)
+  vertex(d.x,d.y,d.z,0xffffff,alpha,cover,x1,y1,kind)
+ }
  const draw={vec,mix,sat,soft,noise,traces,add,at,muzzle,center,quad,glow,flare,light,band,point,patch,eye,up,east,reduced}
  const area=createAreaSpells(draw),mirror=createMirrorStep(draw)
+ const elements=createElementSpells({...draw,...area.surface,section,wardTouch,wardPhase})
  function charge(){
   if(quiet||!owns(anim?.spell))return
-  const release=anim.id==='E01'?5:7
+  const release=anim.id==='E02'?7:5
   if(anim.index>=release)return
   const actor=world.players.hero
   const p=actor.spellTip.clone().multiplyScalar(actor.scale.x).add(actor.position)
   const u=soft(anim.t*20/release),id=anim.spell.i.id,arc=id==='G04'
   if(id==='G27')return mirror.charge(p,u)
+  if(elements.charge(id,p,u))return
   const hue=palette[id],cold=id==='G12'||id==='G24'
   light(p,.7*u,id==='G01'?0xff5e08:arc?0x9147ff:hue)
   glow(p,1.08*u,hue,.75*u)
@@ -493,6 +524,7 @@ const SpellStage=(()=>{
   eye.set(0,w.sn,w.cs);up.set(0,w.cs,-w.sn)
   area.prepare(quiet)
   mirror.prepare(quiet)
+  elements.prepare(quiet)
   charge()
   for(const f of traces){
    if(f.kind==='gate')gate(f)
@@ -511,5 +543,5 @@ const SpellStage=(()=>{
   gl.autoClear=false
   try{gl.render(scene,w.camera)}finally{gl.autoClear=clear}
  }
- return {owns,spark,area,mirror,projectile,reset,tick,launch,link,track,strike,finish,prepare,render}
+ return {owns,spark,area,mirror,elements,projectile,reset,tick,launch,link,track,strike,finish,prepare,render}
 })()

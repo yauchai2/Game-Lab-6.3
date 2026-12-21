@@ -29,7 +29,10 @@ const Contact=(()=>{
   const fin=m.hp<=0,big=m.k===3,heavy=!!(evt?.heavy||evt?.third||evt?.charge)
   const elemental=SpellStage.owns(skill)&&color===magicColors[skill.i.id]
   const slash=elemental&&skill.i.id==='G27'&&SpellStage.mirror.impact(skill,m)
-  if(elemental&&!slash)SpellStage.area.contact(skill,m)
+  if(elemental&&!slash){
+   SpellStage.area.contact(skill,m)
+   SpellStage.elements.contact(skill,m)
+  }
   const power=hero.power||22
   const strong=heavy||value>=power*1.85||big&&fin
   const origin=evt?.from||slash||hero
@@ -48,6 +51,9 @@ const Contact=(()=>{
     // original centre and the ice pulse never interrupts movement.
     const id=skill.i.id
     if(id==='G06')Object.assign(m.response,{weight:.77,duration:.41,lift:.39})
+    else if(id==='G11')Object.assign(m.response,{weight:.07,duration:.36,lift:.18})
+    else if(id==='G05')Object.assign(m.response,{weight:.24,duration:.23,lift:.103})
+    else if(id==='G02')Object.assign(m.response,{weight:.19,duration:.24,lift:.086})
     else if(id==='G24')Object.assign(m.response,{weight:.35,duration:.20,lift:.108})
     else if(slash)Object.assign(m.response,{weight:.59,duration:.34,lift:.24})
     else if(id!=='G12'){
@@ -74,11 +80,11 @@ const Contact=(()=>{
   }
   return strong?2:fin?1:0
  }
- function defend(m,kind){
+ function defend(m,kind,ward=false){
   const v=direction(hero.x-m.x,hero.y-m.y)
   const good=kind==='perfect',blocked=good||kind==='guard',n=good?1.45:blocked?.47:.81
   kick(v.x,v.y,n,good?.056:blocked?.014:.021)
-  if(!prefs.motion)return
+  if(!prefs.motion||ward)return
   effect('contact',hero.x,hero.y,good?.34:.209,{bearing:Math.atan2(v.y*.68,v.x),color:good?'#64eeff':blocked?'#e3da97':'#ff6537',
    radius:good?59:31,height:50,push:blocked?30:13,tag:1,hard:good})
  }

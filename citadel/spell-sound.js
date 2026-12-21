@@ -3,14 +3,16 @@
 // volume, muting and limiting. No ambience or sound from a reference file.
 const SpellSound=(()=>{
  const rate=32000,cache=new Map()
- const draws={G01:'fireDraw',G04:'arcDraw',G06:'stoneDraw',G12:'iceDraw',G24:'bowDraw',G27:'mirrorDraw'}
+ const draws={...ElementSound.draws,G01:'fireDraw',G04:'arcDraw',G06:'stoneDraw',G12:'iceDraw',G24:'bowDraw',G27:'mirrorDraw'}
  function draw(id){return draws[id]||'cast'}
  function release(id,x){
   // Area and blink sounds follow the mark, pulses or individual cuts.
-  if(id==='G06'||id==='G12'||id==='G27')return
+  if(id==='G03')return sound('shardCast',x)
+  if(id==='G06'||id==='G12'||id==='G27'||Object.hasOwn(ElementSound.draws,id))return
   sound(({G01:'fireCast',G04:'arcCast',G24:'skyBow'})[id]||id,x)
  }
  const settings={
+  ...ElementSound.settings,
   fireDraw:[.2,.55],arcDraw:[.198,.49],
   stoneDraw:[.258,.48],fallingRock:[.70,.88],rockHit:[1.38,.98],rockAfter:[.72,.57],
   iceStep:[.215,.28],iceDraw:[.248,.49],iceOpen:[1.08,.67],iceRipple0:[.97,.63],iceRipple1:[.94,.61],iceRipple2:[1,.64],iceClose:[1.02,.52],
@@ -69,7 +71,9 @@ const SpellSound=(()=>{
    layer(t+.002,.73*span,.005,hz*1.008,hz*1.001,level*.35)
    layer(t,.42*span,.001,hz*2.66,hz*2.654,level*.23)
   }
-  if(name==='mirrorDraw'){
+  if(Object.hasOwn(ElementSound.settings,name)){
+   ElementSound.build(name,{layer,glass,air,rand})
+  }else if(name==='mirrorDraw'){
    // Restrained cloth pull and the tip of the blade catching the light.
    layer(0,.222,.146,510,1440,.19,1.25)
    layer(.08,.14,.114,2027,6630,.10,2.16)
@@ -235,7 +239,7 @@ const SpellSound=(()=>{
     layer(.005+t*.234,.007+rand()*.025,.0004,2500+6900*rand(),1800,.33*(1-.82*t),.86)
    }
   }
-  const spacious=name==='mirrorLand'||name==='rockHit'||name==='gust2'||name.startsWith('ice')
+  const spacious=['wardRise','wardPop','crystalBreak','springHarp','waveBreak'].includes(name)||name==='mirrorLand'||name==='rockHit'||name==='gust2'||name.startsWith('ice')
   if(spacious){
    // Short, damped early reflections. Bound the tail to the buffer length.
    let v=0
@@ -274,10 +278,11 @@ const SpellSound=(()=>{
  }
  function play(m,name,pan,t,j){
   if(name==='step'&&phase==='fight'&&skills.some(s=>s.i.id==='G12'&&s.zones.some(z=>z.center===hero)))name='iceStep'
+  if(name==='step'&&phase==='fight'&&skills.some(s=>(s.i.id==='G02'||s.i.id==='G05')&&s.zones.length))name='grassStep'
   if(!Object.hasOwn(settings,name))return false
   const a=m.a,src=a.createBufferSource(),gain=bus(a,m.effects,settings[name][1])
   src.buffer=load(a,name)
-  src.playbackRate.value=1+j*.036
+  src.playbackRate.value=name==='springHarp'?1:1+j*.036
   const stereo=a.createStereoPanner?.()
   if(stereo){stereo.pan.value=pan;src.connect(stereo);stereo.connect(gain)}
   else src.connect(gain)

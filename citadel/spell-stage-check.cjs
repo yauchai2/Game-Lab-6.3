@@ -33,8 +33,8 @@ const file=p=>require('node:url').pathToFileURL(path.resolve(p)).href
     }
     sound=(type,x)=>{calls.push([type,frame]);old(type,x)}
     function scene(id,sites,extra={}){
-     job=id==='G24'?'ranger':id==='G27'?'assassin':'mage'
-     Object.assign(hero,{hp:87,shield:0,guard:0,paths:{},school:null,chargePips:0,glide:null,bloom:null,ray:null,river:false,flash:0,inv:0,dir:'E'})
+     job=id==='G24'||id==='G08'?'ranger':id==='G07'?'warrior':id==='G27'?'assassin':'mage'
+     Object.assign(hero,{hp:87,max:142,firstHeal:false,shield:0,shieldFrom:null,shieldMax:0,guard:0,paths:{},school:null,chargePips:0,glide:null,bloom:null,ray:null,river:false,flash:0,inv:0,dir:'E'})
      clearActions();Contact.reset()
      run.stance=0;fx=[];tasks=[];bolts=[];landings=[];hazards=[];mobs=[];clearing=combo=cameraKick=hitPause=0
      elapsedFight=4;playMove('A01','E');prefs.motion=true
@@ -50,7 +50,16 @@ const file=p=>require('node:url').pathToFileURL(path.resolve(p)).href
      for(const f of fx)f.t+=dt
      fx=fx.filter(f=>f.t<f.life)
      for(const m of mobs)m.flash-=dt
-     advance(dt);updateSkills(dt)
+     advance(dt)
+     if(hero.guard>0){
+      hero.guard=Math.max(0,hero.guard-dt)
+      if(!hero.guard){
+       if(check)expireShield(hero)
+       else{hero.shield=0;hero.shieldFrom=null}
+      }
+     }
+     if(skills[0]?.i.id==='G07')hero.inv=Math.max(0,hero.inv-dt)
+     updateSkills(dt)
     }
     function draw(){
      if(!check)return
@@ -65,20 +74,25 @@ const file=p=>require('node:url').pathToFileURL(path.resolve(p)).href
     function castCase(key,id,sites,extra={},options={}){
      const s=scene(id,sites,extra)
      prefs.motion=!options.quiet
-     const hits=[]
+     const hits=[],events=[]
      let lastHp=mobs.map(m=>m.hp)
      action(0,options.aim||aim)
-     const area=id==='G06'||id==='G12'||id==='G24'
+     const area=['G02','G05','G06','G07','G08','G11','G12','G24'].includes(id)
      const blink=id==='G27',samples=blink?[8,13,14,16,18,21,23,24,26,30,35,42,50,68]:area?[9,14,22,29,33,39,45,46,49,63,88,151,294,317,361]:[8,13,17,29,36]
      const origin=loc(hero),direction=options.aim||aim
      const end=blink&&blinkSpot(hero,direction,Math.min(188,direction.range))
      let jump
-     for(let j=1;j<=(area?720:blink?300:240);j++){
+     for(let j=1;j<=(area?900:blink?300:360);j++){
       if(options.move&&j>40&&j<112)hero.x+=METRE/60
       step()
       if(options.detonate===j){
        if(!s.mine)throw Error('no mine '+key)
        detonate(s)
+      }
+      if(options.attack===j)attackPlayer(mobs[0],options.break?75:12)
+      if([11,14,27,42,90,107,151,254,359].includes(j)){
+       const position=m=>[+(m.x-origin.x).toFixed(3),+(m.y-origin.y).toFixed(3),m.slow,m.rate]
+       events.push([j,hero.hp,hero.shield,s.healed,s.absorbed,...mobs.map(position)])
       }
       mobs.forEach((m,i)=>{
        if(m.hp!==lastHp[i])hits.push([frame,i,+(lastHp[i]-m.hp).toFixed(3)])
@@ -111,7 +125,7 @@ const file=p=>require('node:url').pathToFileURL(path.resolve(p)).href
      draw()
      if(check&&(draws!==before||world3D.uniform.uSpellCount.value!==0))throw Error('stale FX '+key)
      if(check&&(!before||(!options.quiet&&!lighting)||options.quiet&&lighting))throw Error('render '+key+' '+before+' '+lighting)
-     rows.push({key,hits,jump,casts:s.casts,damage:+s.damage.toFixed(3),remaining:bolts.length+tasks.length+s.zones.length,cd:s.cd})
+     rows.push({key,hits,events,jump,casts:s.casts,damage:+s.damage.toFixed(3),remaining:bolts.length+tasks.length+s.zones.length,cd:s.cd})
      Object.assign(hero,origin)
      return calls.slice()
     }
@@ -157,6 +171,34 @@ const file=p=>require('node:url').pathToFileURL(path.resolve(p)).href
     castCase('G27 empty','G27',[])
     castCase('G27 overlap','G27',[[2,0]])
     castCase('G27 short','G27',[[1.5,0]],{},{aim:{x:1,y:0,range:8}})
+    const zones={G02:[[4.3,-.87],[5.6,1],[7.45,0]],G05:[[-1.1,.74],[1.29,-.6],[2.64,.55]],G11:[[-1.9,.7],[1.73,-1.18],[1.81,1.52],[3.11,0]]}
+    for(const [id,sites] of Object.entries(zones)){
+     audio[id]=castCase(id,id,sites)
+     castCase(id+' reduced',id,sites,{},{quiet:true})
+     castCase(id+' empty',id,[])
+     castCase(id+' echo',id,sites,{echo:true})
+     castCase(id+' traps',id,zones.G02,{form:'T03'},{detonate:52})
+     castCase(id+' trail',id,sites,{form:'T04'})
+     castCase(id+' trail echo',id,sites,{form:'T04',echo:true})
+    }
+    castCase('G05 footwork','G05',zones.G05,{},{move:true})
+    const shard=[[5,0],[6.3,0]]
+    audio.G03=castCase('G03','G03',shard)
+    castCase('G03 reduced','G03',shard,{},{quiet:true})
+    castCase('G03 return','G03',[[2.76,0]],{form:'T01'})
+    castCase('G03 orbit','G03',[[1.94,0],[-1.97,0]],{form:'T02',p:3})
+    castCase('G03 spread','G03',group,{p:3})
+    castCase('G03 echo','G03',shard,{echo:true})
+    castCase('G03 empty','G03',[])
+    audio.wall=castCase('G03 cover','G03',behind,{},{aim:wall})
+    for(const id of ['G07','G08']){
+     const sites=[[2,0]],opts=id==='G07'?{attack:89}:{}
+     audio[id]=castCase(id,id,sites,{},opts)
+     castCase(id+' reduced',id,sites,{},{...opts,quiet:true})
+     castCase(id+' echo',id,sites,{echo:true},opts)
+     castCase(id+' stored',id,sites,{form:'T05'},{...opts,detonate:47})
+    }
+    audio.break=castCase('early break','G07',[[2,0]],{},{attack:103,break:true})
     const start=loc(hero)
     // Start just short of the first obstacle, using the real body sweep.
     const cover=blinkSpot(start,wall,408)
@@ -165,6 +207,32 @@ const file=p=>require('node:url').pathToFileURL(path.resolve(p)).href
     castCase('G27 cover','G27',[],{},{aim:wall})
     Object.assign(hero,start)
     if(check){
+     // A full party cannot spend the cast. A sprout exactly on the
+     // boundary is eligible, a second one just outside is left untouched.
+     const spring=scene('G08',[])
+     hero.hp=hero.max;action(0,aim)
+     for(let i=0;i<18;i++)step()
+     if(spring.casts||spring.cd||calls.some(e=>e[0]==='springHarp'))throw Error('unneeded healing')
+     const bud=make('G09'),sprouts={...stats(bud,[bud]),zones:[],cd:0,damage:0,healed:0}
+     skills.push(sprouts);magic(sprouts)
+     const [one,two]=allies()
+     Object.assign(one,{hp:8,x:hero.x+spring.r,y:hero.y})
+     Object.assign(two,{hp:8,x:hero.x+spring.r+.1,y:hero.y})
+     if(!canHeal(spring))throw Error('boundary ally')
+     magic(spring);draw()
+     if(one.hp!==24||two.hp!==8||spring.healed||canHeal(spring))throw Error('heal radius/cap')
+     // Paired overflow grants at most 20 and does not overflow the ward.
+     const ward=scene('G07',[[2,0]])
+     spring.i.mate=ward.i.uid;spring.pair=skillPairs.find(p=>p.a==='G07'&&p.b==='G08').key
+     skills.push(spring);magic(ward)
+     hero.hp=hero.max;hero.shield=21
+     if(!canHeal(spring))throw Error('ward overflow eligibility')
+     magic(spring);draw()
+     if(hero.shield!==41||spring.healed!==20)throw Error('overflow limit')
+     magic(spring);draw()
+     if(hero.shield!==55||spring.healed!==34||canHeal(spring))throw Error('ward cap')
+     grantShield(18,3)
+     if(SpellStage.elements.guarded())throw Error('unrelated shield claimed by G07')
      // Save an in-flight shot through the real checkpoint graph.
      scene('G01',[[5,0]]);action(0,aim)
      for(let j=0;j<15;j++)step()
@@ -194,6 +262,25 @@ const file=p=>require('node:url').pathToFileURL(path.resolve(p)).href
      if(draws!==lastDraws+1)throw Error('missing restored disc')
      for(let j=0;j<245;j++)step()
      if(mobs[0].hp!==1100||skills[0].zones.length)throw Error('restored pulses')
+     for(const id of ['G03','G02','G05','G07']){
+      scene(id,[[id==='G05'?1:5,0]])
+      action(0,aim)
+      for(let j=0;j<(id==='G03'?14:36);j++)step()
+      draw()
+      const prev=skills[0],shield=hero.shield
+      FieldTools.save();loadGame();FieldTools.restore()
+      if(modal!=='recover'||skills[0]===prev)throw Error('checkpoint '+id)
+      $('recoverGo').click()
+      if(id==='G03'&&bolts.length!==1)throw Error('restored shard')
+      if(id==='G07'&&(hero.shield!==shield||hero.shieldFrom!==skills[0]))throw Error('restored ward')
+      if(id==='G05'&&skills[0].zones[0].center!==hero)throw Error('restored wind')
+      const drawCount=draws
+      draw()
+      if(draws!==drawCount+1)throw Error('no restored surface '+id)
+      for(let j=0;j<300;j++)step()
+      draw()
+      if(skills[0].damage!==({G03:32,G02:72,G05:72,G07:0})[id]||bolts.length||skills[0].zones.length||hero.shield)throw Error('post-restore '+id)
+     }
      // Render across the state transition without ticking any stale particles.
      Contact.reset();SpellStage.prepare(world3D)
      if(world3D.uniform.uSpellCount.value)throw Error('stale light')
@@ -240,6 +327,28 @@ const file=p=>require('node:url').pathToFileURL(path.resolve(p)).href
   assert.deepEqual(r.audio.G12.filter(e=>/^ice(Open|Ripple[0-2])$/.test(e[0])).map(e=>e[1]),[...new Set(hitsFor('G12').map(x=>x[0]))])
   assert.equal(r.audio.G12.filter(e=>e[0]==='iceClose').length,1)
   assert.deepEqual(r.audio.G24.filter(e=>e[0].startsWith('gust')).map(e=>e[1]),[...new Set(hitsFor('G24').map(x=>x[0]))])
+  for(const [id,amount,ticks,count] of [['G02',18,4,2],['G03',32,1,1],['G05',24,3,2],['G11',38,1,3]]){
+   const hits=hitsFor(id)
+   assert.equal(hits.length,ticks*count,id)
+   assert.equal(new Set(hits.map(h=>h[0])).size,ticks)
+   assert(hits.every(h=>h[2]===amount&&h[1]<count))
+   assert.deepEqual(hitsFor(id+' reduced'),hits)
+   assert.deepEqual(hitsFor(id+' empty'),[])
+  }
+  assert.deepEqual(hitsFor('G03 cover'),[])
+  assert(r.audio.wall.some(([name])=>name==='crystalChip'))
+  assert(r.audio.G03.some(([name,t])=>name==='crystalBreak'&&t===hitsFor('G03')[0][0]))
+  assert.deepEqual(r.audio.G02.filter(([k])=>/^hearth/.test(k)).map(e=>e[1]),[14,73,133,193])
+  assert.deepEqual(r.audio.G05.filter(([k])=>/^whirl\d/.test(k)).map(e=>e[1]),[14,73,133])
+  assert.deepEqual(r.audio.G11.filter(([k])=>k==='waveBreak'),[['waveBreak',14]])
+  assert.deepEqual(r.audio.G08.filter(([k])=>k==='springHarp'),[['springHarp',11]])
+  for(const [key,t] of [['G07',89],['break',103]]){
+   const sounds=r.audio[key].filter(([k])=>/^ward/.test(k))
+   assert.deepEqual(sounds.map(e=>e[0]),['wardDraw','wardRise','wardTap','wardPop'])
+   assert.equal(sounds[2][1],t)
+   if(key==='break')assert.equal(sounds[3][1],t)
+   else assert(sounds[3][1]>=249)
+  }
   if(process.env.BASELINE){
    const original=await run(file(process.env.BASELINE),false)
    assert.deepEqual(r.rows,original.rows)

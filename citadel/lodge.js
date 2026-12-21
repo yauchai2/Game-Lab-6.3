@@ -73,12 +73,33 @@ const Lodge=(()=>{
   wave=1;hero.hp=hero.max;run.wounds=0;stash=Array(slots).fill(null)
   inventory=structuredClone(inventory).filter(i=>i.id[0]!=='C')
   start();remaining=0;mobs=[];landings=[];hazards=[];coins=[]
-  for(const [dx,dy] of [[2,-1],[3,-2],[4,-3]]){
+  const near=skills.some(s=>s.i.id==='G05')?[1.4,-.59]:[2,-1]
+  for(const [dx,dy] of [near,[3,-2],[4,-3]]){
    const p=walkmap.push(hero.x/METRE+dx,hero.y/METRE+dy)
    const m=mob(2,p.x*METRE,p.z*METRE)
    m.stun=1e6;m.hp=m.max=1e8;m.practice=true;mobs.push(m)
   }
-  say('自由試招 · 不耗補給，返回後還原')
+  practiceSupport()
+  say(skills.some(s=>s.i.id==='G08')?'自由試招 · 保留可治療的生命，返回後還原':'自由試招 · 不耗補給，返回後還原')
+ }
+ // Only in the disposable rehearsal. Wounded allies and shield contacts
+ // still go through the normal skill and damage checks.
+ function practiceSupport(){
+  if(!lab?.practice)return
+  for(const s of skills){
+   if(s.i.id==='G08'&&s.cd<=0&&!s.mine&&lab.mended!==s.casts){
+    if(!canHeal(s))hero.hp=Math.max(1,hero.max-s.v)
+    lab.mended=s.casts
+   }
+   if(s.i.id!=='G07'||hero.shieldFrom!==s||hero.shield<12||hero.guard>s.t-1.26||lab.blocked===s.casts)continue
+   const dummy=mobs.find(m=>m.practice&&m.hp>0)
+   if(!dummy)continue
+   lab.blocked=s.casts
+   const room=lab
+   missile({x:dummy.x,y:dummy.y-38},hero,'#c5f4ff','G10',()=>{
+    if(lab===room&&hero.shieldFrom===s&&hero.shield>=12)attackPlayer(dummy,10)
+   })
+  }
  }
  function practiceUI(){
   let b=$('endPractice')
@@ -271,7 +292,7 @@ const Lodge=(()=>{
   const s=nextSeed;nextSeed=null
   return s??Math.floor(Math.random()*2147483647)
  }
- return {challenge,seed,open,lock,cards,inspect,chart,recap,revisit,practiceUI,rehearse,record}
+ return {challenge,seed,open,lock,cards,inspect,chart,recap,revisit,practiceUI,practiceSupport,rehearse,record}
 })()
 
 // A route choice changes the guide's waypoint, never the walkable mesh.
