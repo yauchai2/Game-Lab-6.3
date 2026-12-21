@@ -72,7 +72,12 @@ const pw=require('playwright'),assert=require('node:assert/strict')
   assert.ok(await p.evaluate(()=>wave===3&&phase==='fight'))
   await p.evaluate(()=>{finishWave();renderUI();paintField()})
   if(touch)await hit('.fieldBag')
-  else await p.click(drops,{button:'right'})
+  else{
+   await p.click(drops,{button:'right'})
+   assert.equal(await p.locator('.fieldDrop.comparing').count(),1)
+   assert.ok(await p.evaluate(()=>TrailUI.active()&&!bought))
+   await p.keyboard.press('b')
+  }
   assert.ok(await p.evaluate(()=>!TrailUI.active()&&bagOpen&&!bought&&Pouch.visible()))
   assert.deepEqual(errors,[])
   console.log('PASS',touch?'WebKit':'Chrome','20 previews, confirm, undo, reload, continue, advanced')

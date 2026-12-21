@@ -293,7 +293,7 @@ function renderBook(keep=false){
   if(atHome()&&!e.reason)b.textContent='在營地合成'
   if(pin||canPin){
    const track=button(action,pin?'取消追蹤':'追蹤',()=>setWish(r),pin?'teal':'soft')
-   track.ariaPressed=String(pin);track.title='下次四選一會提供所缺的物品，每次追蹤一組。'
+   track.ariaPressed=String(pin);track.title='只追一組。合適時下次有一半機會，再下次必出。'
   }
   b.title=(r.key==='level'&&!ids.length?'任意兩件同款同級裝備':display.map(id=>db[id].name).join(' ＋ '))+' → '+craftName(e)
   b.ariaLabel=b.title
@@ -475,18 +475,31 @@ function renderFinish(){
  const content=node('div',box,null,'endText')
  node('small',content,win?terrain.book.name:terrain.book.name+'　·　第 '+wave+' 區')
  node('h2',content,win?((prefs.crowns&31)===31?'踏遍五境':'旅程完成'):lastBlow())
- if(win){
+ if(Lodge.isolated()){
+  const score=Lodge.best()
+  node('small',content,score?'同路最佳　'+score.zone+' / '+Dungeons.size()+' 區 · '+score.seconds+' 秒':'同路挑戰 · 基礎旅裝')
+  if(!win&&Retry.valid(run.fellTo?.drill))node('small',content,run.fellTo.drill.hint)
+ }else if(win){
   const q=report?.prize,row=node('div',content,null,'lastingPrize')
   if(!report?.claimed&&report?.options&&(report.options.length>1||report.repeat[0]))Lodge.cards(row)
   else if(q){
    node('b',row,Foundry.title(q))
    node('small',row,'永久收藏 · 回城可裝備　'+Foundry.lines(q))
   }else node('b',row,report?.converted?'已換成 '+report.converted+' 琥珀':'下次取得收藏的機率提升')
- }else if(back)node('small',content,'可回到本區開戰前，每趟一次。')
+ }else if(Retry.valid(run.fellTo?.drill))node('small',content,run.fellTo.drill.hint)
+ else if(back)node('small',content,'可回到本區開戰前，每趟一次。')
+ if(win&&Chronicle.note(report,true))node('small',content,Chronicle.note(report,true),'playResult')
  const ft=node('footer',content)
  button(ft,'戰報',()=>openModal('stats'),'teal')
+ if(Lodge.isolated()){
+  if(!win&&Retry.valid(run.fellTo?.drill))button(ft,'練這招',Retry.open,'soft').id='drill15'
+  button(ft,'返回原旅程',Lodge.exitChallenge,'soft')
+  button(ft,'再試同題',()=>Lodge.challenge(challenge8),'green')
+  return
+ }
  button(ft,'回城',()=>Town.back(true),win?'green':'soft')
  if(!win){
+  if(Retry.valid(run.fellTo?.drill))button(ft,'練這招',Retry.open,'soft').id='drill15'
   if(back)button(ft,'重試本區',WayCamp.restore,'green').id='returnToCamp'
   else button(ft,'再試一次',()=>{home=true;reset(false);start()},'green')
  }else{
@@ -660,7 +673,7 @@ function showPathList(page,n,activePaths){
   }
   if(!lab&&!reviewing()&&(pin||missing.length)){
    const b=button(action,pin?'取消追蹤':'追蹤',()=>{applyWish(rule);renderStats(true);clearPanel()},pin?'teal':'soft')
-   b.ariaPressed=String(pin);b.title='下次四選一會提供一件所需物品'
+   b.ariaPressed=String(pin);b.title='合適時下次有一半機會，再下次必出'
   }
   if(!reviewing()){
    const sample=button(action,'試配',()=>borrowPath(k),'teal')
@@ -670,7 +683,7 @@ function showPathList(page,n,activePaths){
   row.onpointerenter=()=>{markItems=pair?[pair.w,pair.i]:inventory.filter(o=>ids.includes(o.id)||skillIds.includes(o.id));clearPanel()}
   row.onpointerleave=()=>{markItems=[];plannerGhost=null;clearPanel()}
  }
- textLine(page,reviewing()?'亮起的流派已在最後一戰生效。移到流派上可查看背包位置。':lab?'試配會換上整套配置，可復原。選擇相同戰區可比較上次戰果。':run.tracked?'追蹤中　'+(trackedRule()?.name||'')+'　·　'+(wishedId()?'下次四選一提供 '+db[wishedId()].name:'已集齊物品'):'試配會在工房借用整套裝備。追蹤可在下次四選一時找到所缺物品。','total')
+ textLine(page,reviewing()?'亮起的流派已在最後一戰生效。移到流派上可查看背包位置。':lab?'試配會換上整套配置，可復原。選擇相同戰區可比較上次戰果。':run.tracked?'追蹤中　'+(trackedRule()?.name||'')+'　·　'+(wishedId()?'尋找 '+db[wishedId()].name:'已集齊物品'):'試配會在工房借用整套裝備。追蹤可在下次四選一時找到所缺物品。','total')
 }
 
 function showWaveLog(page,n){
@@ -691,6 +704,8 @@ function showWaveLog(page,n){
  textLine(n,'擊退 '+r.kills+' 名敵人　·　耗時 '+round(r.seconds)+' 秒　·　受傷 '+Math.round(r.taken)+'　·　金幣 +'+r.gold,'total')
  textLine(n,'精準格擋 '+(r.parries||0)+' 次　·　流派 '+(r.paths||0)+' 次　·　融合 '+r.combos+' 次　·　奧義 '+(r.bursts||0)+' 次','total')
  textLine(n,'回復 '+Math.round(r.healed||0)+' 生命　·　護盾吸收 '+Math.round(r.absorbed||0)+'　·　成功格擋 '+(r.guards||0)+' 次'+(r.reflects?'　·　反彈 '+r.reflects+' 次':''),'total')
+ Chronicle.detail(n,r)
+ if(ended()&&idx===list.length-1)Chronicle.prompt(n)
  for(const s of reportLines(r)){
   const row=node('div',n,null,'damageBar'+(!s.casts?' technique':''))
   textLine(row,spellReport(s))

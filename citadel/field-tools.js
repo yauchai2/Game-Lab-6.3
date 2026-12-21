@@ -59,6 +59,7 @@ const FieldTools=(()=>{
   try{
    const base=JSON.parse(localStorage.getItem(storageKey))
    if(base?.run?.seed!==run.seed||base.wave!==wave||base.home||!['ready','shop'].includes(base.phase))return
+   delete base.undo15
    base.live=pack({version:1,hero,mobs,landings,coins,skills,remaining,spawn,anim,combo,elapsedFight,
     hazards,waveSize,stageStats,enemyIndex,bossWave,clearing,leg,elapsed,skillSlot,bolts,droplets,
     gold,inventory,stash,run,materials,nextId,profile,route:journeySave(),loot:Relics.packField()})
@@ -113,7 +114,7 @@ const FieldTools=(()=>{
  function sync(){
   $('autoPlay').hidden=$('pilotNote').hidden=!!(trial||lab)
   $('slotSwap').hidden=!!(trial||lab)
-  $('slotSwap').textContent=rookieSlot?'切回原有存檔':'切到新手試玩存檔'
+  $('slotSwap').textContent=challenge8?'返回原有旅程':rookieSlot?'切回原有存檔':'切到新手試玩存檔'
   $('autoPlay').setAttribute('aria-checked',String(bot))
   $('diagnostics').setAttribute('aria-checked',String(debug))
   $('fieldTools').hidden=!bot&&!debug
@@ -121,10 +122,14 @@ const FieldTools=(()=>{
   $('telemetry').hidden=!debug
  }
  function stop(){
-  bot=false;autoStride=null;stage='';sync()
+  bot=false;autoStride=null;stage='';provision=null;sync()
+  // The pilot hides both the drops and the bag. Hand the clearing back
+  // before the same input reaches the keyboard or pointer handlers.
+  if(phase==='shop'&&!modal)window.TrailUI?.reopen()
  }
  $('slotSwap').onclick=()=>{
   save()
+  if(challenge8)return Lodge.exitChallenge()
   const url=new URL(location.href)
   if(rookieSlot)url.searchParams.delete('slot')
   else url.searchParams.set('slot','rookie')
@@ -145,17 +150,7 @@ const FieldTools=(()=>{
   const key=phase+wave
   if(stage!==key){
    stage=key;age=0;next=0;autoStride=null;lastHit=0;lastTotal=0
-   if(phase==='shop'){
-    if(Adventure8.routes())Adventure8.select(Number(hero.hp>hero.max*.8))
-    Road.chooseAI()
-    const j=Schools.choice()
-    if(j>=0){
-     const host=Adventure8.host(offers[j])
-     chooseShop(j)
-     if(storeItem)socketGem(storeItem,host)
-    }
-   }
-   provision=phase==='shop'?Quartermaster.camp():null
+   provision=phase==='shop'?Quartermaster.onRoad():null
    $('takeOver').textContent=provision?'AI 整備 · 接手':'AI 遊玩中 · 接手'
   }
   age+=dt
@@ -189,7 +184,7 @@ const FieldTools=(()=>{
   if(!hero.dash&&hazards.some(o=>exposed(hero,o)&&o.life-o.t<.35)){
    autoStride={x:a.y,y:-a.x};action('Space',autoStride);return
   }
-  if(!readyMove())return
+  if(Quartermaster.technique(m,a,d,reach)||!readyMove())return
   const n=Quartermaster.castIndex(d)
   if(run.radiance>=maxEnergy)action('KeyR',a)
   else if(n>=0&&d<300&&(!FirstSteps.opening()||stageStats.damage))action(n,a)
@@ -205,7 +200,9 @@ const FieldTools=(()=>{
   if(now-lastInfo<450)return
   fps=Math.round(frames*1000/(now-lastInfo));frames=0;lastInfo=now
   const p=home?Town.where:toMetres(hero)
-  $('telemetry').textContent=(rookieSlot?'試玩':'正式')+' · '+fps+' FPS · '+(home?'主城':'第 '+wave+' 區')+' · '+(saveOK?'存檔正常':'存檔失敗')+'\n位置 '+p.x.toFixed(1)+' / '+p.z.toFixed(1)+' · '+anim.id+' · 敵人 '+mobs.length+' · 傷害 '+Math.round(stageStats?.damage||0)
+  const channel=saveChannel==='beta'?'Beta':saveChannel==='dev'?'開發':'正式'
+  const slot=challenge8?'挑戰':rookieSlot?'新手':''
+  $('telemetry').textContent=channel+slot+' · '+fps+' FPS · '+(home?'主城':'第 '+wave+' 區')+' · '+(saveOK?'存檔正常':'存檔失敗')+'\n位置 '+p.x.toFixed(1)+' / '+p.z.toFixed(1)+' · '+anim.id+' · 敵人 '+mobs.length+' · 傷害 '+Math.round(stageStats?.damage||0)
  }
  return {sync,save,restore,tick,get playing(){return bot&&!modal}}
 })()

@@ -33,6 +33,7 @@ function sparkle(x,y,color='#ffbf31',n=9){
 }
 function slash(power,reach,angle,mode='slash'){
  anim.committed=true
+ if(!trial&&!lab)Landplay.attack(hero,anim.aim||vector(anim.dir),reach,angle,mode==='heavy'||anim.id==='D04')
  if(performArm(power,reach,angle,mode))return
  const h=hero,d=anim.aim||vector(anim.dir),victims=[]
  sound(mode,h.x);strikeScene(h,d,reach,angle)
@@ -284,7 +285,7 @@ function moveHero(dt){
  if(!camp&&leg.follow){
   if(leg.active||leg.danger||holding('KeyJ')||holding('KeyL'))leg.follow=false
   else{
-   const p=toMetres(h),via=walkmap.way.steer(p.x,p.z,2)
+   const p=toMetres(h),via=(leg.post8?Crossroads.guide():walkmap.way).steer(p.x,p.z,2)
    x=via.x-p.x;y=via.z-p.z
   }
  }
@@ -303,6 +304,7 @@ function moveHero(dt){
  const pace=Stride.walk(dt,moving,['A01','F07','C01','A02','C02','C03'].includes(anim.id)&&!holding('KeyJ')&&!holding('KeyL'))
  let speed=(slow?91:(camp?235:240))*(camp?1:h.speed*(h.fast>0?1+.25*count('A02'):1)*(h.chill>0?.52:1))
  speed*=pace
+ if(moving&&!camp)speed*=Landplay.stride(x,y,dt)
  if((stick||padMove)&&!goal)speed*=Math.min(1,Math.hypot(x,y))
  if(['E04','E05'].includes(anim.id))speed*=.47
  if(anim.id==='D03'&&!holding('KeyK'))releaseCharge()

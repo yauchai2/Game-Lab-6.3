@@ -7,10 +7,11 @@ const Hollows=(()=>{
   if(kind<0)return
   const start=toMetres(hero),path=walkmap.way.path(start.x,start.z)
   if(path.length<4)return
-  const p=path[Math.floor(path.length*.32)]
+  const p=path[Math.floor(path.length*(leg.options15?.54:.32))]
   const x=p.x-start.x,z=p.z-start.z,l=Math.hypot(x,z)||1
   const q=walkmap.push(p.x+z*2.7/l,p.z-x*2.7/l)
   if(walkmap.way.length(q.x,q.z)<0)return
+  if(leg.options15?.some(a=>Math.hypot(a.x-q.x,a.z-q.z)<3.2))return
   leg.hollow={...q,kind,born:elapsed}
  }
  function tick(p){

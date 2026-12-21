@@ -63,6 +63,7 @@ function updateBolts(dt){
     const a=direction(hero.x-p.x,hero.y-p.y)
     p.vx=a.x;p.vy=a.y
    }
+   if(p.arm==='crossbow'&&p.event?.follow15?.limit)p.max=p.event.follow15.limit
    const length=p.back?dist(hero,p):p.max-p.travel
    const step=Math.min(dt*(p.back?895:p.speed|| (p.id==='G03'?975:744)),length)
    p.x+=p.vx*step;p.y+=p.vy*step;p.travel+=step
@@ -73,7 +74,7 @@ function updateBolts(dt){
    }
   }
   p.trail.push(prev);if(p.trail.length>8)p.trail.shift()
-  if(p.arm){moveDart(p,prev);continue}
+  if(p.arm){if(!Techniques.move(p,prev))moveDart(p,prev);continue}
   if(p.moon){sweepMoon(p,prev);continue}
   if(p.done||p.id==='G03'&&pondAt(p)>=0||p.id==='G04'&&p.orbit)elementAt(p.id,p,37,p.s)
   if(!trial&&!lab&&p.id!=='G04')for(const t of island.trinkets)if(!t.broken&&t.key!=='chest'&&Math.abs(t.x*METRE-p.x)<39&&Math.abs(t.z*METRE-p.y)<39)crack(t)
@@ -142,6 +143,7 @@ function afterStrike(mode,power,d,victims,viaArm=false){
  }
 }
 function afterRoll(){
+ Techniques.roll()
  Schools.roll()
  if(job==='assassin'||job==='ranger')focusGain(2)
  const h=hero
@@ -149,8 +151,8 @@ function afterRoll(){
  if(h.inDanger&&!hazards.some(o=>exposed(h,o))){
   h.riposteUntil=elapsedFight+1.3
   effect('combo',h.x,h.y-95,.58,{str:'閃身反擊',color:'#8affed'});sound('evade',h.x)
-  if(job==='warrior'){focusGain();grantShield(h.shield+12,Math.max(h.guard,2.4))}
-  if(Relics.has('rime'))grantShield(h.shield+18,Math.max(h.guard,3))
+  if(job==='warrior'){focusGain();extendShield(12,Math.max(h.guard,2.4))}
+  if(Relics.has('rime'))extendShield(18,Math.max(h.guard,3))
   if(talent('current'))h.dash=Math.max(0,h.dash-h.dashTime*.5)
   gainEnergy()
  }
@@ -174,6 +176,7 @@ function afterRoll(){
  }
 }
 function afterParry(perfect){
+ if(perfect)Techniques.parry()
  if(hero.school)hero.school.counter=true
  FirstSteps.mark('guard')
  for(const s of skills)if(s.form==='T05'&&s.mine)detonate(s,perfect)
@@ -184,7 +187,7 @@ function afterParry(perfect){
   if(talent('heart')&&elapsedFight>=(hero.nextHeal||0)){healPlayer(8);hero.nextHeal=elapsedFight+2}
   if(hero.paths.aegis){
    procPath('aegis',hero)
-   grantShield(hero.shield+15,Math.max(3,hero.guard))
+   extendShield(15,Math.max(3,hero.guard))
    for(const s of skills)if(s.i.id==='G07')s.cd=0
   }
  }

@@ -66,24 +66,32 @@ const Lodge=(()=>{
    })
   }
  }
- function rehearse(){
-  if(!prep()||lab||trial||modal||drag||home)return
+ function rehearse(proposal=null){
+  const trialKit=atHome()&&proposal?.trialBag
+  if(!prep()||lab||trial||modal||drag||home&&!trialKit)return
   lab={practice:true,bagOpen,real:snapshot(),history:historyStack,bench:{},tab:'G',sample:-1,held:null,summary:null,original:hero.hp}
   resetField();historyStack=[];run=structuredClone(run);delete run.encounter
   wave=1;hero.hp=hero.max;run.wounds=0;stash=Array(slots).fill(null)
-  inventory=structuredClone(inventory).filter(i=>i.id[0]!=='C')
+  inventory=structuredClone(trialKit||inventory).filter(i=>i.id[0]!=='C')
+  if(trialKit){
+   run.flourish=1;run.order=[]
+   lab.fitting=true;lab.preview15=proposal.aim
+   nextId=Math.max(nextId,...inventory.map(q=>q.uid+1))
+   hero.hp=hero.max=maxLife()
+  }
   start();remaining=0;mobs=[];landings=[];hazards=[];coins=[]
   for(const [dx,dy] of [[2,-1],[3,-2],[4,-3]]){
    const p=walkmap.push(hero.x/METRE+dx,hero.y/METRE+dy)
    const m=mob(2,p.x*METRE,p.z*METRE)
    m.stun=1e6;m.hp=m.max=1e8;m.practice=true;mobs.push(m)
   }
-  say('自由試招 · 不耗補給，返回後還原')
+  say(trialKit?'試裝 · 首區後的招式 · 不耗補給':'自由試招 · 不耗補給，返回後還原')
  }
  function practiceUI(){
   let b=$('endPractice')
   if(!b){b=button(main,'結束試招',exitLab,'green');b.id='endPractice'}
   b.hidden=!lab?.practice||!!modal
+  b.textContent=lab?.fitting?'返回收藏':'結束試招'
  }
  function revisit(row){
   if(!bought||lab||trial||modal||home)return
@@ -132,7 +140,11 @@ const Lodge=(()=>{
  function chart(bar,n,size){
   const misses=profile.pity?.[n+'.'+size]||0
   const rate=Math.round(({4:25,6:35,8:40,10:50,12:65})[size]+misses*20)
-  if(profile.completed&1<<n)node('small',bar,'收藏 '+(misses>=2?'必得':rate+'%')+' · '+(size===4?'單件':size===6?'二選一':'三選一'))
+  if(profile.completed&1<<n){
+   const kind=size===4?'單件':size===6?'二選一':'三選一'
+   const note=node('small',bar,misses>=2?'下次通關有收藏 · '+kind:'收藏 '+rate+'% · '+kind)
+   note.title='同章同長度連續兩次沒有收藏，下次通關必得。收藏可能重複。'
+  }
   if(size!==12)return
   const s=node('select',bar);s.ariaLabel='遠征收藏方向'
   for(const [v,t] of [['','不限收藏'],['W','武器'],['A','防具'],['R','飾品'],['G','技能'],['S','輔助'],['T','質變']])s.add(new Option(t,v,false,v===profile.focus8))
@@ -145,9 +157,9 @@ const Lodge=(()=>{
   if(lab||trial)return
   const list=recent()
   FieldNotes.mark(win?"cleared":"defeat",{taken:stageStats.taken,choice:bought,cuts:inventory.map(o=>o.cut).filter(Boolean),offers:[...offers],movement:run.stance})
-  Road.record(win)
+  Road.record(win);Chronicle.record();score(win)
   const entry={v:9,school:Schools.at(),job,stance:run.stance,seed:journey.seed,c:journey.chapter,w:wave,win,
-   total:Math.round(run.seconds),seconds:Math.round(elapsedFight),taken:stageStats.taken,
+   played15:Chronicle.note(stageStats,true),total:Math.round(run.seconds+(win?0:elapsedFight)),seconds:Math.round(elapsedFight),taken:stageStats.taken,
    casts:skills.reduce((n,s)=>n+s.casts,0),cuts:inventory.map(i=>i.cut).filter(Boolean),
    parries:stageStats.parries,combos:stageStats.combos,kills:stageStats.kills,
    chosen:bought,crafts:run.crafts,returns:run.returns||0,route:journey.route}
@@ -210,14 +222,23 @@ const Lodge=(()=>{
    }else if(index===1){
     FieldNotes.panel(page)
     if(!list.length)textLine(page,'完成第一區後，這裏會記下你的旅程。')
-    for(const s of list.slice(0,15)){
+    for(const s of list.slice(0,20)){
      const r=node('div',page,null,'entry8')
      node('b',r,Atlas.chapters[s.c].name+' · '+s.w+' 區　'+guild[s.job].name+' · '+(Schools.list[s.job]?.[s.school]?.[0]||''))
-     if(s.parries||s.combos)node('small',r,s.parries?'精準格擋 '+s.parries+' 次':'連攜 '+s.combos+' 次')
+     if(s.played15)node('small',r,s.played15)
+     else if(s.parries||s.combos)node('small',r,s.parries?'精準格擋 '+s.parries+' 次':'連攜 '+s.combos+' 次')
      node('small',r,s.seconds+' 秒　施法 '+s.casts+' 次　承傷 '+Math.round(s.taken)+'　'+(s.chosen?db[s.chosen]?.name||'':''))
     }
+   }else if(index===3){
+    Chronicle.collection(page,key=>{
+     const y=page.scrollTop
+     show(3)
+     const link=[...page.querySelectorAll('details')].find(d=>d.dataset.recipe===key)
+     if(link){link.open=true;link.querySelector('button')?.focus({preventScroll:true})}
+     page.scrollTop=y
+    })
    }else{
-    textLine(page,'分享章節、武器、路線與種子。只在自己的存檔試玩，裝備和選擇會影響結果。')
+    textLine(page,'固定路線、武器與流派。挑戰獨立存檔，使用基礎旅裝。')
     const last=list.find(i=>i.route)
     const code=node('input',page)
     code.placeholder='貼上旅程碼';code.ariaLabel='旅程碼'
@@ -247,13 +268,15 @@ const Lodge=(()=>{
      if(pausedJourney||+c&&!(done&1<<(+c-1))||(+mode===1||+level)&&!(done&1<<c)||+mode===2&&!(done&16)||+level>medal||+level>1&&!(done&16)||+level===3&&!profile.expedition){
       msg.textContent='請先完成暫存旅程，並解鎖對應章節和難度。';return
      }
-     d.close();moveToRole(k,+s);if(m[8]!=null){profile.schools9??={};profile.schools9[k]=+m[8]}
-     profile.routes??={};profile.routes[c]={mode:+mode,level:+level,variant:+variant}
-     prefs.selectedChapter=+c;nextSeed=+seed;start()
+     const link=new URL(location.href)
+     link.search='';link.hash=''
+     if(rookieSlot)link.searchParams.set('slot','rookie')
+     link.searchParams.set('challenge',m[0])
+     location.assign(link.href)
     },'green')
    }
   }
-  ;['收藏','戰記','同路挑戰'].forEach((t,j)=>button(tab,t,()=>show(j)))
+  ;['收藏','戰記','同路挑戰',...(Techniques.enabled()?['配方']:[])].forEach((t,j)=>button(tab,t,()=>show(j)))
   show(0);d.showModal()
  }
  function challenge(m){
@@ -263,15 +286,42 @@ const Lodge=(()=>{
   if(+mode===2)profile.completed=31
   profile.routes={[c]:{mode:+mode,level:+level,variant:+variant}}
   Voyage.set(k,+s);prefs.selectedChapter=+c
-  home=false;nextSeed=+value;reset(false,+s);syncWorld();start()
+  home=false;pausedJourney=null;nextSeed=+value;reset(false,+s)
+  run.seed=Number(value)>>>0;run.challenge15=m[0]
+  syncWorld();start()
   say('同路挑戰 · 基礎旅裝 · 獨立存檔')
+ }
+ // Same problem, separate scorecard. Stored only under the challenge
+ // suffix. A normal trip can never write a score or spend its progress.
+ function isolated(){
+  return challenge8&&run?.challenge15===challenge8[0]&&journey.seed===+challenge8[4]&&!lab&&!trial
+ }
+ function exitChallenge(){
+  if(!challenge8)return
+  const target=new URL(location.href)
+  target.searchParams.delete('challenge')
+  location.assign(target.href)
+ }
+ function best(){
+  if(!isolated())return null
+  try{
+   const q=JSON.parse(localStorage.getItem(storageKey+'.score15'))
+   if(q&&Number.isInteger(q.zone)&&q.zone>=0&&q.zone<=Dungeons.size()&&Number.isFinite(q.seconds)&&q.seconds>=0)return q
+  }catch{}
+  return null
+ }
+ function score(win){
+  if(!isolated())return
+  const old=best(),zone=win?wave:wave-1,seconds=Math.round(run.seconds+(win?0:elapsedFight))
+  if(!zone||old&&(old.zone>zone||old.zone===zone&&old.seconds<=seconds))return
+  try{localStorage.setItem(storageKey+'.score15',JSON.stringify({zone,seconds}))}catch{}
  }
  let nextSeed=null
  function seed(){
   const s=nextSeed;nextSeed=null
   return s??Math.floor(Math.random()*2147483647)
  }
- return {challenge,seed,open,lock,cards,inspect,chart,recap,revisit,practiceUI,rehearse,record}
+ return {challenge,isolated,exitChallenge,best,seed,open,lock,cards,inspect,chart,recap,revisit,practiceUI,rehearse,record}
 })()
 
 // A route choice changes the guide's waypoint, never the walkable mesh.
@@ -290,14 +340,45 @@ const Crossroads=(()=>{
    const d=walkmap.way.length(point.x,point.z)
    lanes.push(d<0||d>walkmap.way.length(mid.x,mid.z)+5?mid:point)
   }
-  leg.post8=lanes[Adventure8.state()?.path||0]
+  const enc=Adventure8.state()
+  leg.post8=lanes[enc?.path||0]
+  // If the two markers would merge in a narrow pass the player's menu
+  // selection stands. Nothing in the fork changes the walkable grid.
+  if(!enc?.route15||enc.signed15||Math.hypot(lanes[0].x-lanes[1].x,lanes[0].z-lanes[1].z)<3.6)return
+  if(lanes.some(q=>Math.hypot(q.x-start.x,q.z-start.z)<3.2||Math.hypot(q.x-destination().x,q.z-destination().z)<destination().r*.76))return
+  leg.options15=lanes
+  leg.forkBorn=elapsed
+ }
+ function cross(p){
+  if(!leg.options15||!leg.post8||leg.active||currentDetour())return
+  const j=leg.options15.findIndex(q=>Math.hypot(p.x-q.x,p.z-q.z)<1.33)
+  if(j<0)return
+  const a=Adventure8.state()
+  if(!a)return
+  a.path=j;a.signed15=true
+  delete leg.options15;delete leg.post8
+  sound('path')
+  if(prefs.motion)sparkle(hero.x,hero.y-23,j?'#ffd161':'#90ffda',8)
+ }
+ function markers(){
+  if(!island?.posts15)return
+  const on=phase==='fight'&&!leg.active&&!currentDetour()&&leg.options15&&leg.post8
+  for(const [j,token] of island.posts15.entries()){
+   const q=on&&leg.options15[j]
+   if(token.hidden!==!q){token.hidden=!q;world3D.dirty=true}
+   if(!q||!token.matrix||token.ref15===q)continue
+   const size=j?.60:.58
+   token.ref15=q;token.x=q.x;token.z=q.z;token.y=terrain.height(q.x,q.z);token.unwrapped=leg.forkBorn
+   token.matrix.copy(Sculpt.transform(q.x,token.y,q.z,0)).scale(new THREE.Vector3(size,size,size))
+   world3D.dirty=true
+  }
  }
  function guide(){
   const q=leg.post8
   if(!q||leg.active)return walkmap.way
   const p=toMetres(hero)
-  if(Math.hypot(q.x-p.x,q.z-p.z)<1.8||walkmap.way.length(p.x,p.z)<walkmap.way.length(q.x,q.z)-.4){
-   delete leg.post8;return walkmap.way
+  if(Math.hypot(q.x-p.x,q.z-p.z)<(leg.options15?1.25:1.8)||walkmap.way.length(p.x,p.z)<walkmap.way.length(q.x,q.z)-1.2){
+   delete leg.options15;delete leg.post8;return walkmap.way
   }
   if(walkmap.guide8?.q!==q){
    const way=walkmap.field();way.find(q.x,q.z);walkmap.guide8={q,way}
@@ -306,6 +387,25 @@ const Crossroads=(()=>{
  }
  function draw(){
   if(!leg.post8||leg.active||phase!=='fight'||currentDetour())return
+  if(leg.options15){
+   ctx.save()
+   ctx.globalAlpha=prefs.motion?bound((elapsed-leg.forkBorn)*2,0,1):1
+   const h=toMetres(hero)
+   leg.options15.forEach((q,j)=>{
+    const p=world3D.project(q.x,q.z,j?2.84:1.87)
+    if(!p||p.y<12||p.y>618)return
+    const near=Math.hypot(q.x-h.x,q.z-h.z)<3.7
+    const hue=j?'#ffe099':'#b9ffed'
+    label(ctx,j?'精英 · 武器':'平路 · 寶石',p.x,Math.max(p.y,57)+(prefs.motion?Math.sin(elapsed*3)*2:0),near?19:16,hue,'#392916',4)
+    for(let t=1;t<5;t++){
+     const f=1-t*.64/Math.max(Math.hypot(q.x-leg.start.x,q.z-leg.start.z),4)
+     const a=world3D.project(leg.start.x+(q.x-leg.start.x)*f+.09*(t%2?1:-1),leg.start.z+(q.z-leg.start.z)*f,.06)
+     if(a)dot(ctx,a.x,a.y,4,2.65,hue)
+    }
+   })
+   ctx.restore()
+   return
+  }
   const p=world3D.project(leg.post8.x,leg.post8.z,.74)
   if(!p||p.x<64||p.x>1136||p.y<85||p.y>590)return
   const n=Adventure8.state()?.path||0
@@ -314,5 +414,5 @@ const Crossroads=(()=>{
   label(ctx,Adventure8.names[journey.chapter][n],p.x,p.y-26,17,'#fff4d9','#3a2b25',4)
   ctx.restore()
  }
- return {prepare,guide,draw}
+ return {prepare,guide,draw,cross,markers}
 })()

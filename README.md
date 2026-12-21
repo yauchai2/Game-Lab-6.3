@@ -1,8 +1,14 @@
 # FARBOUND
 
-[正式遊玩](https://yauchai2.github.io/Game-Lab-6.3/) · [13.0 試玩](https://yauchai2.github.io/Game-Lab-6.3/farbound/) · [任務索引](https://github.com/yauchai2/Game-Lab-6.3/issues/1) · [版本](CHANGELOG.md)
+[正式遊玩](https://yauchai2.github.io/farbound/) · [公開 Beta](https://yauchai2.github.io/farbound/beta/) · [獨立新手存檔](https://yauchai2.github.io/farbound/beta/?slot=rookie) · [任務索引](https://github.com/yauchai2/Game-Lab-6.3/issues/1) · [版本](CHANGELOG.md)
 
 開發從 [協作入口](AGENTS.md) 開始，參閱 [目錄架構](docs/engineering/ARCHITECTURE.md)、[決定紀錄](docs/coordination/DECISIONS.md)、[介面契約](docs/coordination/INTERFACES.md)、[驗證](docs/testing/README.md) 與 [發布](docs/coordination/RELEASE-PLAN.md)。遊戲入口位於 citadel/index.html。尚未整合的遊戲修改不隨工程工具發布。
+
+## Beta 15 試玩
+
+新旅程可試背包擺位。用遊俠長弓過第一區，拿分裂，點草靶試一次。把分裂從穿林箭移到只貼弓身的位置，再試一次。打到前排時，兩側箭會從敵人身上分開。舊 Beta 旅程可按原設定完成。
+
+[玩法、驗收和存檔](docs/testing/BETA-15.md) · [整合交接](docs/handoffs/BETA-15.md)
 
 ## 11.0 歷史試玩說明
 

@@ -104,6 +104,7 @@ const Voyage=(()=>{
   if(p.schools9!=null&&!pairs(p.schools9,([k,n])=>Object.hasOwn(guild,k)&&nat(n)&&n<5))return false
   if(p.thread8!=null&&!pairs(p.thread8,([k,n])=>Object.hasOwn(guild,k)&&nat(n)&&n<=5))return false
   if(p.discovered8!=null&&(!Array.isArray(p.discovered8)||p.discovered8.length>12||!p.discovered8.every(id=>Object.hasOwn(cuts,id))))return false
+  if(!Chronicle.valid(p))return false
   if(p.pinned8!=null&&!p.discovered8?.includes(p.pinned8))return false
   if(p.display8!=null&&(!nat(p.display8)||p.display8>=5))return false
   if(p.focus8!=null&&!['','W','A','R','G','S','T'].includes(p.focus8))return false
@@ -120,7 +121,7 @@ const Voyage=(()=>{
  const copy=list=>list.map(({id,x,y,r})=>({id,x,y,r}))
  // Enumerate candidate masks, then backtrack. Even the long lance or a hooked
  // sickle can fit in a first-time player's twelve cells without shrinking art.
- function arrange(ids,p=profile){
+ function arrange(ids,p=profile,showcase=false){
   const [l,t,w,h]=steps[rank(p)],placed=[],used=new Set()
   const options=ids.map((id,index)=>{
    const a=[],tried=new Set()
@@ -137,7 +138,23 @@ const Voyage=(()=>{
    return a.sort((a,b)=>a.value-b.value)
   })
   function fit(i){
-   if(i===ids.length)return true
+   if(i===ids.length){
+    if(!showcase)return true
+    const [arm,spell]=placed
+    if(!edge(arm,spell))return false
+    // A single swap can move a support from the starting spell to the
+    // weapon. Reserve both edges in the *next* bag, never a saved layout.
+    const [left,top,width,height]=steps[Math.max(1,rank(p))]
+    let a=false,b=false
+    for(let y=top;y<top+height;y++)for(let x=left;x<left+width;x++){
+     if(used.has(x+y*8))continue
+     const pin={id:'S01',x,y,r:0}
+     if(edge(pin,spell))b=true
+     else if(edge(pin,arm))a=true
+     if(a&&b)return true
+    }
+    return false
+   }
    // Keep the starting skill against the weapon whenever their shapes fit.
    // This gives a first-time player an example of a shared edge.
    const candidate=i===1?[...options[i]].sort((a,b)=>Number(!!edge(placed[0],b.q))-Number(!!edge(placed[0],a.q))):options[i]
@@ -152,10 +169,16 @@ const Voyage=(()=>{
   return fit(0)?placed:null
  }
  function standard(k=job,n=run.stance,p=profile){
+  // The second expansion adds a column on the left. Reserve its corner for
+  // the 2×2 shortbow in either split layout, without moving saved gear.
+  if(k==='ranger'&&n===0&&rank(p)<2)return [
+   {id:'W19',x:2,y:3,r:1},{id:'G22',x:3,y:2,r:0},{id:'C01',x:5,y:4,r:0}
+  ]
   const group=guild[k].signature
   const primary=k==='knight'?[0,2,1][n]:n
   for(const id of new Set([group[primary],...group])){
-   const pack=arrange([arm(k,n),id,'C01'],p)
+   const ids=[arm(k,n),id,'C01']
+   const pack=arrange(ids,p,true)||arrange(ids,p)
    if(pack)return pack
   }
   throw Error('無法排放旅裝 '+tag(k,n))

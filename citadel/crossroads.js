@@ -26,8 +26,23 @@ const Road=(()=>{
   if(j===2)a.push(['接受試煉',()=>{}])
   if(j===3&&active('C07'))a.push(['用鑰匙開門',()=>{consumeItem('C07');materials.M01+=4;run.spareWard=true}])
   if(j===4)for(const [family,label] of [['W','武器'],['S','輔助寶石'],['G','技能']])a.push(['追尋'+label,()=>{run.hunt9=family}])
-  if(j===5&&run.lock!==3)for(const id of new Set((run.lastShelves||[]).flat().reverse())){
-   if(!offers.includes(id)&&canWear(id)&&(cuts[id]?Adventure8.host(id):vacancy({id,r:0})))a.push([db[id].name,()=>{offers[3]=id;costs[3]=costOf(id);run.shelf=[...offers]}])
+  if(j===5&&Techniques.enabled()){
+   const old=run.roll11||[]
+   const to=old[3]
+   if(run.lock!==3&&!run.protected15?.includes(3)&&to&&!bought){
+    for(const q of run.skipped15||[]){
+     const id=q.id
+     if(!Weave.validDeal(q)||offers.includes(id)||!canWear(id)||!Finds.usable(id))continue
+     if(id==='C05'&&run.revived||id==='C07'&&(!Finds.chestAhead()||active(id,owned())))continue
+     if(id[0]==='T'&&(!Voyage.ready('cuts')||equippedCut(id)))continue
+     if(to.grade>=3&&q.grade<3&&!old.slice(0,3).some(v=>v.grade>=3))continue
+     a.push([db[to.id].name+' → '+db[id].name+(q.grade?' · '+Weave.grades[q.grade]:''),()=>{
+      offers[3]=id;costs[3]=costOf(id);old[3]={...q};run.shelf=[...offers]
+     }])
+    }
+   }
+  }else if(j===5&&run.lock!==3)for(const id of new Set((run.lastShelves||[]).flat().reverse())){
+   if(!offers.includes(id)&&canWear(id)&&(cuts[id]?Adventure8.host(id):vacancy({id,r:0})))a.push([db[id].name,()=>{offers[3]=id;costs[3]=costOf(id);run.shelf=[...offers];if(run.roll11?.[3])run.roll11[3].id=id}])
   }
   if(j===6){
    const id=Object.keys(db).filter(id=>id[0]==='S'&&canWear(id)&&orderedSpells().some(g=>compatible(id,null,g,inventory))).sort((a,b)=>Number(b===Schools.info()[3])-Number(a===Schools.info()[3]))[0]
@@ -80,6 +95,7 @@ const Road=(()=>{
   const header=node('header',d);heading(header,'skills',guild[job].name+'流派')
   button(header,'×',()=>d.close(),'soft').ariaLabel='關閉'
   const body=node('article',d)
+  let expanded=!Techniques.enabled()
   function render(){
    body.replaceChildren()
    const j=event()
@@ -91,21 +107,36 @@ const Road=(()=>{
     node('small',e,'可直接離開，保留原來的裝備。')
    }
    if(run.road9?.wave===wave&&!home)textLine(body,'已完成 · '+events[run.road9.kind][0])
-   node('small',body,home?'選一個出發流派。已暫存的旅程會保留原配搭。':'整備時可自由轉換，現有裝備會保留。')
+   const current=Schools.at(),recommended=Schools.fit().find(k=>k!==current)
+   if(pausedJourney&&home)node('small',body,'暫存的旅程會保留原來流派。')
    const grid=node('div',body,null,'schools9')
-   Schools.list[job].forEach(([name,copy,cut,support],i)=>{
+   grid.id='paths15'
+   Schools.list[job].forEach(([name,copy,cut],i)=>{
+    if(!expanded&&i!==current&&i!==recommended)return
     const m=profile.mastery9?.[job+'-'+i]
-    const b=button(grid,'',()=>{Schools.pick(i);render();renderUI()},'school9')
+    const b=button(grid,'',()=>{
+     Schools.pick(i);render();renderUI()
+     body.querySelector('.school9[aria-pressed="true"]')?.focus({preventScroll:true})
+    },'school9')
+    b.dataset.school=i
     b.setAttribute('aria-pressed',String(Schools.at()===i))
     icon(b,cut);node('b',b,name+(Schools.at()===i?'  ✓':''));node('small',b,m?.clears?'通關 '+m.clears+' 趟':m?.zones?'完成 '+m.zones+' 區':'')
     textLine(b,copy)
    })
+   if(Techniques.enabled()){
+    const more=button(body,expanded?'收起其他流派':'其他流派 · 3',()=>{
+     expanded=!expanded;render()
+     body.querySelector(expanded?'.school9':'#moreSchools')?.focus({preventScroll:true})
+    },'soft')
+    more.id='moreSchools';more.setAttribute('aria-controls',grid.id)
+    more.setAttribute('aria-expanded',String(expanded))
+   }
    Weave.guide(body)
    const [, ,cut,support]=Schools.info()
    const power=Object.keys(Relics.gifts).find(tag=>inventory.some(i=>i.mods?.includes(tag)||i.socketBonus?.mods?.includes(tag)))
    if(power)textLine(body,'傳奇 · '+Relics.gifts[power][0]+'　每三次命中'+({sun:'落下隕石',rime:'釋放冰環',leaf:'恢復生命',tide:'反擊回潮',moon:'縮短冷卻'})[power]+'，間隔四秒。')
-   const tip=node('div',body,null,'bond9')
-   node('b',tip,'共鳴 · '+db[cut].name+' ＋ '+db[support].name)
+   const tip=node('details',body,null,'bond9')
+   node('summary',tip,'共鳴 · '+db[cut].name+' ＋ '+db[support].name)
    textLine(tip,'鑲上質變寶石並帶上對應輔助，每三次主攻命中追加隕石。相容裝備不足時，可先使用基本流派。')
   }
   render();button(d,'確定',()=>d.close(),'green');d.showModal()

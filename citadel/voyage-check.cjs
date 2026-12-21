@@ -74,7 +74,7 @@ async function check(){
    if(gold!==n||active("C07")||!journey.used.includes(box.i)||journey.used.length!==1)throw Error('chest')
    finishWave()
   }`)
-  await check('phase==="shop"&&wave===2&&capacity()===16&&offers[3]==="C07"&&Voyage.ready("support")')
+  await check('phase==="shop"&&wave===2&&capacity()===16&&offers.includes("C07")===Finds.chestAhead()&&Voyage.ready("support")')
   await ev(`chooseShop(0);autoPlace(storeItem)`)
   await check('!!bought&&inspectArchive(makeArchive())')
   await p.reload();await p.waitForFunction('typeof initialized!=="undefined"&&initialized')

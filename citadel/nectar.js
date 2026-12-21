@@ -19,7 +19,7 @@ function hoverBee(m,dt){
  }
  m.cast-=dt
  if(m.cast<=0&&d<=355){
-  m.draw={aim:direction(h.x-m.x,h.y-m.y),life:m.elite?.78:.96,t:0}
+  m.visible15=null;m.draw={aim:direction(h.x-m.x,h.y-m.y),life:m.elite?.78:.96,t:0}
   sound('buzz',m.x)
   return
  }
@@ -47,6 +47,7 @@ function tickDrops(dt){
    if(prefs.motion)sparkle(prev.x,prev.y-39,p.back?'#8afaff':Seasons.profile().light,5)
    continue
   }
+  if(!p.back&&Techniques.shield(prev,p)){p.finished=true;continue}
   if(along(dest,prev,p)<(p.back?31:25)){
    if(p.back){
     p.owner.stun=Math.max(p.owner.stun,.8);p.owner.draw=null
@@ -54,7 +55,7 @@ function tickDrops(dt){
     effect('burst',dest.x,dest.y-31,.32,{r:57,color:'#6efaff'})
     p.finished=true
    }else{
-    const h=hero,source={x:h.x-p.a.x*80,y:h.y-p.a.y*80,k:4,cool:0,elite:p.owner.elite}
+    const h=hero,source={x:h.x-p.a.x*80,y:h.y-p.a.y*80,k:4,type:10,visible15:p.owner.visible15,cool:0,elite:p.owner.elite}
     const result=attackPlayer(source)
     if(phase!=='fight')return
     if(result==='perfect'&&p.owner.hp>0){

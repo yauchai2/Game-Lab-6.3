@@ -15,7 +15,11 @@ const Adventure8=(()=>{
  function select(n){
   if(!routes()||phase!=='shop'||drag||modal||![0,1].includes(n))return
   run.fork=n
-  for(const s of historyStack)s.run.fork=n
+  if(Techniques.enabled())run.namedFork15=wave
+  for(const s of historyStack){
+   s.run.fork=n
+   if(Techniques.enabled())s.run.namedFork15=wave
+  }
   changed()
  }
  function state(){
@@ -32,8 +36,17 @@ const Adventure8=(()=>{
   const pack=choice([0,1,2].filter(k=>k!==prev?.pack),r)
   const rare=journey.chapter>0&&!isBoss()&&wave>1&&!prev?.rare&&dice(111)()<(Dungeons.size()===12?.42:.18)
   run.encounter={zone:wave,path,layout,pack,rare,seed:Math.floor(r()*2147483646)+1}
+  if(Techniques.enabled()){
+   run.encounter.signed15=run.namedFork15===wave
+   run.encounter.route15=routes()
+   if(wave>1)run.skipped15=offers.flatMap((id,j)=>{
+    if(id===bought)return []
+    const q=run.roll11?.[j]
+    return [q?.id===id?{...q}:{id,grade:0,myth:0}]
+   })
+  }
   run.fork=0
-  run.lastShelves=[...(run.lastShelves||[]),...(wave>1?[offers.filter(id=>id!==bought)]:[])].slice(-2)
+  run.lastShelves=[...(run.lastShelves||[]),...(wave>1?[Techniques.enabled()?[...offers]:offers.filter(id=>id!==bought)]:[])].slice(-2)
   delete run.lock
  }
  function enemy(){
@@ -159,9 +172,12 @@ const Wilds=(()=>{
     a.nodes.push({...p,r:[43,96,78,40,105][journey.chapter],cool:0});break
    }
   }
+  Crossing.pillars(a)
   a.origin=elapsedFight
-  if((a.rare||Road.expedition()===2||Road.activeRoad(3))&&a.nodes.length){
-   a.well={...a.nodes[0],r:63,done:false}
+  const well=a.nodes[0]
+  Landplay.setup(a)
+  if((a.rare||Road.expedition()===2||Road.activeRoad(3))&&well){
+   a.well={...well,r:63,done:false}
    say('隱泉 · 靠近金色泉眼，回復生命與技能')
   }
  }
@@ -177,6 +193,7 @@ const Wilds=(()=>{
    a.well.done=true;healPlayer(16);for(const s of skills)s.cd=0
    sparkle(hero.x,hero.y,'#ffd762',13);sound('resonance')
   }
+  if(a.ground15)return Landplay.tick(a,dt)
   for(const p of a.nodes){
    if(p.gone)continue
    p.cool=Math.max(0,p.cool-dt)
@@ -196,23 +213,26 @@ const Wilds=(()=>{
  }
  function rush(m){
   const a=active()
-  if(!a||![0,3].includes(journey.chapter))return false
+  if(!a||![0,3].includes(a.ground15?.kind??journey.chapter))return false
   const p=a.nodes?.find(o=>!o.gone&&dist(m,o)<o.r+16)
   if(!p)return false
+  if(a.ground15){a.ground15.rubble.push(30+p.slot);stageStats.land.broken++}
   p.gone=true;m.charge=m.flow=null;m.stun=1.55;m.cool=1;m.sprint=5
   m.breakUntil=elapsedFight+1.55
-  effect('burst',p.x,p.y,.38,{r:80,color:ink[journey.chapter]});sound('forge')
+  effect('burst',p.x,p.y,.38,{r:80,color:ink[a.ground15?.kind??journey.chapter]});sound('forge')
   return true
  }
  function cover(u,v,breakIt=false){
-  if(journey?.chapter!==3)return false
-  const p=active()?.nodes?.find(o=>!o.gone&&along(o,u,v)<o.r&&dist(u,o)>o.r&&dist(v,o)>o.r)
+  const a=active()
+  if(!a||(a.ground15?.kind??journey?.chapter)!==3||breakIt&&a.ground15)return false
+  const p=a.nodes?.find(o=>!o.gone&&along(o,u,v)<o.r&&dist(u,o)>o.r&&dist(v,o)>o.r)
   if(p&&breakIt){p.gone=true;for(const m of mobs)if(m.k!==3&&dist(m,p)<99)m.frozen=.63;effect('burst',p.x,p.y,.35,{r:70,color:ink[3]});sound('forge')}
   return !!p
  }
  function pace(m){
-  if(journey.chapter!==4)return 1
   const a=active()
+  if(a?.ground15)return a.ground15.kind===4?Landplay.pace(a.ground15,m):1
+  if(journey.chapter!==4)return 1
   if(!a?.nodes||clock(a)<3)return 1
   return a.nodes.some(p=>dist(p,m)<p.r)?1.28:1
  }
@@ -227,6 +247,7 @@ const Wilds=(()=>{
    const p=projectPoint(a.well,1.3)
    if(p){shine(ctx,p.x,p.y,17,'#ffcb2a');label(ctx,'隱泉',p.x,p.y-21,16,'#ffe688','#613a19',3)}
   }
+  if(a.ground15)return
   const c=journey.chapter,t=clock(a)
   ctx.save()
   for(const p of a.nodes){
@@ -250,28 +271,43 @@ const Wilds=(()=>{
   ctx.restore()
  }
  // Three reusable mesh slots live outside the serialised simulation graph.
- function allocate(d,chapter){
-  const key=['rock1','rock2','cap1','crystal','flag'][chapter]
-  d.tokens8=Array.from({length:3},()=>{
+ function allocate(d,chapter,route){
+  const key=[Techniques.enabled()?'ruin':'rock1','rock2','cap1','crystal','flag'][chapter]
+  if(Techniques.enabled()&&chapter>0)d.posts15=['crystal','flag'].map(key=>{
    const p=d.put(key,100,90)
-   p.hidden=true;p.spin='gift'
+   p.spin='gift';p.hidden=true;return p
+  })
+  d.range15=Array.from({length:2},()=>{
+   const p=d.put('strawTarget',100,90)
+   p.spin='gift';p.hidden=true
    return p
   })
+  const slots=(mesh,kind)=>Array.from({length:3},()=>{
+   const p=d.put(mesh,100,90)
+   p.hidden=true;p.spin='gift';p.biome15=kind
+   return p
+  })
+  d.tokens8=slots(key,chapter)
+  if(Techniques.enabled()&&(route?.size===12||chapter===4&&route?.size===10)){
+   if(chapter!==3)d.tokens8.push(...slots('crystal',3))
+   if(chapter!==2&&route.size===12)d.tokens8.push(...slots('cap1',2))
+  }
  }
  function models(){
   if(!island?.tokens8||!world3D?.pieces)return
   const a=active()
-  for(const [j,p] of island.tokens8.entries()){
-   const o=a?.nodes?.[j],hidden=!o||!!o.gone
+  const c=a?.ground15?.kind??journey.chapter
+  for(const [k,p] of island.tokens8.entries()){
+   const j=k%3,o=a?.nodes?.[j],hidden=c!==p.biome15||!o||!!o.gone
    if(p.hidden!==hidden){p.hidden=hidden;world3D.dirty=true}
    if(hidden||!p.matrix)continue
-   const brace=prefs.motion&&[0,3].includes(journey.chapter)&&mobs.some(m=>
+   const brace=prefs.motion&&[0,3].includes(c)&&mobs.some(m=>
     (m.wind||m.charge)&&m.hp>0&&dist(o,m)<380)
    if(p.ref8===o&&!brace&&!p.brace)continue
    p.brace=brace
    p.ref8=o;p.x=o.x/METRE;p.z=o.y/METRE;p.y=terrain.height(p.x,p.z)
    p.unwrapped=elapsed-(elapsedFight-a.origin)
-   const size=[[.94,.62,.9],[.62,.16,.65],[1.12,1.2,1.12],[.84,1.1,.84],[.72,.84,.72]][journey.chapter]
+   const size=[o.low?[1.16,.96,1.16]:[.94,.62,.9],[.62,.16,.65],[1.12,1.2,1.12],[.84,1.1,.84],[.72,.84,.72]][c]
    p.matrix.copy(Sculpt.transform(p.x,p.y,p.z,j*1.9,0,brace?.06*Math.sin(elapsed*54):0)).scale(new THREE.Vector3(...size))
    world3D.dirty=true
   }

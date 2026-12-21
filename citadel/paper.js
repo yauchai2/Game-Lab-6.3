@@ -79,14 +79,15 @@ window.Paper=(()=>{
   let output=input.slice(),targets=e.items
   if(newPiece){
    output=input.filter(i=>!e.items.includes(i))
-   const result=vacancy({id:brew?'C01':e.rule.out,r:0},output,brew?null:a)
+   const result=vacancy({id:brew?'C01':e.rule.out,r:0,uid:nextId,l:brew?1:Math.max(a.l,b.l)},output,brew?null:a)
    targets=result?[result]:[]
    if(result)output.push(result)
   }else if(e.tab===2){
    const result={...a,r:0,skin:'',extra:b.id}
    output=input.filter(i=>i!==a&&i!==b).concat(result);targets=[result]
   }else if(e.rule.key==='level'){
-   output=input.filter(i=>i!==b);targets=[a]
+   const result={...a,l:a.l+1}
+   output=input.filter(i=>i!==b).map(i=>i===a?result:i);targets=[result]
   }
   const d=node('dialog',document.body,null,'stitch')
   d.ariaLabel='合成預覽'
@@ -103,8 +104,21 @@ window.Paper=(()=>{
   node('b',grid,'→')
   mapOf(grid,output,targets,targets.length?'成品 '+targets.map(coords).join('、'):'暫存')
   const needsSpace=!targets.length&&!stash.includes(null)
+  if(Techniques.enabled()&&!bond){
+   const n=input.flatMap(cells).length-output.flatMap(cells).length
+   const before=Techniques.resolve(input),after=Techniques.resolve(output)
+   const form=before.title===after.title?'':before.title+' → '+after.title
+   const diff=layoutDelta(topology(input),topology(output))
+   const gap=n>0?'省 '+n+' 格':n<0?'多佔 '+(-n)+' 格':''
+   const info=[gap,form||diff].filter(Boolean).join('　')
+   if(info)textLine(d,info,'stitchChange')
+   if(form&&after.form!=='base')textLine(d,after.tip)
+  }
   if(!targets.length)textLine(d,needsSpace?'要先清出一格暫存。':'成品會放進暫存，放入背包才生效。')
-  else if(bond)textLine(d,'兩件都會保留。分開後暫停連接。')
+  else if(bond){
+   textLine(d,'兩件保留，移開便暫停。')
+   if(e.rule.effect)textLine(d,e.rule.effect.replace('共邊合成後，',''))
+  }
   else if(e.rule.effect)textLine(d,e.rule.effect.replaceAll('每波','每區'))
   const ft=node('footer',d)
   button(ft,'取消',()=>d.close(),'soft').autofocus=true

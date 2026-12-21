@@ -42,9 +42,12 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
    if(!inventory.every(i=>fits(i,i))||!owned().every(i=>canWear(i.id))||gold<0||Object.values(materials).some(v=>v<0)||new Set(owned().map(i=>i.uid)).size!==owned().length)throw Error('illegal kit '+job+' '+wave)
    if(inventory.some(i=>i.mate&&!fusion(i)))problems.push('bond'+wave)
    if(!handPiece())problems.push('weapon'+wave)
-   camps.push({wave,bought,gold,socketed:inventory.some(i=>i.cut&&accepts(i.cut,i)),bonded:inventory.some(i=>i.mate&&fusion(i)),items:inventory.map(i=>i.id+(i.l>1?'*'+i.l:'')+(i.cut||'')+(i.mate?'&':'')+(i.extra||'')),reserve:stash.filter(Boolean).length,crafts:run.crafts,paths:Object.keys(pathLinks()),built:typeof Quartermaster!=='undefined'&&!!pathLinks()[Quartermaster.route()[0]],links:skills.reduce((a,s)=>a+s.links.length,0),time:Math.round(timer/60)})
+   const plan=hero.steps15?.plan,source=plan&&inventory.find(i=>i.uid===plan.from)
+   if(plan?.form==='edge'&&(!source||!edge(source,handPiece())||inventory.some(g=>supports(source,g))))problems.push('invalid edge '+wave)
+   camps.push({wave,bought,gold,shape:plan?.form,socketed:inventory.some(i=>i.cut&&accepts(i.cut,i)),bonded:inventory.some(i=>i.mate&&fusion(i)),items:inventory.map(i=>i.id+(i.l>1?'*'+i.l:'')+(i.cut||'')+(i.mate?'&':'')+(i.extra||'')),reserve:stash.filter(Boolean).length,crafts:run.crafts,paths:Object.keys(pathLinks()),built:typeof Quartermaster!=='undefined'&&!!pathLinks()[Quartermaster.route()[0]],links:skills.reduce((a,s)=>a+s.links.length,0),time:Math.round(timer/60)})
   }
-  return {role,stance,seed,chapter,first,stage:phase,cleared:run.cleared,t:Math.round(timer/60),fight:Math.round(run.seconds),combos:run.record.reduce((a,r)=>a+r.combos,0),taken:run.record.reduce((a,r)=>a+r.taken,0),bought:camps.filter(c=>c.bought).length,crafts:run.crafts,perks,maxPlan:Math.round(maxPlan),problems,camps}
+  const actions=run.record.map(z=>({w:z.wave,gate:z.gate,form:z.technique?.form,casts:z.technique?.casts,hits:z.technique?.hits,parry:z.parries,cast:z.lines.filter(s=>s.casts).length}))
+  return {role,stance,seed,chapter,first,actions,stage:phase,cleared:run.cleared,t:Math.round(timer/60),fight:Math.round(run.seconds),combos:run.record.reduce((a,r)=>a+r.combos,0),taken:run.record.reduce((a,r)=>a+r.taken,0),bought:camps.filter(c=>c.bought).length,crafts:run.crafts,perks,maxPlan:Math.round(maxPlan),problems,camps}
  },{role,stance,chapter:(Number(process.env.CHAPTER||0)+(process.env.TOUR?n:0))%5,seed: +process.env.SEED+101*n||4327+101*n})
  console.log(JSON.stringify(row))
  assert.deepEqual(errors,[])
@@ -55,12 +58,17 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
   assert.equal(row.camps.length,4)
   assert.ok(row.crafts>0)
   assert.equal(row.bought,3)
-  // A fitted gem and a bonded pair are both valid progression paths.
   const third=row.camps[2]
-  assert.ok(third.links>0&&(third.bonded||third.socketed),'active support plus a valid bond or socket by zone three')
+  assert.ok(third.bonded||third.socketed,'a valid bond or socket by zone three')
+  // The original support-only check would reject a support on a weapon
+  // or a genuine second spell. Verify the actual host or both spell casts.
   for(const camp of row.camps.slice(1)){
-   assert.ok(camp.bought&&camp.links>0,'each gate keeps a reward and a linked skill')
+   const played=row.actions.find(q=>q.w===camp.wave)
+   assert.ok(camp.bought&&played,'one reward and report per leg')
+   assert.ok(camp.links>0||camp.shape==='edge'||played.cast>=2,
+    'each gate keeps a linked skill, verified weapon socket or second spell in use')
   }
+  assert.ok(row.actions.slice(1).some(q=>q.hits>0||q.cast>=2),'a new action landed or two skills used')
  }else if(!process.env.BASELINE){assert.deepEqual(row.problems,[]);assert.ok(row.camps[1].links>0);assert.ok(row.camps[2].items.some(i=>i.includes("&")));assert.ok(row.cleared>=4&&row.crafts>0&&row.bought>=row.cleared-1)}
  }
  }finally{await b.close()}

@@ -12,7 +12,10 @@ function enemyModel(m,death=0){
  const modifiers=[
   [1.014,1.016,.98],[1.04,1.1,1.04],[.95,1,1.12],[.96,1.035,1.13],[1.08,1,1.042]
  ][terrain.chapter]
- return {...v,k,reaction:Contact.recoil(m),yaw:lean(d)+death*1.9,walk:m.walk||0,ready:!!wind||m.chant>0,
+ const response=Contact.recoil(m)
+ const brace=m.charge?.lesson&&!m.flow&&prefs.motion&&!death?Math.min(1,m.charge.t/.53):0
+ const reaction=brace?{x:(response?.x||0)-d.x*.21*brace,z:(response?.z||0)-d.y*.21*brace,squash:.09*brace}:response
+ return {...v,k,reaction,yaw:lean(d)+death*1.9,walk:m.walk||0,ready:!!wind||m.chant>0,
   frozen:m.frozen>0,flash:m.flash>0,wet:m.wet>0||m.slow>0,ghost:death?1-death:0,
   danger:m.enraged?.41:wind?.28:0,hue:modifiers,
   scale:Players3D.size(terrain.chapter,k)*(m.elite?1.16:1)*(1-death*death*.77),flying:t+.58*Math.sin(PI*death)}
@@ -135,7 +138,19 @@ function paintState(m){
   const crown=new Path2D('M-5 3L-7-5L-3-2 0-7 3-2 7-5 5 3ZM-5 4H5V6H-5Z')
   ctx.fill(crown);ctx.stroke(crown);ctx.restore()
  }
+ if(m.guardian15&&m.cracks15>0){
+  // Damage the little armour seal, leaving the threat marker clear.
+  ctx.save();ctx.translate(0,5)
+  const plate=new Path2D('M-12-5L0-9L12-5V2Q11 10 0 15Q-11 10-12 2Z')
+  ctx.fillStyle=elapsedFight-m.chip15<.25?'#fffccd':'#d58a24'
+  ctx.strokeStyle='#62351b';ctx.lineWidth=3;ctx.stroke(plate);ctx.fill(plate)
+  ctx.strokeStyle='#63251c';ctx.beginPath()
+  ctx.moveTo(-4,-7);ctx.lineTo(0,-2);ctx.lineTo(-4,3);ctx.lineTo(1,7)
+  if(m.cracks15>=2){ctx.lineTo(-1,14);ctx.moveTo(-4,3);ctx.lineTo(5,1);ctx.lineTo(10,-5)}
+  ctx.stroke();ctx.restore()
+ }
  if(m.wind||m.charge&&!m.flow||m.draw){
+  if(stageStats.technique&&m.visible15!==true)m.visible15=x>=0&&x<=1200&&y>=16&&y<=676
   label(ctx,'!',0,-16,25,'#fff1aa','#bb2d08',4)
  }else if(showStatus){
   if(m.stun>.18)for(let i=0;i<3;i++){
@@ -265,14 +280,14 @@ function paintField(){
  if(modal==='viewer'){paintViewer();return}
  if(atHome()){Town.paint();openLandscape();return}
  const signals=combatSignals(),state=makeFrame(signals)
- Wilds.models();Hollows.model()
+ Practice.models(island);Wilds.models();Hollows.model();Crossroads.markers()
  world3D.frameAt(state,frameStep)
  GroundMarks.render(world3D)
  FirstSteps.frame(world3D)
  LivingRim.frame(world3D)
  world3D.render()
  syncSites()
- Wilds.draw();Schools.draw();Crossroads.draw();Hollows.draw()
+ Wilds.draw();Schools.draw();Crossroads.draw();Hollows.draw();Practice.draw()
  if(ended())return
  if(atCamp()&&lab)paintDeparture()
  if(!lab&&!trial)window.TrailUI?.frame()
@@ -305,7 +320,7 @@ function paintField(){
  })
  if(trial?.point)atObject(trial.point,paintTrail)
  if(phase==='fight'&&!clearing){
-  atObject(hero,paintTarget,true)
+  if(!Sight.draw())atObject(hero,paintTarget,true)
   if(hero.trace)atObject(hero.trace,paintTrace)
  }
  for(const m of mobs)if(m.hp>0&&m.draw&&!m.crystal)paintBeeCue(m)

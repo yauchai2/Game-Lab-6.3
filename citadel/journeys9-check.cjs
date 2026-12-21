@@ -14,8 +14,13 @@ const pw=require('playwright'),assert=require('node:assert/strict'),path=require
    await page.waitForFunction('typeof initialized!=="undefined"&&initialized&&!!hero')
    await ask("prefs.motion=false;prefs.audio=false;paintField()")
    await page.keyboard.press("Shift+h")
+   assert.equal(await page.locator('.school9').count(),2)
    await shot('paths')
-   await click('.school9:nth-child(4)')
+   await click('#moreSchools')
+   assert.equal(await page.locator('.school9').count(),5)
+   await click('.school9[data-school="3"]')
+   await click('#moreSchools')
+   assert.equal(await ask("document.querySelector('.school9[aria-pressed=true]').dataset.school"),"3")
    await click('.road9 .green')
    assert.equal(await ask('Schools.at()'),3)
    await ask('start();finishWave();start();finishWave();bagOpen=true;renderUI();paintField()')
@@ -37,6 +42,7 @@ const pw=require('playwright'),assert=require('node:assert/strict'),path=require
      profile=blankSky();home=true;job='knight';modal='';prefs.selectedChapter=0
      Voyage.set(job,0);reset(false,0);start();finishWave();start();finishWave()
      run.lastShelves=[['C02','C03','C04','C07'].filter(id=>db[id])]
+     run.skipped15=run.lastShelves[0].slice(0,3).map(id=>({id,grade:3,myth:0}))
      stash[0]=make('A01');for(const id of (j===1?['C01']:j===3?['C07']:[])){
       if(active(id))continue
       const item=make(id),pos=vacancy(item)
@@ -46,7 +52,7 @@ const pw=require('playwright'),assert=require('node:assert/strict'),path=require
      for(journey.seed=1;journey.seed<=500&&Road.event()!==j;journey.seed++){}
      const l=handPiece().l
      if(!Road.take(j,0)||Road.take(j,0)||Road.event()!==-1)throw Error('encounter '+j)
-     if(![handPiece().l===l+1,run.friend9,Road.activeRoad(2),!active('C07'),run.hunt9==='W',run.lastShelves[0].includes(offers[3]),owned().some(support)][j])throw Error('outcome '+j)
+     if(![handPiece().l===l+1,run.friend9,Road.activeRoad(2),!active('C07'),run.hunt9==='W',run.skipped15.some(v=>v.id===offers[3])&&run.roll11[3].id===offers[3]&&run.roll11[3].grade===3,owned().some(support)][j])throw Error('outcome '+j)
     }
     for(const k of Object.keys(Schools.list))for(let n=0;n<5;n++){
      profile=blankSky();home=true;job=k;modal='';prefs.selectedChapter=0;profile.schools9={[k]:n}

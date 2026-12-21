@@ -45,7 +45,7 @@ const FirstSteps=(()=>{
    last=''
    return
   }
-  if(!el.hidden&&last&&elapsed-since<1.42&&cue!=='roll'&&cue!=='burst'&&cue!=='spring'&&cue!=='chain'&&cue!=='escape')return
+  if(!el.hidden&&last&&elapsed-since<1.42&&cue!=='roll'&&cue!=='rush15'&&cue!=='break15'&&cue!=='burst'&&cue!=='spring'&&cue!=='chain'&&cue!=='escape')return
   guideButton(cue)
   last=all;since=elapsed;el.hidden=false;el.dataset.cue=cue
   for(const animation of el.getAnimations())animation.cancel()
@@ -94,6 +94,8 @@ const FirstSteps=(()=>{
     if(t>.67)show('spring',controls('I','點噴泉','A'),'強化裝備')
     else show()
     return {point:CityMap.source,origin:p,mode:'spring',waiting:true}
+   }else if(!pausedJourney&&gate.mode==='gate'&&profile.pity?.[journey.chapter+'.'+Dungeons.size()]===2){
+    show('guarantee',controls('Enter','敲鐘','RB'),'下次通關有收藏')
    }else if(!profile.clears&&gate.mode==='gate'&&!profile.rangBell){
     gateCue||=elapsed
     if(elapsed-gateCue<2.2)show('bell',controls('Enter','','RB'),touchMode()?'輕觸鐘鈴':'啟程')
@@ -175,6 +177,15 @@ const FirstSteps=(()=>{
   if(!roadAt||dist(hero,roadAt)>.26*METRE||busy){roadAt=loc(hero);quiet=elapsed}
   if(busy)progress=elapsed
   if(!leg.active&&!busy&&(profile.clears<=3||currentDetour())){roadLesson(step);return}
+  const tutor=foes.find(m=>(m.chargeLesson||m.guardian15)&&m.charge&&!m.flow)
+  if(tutor&&stageStats.gate?.rush<=2&&dist(h,tutor)<413){
+   show('rush15','',tutor.charge.locked?'現在側移！':'實線一亮，往旁邊走')
+   return
+  }
+  if(foes.some(m=>m.guardian15&&m.open15>elapsedFight+.3)&&!stageStats.gate?.breaks){
+   show('break15',controls('按住 K','蓄力','蓄力'),'重擊破甲')
+   return
+  }
   // Travelling with a roll does not imply that the player knows boss timing.
   if(hazards.some(a=>exposed(h,a))||foes.some(m=>m.charge&&dist(m,h)<262)){
    if(h.dash<=0)show('roll',controls('空白鍵','翻滾','A'),'離開發亮範圍，再反擊')
@@ -260,7 +271,7 @@ const FirstSteps=(()=>{
   let spot=placed?i:null
   let linked=placed&&inventory.find(g=>supports(i,g))
   if(!linked){
-   const plan=planMove([i])
+   const plan=planMove([i],'',true)
    if(!plan?.q)return null
    spot=plan.q
   }
@@ -282,7 +293,7 @@ const FirstSteps=(()=>{
   return {spot,skillItem,linked:!!linked,description}
  }
  function socket(){
-  if(!preview||!preparing()||selected||storeItem||drag||bought||offers[2]!==preview.spot.id||TableArrival.pending())return
+  if(!preview||!preparing()||selected||storeItem||drag||bought||!offers.includes(preview.spot.id)||TableArrival.pending())return
   const {spot,skillItem}=preview
   const joint=edge(spot,skillItem)
   if(!joint||!fits(spot))return
@@ -302,18 +313,21 @@ const FirstSteps=(()=>{
  const hasLink=()=>inventory.find(g=>skill(g)&&inventory.some(i=>supports(i,g)))
  function partnerOffer(){
   if(!preparing()||profile.clears!==2||bought||!materials.M02)return
-  return guildBonds.find(r=>inventory.some(i=>!i.mate&&r.key===pairKey(i.id,offers[1])))
+  return offers.find((id,j)=>id[0]==='G'&&payable(j)<=gold&&vacancy({id,r:0})&&
+   guildBonds.some(r=>inventory.some(i=>!i.mate&&r.key===pairKey(i.id,id))))
  }
  function hintShelf(){
-  deals[1]?.classList.toggle('firstGem',!!partnerOffer()&&!selected&&!storeItem)
-  const b=deals[2]
   preview=null
-  if(!b)return
-  if(preparing()&&profile.clears===1&&!bought&&!hasLink()&&offers[2]?.[0]==='S'&&
-    !selected&&!storeItem&&payable(2)<=gold){
-    preview=suggestion({id:offers[2],uid:-1,r:0,l:1})
+  const open=preparing()&&!bought&&!selected&&!storeItem
+  let id=open?partnerOffer():null
+  if(open&&profile.clears===1&&!hasLink()){
+   for(const [j,gem] of offers.entries()){
+    if(gem[0]!=='S'||payable(j)>gold)continue
+    preview=suggestion({id:gem,uid:-1,r:0,l:1})
+    if(preview){id=gem;break}
+   }
   }
-  b.classList.toggle('firstGem',!!preview)
+  deals.forEach((b,j)=>b.classList.toggle('firstGem',!!id&&offers[j]===id))
  }
  // Let the player try a single, real recipe or choose a short detour.
  // Each recommendation is opt-in. No auto-spending or pin changes.
@@ -373,7 +387,7 @@ const FirstSteps=(()=>{
     textLine(box,'戰利品有同款武器，套用可加 20 點生命','trailTip')
     $('openHaul')?.classList.add('firstAward')
    }else if(partnerOffer()){
-    textLine(box,'選「'+db[offers[1]].name+'」自動放置，試合成職業連招','trailTip')
+    textLine(box,'選「'+db[partnerOffer()].name+'」自動放置，試合成職業連招','trailTip')
    }else if(inventory.some(i=>i.mate&&fusion(i))){
     textLine(box,'4 秒內各用一次配對技能，觸發連招','trailTip')
    }
@@ -386,7 +400,7 @@ const FirstSteps=(()=>{
    const note=suggestion(item)
    textLine(box,nameOf(linked)+'　'+(note?.description||'已連接'+nameOf(item)),'trailTip')
   }else if(preview&&profile.clears===1){
-   textLine(box,'把「'+db[offers[2]].name+'」拖到虛線格，或點一下預覽','trailTip')
+   textLine(box,'把「'+db[preview.spot.id].name+'」拖到虛線格，或點一下預覽','trailTip')
   }else if(!done('loot')&&run.haul?.length&&profile.clears===1){
    textLine(box,'點「戰利品」，將拾到的物品放入背包','trailTip')
   }

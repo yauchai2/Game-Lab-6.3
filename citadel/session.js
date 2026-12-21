@@ -53,6 +53,11 @@ function validate(s){
   })))return false
  }else if(!s.inventory.every(i=>cells(i).every(([x,y])=>openCell(x,y)&&!at(x,y,i,s.inventory))))return false
  const draft=s.run
+ if(draft.rules15!=null&&draft.rules15!==1||draft.supply15!=null&&!['C02','C04'].includes(draft.supply15))return false
+ if(draft.wish15!=null){
+  const {wave,id,key,miss}=draft.wish15
+  if(!Number.isInteger(wave)||wave<2||wave>s.wave||!canWear(id,s.job)||typeof key!=='string'||typeof miss!=='boolean')return false
+ }
  if(draft.flourish!=null||draft.lastPick!=null){
   if(!Number.isInteger(draft.lastPick)||draft.lastPick<2||draft.lastPick>s.wave||
      !Number.isInteger(draft.flourish)||draft.flourish<1||draft.flourish>Math.min(11,draft.lastPick-1))return false
@@ -63,10 +68,43 @@ function validate(s){
  if(draft.fork!=null&&![0,1].includes(draft.fork)||draft.lock!=null&&![0,1,2,3].includes(draft.lock))return false
  const shelf=v=>Array.isArray(v)&&v.length<=4&&v.every(id=>Object.hasOwn(db,id))
  if(draft.shelf!=null&&!shelf(draft.shelf))return false
+ if(draft.protected15!=null&&(!Array.isArray(draft.protected15)||draft.protected15.length>4||!draft.protected15.every(j=>[0,1,2,3].includes(j))))return false
+ if(draft.skipped15!=null&&(!Array.isArray(draft.skipped15)||draft.skipped15.length>4||!draft.skipped15.every(Weave.validDeal)))return false
  if(draft.lastShelves!=null&&(!Array.isArray(draft.lastShelves)||draft.lastShelves.length>2||!draft.lastShelves.every(shelf)))return false
  const tracked=s.run.tracked
  if(tracked!=null&&!(tracked.startsWith?.('path/')?eligiblePaths(s.job).includes(tracked.slice(5)):[...skillPairs,...supportPairs,...gearPairs,...cutPairs].some(p=>p.key===tracked&&usableRule(p,s.job))))return false
  return ['M01','M02','M03','M04'].every(id=>Number.isInteger(s.materials[id])&&s.materials[id]>=0)
+}
+// Only packing is rewindable. Keep a small journal for this clearing, sharing
+// its immutable battle report instead of serializing 20 logs on every move.
+// Failure to unpack an old/bad edit must never block loading the actual save.
+function campSnapshot(){
+ const s=snapshot()
+ if(!Techniques.enabled()||home||s.phase!=='shop'||!historyStack.length)return s
+ s.undo15=historyStack.map(h=>{
+  const {report,version,job,wave,phase,gold,marketRoll,run,...rest}=h
+  const {record,...draft}=run
+  return {...rest,run:draft}
+ })
+ return s
+}
+function restoreCamp(s){
+ applySnapshot(s)
+ historyStack=[]
+ if(!Techniques.enabled()||home||s.phase!=='shop'||s.live||
+    !Array.isArray(s.undo15)||s.undo15.length>32)return
+ try{
+  const history=s.undo15.map(edit=>{
+   const {journey,nextId,inventory,stash,materials,perks,offers,costs,bought,originalDeals,hp,max}=edit
+   const h={version:s.version,job:s.job,phase:s.phase,wave:s.wave,gold:s.gold,
+    marketRoll:s.marketRoll,report:s.report,journey,nextId,inventory,stash,materials,perks,
+    offers,costs,bought,originalDeals,hp,max,run:{...edit.run,record:s.run.record}}
+   if(h.run.rules15!==1||h.run.seed!==s.run.seed||h.journey.seed!==s.journey.seed||
+      h.journey.chapter!==s.journey.chapter||h.run.cleared!==s.run.cleared||!validate(h))throw Error()
+   return h
+  })
+  historyStack=history
+ }catch{historyStack=[]}
 }
 function applySnapshot(s){
  if(s.job!==job)throw Error("角色進度不相符")
@@ -76,7 +114,7 @@ function applySnapshot(s){
 }
 function saveGame(){
  if(phase==='fight'||lab||trial)return
- const s=snapshot()
+ const s=campSnapshot()
  guildMap()[job]=s.journey.chapter
  saveOK=true
  try{
@@ -106,7 +144,7 @@ function loadGame(settingsReady=false){
    Object.assign(Town.where,Town.map.walk.push(state.city.x,state.city.z))
   }
   saveGame()
- }else applySnapshot(state)
+ }else restoreCamp(state)
  if(phase==='shop'||phase==='blessing')playMove('A01',home?'S':'SE')
  if(phase==='victory')playMove('A08','SE')
  if(phase==='lose')playMove('A07','SE')
@@ -127,7 +165,11 @@ function moveToRole(role,stance){
 }
 function checkpoint(){
  historyStack.push(snapshot())
- if(historyStack.length>32)historyStack.shift()
+ // Never evict the pre-pick snapshot merely because the player is trying builds.
+ if(historyStack.length>32){
+  const keep=Techniques.enabled()&&bought&&historyStack.findLastIndex(h=>!h.bought)===0
+  historyStack.splice(keep?1:0,1)
+ }
 }
 function undo(){
  if(!prep()||!historyStack.length||modal||drag)return
@@ -187,6 +229,13 @@ function validPlacement(i,q,slot){
  if(!Number.isInteger(q.r)||q.r<0||q.r>3)return false
  return slot>=0||Number.isInteger(q.x)&&Number.isInteger(q.y)
 }
+function keepActive(i,swap=null){
+ if(!Techniques.enabled()||!inside(i))return ''
+ const after=inventory.filter(item=>item!==i).concat(swap?[swap]:[])
+ if(handPiece()===i&&!handPiece(after))return '保留一件主武器'
+ if(skill(i)&&!after.some(skill))return '保留至少一招'
+ return ''
+}
 function swapPlan(i,q,slot=-1){
  if(!validPlacement(i,q,slot))return null
  if(!prep()||modal||!i||!canWear(i.id)||i===storeItem||!owned().includes(i)||slot>=slots)return null
@@ -195,7 +244,9 @@ function swapPlan(i,q,slot=-1){
  const dest=toStash?null:{...i,x:q.x,y:q.y,r:q.r}
  const targets=toStash?[stash[slot]]:[...new Set(cells(dest).map(([x,y])=>at(x,y,i)).filter(Boolean))]
  if(targets.length!==1||!targets[0])return null
- const other=targets[0],back=src>=0?null:{...other,x:i.x,y:i.y}
+ const other=targets[0]
+ if(toStash?keepActive(i,other):src>=0&&keepActive(other,i))return null
+ const back=src>=0?null:{...other,x:i.x,y:i.y}
  const bag=inventory.filter(o=>o!==other&&o!==i)
  for(const p of [dest,back])if(p){
   if(!fits(p,null,bag))return null
@@ -229,6 +280,7 @@ function commitPlacement(i,q,slot=-1){
  if(slot<0&&isCut(i)&&q&&at(q.x,q.y,i))return socketGem(i,at(q.x,q.y,i))
  if(slot<0&&(!q||!fits(q,i))){say(q&&pocketMessage(cells(q))||'位置重疊或超出棋盤');return false}
  if(slot>=slots)return false
+ if(slot>=0&&keepActive(i)){say(keepActive(i));return false}
  if(slot>=0&&stash[slot]&&stash[slot]!==i&&!stash.includes(i)){say('暫存格已佔用');return false}
  if(slot>=0&&stash[slot]===i&&(!q||q.r===i.r))return true
  if(slot<0&&inside(i)&&q.x===i.x&&q.y===i.y&&q.r===i.r)return true
@@ -248,7 +300,7 @@ function commitPlacement(i,q,slot=-1){
 }
 function finishPlacement(i,buy,slot){
  resetChoice();selected=lab?.held===i?null:i
- const linked=inside(i)&&inventory.some(g=>supports(i,g)||supports(g,i)||gearLink(i,g)||gearLink(g,i)||pathHint(i,g)||pathHint(g,i)||i.mate===g.uid&&edge(i,g))
+ const linked=inside(i)&&(Techniques.resolve().from===i.uid||inventory.some(g=>supports(i,g)||supports(g,i)||gearLink(i,g)||gearLink(g,i)||pathHint(i,g)||pathHint(g,i)||i.mate===g.uid&&edge(i,g)))
  if(linked&&(support(i)||skill(i))&&inventory.some(o=>supports(i,o)||supports(o,i)))FirstSteps.mark('join')
  if(buy)shopAction('B07')
  else if(linked)shopAction('G03')
@@ -301,6 +353,7 @@ function autoPlace(i){
 }
 function sell(i){
  if(!prep()||modal||!owned().includes(i)||i.mate)return
+ if(keepActive(i))return say(keepActive(i))
  if(i.cut)return say('先取下質變寶石，再拆解裝備')
  if(salePending!==i){salePending=i;details();return}
  checkpoint();if(!lab)materials.M01++;detach(i);resetChoice();changed();sound('coin');say((lab?'已取下 ':'已拆解 ')+nameOf(i))
@@ -347,7 +400,7 @@ function suspendTrip(){
    s=JSON.parse(localStorage.getItem(storageKey))
    if(!s?.live||s.run.seed!==run.seed||s.wave!==wave)throw Error()
    delete s.profile
-  }else s=snapshot()
+  }else s=campSnapshot()
   if(!validate(s))throw Error()
   pausedJourney=s
   return true
@@ -357,8 +410,9 @@ function resumeTrip(){
  const s=pausedJourney
  if(!s||!validate(s))return say('旅程無法載入')
  pausedJourney=null;home=false;job=s.job;prefs.selectedChapter=s.journey.chapter
- reset(false,s.run.stance);applySnapshot(s)
+ reset(false,s.run.stance);restoreCamp(s)
  gold=profile.wallet||0
+ for(const h of historyStack)h.gold=gold
  bagOpen=phase==='shop'&&!bought
  saveGame();renderUI();syncWorld()
  if(s.live)FieldTools.restore(s)

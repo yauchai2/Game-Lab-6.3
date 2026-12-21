@@ -48,9 +48,14 @@ function start(){
  if(lab){lab.summary=null;lab.seed=10007+wave*211;lab.test=snapshot();lab.historyBeforeTest=historyStack}
  if(!lab&&!trial)Relics.prepare()
  WayCamp.pack()
- Adventure8.enter()
+ // Save the unopened encounter. A power loss before the first live frame
+ // must still replay the same fork, enemy pack, loot history and supply.
+ const fresh=Techniques.enabled()
+ if(!fresh)Adventure8.enter()
  if(!trial&&!lab)run.school9=Schools.at()
- saveGame();historyStack=[];resetChoice()
+ saveGame()
+ if(fresh)Adventure8.enter()
+ historyStack=[];resetChoice()
  Contact.reset()
  clearing=0;bagOpen=false;phase='fight';clearActions(leaving);$('field').style.cursor=''
  bolts=[];droplets=[];hitPause=cameraKick=screenPulse=skillSlot=0;$('toast').hidden=true
@@ -58,7 +63,10 @@ function start(){
  const b=build()
  Object.assign(hero,{...b,aimHint:0,hp:bound(b.max-missingLife(),1,b.max),dir:'NE',inv:.7,dash:0,dashTime:b.dash,spin:0,leap:0,lunge:0,guard:0,shield:0,shieldMax:0,flash:0,charge:0,firstSpell:false,
   cloak:false,potion:false,springUntil:0,watch:false,firstHeal:false,fast:0,chill:0,immune:0,hood:false,lastSwing:0,nextHeal:0,leafProc:0,moonProc:0,charged:false,undertow:0,notices:{},paths:pathLinks(),moon:equippedCut('T11'),fold:equippedCut('T12'),trace:null,cometUntil:0,bloom:null,river:equippedCut('T10'),ray:null,shade:equippedCut('T07'),rupture:equippedCut('T08'),glide:null,inDanger:false})
- hero.shieldFrom=null;resetTalent()
+ hero.shieldFrom=null;hero.wards15=fresh?[]:null;resetTalent()
+ hero.quick15=Techniques.enabled()&&run.supply15==='C02'
+ hero.resist15=Techniques.enabled()&&run.supply15==='C04'
+ delete run.supply15
  const ward=(!trial&&!lab&&wave===1&&Village.has(0)?12:0)+(Road.expedition()===0?20:0)+(run.friend9?14:0)+(run.spareWard?30:0)+12*count('A08')+(bonus('dawn')?50:0)
  delete run.spareWard
  if(!lab&&!trial&&wave===10&&Dungeons.size()===10&&run.wind11>=1&&!run.bird){
@@ -68,6 +76,7 @@ function start(){
  skills=orderedSpells().map(i=>({...stats(i),zones:[],cd:0,casts:0,damage:0,healed:0,absorbed:0}))
  mobs=[];landings=[];fx=[];coins=[];hazards=[];tasks=[];enemyIndex=0
  stageStats={talents:0,kills:0,coins:0,taken:0,damage:0,combos:0,bursts:0,reflects:0,parries:0,guards:0,paths:0,healed:0,absorbed:0,sources:{}}
+ Techniques.begin();Chronicle.begin()
  waveSize=remaining=mobCount();bossWave=isBoss()
  hero.riposteUntil=0;hero.lastKO=-10;hero.streak=0;hero.school=null;Schools.begin()
  Relics.begin()
@@ -82,12 +91,12 @@ function start(){
  if(!lab&&!trial)berryIfNeeded()
  renderUI()
 }
-function spawnEnemy(boss=false,px,py,greeter=false){
+function spawnEnemy(boss=false,px,py,greeter=false,forcedType=null){
  if(remaining<=0)return
  const p=px!=null?{x:px,y:py}:spawnPoint(boss)
  constrain(p)
  const bee=wave>=3&&enemyIndex%9===2
- const enemy=mob(boss?0:greeter?2:bee?10:chooseFoe(Adventure8.types()),p.x,p.y)
+ const enemy=mob(forcedType??(boss?0:greeter?2:bee?10:chooseFoe(Adventure8.types())),p.x,p.y)
  if(greeter)enemy.greeter=true
  else if(Adventure8.state()?.path&&enemyIndex===1&&!boss){enemy.elite=true;enemy.hp=enemy.max=Math.round(enemy.max*1.45)}
  if(!lab&&!trial&&!greeter){
@@ -135,13 +144,14 @@ function rewardMaterials(){
  return drops
 }
 function shuffled(pool){
- let a=[...pool]
- for(let j=a.length-1;j>0;j--){const n=Math.floor(Math.random()*(j+1));[a[j],a[n]]=[a[n],a[j]]}
+ const a=[...pool],random=Techniques.enabled()&&!trial&&!lab?Adventure8.dice(1510):Math.random
+ for(let j=a.length-1;j>0;j--){const n=Math.floor(random()*(j+1));[a[j],a[n]]=[a[n],a[j]]}
  return a
 }
 function recordWave(rewards){
  const record={wave,...rewards,...stageStats,seconds:elapsedFight,
-  lines:skills.map(s=>({name:nameOf(s.i),form:s.form,casts:s.casts,damage:s.damage,healed:s.healed,absorbed:s.absorbed}))}
+  lines:skills.map(s=>({id:s.i.id,name:nameOf(s.i),form:s.form,casts:s.casts,damage:s.damage,healed:s.healed,absorbed:s.absorbed,
+   hits:s.hits15,firstHit:s.firstHit15,firstCast:s.firstCast15}))}
  run.record.push(record);if(run.record.length>20)run.record.shift()
  run.seconds+=elapsedFight
  return record
@@ -243,7 +253,8 @@ function hit(m,value,color='#ffb32a',slow=0,s=null,source=profession().utility[a
  if(Road.expedition()>0)value*=Road.expedition()===1?1.12:1.15
   if(!lab&&!trial&&Road.activeRoad(2))value*=1.18
  if(m.omen===1&&m.hp>m.max*.68)value*=.85
- if(m.k===3&&hero.school&&m.hp>0){
+ Crossing.stagger(m,event)
+ if(m.k===3&&hero.school&&m.hp>0&&!m.guardian15){
   if(!trial&&!lab&&wave>=8&&wave===Dungeons.size()&&event?.main){
    // Retaliate against sustained attacks from one position. Moving interrupts the charge.
    if(!m.lockPoint||dist(hero,m.lockPoint)>106||elapsedFight-m.lockAt>2.2){
@@ -283,6 +294,8 @@ function hit(m,value,color='#ffb32a',slow=0,s=null,source=profession().utility[a
  }
  const y=m.y-(m.k===3?72:34),dealt=Math.min(m.hp,value)
  if(!lab&&!trial&&!stageStats.damage)FieldNotes.mark("first-hit",{seconds:elapsedFight})
+ Chronicle.touch(event,s,value-dealt)
+ Techniques.onHit(m,event,s,dealt,value-dealt)
  stageStats.damage+=dealt;run.damage+=dealt;if(s)s.damage+=dealt
  if(!s?.i){
   const key=s?.source||source
@@ -305,6 +318,7 @@ function hit(m,value,color='#ffb32a',slow=0,s=null,source=profession().utility[a
  effect('text',m.x+Math.random()*14-7+(closeHits%2?13:-7),y-16-(closeHits%3)*19,.66,{str:String(Math.round(value)),target:m.uid,color,emphasis})
  sparkle(m.x,y,color,emphasis?4:2)
  if(m.hp<=0){
+  Crossing.finish(m)
   Schools.death(m)
   stageStats.kills++;run.kills++
   if(elapsedFight-(hero.lastKO??-10)>.8)hero.streak=0
@@ -345,6 +359,7 @@ function consumeItem(id){
  const i=inventory.find(i=>i.id===id)
  if(!i)return false
  inventory.splice(inventory.indexOf(i),1)
+ if(phase==='fight'&&stageStats.technique?.matches&&id!=='C07')stageStats.technique.brews++
  return true
 }
 function berryIfNeeded(){
@@ -366,7 +381,7 @@ function activate(id){
 }
 const perfectSpan=.36
 const guardActive=()=>['B02','B03','C05','C06','C07','D07'].includes(anim.id)||anim.id==='B01'&&anim.index>=2
-function attackPlayer(m,areaHit=0,ice=false,ram=false){
+function attackPlayer(m,areaHit=0,ice=false,ram=false,zone=null){
  const h=hero
  if(phase!=='fight'||h.inv>0||!areaHit&&m.cool>0)return
  if(!areaHit)m.cool=m.k===3?1.2:1.05
@@ -396,9 +411,13 @@ function attackPlayer(m,areaHit=0,ice=false,ram=false){
  const blockable=finale&&m.k===3?Math.ceil(dmg*(areaHit?.16:.39)):areaHit&&m.k===3&&wave>=8?Math.ceil(dmg*.55):dmg
  const absorbed=Math.min(blockable,h.shield),lost=Math.min(h.hp,dmg-absorbed)
  stageStats.absorbed+=absorbed
- if(h.shieldFrom)h.shieldFrom.absorbed+=absorbed
- h.shield=Math.max(0,h.shield-absorbed)
+ useWard(absorbed)
  h.hp=Math.max(0,h.hp-lost);h.flash=.12;stageStats.taken+=lost
+ if(lost&&stageStats.technique?.matches){
+  const t=stageStats.technique
+  t.last={at:elapsedFight,interval:t.last?elapsedFight-t.last.at:null,lost,absorbed,
+   locked:!!m.charge?.locked,seen:m.visible15??null,source:m.guardian15&&!ram?'sweep':ram?'rush':m.k===4?'shot':areaHit?'area':'claw'}
+ }
  if(job==='warrior'&&lost)focusGain()
  if(!h.hood&&active('A02')){h.hood=true;h.fast=3}
  if(ice&&h.immune<=0)h.chill=2.35
@@ -415,7 +434,9 @@ function attackPlayer(m,areaHit=0,ice=false,ram=false){
    playMove('F08',dir);say('不死鳥之羽 · 再戰');sound('forge');renderUI();return
   }
   if(lab){labResult(false);return}
-  run.fellTo={kind:m.k,area:!!areaHit,ram};FieldNotes.mark("last-hit",{foe:m.k,area:!!areaHit,ram})
+  run.fellTo={kind:m.k,area:!!areaHit,ram,...stageStats.technique?.last}
+  if(Techniques.enabled())run.fellTo.drill=Retry.describe(m,ram,zone)
+  FieldNotes.mark("last-hit",{foe:m.k,area:!!areaHit,ram,contact:stageStats.technique?.last})
   $('toast').hidden=true;phase='lose';Lodge.record(false);clearActions();h.pending=null;resetChoice()
   WayCamp.fallen()
   recordWave({lost:true,gold:stageStats.coins,heal:0,drops:{}})
@@ -437,7 +458,9 @@ function startRush(m){
  const reach=Math.min(m.k===3?360:260,dist(m,hero)+53)
  const start={x:m.x,y:m.y},end={x:m.x+a.x*reach,y:m.y+a.y*reach}
  stopAtWall(m,end);constrain(end)
+ m.visible15=null
  m.charge={start,end,aim:a,t:0,wind:m.omen===0?.67:m.k===3?.92:.75}
+ if(m.guardian15||m.chargeLesson){m.charge.wind=1;m.charge.lesson=true;stageStats.gate.rush++}
  if(!lab&&!trial&&!profile.clears&&wave===1&&!leg.taughtRush){
   leg.taughtRush=true
   m.charge.wind+=.35
@@ -447,17 +470,23 @@ function startRush(m){
 function moveRush(m,dt){
  const c=m.charge
  c.t+=dt
+ Crossing.lock(m,c)
  if(c.t<c.wind)return
  const p=Math.min(1,(c.t-c.wind)/.32),prev={x:m.x,y:m.y}
  if(!m.flow){m.flow=c.aim;sound('dash',m.x)}
  m.x=c.start.x+(c.end.x-c.start.x)*p;m.y=c.start.y+(c.end.y-c.start.y)*p
  if(prefs.motion&&Math.floor(p*8)>Math.floor((p-dt/.32)*8))dust(m.x,m.y)
- if(Wilds.rush(m))return
+ if(Wilds.rush(m)){Crossing.wall(m);return}
  m.walk=(m.walk+dt*32)%12
  if(!c.touched&&along(hero,prev,m)<(m.k===3?53:35)){
   c.touched=true
-  attackPlayer(m,0,false,true)
+  const response=attackPlayer(m,0,false,true)
+  if(response==='perfect')Crossing.posture(m)
   if(anim.id==='D07'){m.stun=.94;m.charge=m.flow=null;m.sprint=5;return}
+ }
+ if(p>=1&&m.guardian15){
+  if(!c.touched)stageStats.gate.evaded++
+  m.charge=m.flow=null;m.next15='sweep';Crossing.recover(m,.68);return
  }
  if(p>=1&&!c.touched&&m.k===3){m.breakUntil=elapsedFight+1.4;effect('gift',m.x,m.y-116,.6,{str:'反擊！',color:'#ffe28d'})}
  if(p>=1){m.charge=m.flow=null;m.sprint=m.enraged?3.7:5;m.stun=.38;m.cool=.58}
@@ -473,6 +502,10 @@ function updateEnemy(m,dt){
  // Bosses can be interrupted briefly, but repeated casts cannot suppress
  // every late warning. Continue the cast timer during crowd control.
  if(m.hp<=0)return
+ if(m.guardian15){
+  if(m.frozen>0){m.frozen=0;Crossing.posture(m,.5)}
+  if(m.stun>0&&!(m.open15>elapsedFight||m.rest15>elapsedFight))m.stun=0
+ }
  if(m.preview&&!m.wind&&!m.charge&&m.stun<=0&&m.frozen<=0&&dist(m,h)<365&&clearShot(m,h)){
   m.preview=false
   Seasons.tell(m,true)
@@ -485,6 +518,7 @@ function updateEnemy(m,dt){
   }
   return
  }
+ if(Crossing.guard(m,dt))return
  if(m.k===4){if(!leading(m,dt))hoverBee(m,dt);constrain(m);return}
  if(m.k===3&&!m.enraged&&m.hp<=m.max*.48){
   m.enraged=true;m.sprint=1;m.cast=Math.min(m.cast,wave>=8?.28:1.3)
@@ -532,7 +566,7 @@ function updateEnemy(m,dt){
   walkEnemy(m,h,f*Wilds.pace(m),r)
  }else if(m.cool<=0){
   const duration=m.k===3?(wave===4?.78:.54):m.elite?.35:FirstSteps.opening()?.78:wave<=4?.55:.42
-  m.wind={left:duration,duration,aim:direction(h.x-m.x,h.y-m.y)}
+  m.visible15=null;m.swing15=duration;m.wind={left:duration,duration,aim:direction(h.x-m.x,h.y-m.y)}
  }
  for(const other of mobs){
   if(m===other)continue
@@ -564,11 +598,12 @@ function update(dt){
  const h=hero
  for(const prop of ['inv','dash','guard','flash','spin','leap','lunge','fast','chill','immune','undertow'])h[prop]=Math.max(0,h[prop]-dt)
  if(h.trace&&(elapsedFight>=h.trace.expires||h.dash<=0))h.trace=null
- if(h.guard<=0){h.shield=0;h.shieldFrom=null}
+ if(h.guard<=0){h.shield=0;h.shieldFrom=null;if(h.wards15?.length)h.wards15=[]}
  if(!h.glide)moveHero(dt)
+ Techniques.track(dt)
  journeyStep(dt)
  landEnemies(dt)
- if(leg.active&&remaining>0&&(spawn-=dt)<=0){
+ if(leg.active&&remaining>0&&(spawn-=dt)<=0&&!Crossing.reinforce()){
   const train=FirstSteps.opening()
   const crowd=mobs.length+landings.length
   if(train&&crowd>=4)spawn=.31
@@ -593,6 +628,7 @@ function update(dt){
   updateEnemy(m,dt)
   if(phase!=='fight')return
  }
+ if(lab?.ex)Retry.tick(dt)
  tickDrops(dt)
  Dungeons.tick(dt);Wilds.tick(dt);Schools.tick()
  if(phase!=='fight')return
@@ -602,7 +638,7 @@ function update(dt){
   if(a.t>=a.life){
    Seasons.erupt(a)
    for(const pet of allies())if(exposed(pet,a)){pet.hp-=a.damage;pet.hit=.18}
-   if(exposed(h,a))attackPlayer(a.m,a.damage,a.ice)
+   if(exposed(h,a))attackPlayer(a.m,a.damage,a.ice,false,a)
    if(phase!=='fight')return
   }
  }
