@@ -70,6 +70,7 @@ function classPulse(s,center,r){
  if(id==='G23'){
   if(s.ensnared?.cast!==s.casts)s.ensnared={cast:s.casts,targets:new Set()}
   for(const m of nearest(center))if(m.k!==3&&dist(center,m)<=r&&!s.ensnared.targets.has(m.uid)){
+   if(m.stun<.98)Techniques.root(m)
    m.stun=Math.max(m.stun,.98);s.ensnared.targets.add(m.uid)
   }
  }

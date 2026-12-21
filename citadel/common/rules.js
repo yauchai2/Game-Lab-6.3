@@ -235,6 +235,10 @@ const payable=j=>0
 const saleValue=i=>Math.max(1,Math.floor(costOf(i.id)*.4*factor(i)))+(i.extra?2:0)
 const refreshFee=()=>marketRoll<(1+Number(talent('barter'))+Number(active('C06')))?0:Infinity
 function roll(){
+ if(Techniques.enabled()){
+  Finds.table()
+  costs=offers.map(costOf);originalDeals=false;bought=null;return
+ }
  const random=Adventure8.dice(20+marketRoll),pick=pool=>Adventure8.choice(pool,random)
  const all=owned(),ids=all.map(i=>i.id)
  const desired=items=>items.filter(p=>usableRule(p)).flatMap(p=>ids.includes(p.a)&&!ids.includes(p.b)?[p.b]:ids.includes(p.b)&&!ids.includes(p.a)?[p.a]:[])
@@ -286,7 +290,7 @@ function roll(){
 function resetBag(n=Voyage.stance()){
  nextId=1
  materials={M01:0,M02:1,M03:0,M04:0}
- perks=[];run={radiance:0,kills:0,seconds:0,revived:false,crafts:0,damage:0,record:[],choices:[],cleared:0}
+ perks=[];run={rules15:1,radiance:0,kills:0,seconds:0,revived:false,crafts:0,damage:0,record:[],choices:[],cleared:0}
  historyStack=[];marketRoll=0;report=null;bought=null;originalDeals=false
  selected=offer=storeItem=drag=null;Voyage.plant(n)
 }
@@ -313,9 +317,10 @@ function setWish(rule){
 function applyWish(rule){
  if(rule?.path?!eligiblePaths().includes(rule.path):!rule||!usableRule(rule))return
  run.tracked=run.tracked===rule.key?null:rule.key
+ delete run.wish15
  // Tracking is a preference, independent from undoing a board edit.
- for(const step of historyStack)step.run.tracked=run.tracked
+ for(const step of historyStack){step.run.tracked=run.tracked;delete step.run.wish15}
  saveGame();clearPanel()
  const id=wishedId()
- say(!run.tracked?'已取消追蹤':id?'下次四選一會提供 '+db[id].name:rule.path?'已集齊流派所需物品':'已集齊這組配方的物品')
+ say(!run.tracked?'已取消追蹤':id?(Techniques.enabled()?db[id].name+' · 下次合適時 50%，再下次必出':'下次四選一會提供 '+db[id].name):rule.path?'已集齊流派所需物品':'已集齊這組配方的物品')
 }

@@ -138,6 +138,11 @@ window.Pouch=(()=>{
   const ring=shape?.ring,self=spell&&['G05','G07','G08','G12','G17','G26'].includes(spell.i.id)
   const center=ring||self?[0,0]:[-27,0]
   const fan=(n,angle)=>{for(let j=0;j<n;j++)line(center,(j-(n-1)/2)*angle,60)}
+  if(shape?.origin15==='longbow'){
+   dot(-36,0,5,'actor');draw('M-32,0 H4','lead');dot(4,0,5,'burst')
+   for(const a of [-.52,.52])line([4,0],a,44)
+   return
+  }
   if(shape){
    const q=shape
    if(!ring)draw('M'+center+' h65','lead')
@@ -220,7 +225,16 @@ window.Pouch=(()=>{
   const weapon=branchOf(i.id)
   const shape=n&&n<=11&&!homeKit()&&weapon?.id===discipline().id?flourishShape(weapon.id,n,true):null
   if(weapon&&!shape)node('small',host,weapon.name+' · '+(weapon.id===discipline().id?weapon.desc.split('。')[0]:'在城鎮切換武器招式'))
-  if(support(i)&&!s){
+  const form=plan?.arm||(held&&Techniques.resolve().from===i.uid?Techniques.resolve():null)
+  if(form){
+   const sheet=node('div',host,null,'study')
+   sketch(sheet,{...flourishShape(form.id,Math.max(1,n),false),origin15:form.id})
+   const copy=node('div',sheet)
+   node('b',copy,form.title)
+   node('span',copy,form.tip)
+   node('small',copy,'取代'+evolution[form.id][0]+' · 移開即還原')
+  }
+  if(support(i)&&!s&&!form){
    const partner=inventory.find(g=>skill(g)&&compatible(i.id,null,g,inventory))
    node('small',host,i.id==='S12'?'同時緊貼兩枚技能':partner?'緊貼「'+nameOf(partner)+'」生效':'靠著相容技能才生效')
   }
@@ -408,18 +422,26 @@ window.Pouch=(()=>{
   if(!view()){
    const q=i===storeItem?TrailUI.plan(offer):null
    if(q){
-    if(q.host)button(act,'鑲入'+nameOf(q.host),()=>socketGem(i,q.host),'accept')
+    if(q.quick)button(act,'當場用',()=>Finds.takeQuick(i),'accept')
+    else if(q.host)button(act,'鑲入'+nameOf(q.host),()=>socketGem(i,q.host),'accept')
     else if(q.q)button(act,q.link?'拾取並連接':'拾取',()=>place(i,q.q),'accept')
     else if(q.slot<0){
      button(act,'改取'+db.M01.name+' ×1',()=>salvageReward(i),'accept salvageReward')
      textLine(host,'放不下 · 可整理背包，或把這件戰利品換成素材')
     }
+    if(q.dual)button(act,'貼'+discipline().name,()=>place(i,q.alt.spot))
     if(!marketRoll){
      const keep=button(act,run.lock===offer?'取消保留':'保留這件',()=>Lodge.lock(offer))
      keep.ariaPressed=String(run.lock===offer);keep.className='pinLoot'
      keep.title='再搜尋時只留下這件'
     }
    }else{
+    if(inside(i)&&support(i)){
+     const arm=Finds.socket(i)
+     const on=Techniques.resolve().from===i.uid
+     if(on&&FirstSteps.suggestion(i,true))button(act,'貼技能',()=>Finds.change(i,false),'accept')
+     else if(!on&&arm)button(act,'貼'+discipline().name,()=>Finds.change(i,true),'accept')
+    }
     const hostGem=isCut(i)&&Adventure8.host(i.id)
     if(hostGem)button(act,'鑲入'+nameOf(hostGem),()=>socketGem(i,hostGem),'accept')
     if(!inside(i)&&!hostGem)button(act,'放入背包',()=>autoPlace(i),'accept')
@@ -430,7 +452,7 @@ window.Pouch=(()=>{
     supplySwitch(act,i.id,sync)
    }
    if(offsets(i).length>1)iconButton(act,'旋轉（R）',rotate,'rotate')
-   if((q||inside(i))&&stash.includes(null))button(act,'暫存',()=>sendToStash(i))
+   if((q||inside(i))&&stash.includes(null)&&!keepActive(i))button(act,'暫存',()=>sendToStash(i))
   }
   const more=button(act,'細節',()=>{openInfo=!openInfo;sync()})
   more.ariaExpanded=String(openInfo)
@@ -568,8 +590,8 @@ window.Pouch=(()=>{
   root.querySelectorAll('.can,.bad,.exchange').forEach(b=>b.classList.remove('can','bad','exchange'))
   d.ghost.classList.toggle('stowing',d.returning)
   if(d.returning){
-   d.ok=homeKit()?Voyage.valid(Voyage.layout().filter(a=>a.id!==d.i.id),job,run.stance):slot>=0
-   d.message=homeKit()?(d.ok?'放開收回旅裝':'保留武器和至少一招'):(d.ok?'放開移入暫存 · 暫停生效':'暫存已滿')
+   d.ok=homeKit()?Voyage.valid(Voyage.layout().filter(a=>a.id!==d.i.id),job,run.stance):slot>=0&&!keepActive(d.i)
+   d.message=homeKit()?(d.ok?'放開收回旅裝':'保留武器和至少一招'):(d.ok?'放開移入暫存 · 暫停生效':keepActive(d.i)||'暫存已滿')
    notice.textContent=d.message;notice.hidden=false;clearTimeout(noticeTimer)
    if(!homeKit()&&d.ok)root.querySelector('[data-reserve="'+slot+'"]')?.classList.add('can')
    return
@@ -579,7 +601,7 @@ window.Pouch=(()=>{
    d.ok=!!Outfit.candidate({id:q.id,x:q.x,y:q.y,r:q.r})
   }else{
    const host=slot<0&&isCut(q)&&at(q.x,q.y,d.i)
-   d.ok=slot>=0?!stash[slot]||stash.includes(d.i):host?accepts(q.id,host):fits(q,d.i)
+   d.ok=slot>=0?!keepActive(d.i)&&(!stash[slot]||stash.includes(d.i)):host?accepts(q.id,host):fits(q,d.i)
    if(!d.ok&&d.kind!=='offer')d.swap=swapPlan(d.i,q,slot)?.other
   }
   const cls=d.ok?'can':d.swap?'exchange':'bad'

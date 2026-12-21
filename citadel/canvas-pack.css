@@ -183,3 +183,21 @@ main.pad~.pouch .kitCell:focus{background:#397360;box-shadow:inset 0 0 0 3px #ff
  .pouch .shelfItem img,.pouch .packGhost,.finds .fieldDrop img{transition:scale .14s ease,opacity .14s}
  .pouch .shelfItem:hover img{scale:1.07}
 }
+
+/* Short alternatives below the world drops. The silhouettes stay in place. */
+.finds .fieldDrop.comparing i{box-shadow:0 0 0 3px #fff5bc,0 0 0 6px #15654c}
+.finds .lootTools{display:flex;gap:10px;justify-content:center;margin:5px auto 0;width:max-content;max-width:96vw}
+.finds .lootTools button{background:rgba(18,47,38,.87);border-radius:30px;padding:0 14px;font-size:clamp(14px,.9em,18px);color:#fff8de;min-height:40px;line-height:1.1}
+.finds .lootTools button:is(:hover,:focus-visible,[aria-pressed=true]){color:#17362b;background:#ffdf79}
+.finds .otherEffect{color:#ffe296}
+.finds .pickInfo :is(.dropEffect,.otherEffect){text-wrap:balance;line-height:1.32}
+@media (pointer:coarse){.finds .lootTools button{min-height:44px}}
+@media (max-height:510px){
+ .finds .pickInfo .takeDrop{min-height:32px}
+ .finds .lootTools{margin-top:3px}
+ .finds .lootTools button{min-height:34px}
+ .finds .pickInfo :is(.dropEffect,.otherEffect){width:100%;max-width:68vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+}
+.swapPractice{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#164333ed;color:#fff4ce;border:2px solid #fff6bc;border-radius:30px;padding:7px 19px;font-size:18px;min-height:44px;z-index:9}
+.swapPractice:is(:hover,:focus-visible){background:#ffe29a;color:#273921}
+@media(max-width:630px){.swapPractice{bottom:calc(84px + env(safe-area-inset-bottom));font-size:16px}}

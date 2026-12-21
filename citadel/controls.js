@@ -285,7 +285,7 @@ field.onpointermove=e=>{
  }
  if(atCamp()){
   const pt=point(e,'field')
-  field.style.cursor=Waywind.hover(pt)||Wander.onHero(pt)?'pointer':''
+  field.style.cursor=Waywind.hover(pt)||Wander.onHero(pt)||Practice.hit(pt,true)>=0?'pointer':''
   brushScene(picker(pt));return
  }
  if(phase!=='fight')return
@@ -312,7 +312,7 @@ onkeydown=e=>{
  if(modal==='recover')return
  const code=e.code
  if(!initialized||e.isComposing||e.metaKey||e.ctrlKey||e.altKey)return
- if(Pouch.key(e)||TrailUI.key(e))return
+ if(Pouch.key(e)||Practice.key(e)||TrailUI.key(e))return
  if(code==='KeyH'&&e.shiftKey&&prep()&&!modal&&!drag&&!e.repeat){e.preventDefault();Road.menu();return}
  if(atHome()&&!modal&&!drag&&code==='KeyJ'&&!showingPanel()&&!e.repeat){e.preventDefault();Lodge.open();return}
  if(modal==='guide'&&code==='Tab'){Settings.tab(e);return}

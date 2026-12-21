@@ -128,6 +128,8 @@ const Town=(()=>{
    const o=world3D.project(q.x,q.z,h)
    return Math.hypot(p.x-o.x,p.y-o.y)<r*world3D.units
   }
+  const dummy=Practice.hit(p,preview)
+  if(dummy>=0)return command('練習草靶',()=>Practice.demo(dummy),'免費試招')
   const letter=lost().find(q=>hitAt(q,1.119,.74))
   if(letter)return command('遺失的信件',()=>aim(letter),'前往拾取')
   const bell=sites.find(s=>s.id==='gate')
@@ -281,10 +283,11 @@ const Town=(()=>{
   const panel=showingPanel()&&!window.Pouch?.owns(),zoom=bound(prefs.zoom,.7,1.59)*(narrow&&!panel?1.64:1)
   const w=world3D
   if(!map||w.data!==map.s)ensure()
+  Practice.models(map.d)
   w.frameAt({...where,mode:'camp',time:elapsed,motion:prefs.motion,panel,paused:!!modal,zoom,span:panel?17.67:24,
    offsetZ:panel?0:-1.138,hero:anim,marketFocus:focus==='shop'||hoverId==='shop',city:{van:map.d.van,people:roles}},frameStep)
   FirstSteps.frame(w,where)
-  w.render();marks();sync();paintMessage()
+  w.render();marks();Practice.draw();sync();paintMessage()
  }
  function setup(){
   const area=$('townSigns')
@@ -358,6 +361,6 @@ const Town=(()=>{
    }
   }
  }
- return {setup,sync,step,paint,lead,guide,tap,hit,unhover,visit,back,ensure,hint,toggleMail,postRoute,get tracking(){return !!track},get where(){return where},get map(){return map},get people(){return roles}}
+ return {setup,sync,step,paint,halt(){to=null},lead,guide,tap,hit,unhover,visit,back,ensure,hint,toggleMail,postRoute,get tracking(){return !!track},get where(){return where},get map(){return map},get people(){return roles}}
 })()
 Town.setup()

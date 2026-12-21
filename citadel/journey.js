@@ -44,6 +44,7 @@ function journeyReset(){
  journeyRestore({chapter,route,at:{x,z},rest:{x,z},seed:Lodge.seed(),broken:[],used:[],seen:[0],totems:0})
 }
 function setupTerrain(chapter,route=null){
+ if(chapter===0&&route?.size===4&&Techniques.enabled())route={...route,bridge15:true}
  const key=JSON.stringify(route)
  if(terrain?.chapter===chapter&&terrain.routeKey===key)return
  terrain=Atlas.survey(chapter,route)
@@ -241,10 +242,12 @@ function enterClearing(){
  leg.follow=false;leg.active=true;leg.closedAt=elapsedFight
  for(const m of [...mobs,...landings.map(a=>a.enemy)])Dungeons.boundary(m)
  journey.pin=null
- if(bossWave&&remaining>0)spawnEnemy(true)
- const front=Math.min(remaining,FirstSteps.opening()?2:4+Math.floor(Math.min(12,wave)/3))
- for(let i=0;i<front;i++)spawnEnemy()
- spawn=1.13
+ if(!Crossing.gateway()){
+  if(bossWave&&remaining>0)spawnEnemy(true)
+  const front=Math.min(remaining,FirstSteps.opening()?2:4+Math.floor(Math.min(12,wave)/3))
+  for(let i=0;i<front;i++)spawnEnemy()
+  spawn=1.13
+ }
  if(!lab){
   if(!journey.seen.includes(destination().i))journey.seen.push(destination().i)
   const name=destination().name

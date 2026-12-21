@@ -53,6 +53,11 @@ function validate(s){
   })))return false
  }else if(!s.inventory.every(i=>cells(i).every(([x,y])=>openCell(x,y)&&!at(x,y,i,s.inventory))))return false
  const draft=s.run
+ if(draft.rules15!=null&&draft.rules15!==1||draft.supply15!=null&&!['C02','C04'].includes(draft.supply15))return false
+ if(draft.wish15!=null){
+  const {wave,id,key,miss}=draft.wish15
+  if(!Number.isInteger(wave)||wave<2||wave>s.wave||!canWear(id,s.job)||typeof key!=='string'||typeof miss!=='boolean')return false
+ }
  if(draft.flourish!=null||draft.lastPick!=null){
   if(!Number.isInteger(draft.lastPick)||draft.lastPick<2||draft.lastPick>s.wave||
      !Number.isInteger(draft.flourish)||draft.flourish<1||draft.flourish>Math.min(11,draft.lastPick-1))return false
@@ -187,6 +192,13 @@ function validPlacement(i,q,slot){
  if(!Number.isInteger(q.r)||q.r<0||q.r>3)return false
  return slot>=0||Number.isInteger(q.x)&&Number.isInteger(q.y)
 }
+function keepActive(i,swap=null){
+ if(!Techniques.enabled()||!inside(i))return ''
+ const after=inventory.filter(item=>item!==i).concat(swap?[swap]:[])
+ if(handPiece()===i&&!handPiece(after))return '保留一件主武器'
+ if(skill(i)&&!after.some(skill))return '保留至少一招'
+ return ''
+}
 function swapPlan(i,q,slot=-1){
  if(!validPlacement(i,q,slot))return null
  if(!prep()||modal||!i||!canWear(i.id)||i===storeItem||!owned().includes(i)||slot>=slots)return null
@@ -195,7 +207,9 @@ function swapPlan(i,q,slot=-1){
  const dest=toStash?null:{...i,x:q.x,y:q.y,r:q.r}
  const targets=toStash?[stash[slot]]:[...new Set(cells(dest).map(([x,y])=>at(x,y,i)).filter(Boolean))]
  if(targets.length!==1||!targets[0])return null
- const other=targets[0],back=src>=0?null:{...other,x:i.x,y:i.y}
+ const other=targets[0]
+ if(toStash?keepActive(i,other):src>=0&&keepActive(other,i))return null
+ const back=src>=0?null:{...other,x:i.x,y:i.y}
  const bag=inventory.filter(o=>o!==other&&o!==i)
  for(const p of [dest,back])if(p){
   if(!fits(p,null,bag))return null
@@ -229,6 +243,7 @@ function commitPlacement(i,q,slot=-1){
  if(slot<0&&isCut(i)&&q&&at(q.x,q.y,i))return socketGem(i,at(q.x,q.y,i))
  if(slot<0&&(!q||!fits(q,i))){say(q&&pocketMessage(cells(q))||'位置重疊或超出棋盤');return false}
  if(slot>=slots)return false
+ if(slot>=0&&keepActive(i)){say(keepActive(i));return false}
  if(slot>=0&&stash[slot]&&stash[slot]!==i&&!stash.includes(i)){say('暫存格已佔用');return false}
  if(slot>=0&&stash[slot]===i&&(!q||q.r===i.r))return true
  if(slot<0&&inside(i)&&q.x===i.x&&q.y===i.y&&q.r===i.r)return true
@@ -248,7 +263,7 @@ function commitPlacement(i,q,slot=-1){
 }
 function finishPlacement(i,buy,slot){
  resetChoice();selected=lab?.held===i?null:i
- const linked=inside(i)&&inventory.some(g=>supports(i,g)||supports(g,i)||gearLink(i,g)||gearLink(g,i)||pathHint(i,g)||pathHint(g,i)||i.mate===g.uid&&edge(i,g))
+ const linked=inside(i)&&(Techniques.resolve().from===i.uid||inventory.some(g=>supports(i,g)||supports(g,i)||gearLink(i,g)||gearLink(g,i)||pathHint(i,g)||pathHint(g,i)||i.mate===g.uid&&edge(i,g)))
  if(linked&&(support(i)||skill(i))&&inventory.some(o=>supports(i,o)||supports(o,i)))FirstSteps.mark('join')
  if(buy)shopAction('B07')
  else if(linked)shopAction('G03')
@@ -301,6 +316,7 @@ function autoPlace(i){
 }
 function sell(i){
  if(!prep()||modal||!owned().includes(i)||i.mate)return
+ if(keepActive(i))return say(keepActive(i))
  if(i.cut)return say('先取下質變寶石，再拆解裝備')
  if(salePending!==i){salePending=i;details();return}
  checkpoint();if(!lab)materials.M01++;detach(i);resetChoice();changed();sound('coin');say((lab?'已取下 ':'已拆解 ')+nameOf(i))

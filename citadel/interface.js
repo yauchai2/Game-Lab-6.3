@@ -293,7 +293,7 @@ function renderBook(keep=false){
   if(atHome()&&!e.reason)b.textContent='在營地合成'
   if(pin||canPin){
    const track=button(action,pin?'取消追蹤':'追蹤',()=>setWish(r),pin?'teal':'soft')
-   track.ariaPressed=String(pin);track.title='下次四選一會提供所缺的物品，每次追蹤一組。'
+   track.ariaPressed=String(pin);track.title='只追一組。合適時下次有一半機會，再下次必出。'
   }
   b.title=(r.key==='level'&&!ids.length?'任意兩件同款同級裝備':display.map(id=>db[id].name).join(' ＋ '))+' → '+craftName(e)
   b.ariaLabel=b.title
@@ -660,7 +660,7 @@ function showPathList(page,n,activePaths){
   }
   if(!lab&&!reviewing()&&(pin||missing.length)){
    const b=button(action,pin?'取消追蹤':'追蹤',()=>{applyWish(rule);renderStats(true);clearPanel()},pin?'teal':'soft')
-   b.ariaPressed=String(pin);b.title='下次四選一會提供一件所需物品'
+   b.ariaPressed=String(pin);b.title='合適時下次有一半機會，再下次必出'
   }
   if(!reviewing()){
    const sample=button(action,'試配',()=>borrowPath(k),'teal')
@@ -670,7 +670,7 @@ function showPathList(page,n,activePaths){
   row.onpointerenter=()=>{markItems=pair?[pair.w,pair.i]:inventory.filter(o=>ids.includes(o.id)||skillIds.includes(o.id));clearPanel()}
   row.onpointerleave=()=>{markItems=[];plannerGhost=null;clearPanel()}
  }
- textLine(page,reviewing()?'亮起的流派已在最後一戰生效。移到流派上可查看背包位置。':lab?'試配會換上整套配置，可復原。選擇相同戰區可比較上次戰果。':run.tracked?'追蹤中　'+(trackedRule()?.name||'')+'　·　'+(wishedId()?'下次四選一提供 '+db[wishedId()].name:'已集齊物品'):'試配會在工房借用整套裝備。追蹤可在下次四選一時找到所缺物品。','total')
+ textLine(page,reviewing()?'亮起的流派已在最後一戰生效。移到流派上可查看背包位置。':lab?'試配會換上整套配置，可復原。選擇相同戰區可比較上次戰果。':run.tracked?'追蹤中　'+(trackedRule()?.name||'')+'　·　'+(wishedId()?'尋找 '+db[wishedId()].name:'已集齊物品'):'試配會在工房借用整套裝備。追蹤可在下次四選一時找到所缺物品。','total')
 }
 
 function showWaveLog(page,n){

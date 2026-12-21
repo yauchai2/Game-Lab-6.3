@@ -187,7 +187,7 @@ function cast(s,a=manualAim()){
  let cd=s.c
  if(!hero.firstSpell&&active('A04'))cd*=1-Math.min(.8,.4*count('A04'))
  if(!hero.watch&&s.c>=5&&active('R06')){cd-=count('R06');hero.watch=true}
- s.cd=Math.max(.2,cd);s.casts++;hero.firstSpell=true
+ s.cd=Math.max(.2,cd-(hero.quick15?1.5:0));hero.quick15=false;s.casts++;hero.firstSpell=true
  FirstSteps.mark('spell');FirstSteps.echo(s)
  const id=s.i.id
  Schools.cast()

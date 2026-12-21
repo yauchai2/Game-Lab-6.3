@@ -33,7 +33,7 @@ const Adventure8=(()=>{
   const rare=journey.chapter>0&&!isBoss()&&wave>1&&!prev?.rare&&dice(111)()<(Dungeons.size()===12?.42:.18)
   run.encounter={zone:wave,path,layout,pack,rare,seed:Math.floor(r()*2147483646)+1}
   run.fork=0
-  run.lastShelves=[...(run.lastShelves||[]),...(wave>1?[offers.filter(id=>id!==bought)]:[])].slice(-2)
+  run.lastShelves=[...(run.lastShelves||[]),...(wave>1?[Techniques.enabled()?[...offers]:offers.filter(id=>id!==bought)]:[])].slice(-2)
   delete run.lock
  }
  function enemy(){
@@ -159,6 +159,7 @@ const Wilds=(()=>{
     a.nodes.push({...p,r:[43,96,78,40,105][journey.chapter],cool:0});break
    }
   }
+  Crossing.pillars(a)
   a.origin=elapsedFight
   if((a.rare||Road.expedition()===2||Road.activeRoad(3))&&a.nodes.length){
    a.well={...a.nodes[0],r:63,done:false}
@@ -251,7 +252,12 @@ const Wilds=(()=>{
  }
  // Three reusable mesh slots live outside the serialised simulation graph.
  function allocate(d,chapter){
-  const key=['rock1','rock2','cap1','crystal','flag'][chapter]
+  const key=[Techniques.enabled()?'ruin':'rock1','rock2','cap1','crystal','flag'][chapter]
+  d.range15=Array.from({length:2},()=>{
+   const p=d.put('strawTarget',100,90)
+   p.spin='gift';p.hidden=true
+   return p
+  })
   d.tokens8=Array.from({length:3},()=>{
    const p=d.put(key,100,90)
    p.hidden=true;p.spin='gift'
@@ -271,7 +277,7 @@ const Wilds=(()=>{
    p.brace=brace
    p.ref8=o;p.x=o.x/METRE;p.z=o.y/METRE;p.y=terrain.height(p.x,p.z)
    p.unwrapped=elapsed-(elapsedFight-a.origin)
-   const size=[[.94,.62,.9],[.62,.16,.65],[1.12,1.2,1.12],[.84,1.1,.84],[.72,.84,.72]][journey.chapter]
+   const size=[o.low?[1.16,.96,1.16]:[.94,.62,.9],[.62,.16,.65],[1.12,1.2,1.12],[.84,1.1,.84],[.72,.84,.72]][journey.chapter]
    p.matrix.copy(Sculpt.transform(p.x,p.y,p.z,j*1.9,0,brace?.06*Math.sin(elapsed*54):0)).scale(new THREE.Vector3(...size))
    world3D.dirty=true
   }

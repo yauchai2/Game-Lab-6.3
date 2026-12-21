@@ -233,7 +233,8 @@ const CityMap=(()=>{
    const a=(j-2)*.679
    return put('souvenir'+j,font.x+1.824*sin(a),font.z+1.824*cos(a),a*.28,.848,.848,.848,font.y+.624,'gift')
   })
-  return {batches,obstacles,dapple,nearby,clear,stars,gems,souvenirs,settlement,projects,sites,smoke,ponds,source,gate,van,company,
+  const range15=[[3.9,2.44],[5.08,1.29]].map(([x,z])=>place('strawTarget',x,z,-.48,.92,.92,.92,undefined,'gift'))
+  return {range15,batches,obstacles,dapple,nearby,clear,stars,gems,souvenirs,settlement,projects,sites,smoke,ponds,source,gate,van,company,
    trinkets:[],sparks:[],ambience:[],banners:[],trail:[],dressing:[],west:1}
  }
  return {create,spawn,sites,gems,company,gate,van,source}

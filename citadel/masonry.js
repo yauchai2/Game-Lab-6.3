@@ -203,6 +203,24 @@ const Masonry=(()=>{
     b.rod([0,.5,s*.39],[0,.556,s*.39],.021,'ffbf5c',8)
    }
   })
+  obj('strawTarget',b=>{
+   // The tripod is passable. Painted concentric straw faces read at a distance.
+   for(const s of [-1,1]){
+    b.rod([s*.31,.032,.19],[0,.96,.01],.068,'87502a',7)
+    b.rod([s*.33,.04,.19],[s*.26,.18,.16],.08,'d69549',7)
+   }
+   b.rod([0,.02,-.38],[0,.94,0],.072,'794325',7)
+   b.rod([0,.97,-.16],[0,.97,.096],.556,'b87428',18)
+   for(const [r,z,c] of [[.532,.13,'f0b346'],[.451,.14,'fff4cd'],[.36,.15,'d74b2e'],[.267,.16,'fff2c6'],[.147,.17,'d83627']])
+    b.rod([0,.97,.06],[0,.97,z],r,c,24)
+   b.orb(0,.97,.181,.064,.064,.034,'ffdf66',9,5)
+   for(let j=0;j<9;j++){
+    const a=j*2*Math.PI/9
+    b.rod([.532*Math.cos(a),.97+.532*Math.sin(a),-.115],[.518*Math.cos(a),.97+.518*Math.sin(a),.125],.034,'915329',6)
+   }
+   b.rod([-.17,1.44,0],[-.08,1.72,0],.028,'706922',6)
+   for(const s of [-1,1])b.orb(-.08+.079*s,1.68,.017,.116,.066,.072,s<0?'76b834':'aadc33',7,4)
+  })
   return list
  }
  return {library,themes,pillar,ivy,arch}

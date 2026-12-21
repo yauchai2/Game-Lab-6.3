@@ -153,6 +153,11 @@ class HillWorld{
      const u=Math.min(1,age/.535),k=Math.max(.003,1+Math.pow(u-1,2)*(2.61*(u-1)+1.61))
      a.multiply(turn.makeScale(k,k,k))
      a.elements[13]+=.358*Math.sin(Math.PI*u)
+     if(p.kick!=null&&this.state.motion!==false){
+      const tick=this.state.time-p.kick
+      if(tick>=0&&tick<.57)a.multiply(turn.makeRotationX(-.44*Math.sin(tick*18)*Math.exp(-tick*5)))
+      else p.kick=null
+     }
     }else if(p.spin==='spring'){
      a.multiply(turn.makeRotationZ(.041*Math.sin(2.759*t)))
      a.elements[13]+=.051*Math.sin(t*2.193)

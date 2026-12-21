@@ -73,7 +73,7 @@ function updateBolts(dt){
    }
   }
   p.trail.push(prev);if(p.trail.length>8)p.trail.shift()
-  if(p.arm){moveDart(p,prev);continue}
+  if(p.arm){if(!Techniques.move(p,prev))moveDart(p,prev);continue}
   if(p.moon){sweepMoon(p,prev);continue}
   if(p.done||p.id==='G03'&&pondAt(p)>=0||p.id==='G04'&&p.orbit)elementAt(p.id,p,37,p.s)
   if(!trial&&!lab&&p.id!=='G04')for(const t of island.trinkets)if(!t.broken&&t.key!=='chest'&&Math.abs(t.x*METRE-p.x)<39&&Math.abs(t.z*METRE-p.y)<39)crack(t)
@@ -142,6 +142,7 @@ function afterStrike(mode,power,d,victims,viaArm=false){
  }
 }
 function afterRoll(){
+ Techniques.roll()
  Schools.roll()
  if(job==='assassin'||job==='ranger')focusGain(2)
  const h=hero
@@ -174,6 +175,7 @@ function afterRoll(){
  }
 }
 function afterParry(perfect){
+ if(perfect)Techniques.parry()
  if(hero.school)hero.school.counter=true
  FirstSteps.mark('guard')
  for(const s of skills)if(s.form==='T05'&&s.mine)detonate(s,perfect)

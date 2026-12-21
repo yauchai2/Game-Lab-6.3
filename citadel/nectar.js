@@ -47,6 +47,7 @@ function tickDrops(dt){
    if(prefs.motion)sparkle(prev.x,prev.y-39,p.back?'#8afaff':Seasons.profile().light,5)
    continue
   }
+  if(!p.back&&Techniques.shield(prev,p)){p.finished=true;continue}
   if(along(dest,prev,p)<(p.back?31:25)){
    if(p.back){
     p.owner.stun=Math.max(p.owner.stun,.8);p.owner.draw=null

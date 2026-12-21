@@ -133,6 +133,13 @@ const Atlas=(()=>{
     zones[0].splice(0,2,92,147)
     zones[3].splice(0,2,159,109)
     via[0]=[[101,143]];via[2]=[[158,128]];via[3]=[[142,101]]
+    if(route.bridge15){
+     // The tributary ends before the chest trail. Keep the original world
+     // (including collision, prop IDs and saved rest positions) for old runs.
+     zones[2][4]='花溪橋頭'
+     book={...book,spans:[...book.spans,[1,.51,12,'stone']],
+      water:[...book.water,[2.2,[139,111],[135,124],[132,135],[131,144],[130,149]]]}
+    }
    }
    zones[route.size][2]=Math.max(20,zones[route.size][2])
    for(const i of route.bosses)zones[i][2]=Math.max(18,zones[i][2])
