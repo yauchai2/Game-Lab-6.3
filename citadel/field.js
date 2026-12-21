@@ -157,7 +157,7 @@ function paintState(m){
    const a=i*TAU/3+world3D.clock*6
    dot(ctx,Math.cos(a)*13,-13+Math.sin(a)*3.3,3.8,3,'#fff087')
   }
-  else if(m.frozen>0)ctx.drawImage(images.S11,-10,-24,20,20)
+  else if(m.frozen>0)drawSprite(ctx,images.S11,-10,-24,20,20)
   else if(m.fire>0)shine(ctx,0,-11,11,'#ff4811')
   else dot(ctx,0,-11,4.2,4.2,'#66fbff')
  }
@@ -186,7 +186,7 @@ function paintDiscovery(){
    ctx.save()
    ctx.globalAlpha=active('C07')?1:.88
    dot(ctx,p.x,q-17,17,17,active('C07')?'#975625eb':'#3e2b24cd')
-   ctx.drawImage(images.C07,p.x-13,q-30,26,26)
+   drawSprite(ctx,images.C07,p.x-13,q-30,26,26)
    ctx.restore()
   }else if(Math.hypot(world3D.x-s.x,world3D.z-s.z)<6.7&&!prefs.minimal){
    const name={chest:'藏寶箱',ward:'石碑',spring:'清泉',trial:'歷練燈塔'}[s.kind]
@@ -286,6 +286,7 @@ function paintField(){
  FirstSteps.frame(world3D)
  LivingRim.frame(world3D)
  world3D.render()
+ ItemStage.render(world3D)
  syncSites()
  Wilds.draw();Schools.draw();Crossroads.draw();Hollows.draw();Practice.draw()
  if(ended())return
@@ -314,7 +315,7 @@ function paintField(){
    ctx.rotate(f.side*.3*u);ctx.scale(.13+.87*Math.abs(Math.cos(3*PI*u)),1)
    mintToken(ctx,-12,-12,24,24)
   }else{
-   shine(ctx,0,0,23,'#ffe478');ctx.drawImage(images.M02,-22,-23,44,46)
+   shine(ctx,0,0,23,'#ffe478');drawSprite(ctx,images.M02,-22,-23,44,46)
   }
   ctx.restore()
  })
@@ -343,7 +344,7 @@ function paintField(){
  }
  if(hero.bloom&&phase==='fight')atObject(hero.bloom.p,p=>{
   dot(ctx,p.x,p.y,106,65,'#6fff9037');dot(ctx,p.x,p.y,106,65,'#a9f589d9',2)
-  ctx.drawImage(images.R04,p.x-23,p.y-37,46,46)
+  drawSprite(ctx,images.R04,p.x-23,p.y-37,46,46)
   shine(ctx,p.x+13,p.y-28,6+hero.bloom.life,'#a7ff47')
  })
  if(goal)atObject(goal,p=>dot(ctx,p.x,p.y,13,7,'#fffacd',2))
@@ -408,43 +409,34 @@ function openLandscape(){
 
 // A short bell-shaped rise marks each drop. The arc ends on the hero even if
 // they sprint or change direction while the last pickup is still in flight.
-function treasureIcon(q,k=1){
- const img=images[q.id],rare=Relics.rare(q),color=rare?'#ffbc34':q.stamp?'#61edcb':'#abd5ff'
- const shape=db[q.id].rotations[0],unit=35/Math.max(shape[0].length,shape.length)
- const w=unit*shape[0].length,h=unit*shape.length
- ctx.save()
- ctx.scale(k,k)
- ctx.shadowBlur=11;ctx.shadowColor=color
- dot(ctx,0,1,22,22,rare?'#571e29eb':'#114551e6')
- dot(ctx,0,1,22,22,color,2.3)
- ctx.shadowBlur=0
- ctx.drawImage(img,-w/2,-h/2,w,h)
- shine(ctx,15,-15,rare?12:7,color)
- if(rare)shine(ctx,-18,9,7,color)
- ctx.restore()
-}
 function paintRelic(o){
- const t=prefs.motion?bound((elapsed-o.born)/.52,0,1):1,k=bound(t*4.4,0,1)
- const bob=prefs.motion?Math.sin(world3D.clock*2.8+o.spin):0
- const h=30+43*Math.sin(PI*t)*(1-t*.54)+bob*3
+ const {bob,k,h}=ItemStage.pose(o)
  const rare=Relics.rare(o.q)
  ctx.translate(o.x,o.y)
  ctx.globalAlpha=k
- dot(ctx,0,0,20,7,'#3f2a237a')
- const beam=ctx.createLinearGradient(0,5,0,-98)
- beam.addColorStop(0,rare?'#ffdc4da0':'#adffe4a0');beam.addColorStop(1,rare?'#ffe28100':'#73ffe700')
- ctx.fillStyle=beam;ctx.fillRect(-11,-98,22,99)
+ ctx.save()
+ ctx.scale(1,.34)
+ const shade=ctx.createRadialGradient(0,0,0,0,0,27-bob)
+ shade.addColorStop(0,'#39231bb0');shade.addColorStop(1,'#39231b00')
+ dot(ctx,0,0,28,28,shade)
+ const halo=ctx.createRadialGradient(0,0,0,0,0,19)
+ halo.addColorStop(0,rare?'#ffe678fa':'#dcffdded');halo.addColorStop(.54,rare?'#ffb324ac':'#58fbd28a')
+ halo.addColorStop(1,'#fff8aa00')
+ dot(ctx,0,0,20,20,halo)
+ ctx.restore()
+ const beam=ctx.createLinearGradient(0,0,0,-h)
+ beam.addColorStop(0,rare?'#ffdc4d94':'#adffe487');beam.addColorStop(1,'#fffcd300')
+ ctx.fillStyle=beam;ctx.beginPath();ctx.moveTo(-6,0);ctx.lineTo(-15,-h)
+ ctx.lineTo(15,-h);ctx.lineTo(6,0);ctx.fill()
  if(rare){shine(ctx,-16,-69+bob*9,7,'#f39312');shine(ctx,19,-42-bob*14,8,'#ffb320')}
- ctx.translate(0,-h);ctx.rotate((1-t)*.46+bob*.038)
- treasureIcon(o.q,k*(1+.16*Math.sin(PI*t)))
+ shine(ctx,19,-h-17,rare?11:6,rare?'#ffbc34':o.q.stamp?'#61edcb':'#abd5ff')
 }
 function flyRelic(f){
- const t=bound(f.t/f.life,0,1),p=t*t*(3-2*t),a=projectPoint(f),b=projectPoint(hero),k=world3D.units/METRE
- const x=a.x+(b.x-a.x)*p,y=a.y+(b.y-a.y)*p-k*(30+40*p+58*Math.sin(PI*t))
+ const {t,p,h}=ItemStage.flight(f),a=projectPoint(f),b=projectPoint(hero),k=world3D.units/METRE
+ const x=a.x+(b.x-a.x)*p,y=a.y+(b.y-a.y)*p-k*h
  ctx.save()
  ctx.translate(x,y);ctx.rotate(.36*Math.sin(PI*t))
  if(t<.8)shine(ctx,-11,-5,14,Relics.rare(f.item)?'#ffbc34':'#61edcb')
- treasureIcon(f.item,k*(1-p*.83))
  ctx.restore()
 }
 

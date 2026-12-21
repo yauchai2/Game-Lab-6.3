@@ -93,7 +93,7 @@ def write_site(dest, channel="play"):
     for name,group in parts.items():
         block(name,model_block(group))
     textures={key:str(f) for key,f in build.artwork().items()}
-    assert len(textures)==79
+    assert len(textures)==117
     buf=subprocess.run(['node',str(web/'textures.cjs')],input=compact(textures).encode(),
                        stdout=subprocess.PIPE,check=True).stdout
     block('items',buf)

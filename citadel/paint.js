@@ -147,7 +147,7 @@ function paintFX(){
    ctx.globalAlpha=.9
    const dx=133*(1-t),dy=360*(1-t)
    dot(ctx,f.x,f.y,f.r,f.r*world3D.sn,'#fffbd685',3)
-   ctx.drawImage(images.W01,f.x+dx-30,f.y-dy-40,60,60)
+   drawSprite(ctx,images.W01,f.x+dx-30,f.y-dy-40,60,60)
    shine(ctx,f.x+dx,f.y-dy-10,20,'#ff8b00')
   }else if(f.type==='text'){
    if(!prefs.numbers){ctx.restore();continue}
@@ -307,7 +307,7 @@ function paintSigil(s){
  ctx.beginPath();ctx.arc(0,0,r-6,0,TAU*life/6);ctx.strokeStyle=c;ctx.lineWidth=5;ctx.stroke()
  ctx.restore()
  if(s.form!=='T05'){
-  ctx.drawImage(images.T03,p.x-20,p.y-54+Math.sin(t*3)*3,40,40)
+  drawSprite(ctx,images.T03,p.x-20,p.y-54+Math.sin(t*3)*3,40,40)
   shine(ctx,p.x-9,p.y-39,7,c)
  }
 }
@@ -346,7 +346,7 @@ function paintBolt(p){
   ctx.fillStyle='#fffde0';ctx.beginPath();ctx.moveTo(21,0);ctx.lineTo(-9,-10);ctx.lineTo(-4,0);ctx.lineTo(-9,10);ctx.fill()
   for(const j of [-1,1])line(ctx,{x:-L+6,y:0},{x:-L-7,y:7*j},p.color,4)
  }else if(p.arm==='buckler'||p.id==='G13'){
-  ctx.rotate(p.t*16);ctx.drawImage(images.W09,-22,-22,44,44)
+  ctx.rotate(p.t*16);drawSprite(ctx,images.W09,-22,-22,44,44)
  }else if(p.arm==='stars'||p.id==='G25'||p.id==='G18'){
   ctx.rotate(p.t*19);star(ctx,0,0,18,p.color,4);star(ctx,0,0,11,'#fffabc',4)
  }else if(p.id==='G03'||p.id==='G19'){
@@ -465,7 +465,7 @@ function paintTrace(p){
  ctx.strokeStyle='#b4ffff';ctx.lineWidth=5;ctx.stroke()
  ctx.restore()
  const rise=prefs.motion?Math.sin(elapsed*5)*4:0
- ctx.drawImage(images.T12,p.x-17,p.y-54+rise,34,34)
+ drawSprite(ctx,images.T12,p.x-17,p.y-54+rise,34,34)
  shine(ctx,p.x+10,p.y-46+rise,7,'#51eeff')
 }
 

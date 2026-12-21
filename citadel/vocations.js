@@ -57,12 +57,10 @@ function newEntry(id,name,layout,tags,stats,effect,category){
 }
 for(const [id,[n,layout,tags,stats,effect,c,sign]] of Object.entries(classAbilities)){
  const i=newEntry(id,n,layout,tags,stats,effect,'職業技能')
- if(typeof document!=='undefined')load(id,guildEmblem(i,sign,c))
 }
 for(const [id,[n,layout,rule,type,c]] of Object.entries(foundry)){
  const i=newEntry(id,n,layout,type,{},'',id==='R07'?'飾物':'武器')
  weaponRules[id]=rule
- if(typeof document!=='undefined')load(id,guildGear(i,type,c))
 }
 variants.book[0]='R07'
 for(const id of ['T01','T02','T09'])cuts[id][1]+=' G13 G15 G18 G19 G22 G25'
@@ -95,7 +93,6 @@ for(const [n,key] of ['oath','furnace','glyph','canopy','duskfall'].entries()){
 }
 const signaturePath=()=>['oath','furnace','glyph','canopy','duskfall'][jobs.indexOf(job)]
 const brassKey=newEntry('C07','寶箱銅匙','1','補給',{},'靠近寶箱自動用掉一把。放在暫存格無效。','補給')
-if(typeof document!=='undefined')load('C07',keyStamp(brassKey))
 function applyStance(n){
  if(!prep()||trial||drag||!profession().kit[n]||run.stance===n)return
  if(atHome())return moveToRole(job,n)
