@@ -60,7 +60,7 @@ function start(){
   cloak:false,potion:false,springUntil:0,watch:false,firstHeal:false,fast:0,chill:0,immune:0,hood:false,lastSwing:0,nextHeal:0,leafProc:0,moonProc:0,charged:false,undertow:0,notices:{},paths:pathLinks(),moon:equippedCut('T11'),fold:equippedCut('T12'),trace:null,cometUntil:0,bloom:null,river:equippedCut('T10'),ray:null,shade:equippedCut('T07'),rupture:equippedCut('T08'),glide:null,inDanger:false})
  hero.shieldFrom=null;resetTalent()
  hero.quick15=Techniques.enabled()&&run.supply15==='C02'
- if(Techniques.enabled()&&run.supply15==='C04')hero.immune=3
+ hero.resist15=Techniques.enabled()&&run.supply15==='C04'
  delete run.supply15
  const ward=(!trial&&!lab&&wave===1&&Village.has(0)?12:0)+(Road.expedition()===0?20:0)+(run.friend9?14:0)+(run.spareWard?30:0)+12*count('A08')+(bonus('dawn')?50:0)
  delete run.spareWard
@@ -71,7 +71,7 @@ function start(){
  skills=orderedSpells().map(i=>({...stats(i),zones:[],cd:0,casts:0,damage:0,healed:0,absorbed:0}))
  mobs=[];landings=[];fx=[];coins=[];hazards=[];tasks=[];enemyIndex=0
  stageStats={talents:0,kills:0,coins:0,taken:0,damage:0,combos:0,bursts:0,reflects:0,parries:0,guards:0,paths:0,healed:0,absorbed:0,sources:{}}
- Techniques.begin()
+ Techniques.begin();Chronicle.begin()
  waveSize=remaining=mobCount();bossWave=isBoss()
  hero.riposteUntil=0;hero.lastKO=-10;hero.streak=0;hero.school=null;Schools.begin()
  Relics.begin()
@@ -145,7 +145,8 @@ function shuffled(pool){
 }
 function recordWave(rewards){
  const record={wave,...rewards,...stageStats,seconds:elapsedFight,
-  lines:skills.map(s=>({name:nameOf(s.i),form:s.form,casts:s.casts,damage:s.damage,healed:s.healed,absorbed:s.absorbed}))}
+  lines:skills.map(s=>({id:s.i.id,name:nameOf(s.i),form:s.form,casts:s.casts,damage:s.damage,healed:s.healed,absorbed:s.absorbed,
+   hits:s.hits15,firstHit:s.firstHit15,firstCast:s.firstCast15}))}
  run.record.push(record);if(run.record.length>20)run.record.shift()
  run.seconds+=elapsedFight
  return record
@@ -288,6 +289,7 @@ function hit(m,value,color='#ffb32a',slow=0,s=null,source=profession().utility[a
  }
  const y=m.y-(m.k===3?72:34),dealt=Math.min(m.hp,value)
  if(!lab&&!trial&&!stageStats.damage)FieldNotes.mark("first-hit",{seconds:elapsedFight})
+ Chronicle.touch(event,s,value-dealt)
  Techniques.onHit(m,event,s,dealt,value-dealt)
  stageStats.damage+=dealt;run.damage+=dealt;if(s)s.damage+=dealt
  if(!s?.i){
@@ -352,6 +354,7 @@ function consumeItem(id){
  const i=inventory.find(i=>i.id===id)
  if(!i)return false
  inventory.splice(inventory.indexOf(i),1)
+ if(phase==='fight'&&stageStats.technique?.matches&&id!=='C07')stageStats.technique.brews++
  return true
 }
 function berryIfNeeded(){
@@ -373,7 +376,7 @@ function activate(id){
 }
 const perfectSpan=.36
 const guardActive=()=>['B02','B03','C05','C06','C07','D07'].includes(anim.id)||anim.id==='B01'&&anim.index>=2
-function attackPlayer(m,areaHit=0,ice=false,ram=false){
+function attackPlayer(m,areaHit=0,ice=false,ram=false,zone=null){
  const h=hero
  if(phase!=='fight'||h.inv>0||!areaHit&&m.cool>0)return
  if(!areaHit)m.cool=m.k===3?1.2:1.05
@@ -406,6 +409,11 @@ function attackPlayer(m,areaHit=0,ice=false,ram=false){
  if(h.shieldFrom)h.shieldFrom.absorbed+=absorbed
  h.shield=Math.max(0,h.shield-absorbed)
  h.hp=Math.max(0,h.hp-lost);h.flash=.12;stageStats.taken+=lost
+ if(lost&&stageStats.technique?.matches){
+  const t=stageStats.technique
+  t.last={at:elapsedFight,interval:t.last?elapsedFight-t.last.at:null,lost,absorbed,
+   locked:!!m.charge?.locked,seen:m.visible15??null,source:m.guardian15&&!ram?'sweep':ram?'rush':m.k===4?'shot':areaHit?'area':'claw'}
+ }
  if(job==='warrior'&&lost)focusGain()
  if(!h.hood&&active('A02')){h.hood=true;h.fast=3}
  if(ice&&h.immune<=0)h.chill=2.35
@@ -422,7 +430,9 @@ function attackPlayer(m,areaHit=0,ice=false,ram=false){
    playMove('F08',dir);say('不死鳥之羽 · 再戰');sound('forge');renderUI();return
   }
   if(lab){labResult(false);return}
-  run.fellTo={kind:m.k,area:!!areaHit,ram};FieldNotes.mark("last-hit",{foe:m.k,area:!!areaHit,ram})
+  run.fellTo={kind:m.k,area:!!areaHit,ram,...stageStats.technique?.last}
+  if(Techniques.enabled())run.fellTo.drill=Retry.describe(m,ram,zone)
+  FieldNotes.mark("last-hit",{foe:m.k,area:!!areaHit,ram,contact:stageStats.technique?.last})
   $('toast').hidden=true;phase='lose';Lodge.record(false);clearActions();h.pending=null;resetChoice()
   WayCamp.fallen()
   recordWave({lost:true,gold:stageStats.coins,heal:0,drops:{}})
@@ -444,6 +454,7 @@ function startRush(m){
  const reach=Math.min(m.k===3?360:260,dist(m,hero)+53)
  const start={x:m.x,y:m.y},end={x:m.x+a.x*reach,y:m.y+a.y*reach}
  stopAtWall(m,end);constrain(end)
+ m.visible15=null
  m.charge={start,end,aim:a,t:0,wind:m.omen===0?.67:m.k===3?.92:.75}
  if(m.guardian15||m.chargeLesson){m.charge.wind=1;m.charge.lesson=true;stageStats.gate.rush++}
  if(!lab&&!trial&&!profile.clears&&wave===1&&!leg.taughtRush){
@@ -551,7 +562,7 @@ function updateEnemy(m,dt){
   walkEnemy(m,h,f*Wilds.pace(m),r)
  }else if(m.cool<=0){
   const duration=m.k===3?(wave===4?.78:.54):m.elite?.35:FirstSteps.opening()?.78:wave<=4?.55:.42
-  m.wind={left:duration,duration,aim:direction(h.x-m.x,h.y-m.y)}
+  m.visible15=null;m.swing15=duration;m.wind={left:duration,duration,aim:direction(h.x-m.x,h.y-m.y)}
  }
  for(const other of mobs){
   if(m===other)continue
@@ -613,6 +624,7 @@ function update(dt){
   updateEnemy(m,dt)
   if(phase!=='fight')return
  }
+ if(lab?.ex)Retry.tick(dt)
  tickDrops(dt)
  Dungeons.tick(dt);Wilds.tick(dt);Schools.tick()
  if(phase!=='fight')return
@@ -622,7 +634,7 @@ function update(dt){
   if(a.t>=a.life){
    Seasons.erupt(a)
    for(const pet of allies())if(exposed(pet,a)){pet.hp-=a.damage;pet.hit=.18}
-   if(exposed(h,a))attackPlayer(a.m,a.damage,a.ice)
+   if(exposed(h,a))attackPlayer(a.m,a.damage,a.ice,false,a)
    if(phase!=='fight')return
   }
  }

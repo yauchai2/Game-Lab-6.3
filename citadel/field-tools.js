@@ -59,6 +59,7 @@ const FieldTools=(()=>{
   try{
    const base=JSON.parse(localStorage.getItem(storageKey))
    if(base?.run?.seed!==run.seed||base.wave!==wave||base.home||!['ready','shop'].includes(base.phase))return
+   delete base.undo15
    base.live=pack({version:1,hero,mobs,landings,coins,skills,remaining,spawn,anim,combo,elapsedFight,
     hazards,waveSize,stageStats,enemyIndex,bossWave,clearing,leg,elapsed,skillSlot,bolts,droplets,
     gold,inventory,stash,run,materials,nextId,profile,route:journeySave(),loot:Relics.packField()})

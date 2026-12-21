@@ -113,16 +113,17 @@ const Finds=(()=>{
    fill(out[0]?3:0,kind(run.hunt9))
    delete run.hunt9
   }
+  if(natural&&pool.includes(profile.pinned8))fill(out[3]?0:3,[profile.pinned8])
+  if(natural&&wave===3&&id==='wand'&&!active('G20'))fill(out[1]?0:1,['G20'])
   if(starter){
    fill(3,['C07'])
    fill(0,['A05'],['A01','A03'],kind('R'))
    fill(1,id==='longbow'?['G23']:id==='wand'?['G20']:[],signature,fresh(kind('G')))
    fill(2,compatibleIds.includes(gem)?[gem]:[],[teaching[0]],teaching,compatibleIds)
   }
-  if(natural&&pool.includes(profile.pinned8))fill(3,[profile.pinned8])
   if(turn){
    if(id==='longbow'&&active('S01'))fill(0,['W26'])
-   fill(1,fresh(bonds),signature)
+   fill(1,id==='longbow'?fresh(['G23']):[],fresh(bonds),signature)
   }
   if(natural&&wave===3)fill(3,['T01','T02','T09'].filter(id=>lead&&accepts(id,lead)),kind('T'))
   if(natural&&wave===4)fill(3,['T09'])

@@ -145,9 +145,9 @@ const Lodge=(()=>{
   if(lab||trial)return
   const list=recent()
   FieldNotes.mark(win?"cleared":"defeat",{taken:stageStats.taken,choice:bought,cuts:inventory.map(o=>o.cut).filter(Boolean),offers:[...offers],movement:run.stance})
-  Road.record(win)
+  Road.record(win);Chronicle.record()
   const entry={v:9,school:Schools.at(),job,stance:run.stance,seed:journey.seed,c:journey.chapter,w:wave,win,
-   total:Math.round(run.seconds),seconds:Math.round(elapsedFight),taken:stageStats.taken,
+   played15:Chronicle.note(stageStats,true),total:Math.round(run.seconds+(win?0:elapsedFight)),seconds:Math.round(elapsedFight),taken:stageStats.taken,
    casts:skills.reduce((n,s)=>n+s.casts,0),cuts:inventory.map(i=>i.cut).filter(Boolean),
    parries:stageStats.parries,combos:stageStats.combos,kills:stageStats.kills,
    chosen:bought,crafts:run.crafts,returns:run.returns||0,route:journey.route}
@@ -210,12 +210,21 @@ const Lodge=(()=>{
    }else if(index===1){
     FieldNotes.panel(page)
     if(!list.length)textLine(page,'完成第一區後，這裏會記下你的旅程。')
-    for(const s of list.slice(0,15)){
+    for(const s of list.slice(0,20)){
      const r=node('div',page,null,'entry8')
      node('b',r,Atlas.chapters[s.c].name+' · '+s.w+' 區　'+guild[s.job].name+' · '+(Schools.list[s.job]?.[s.school]?.[0]||''))
-     if(s.parries||s.combos)node('small',r,s.parries?'精準格擋 '+s.parries+' 次':'連攜 '+s.combos+' 次')
+     if(s.played15)node('small',r,s.played15)
+     else if(s.parries||s.combos)node('small',r,s.parries?'精準格擋 '+s.parries+' 次':'連攜 '+s.combos+' 次')
      node('small',r,s.seconds+' 秒　施法 '+s.casts+' 次　承傷 '+Math.round(s.taken)+'　'+(s.chosen?db[s.chosen]?.name||'':''))
     }
+   }else if(index===3){
+    Chronicle.collection(page,key=>{
+     const y=page.scrollTop
+     show(3)
+     const link=[...page.querySelectorAll('details')].find(d=>d.dataset.recipe===key)
+     if(link){link.open=true;link.querySelector('button')?.focus({preventScroll:true})}
+     page.scrollTop=y
+    })
    }else{
     textLine(page,'分享章節、武器、路線與種子。只在自己的存檔試玩，裝備和選擇會影響結果。')
     const last=list.find(i=>i.route)
@@ -253,7 +262,7 @@ const Lodge=(()=>{
     },'green')
    }
   }
-  ;['收藏','戰記','同路挑戰'].forEach((t,j)=>button(tab,t,()=>show(j)))
+  ;['收藏','戰記','同路挑戰',...(Techniques.enabled()?['配方']:[])].forEach((t,j)=>button(tab,t,()=>show(j)))
   show(0);d.showModal()
  }
  function challenge(m){

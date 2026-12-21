@@ -73,6 +73,37 @@ function validate(s){
  if(tracked!=null&&!(tracked.startsWith?.('path/')?eligiblePaths(s.job).includes(tracked.slice(5)):[...skillPairs,...supportPairs,...gearPairs,...cutPairs].some(p=>p.key===tracked&&usableRule(p,s.job))))return false
  return ['M01','M02','M03','M04'].every(id=>Number.isInteger(s.materials[id])&&s.materials[id]>=0)
 }
+// Only packing is rewindable. Keep a small journal for this clearing, sharing
+// its immutable battle report instead of serializing 20 logs on every move.
+// Failure to unpack an old/bad edit must never block loading the actual save.
+function campSnapshot(){
+ const s=snapshot()
+ if(!Techniques.enabled()||home||s.phase!=='shop'||!historyStack.length)return s
+ s.undo15=historyStack.map(h=>{
+  const {report,version,job,wave,phase,gold,marketRoll,run,...rest}=h
+  const {record,...draft}=run
+  return {...rest,run:draft}
+ })
+ return s
+}
+function restoreCamp(s){
+ applySnapshot(s)
+ historyStack=[]
+ if(!Techniques.enabled()||home||s.phase!=='shop'||s.live||
+    !Array.isArray(s.undo15)||s.undo15.length>32)return
+ try{
+  const history=s.undo15.map(edit=>{
+   const {journey,nextId,inventory,stash,materials,perks,offers,costs,bought,originalDeals,hp,max}=edit
+   const h={version:s.version,job:s.job,phase:s.phase,wave:s.wave,gold:s.gold,
+    marketRoll:s.marketRoll,report:s.report,journey,nextId,inventory,stash,materials,perks,
+    offers,costs,bought,originalDeals,hp,max,run:{...edit.run,record:s.run.record}}
+   if(h.run.rules15!==1||h.run.seed!==s.run.seed||h.journey.seed!==s.journey.seed||
+      h.journey.chapter!==s.journey.chapter||h.run.cleared!==s.run.cleared||!validate(h))throw Error()
+   return h
+  })
+  historyStack=history
+ }catch{historyStack=[]}
+}
 function applySnapshot(s){
  if(s.job!==job)throw Error("角色進度不相符")
  ;({phase,wave,gold,nextId,inventory,stash,materials,perks,offers,costs,bought,originalDeals,marketRoll,report,run}=s)
@@ -81,7 +112,7 @@ function applySnapshot(s){
 }
 function saveGame(){
  if(phase==='fight'||lab||trial)return
- const s=snapshot()
+ const s=campSnapshot()
  guildMap()[job]=s.journey.chapter
  saveOK=true
  try{
@@ -111,7 +142,7 @@ function loadGame(settingsReady=false){
    Object.assign(Town.where,Town.map.walk.push(state.city.x,state.city.z))
   }
   saveGame()
- }else applySnapshot(state)
+ }else restoreCamp(state)
  if(phase==='shop'||phase==='blessing')playMove('A01',home?'S':'SE')
  if(phase==='victory')playMove('A08','SE')
  if(phase==='lose')playMove('A07','SE')
@@ -132,7 +163,11 @@ function moveToRole(role,stance){
 }
 function checkpoint(){
  historyStack.push(snapshot())
- if(historyStack.length>32)historyStack.shift()
+ // Never evict the pre-pick snapshot merely because the player is trying builds.
+ if(historyStack.length>32){
+  const keep=Techniques.enabled()&&bought&&historyStack.findLastIndex(h=>!h.bought)===0
+  historyStack.splice(keep?1:0,1)
+ }
 }
 function undo(){
  if(!prep()||!historyStack.length||modal||drag)return
@@ -363,7 +398,7 @@ function suspendTrip(){
    s=JSON.parse(localStorage.getItem(storageKey))
    if(!s?.live||s.run.seed!==run.seed||s.wave!==wave)throw Error()
    delete s.profile
-  }else s=snapshot()
+  }else s=campSnapshot()
   if(!validate(s))throw Error()
   pausedJourney=s
   return true
@@ -373,8 +408,9 @@ function resumeTrip(){
  const s=pausedJourney
  if(!s||!validate(s))return say('旅程無法載入')
  pausedJourney=null;home=false;job=s.job;prefs.selectedChapter=s.journey.chapter
- reset(false,s.run.stance);applySnapshot(s)
+ reset(false,s.run.stance);restoreCamp(s)
  gold=profile.wallet||0
+ for(const h of historyStack)h.gold=gold
  bagOpen=phase==='shop'&&!bought
  saveGame();renderUI();syncWorld()
  if(s.live)FieldTools.restore(s)

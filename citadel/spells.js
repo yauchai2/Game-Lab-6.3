@@ -23,7 +23,7 @@ function related(s){
  return s.pair&&skills.find(other=>other.i.uid===s.i.mate)
 }
 function proc(s,pos){
- stageStats.combos++
+ stageStats.combos++;Chronicle.observe(s.pair)
  const name=skillPairs.find(p=>p.key===s.pair)?.name
  if(elapsedFight-(s.notice??-3)>1.2){
   s.notice=elapsedFight
@@ -129,7 +129,7 @@ function magic(s,scale=1,anchor,context={used:false},a=manualAim()){
   for(const pet of allies())if(dist(pet,hero)<=s.r)pet.hp=Math.min(pet.max,pet.hp+s.v)
   if(mate&&remainder>0&&hero.guard>0&&hero.shield>0&&hero.shield<hero.shieldMax){
    const n=Math.min(remainder,20,hero.shieldMax-hero.shield)
-   hero.shield+=n;s.healed+=n;proc(s,hero)
+   hero.shield+=n;proc(s,hero)
   }
   effect('burst',hero.x,hero.y,.4,{r:s.r,color});return
  }
@@ -188,6 +188,7 @@ function cast(s,a=manualAim()){
  if(!hero.firstSpell&&active('A04'))cd*=1-Math.min(.8,.4*count('A04'))
  if(!hero.watch&&s.c>=5&&active('R06')){cd-=count('R06');hero.watch=true}
  s.cd=Math.max(.2,cd-(hero.quick15?1.5:0));hero.quick15=false;s.casts++;hero.firstSpell=true
+ Chronicle.cast(s)
  FirstSteps.mark('spell');FirstSteps.echo(s)
  const id=s.i.id
  Schools.cast()

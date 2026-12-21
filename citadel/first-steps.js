@@ -45,7 +45,7 @@ const FirstSteps=(()=>{
    last=''
    return
   }
-  if(!el.hidden&&last&&elapsed-since<1.42&&cue!=='roll'&&cue!=='burst'&&cue!=='spring'&&cue!=='chain'&&cue!=='escape')return
+  if(!el.hidden&&last&&elapsed-since<1.42&&cue!=='roll'&&cue!=='rush15'&&cue!=='break15'&&cue!=='burst'&&cue!=='spring'&&cue!=='chain'&&cue!=='escape')return
   guideButton(cue)
   last=all;since=elapsed;el.hidden=false;el.dataset.cue=cue
   for(const animation of el.getAnimations())animation.cancel()
@@ -175,6 +175,15 @@ const FirstSteps=(()=>{
   if(!roadAt||dist(hero,roadAt)>.26*METRE||busy){roadAt=loc(hero);quiet=elapsed}
   if(busy)progress=elapsed
   if(!leg.active&&!busy&&(profile.clears<=3||currentDetour())){roadLesson(step);return}
+  const tutor=foes.find(m=>(m.chargeLesson||m.guardian15)&&m.charge&&!m.flow)
+  if(tutor&&stageStats.gate?.rush<=2&&dist(h,tutor)<413){
+   show('rush15','',tutor.charge.locked?'現在側移！':'實線一亮，往旁邊走')
+   return
+  }
+  if(foes.some(m=>m.guardian15&&m.open15>elapsedFight+.3)&&!stageStats.gate?.breaks){
+   show('break15',controls('按住 K','蓄力','蓄力'),'重擊破甲')
+   return
+  }
   // Travelling with a roll does not imply that the player knows boss timing.
   if(hazards.some(a=>exposed(h,a))||foes.some(m=>m.charge&&dist(m,h)<262)){
    if(h.dash<=0)show('roll',controls('空白鍵','翻滾','A'),'離開發亮範圍，再反擊')
@@ -260,7 +269,7 @@ const FirstSteps=(()=>{
   let spot=placed?i:null
   let linked=placed&&inventory.find(g=>supports(i,g))
   if(!linked){
-   const plan=planMove([i])
+   const plan=planMove([i],'',true)
    if(!plan?.q)return null
    spot=plan.q
   }

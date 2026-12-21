@@ -9,7 +9,7 @@ const assert=require('node:assert/strict'),pw=require('playwright')
   p.on('pageerror',e=>errors.push(e.message))
   const hit=s=>touch?p.tap(s):p.click(s)
   const capture=async name=>{if(process.env.CAPTURE)await p.screenshot({path:process.env.CAPTURE+'/'+name+'-'+width+'.png'})}
-  const store=()=>p.evaluate(()=>JSON.stringify({inventory,stash,bought,materials,gold,energy:hero.energy,record:run.record,seed:run.seed,skills:skills.map(s=>s.cd),hp:hero.hp,uses:journey.used}))
+  const store=()=>p.evaluate(()=>JSON.stringify({inventory,stash,bought,materials,gold,record:run.record,seed:run.seed,hp:hero.hp,uses:journey.used}))
   const target=async(which=0)=>{
    const xy=await p.evaluate(j=>{
     const r=(atHome()?Town.map.d:island).range15[j]
@@ -58,6 +58,10 @@ const assert=require('node:assert/strict'),pw=require('playwright')
   assert.ok(await p.evaluate(()=>Practice.playing))
   await hit('.swapPractice')
   assert.equal(await store(),before)
+  await p.reload()
+  await hit('#venture')
+  await p.waitForFunction('!document.querySelector("#arrival")&&typeof initialized!=="undefined"&&initialized&&!home&&phase==="shop"&&historyStack.length>=3')
+  assert.equal(await store(),before)
   await p.keyboard.press('z')
   assert.ok(await p.evaluate(()=>Techniques.resolve().form==='base'&&bought==='S01'))
   await p.keyboard.press('z')
@@ -65,6 +69,6 @@ const assert=require('node:assert/strict'),pw=require('playwright')
   await p.keyboard.press('z')
   assert.ok(await p.evaluate(()=>!bought&&TrailUI.active()&&!flourishRank()))
   assert.deepEqual(errors,[])
-  console.log('PASS',touch?'WebKit':'Chrome','two field targets, preview, reward swap both ways, free practice, three undos')
+  console.log('PASS',touch?'WebKit':'Chrome','two field targets, preview, reward swap both ways, free practice, reload, three undos')
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

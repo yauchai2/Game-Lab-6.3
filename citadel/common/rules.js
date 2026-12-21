@@ -292,7 +292,7 @@ function resetBag(n=Voyage.stance()){
  materials={M01:0,M02:1,M03:0,M04:0}
  perks=[];run={rules15:1,radiance:0,kills:0,seconds:0,revived:false,crafts:0,damage:0,record:[],choices:[],cleared:0}
  historyStack=[];marketRoll=0;report=null;bought=null;originalDeals=false
- selected=offer=storeItem=drag=null;Voyage.plant(n)
+ selected=offer=storeItem=drag=null;Voyage.plant(n);Chronicle.resume()
 }
 // One tracked named pair can guide the NEXT restock without replacing the current four offers.
 function trackedRule(){
@@ -314,9 +314,10 @@ function setWish(rule){
  applyWish(rule)
  renderBook(true)
 }
-function applyWish(rule){
+function applyWish(rule,automatic=false){
  if(rule?.path?!eligiblePaths().includes(rule.path):!rule||!usableRule(rule))return
  run.tracked=run.tracked===rule.key?null:rule.key
+ if(!automatic)Chronicle.track(run.tracked?rule:null)
  delete run.wish15
  // Tracking is a preference, independent from undoing a board edit.
  for(const step of historyStack){step.run.tracked=run.tracked;delete step.run.wish15}

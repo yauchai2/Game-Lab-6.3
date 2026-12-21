@@ -240,6 +240,7 @@ function spawnPoint(boss=false){
 function enterClearing(){
  if(leg.active)return
  leg.follow=false;leg.active=true;leg.closedAt=elapsedFight
+ if(hero.resist15){hero.chill=0;hero.immune=Math.max(3,hero.immune);hero.resist15=false}
  for(const m of [...mobs,...landings.map(a=>a.enemy)])Dungeons.boundary(m)
  journey.pin=null
  if(!Crossing.gateway()){

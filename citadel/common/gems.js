@@ -137,6 +137,10 @@ function pathPlan(key,role=job){
 // Use per-instance links here. Two copies of the same spell may have different neighbours.
 function topology(bag){
  const map=new Map()
+ if(typeof Techniques!=='undefined'&&Techniques.enabled()){
+  const t=Techniques.resolve(bag)
+  if(['edge','pair','wing'].includes(t.form))map.set('grip/'+t.id+'/'+t.form,{text:t.title,weight:2})
+ }
  for(const k of Object.keys(pathLinks(bag)))map.set('path/'+k,{text:paths[k][0],weight:32})
  for(const g of bag.filter(skill)){
   const bond=fusion(g,bag)
@@ -156,7 +160,7 @@ function layoutDelta(before,after){
  return [gained.length?'啟動 '+first(gained):'',lost.length?'暫停 '+first(lost):''].filter(Boolean).join('　')
 }
 // Searches one piece only. Do not reorder, consume or auto-socket other pieces.
-function planMove(choices,want=''){
+function planMove(choices,want='',onSkill=false){
  const before=topology(inventory)
  let best
  for(const i of choices){
@@ -172,6 +176,7 @@ function planMove(choices,want=''){
     q.x=x;q.y=y
     const test=other.concat(q)
     if(want&&!pathLinks(test)[want])continue
+    if(onSkill&&!other.some(g=>skill(g)&&supports(q,g,test)))continue
     const after=topology(test)
     const bond=skill(i)&&!i.mate&&Voyage.ready('craft')&&other.some(o=>skill(o)&&!o.mate&&edge(o,q)&&skillPairs.some(r=>r.key===pairKey(o.id,q.id)))
     let score=inside(i)?-Math.hypot(i.x-x,i.y-y)*.012:.25

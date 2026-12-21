@@ -413,3 +413,35 @@ main.inLab #controls #panelControls :is(#boardStats,#go){background:#275f52;colo
 main.inLab #controls #panelControls #go{background:var(--gold);color:var(--forest)}
 main.inLab #controls #panelControls .deal:hover{outline:2px solid var(--gold);box-shadow:none}
 main.inLab #controls #panelControls .hot{border-radius:12px}
+
+/* Optional notes share the existing paper pages. Only one line on the trail. */
+.stitch .stitchChange{font-size:1.06em;color:#116653;font-weight:800}
+.inn8 details.folio15,.evidence15 details{padding:8px 0;border-bottom:1px solid #b0864a50}
+.inn8 .folio15 summary,.evidence15 summary,.wishTrail,.undiscovered15{display:flex;align-items:center;gap:9px;flex-wrap:wrap;line-height:1.45}
+.inn8 .folio15 summary,.evidence15 summary{cursor:pointer;min-height:42px;list-style:none}
+.inn8 summary::-webkit-details-marker,.evidence15 summary::-webkit-details-marker{display:none}
+.inn8 .folio15 summary:after,.evidence15 summary:after{content:'›';font-size:20px;font-weight:800;line-height:1}
+.inn8 .folio15[open] summary:after,.evidence15 details[open] summary:after{transform:rotate(90deg)}
+.inn8 .folio15 summary small,.evidence15 summary small{margin-left:auto;font-size:.86em}
+.inn8 .folio15 summary span,.wishTrail span{display:inline-flex;isolation:isolate}
+.inn8 .folio15 summary img,.wishTrail img,.undiscovered15 img,.evidence15 img{width:34px;height:34px;object-fit:contain}
+.inn8 .folio15 summary img+img,.wishTrail img+img{margin-left:-6px}
+.inn8 .folio15 p,.evidence15 p{margin:.25em 0;font-size:.94em}
+.inn8 .folio15 button{margin:8px 0 0}
+.inn8 .folio15 button[aria-pressed=true],.wishTrail button[aria-pressed=true]{background:#176d56;color:#fffbe2}
+.undiscovered15{padding:14px 0;gap:3px}
+.undiscovered15 img{filter:brightness(0);opacity:.24}
+.undiscovered15 small{margin-left:auto}
+.evidence15{margin:0 auto 14px;max-width:100%;text-align:start}
+.evidence15>small{display:block;margin:8px 0}
+.wishTrail{margin:16px 0;padding:12px 0;border-block:1px solid #aa743950}
+.wishTrail small{flex-basis:100%;text-align:left}
+.wishTrail button{margin-left:auto}
+main[data-reading] #finish .endText>small.playResult{font-size:16px;letter-spacing:0;color:#fff3a3}
+@media(hover:hover){.inn8 .folio15 summary:hover,.evidence15 summary:hover{color:#0a755d}}
+@media(max-width:420px){
+ .inn8:has(.folio15) nav{gap:4px}
+ .inn8:has(.folio15) nav button{font-size:14px;white-space:normal;min-width:0}
+ .inn8 .folio15 summary,.evidence15 summary,.wishTrail{gap:5px;font-size:14px}
+ .inn8 .folio15 summary img,.wishTrail img,.undiscovered15 img,.evidence15 img{width:26px;height:26px}
+}

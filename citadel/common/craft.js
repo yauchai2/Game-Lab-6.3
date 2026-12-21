@@ -64,6 +64,11 @@ function findCrafts(tab,focus=null){
    let unavailable=fee&&materials[fee[0]]<fee[1]?'缺'+db[fee[0]].name:''
    if(rule.key==='brew'&&!vacancy({id:'C01',r:0})&&!stash.includes(null))unavailable='沒有空位'
    if(tab===1&&items.some(i=>i.cut))unavailable='先取下鑲石'
+   if(tab===1&&rule.out&&Techniques.enabled()&&items.includes(handPiece())){
+    const rest=inventory.filter(i=>!items.includes(i))
+    const product=vacancy({id:rule.out,r:0,l:Math.max(...items.map(i=>i.l))},rest,items[0])
+    if(!handPiece(product?rest.concat(product):rest))unavailable=product?'先換武器架式，保留一件主武器':'先騰空間放入新武器'
+   }
    if(rule.out&&!vacancy({id:rule.out,r:0},inventory.filter(i=>!items.includes(i)))&&!stash.includes(null))unavailable='沒有空位'
    list.push({tab,rule,items,fee,reason:unavailable})
   }
@@ -117,6 +122,7 @@ function performCraft(e){
   if(source)Object.assign(result,{origin:source.origin,plus:source.plus,mods:[...source.mods]})
  }
  if(stamp&&gear(result))result.stamp=stamp
+ Chronicle.made(e.rule)
  if(run.tracked===e.rule.key)run.tracked=null
  run.crafts++
  FirstSteps.mark('forge')

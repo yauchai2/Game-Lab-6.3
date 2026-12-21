@@ -214,7 +214,7 @@ const Quartermaster=(()=>{
   if(run.tracked&&run.tracked!==pin)return
   const target=goal()
   if(target&&run.tracked!==target.key){
-   applyWish(target);pin=run.tracked
+   applyWish(target,true);pin=run.tracked
    return target.name
   }
  }

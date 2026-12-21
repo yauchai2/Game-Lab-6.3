@@ -482,11 +482,14 @@ function renderFinish(){
    node('b',row,Foundry.title(q))
    node('small',row,'永久收藏 · 回城可裝備　'+Foundry.lines(q))
   }else node('b',row,report?.converted?'已換成 '+report.converted+' 琥珀':'下次取得收藏的機率提升')
- }else if(back)node('small',content,'可回到本區開戰前，每趟一次。')
+ }else if(Retry.valid(run.fellTo?.drill))node('small',content,run.fellTo.drill.hint)
+ else if(back)node('small',content,'可回到本區開戰前，每趟一次。')
+ if(win&&Chronicle.note(report,true))node('small',content,Chronicle.note(report,true),'playResult')
  const ft=node('footer',content)
  button(ft,'戰報',()=>openModal('stats'),'teal')
  button(ft,'回城',()=>Town.back(true),win?'green':'soft')
  if(!win){
+  if(Retry.valid(run.fellTo?.drill))button(ft,'練這招',Retry.open,'soft').id='drill15'
   if(back)button(ft,'重試本區',WayCamp.restore,'green').id='returnToCamp'
   else button(ft,'再試一次',()=>{home=true;reset(false);start()},'green')
  }else{
@@ -691,6 +694,8 @@ function showWaveLog(page,n){
  textLine(n,'擊退 '+r.kills+' 名敵人　·　耗時 '+round(r.seconds)+' 秒　·　受傷 '+Math.round(r.taken)+'　·　金幣 +'+r.gold,'total')
  textLine(n,'精準格擋 '+(r.parries||0)+' 次　·　流派 '+(r.paths||0)+' 次　·　融合 '+r.combos+' 次　·　奧義 '+(r.bursts||0)+' 次','total')
  textLine(n,'回復 '+Math.round(r.healed||0)+' 生命　·　護盾吸收 '+Math.round(r.absorbed||0)+'　·　成功格擋 '+(r.guards||0)+' 次'+(r.reflects?'　·　反彈 '+r.reflects+' 次':''),'total')
+ Chronicle.detail(n,r)
+ if(ended()&&idx===list.length-1)Chronicle.prompt(n)
  for(const s of reportLines(r)){
   const row=node('div',n,null,'damageBar'+(!s.casts?' technique':''))
   textLine(row,spellReport(s))

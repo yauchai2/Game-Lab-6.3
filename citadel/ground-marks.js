@@ -81,11 +81,18 @@ const GroundMarks=(()=>{
    const {start,end,wind,t}=m.charge,a=Math.atan2(end.y-start.y,end.x-start.x),l=dist(start,end)
    const r=m.k===3?53:35,u=t/wind
    c.translate(start.x,start.y);c.rotate(a)
-   rounded(c,-r,-r,l+r*2,r*2,r,'#d4190785')
-   c.strokeStyle='#ffe6af';c.lineWidth=4;c.stroke()
+   const tracking=m.charge.lesson&&!m.charge.locked
+   if(tracking)c.setLineDash([15,9])
+   rounded(c,-r,-r,l+r*2,r*2,r,tracking?'#ea750651':'#d4190785')
+   c.strokeStyle=m.charge.locked?'#fff6d1':'#ffe6af';c.lineWidth=m.charge.locked?6:4;c.stroke()
+   c.setLineDash([])
+   if(m.charge.locked)for(const s of [-1,1]){
+    line(c,{x:l-14,y:s*r},{x:l+11,y:s*(r-14)},'#fff6d1',6)
+    line(c,{x:10,y:s*r},{x:-15,y:s*(r-14)},'#fff6d1',6)
+   }
    line(c,{x:0,y:0},{x:l*u,y:0},'#ff38129c',r*1.69)
    for(let i=20;i<l-11;i+=53){
-    const x=i+u*21
+    const x=i+(prefs.motion?u*21:0)
     for(const sign of [-1,1])line(c,{x:x-14,y:sign*r*.53},{x,y:0},'#fff1a0',5)
    }
   }
@@ -97,7 +104,13 @@ const GroundMarks=(()=>{
   const t=Math.min(1,a.age/a.warning),fall=Math.max(0,(a.age-a.warning)/a.show)
   const boss=m.k===3,wide=boss?97:m.elite?62:45
   const r=wide*(prefs.motion?.63+.37*(1-(1-t)**3)+.29*fall:1)
-  c.save();c.translate(m.x,m.y)
+  c.save()
+  if(a.entry15){
+   c.lineCap='round';c.globalAlpha=bound(Math.min(t*5,1-fall*fall),0,1)
+   line(c,m,a.entry15,'#8b1a1f82',28)
+   c.setLineDash([11,9]);line(c,m,a.entry15,'#ffe79f',4);c.setLineDash([])
+  }
+  c.translate(m.x,m.y)
   c.globalAlpha=bound(Math.min(t*5,1-fall*fall),0,1)
   c.beginPath();c.arc(0,0,r,0,TAU)
   c.lineWidth=boss?7:4;c.strokeStyle=boss?'#9a2341':'#844325';c.stroke()

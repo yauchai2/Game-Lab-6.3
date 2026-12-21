@@ -22,8 +22,9 @@ function enterLab(){
 }
 function exitLab(){
  if(!lab)return
- const {real,history}=lab;bagOpen=lab.bagOpen;lab=null
+ const {real,history,replay}=lab;bagOpen=lab.bagOpen;lab=null
  resetField();applySnapshot(real);historyStack=history
+ if(replay){playMove('A07','SE');renderUI();return}
  playMove(atCamp()?'A01':'B06','E')
  $('toast').hidden=true;renderUI();say(home?'已返回風渡城':'已返回第 '+wave+' 區')
 }

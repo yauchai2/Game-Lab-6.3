@@ -104,6 +104,7 @@ const Voyage=(()=>{
   if(p.schools9!=null&&!pairs(p.schools9,([k,n])=>Object.hasOwn(guild,k)&&nat(n)&&n<5))return false
   if(p.thread8!=null&&!pairs(p.thread8,([k,n])=>Object.hasOwn(guild,k)&&nat(n)&&n<=5))return false
   if(p.discovered8!=null&&(!Array.isArray(p.discovered8)||p.discovered8.length>12||!p.discovered8.every(id=>Object.hasOwn(cuts,id))))return false
+  if(!Chronicle.valid(p))return false
   if(p.pinned8!=null&&!p.discovered8?.includes(p.pinned8))return false
   if(p.display8!=null&&(!nat(p.display8)||p.display8>=5))return false
   if(p.focus8!=null&&!['','W','A','R','G','S','T'].includes(p.focus8))return false
@@ -168,6 +169,11 @@ const Voyage=(()=>{
   return fit(0)?placed:null
  }
  function standard(k=job,n=run.stance,p=profile){
+  // The second expansion adds a column on the left. Reserve its corner for
+  // the 2×2 shortbow in either split layout, without moving saved gear.
+  if(k==='ranger'&&n===0&&rank(p)<2)return [
+   {id:'W19',x:2,y:3,r:1},{id:'G22',x:3,y:2,r:0},{id:'C01',x:5,y:4,r:0}
+  ]
   const group=guild[k].signature
   const primary=k==='knight'?[0,2,1][n]:n
   for(const id of new Set([group[primary],...group])){

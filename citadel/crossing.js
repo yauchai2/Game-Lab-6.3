@@ -55,7 +55,11 @@ const Crossing=(()=>{
     m.elite=true;m.hp=m.max=Math.round(m.max*1.65)
     m.sprint=.15;m.chargeLesson=true;m.cast=99
    }
-   if(kind==='flanks')landings.at(-1).warning=.95
+   if(kind==='flanks'){
+    const a=landings.at(-1)
+    a.warning=.95
+    a.entry15=castSpot(m,{x:v.x,y:v.y},123)
+   }
    if(kind==='rear'&&type===10){m.stand15=1.4;m.cast=1.45}
   }
  }
@@ -84,10 +88,14 @@ const Crossing=(()=>{
  }
  function posture(m,amount=1){
   if(!m.guardian15||m.hp<=0||m.rest15>elapsedFight)return
+  m.chip15=elapsedFight
   m.cracks15=(m.cracks15||0)+amount
   if(m.cracks15<3){sparkle(m.x,m.y-61,'#ffda81',3);return}
   m.cracks15=0;m.breakUntil=elapsedFight+1.65;m.rest15=elapsedFight+6
   m.stun=Math.max(m.stun,1.65);m.wind=m.flow=m.charge=null
+  m.open15=m.breakUntil;m.chase15=0
+  hazards=hazards.filter(a=>a.m!==m)
+  droplets=droplets.filter(p=>p.m!==m)
   stageStats.gate.breaks++
   effect('combo',m.x,m.y-127,.78,{str:'破防',color:'#ffe763'});sound('stagger')
  }
@@ -101,7 +109,10 @@ const Crossing=(()=>{
   Object.assign(c,aim(m))
   if(c.t>=c.wind-.35){
    c.locked=true
-   if(prefs.motion)sparkle(m.x,m.y-60,'#ffc465',3)
+   if(prefs.motion){
+    sparkle(m.x,m.y-60,'#ffc465',3)
+    for(const side of [-1,1])dust(m.x-c.aim.x*21+c.aim.y*side*14,m.y-c.aim.y*21-c.aim.x*side*14)
+   }
    sound('snap',m.x)
   }
  }
@@ -112,10 +123,15 @@ const Crossing=(()=>{
   posture(m)
  }
  function recover(m,seconds){
-  m.cool=seconds;m.stun=seconds;m.open15=elapsedFight+seconds
+  m.cool=seconds;m.stun=Math.max(m.stun,seconds);m.open15=Math.max(m.open15||0,elapsedFight+seconds)
  }
  function guard(m,dt){
   if(m.stand15>0){m.stand15-=dt;return true}
+  if(m.chargeLesson&&!m.taught15&&!m.charge&&!m.wind){
+   if(dist(m,hero)>112&&dist(m,hero)<294&&clearShot(m,hero,.3)){
+    m.taught15=true;startRush(m);return true
+   }
+  }
   if(!m.guardian15)return false
   if(m.watch15>0){m.watch15-=dt;return true}
   if(!m.enraged&&m.hp<=m.max*.5){
@@ -136,7 +152,7 @@ const Crossing=(()=>{
   }
   const r=dist(m,hero)||1
   if(r<=touchRange(m)&&m.cool<=0){
-   m.wind={left:.85,duration:.85,aim:direction(hero.x-m.x,hero.y-m.y)}
+   m.visible15=null;m.swing15=.85;m.wind={left:.85,duration:.85,aim:direction(hero.x-m.x,hero.y-m.y)}
    stageStats.gate.sweeps++
   }else if(r>112&&r<380&&m.cool<=0&&(m.next15==='rush'||m.chase15>1.8)&&clearShot(m,hero,.3)){
    m.chase15=0;startRush(m)
@@ -155,12 +171,17 @@ const Crossing=(()=>{
   if(!m.guardian15)return
   remaining=0
   leg.reserve15=0
-  hazards=[];droplets=[]
+  hazards=[];droplets=[];landings=[]
+  // The escort retreats. No credit, coin or secondary on-kill reaction.
   for(const o of mobs){
    o.wind=o.charge=o.draw=o.flow=null
-   o.stun=Math.max(o.stun,.8)
+   if(o===m||o.hp<=0)continue
+   if(prefs.motion)effect('vanish',o.x,o.y,.26,{body:o})
+   o.hp=0
   }
-  hero.inv=Math.max(hero.inv,.8)
+  mobs=[]
+  if(hero.steps15)hero.steps15.queue=[]
+  hero.inv=Math.max(hero.inv,1.1)
  }
  return {opening,gateway,reinforce,pillars,posture,lock,wall,recover,guard,stagger,finish}
 })()

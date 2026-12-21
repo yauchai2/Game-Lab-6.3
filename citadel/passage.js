@@ -238,6 +238,7 @@ window.TrailUI=(()=>{
    textLine(read,first?
     usingPad?'方向鍵選擇 · A 拾取':touchMode()?'點選預覽 · 再點拾取':'1–4 預覽 · Enter 拾取':'選一件','takeOne')
    if(first)textLine(read,'戰利品限本趟 · 最終首領可掉落永久收藏','lifetime')
+   else if(Chronicle.note(report,true))textLine(read,Chronicle.note(report,true),'lifetime')
    else if(nextFlourish())textLine(read,'任選皆得 · '+nextFlourish(),'lifetime')
   }
  }
