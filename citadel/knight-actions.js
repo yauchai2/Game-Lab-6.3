@@ -259,7 +259,7 @@ function action(code,aim,queued=false){
  if(s){
   playAimed(s.form==='T09'?'E04':s.i.id==='G07'||s.i.id==='G08'?'E03':s.r?'E02':'E01',a)
   anim.spell=s
-  sound(SpellStage.owns(s)?(s.i.id==='G01'?'fireDraw':'arcDraw'):'cast',h.x)
+  sound(SpellStage.owns(s)?SpellSound.draw(s.i.id):'cast',h.x)
   return
  }
  switch(code){

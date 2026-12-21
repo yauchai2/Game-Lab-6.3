@@ -8,7 +8,12 @@ const SpellStage=(()=>{
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  const traces=[]
  let serial=0,world,quiet
- function owns(s){return s&&s.form!=='T09'&&(s.i?.id==='G01'||s.i?.id==='G04')}
+ const palette={G01:0xff740c,G04:0xbc64ff,G06:0xff7952,G12:0x81efff,G24:0x5efad9}
+ function owns(s){return s&&s.form!=='T09'&&Object.hasOwn(palette,s.i?.id)}
+ function spark(color){
+  for(const id in palette)if(magicColors[id]===color)return true
+  return false
+ }
  function projectile(p){return p.id==='G01'||p.id==='G04'&&p.orbit}
  function reset(){traces.length=0;serial=0}
  function tick(dt){
@@ -18,7 +23,9 @@ const SpellStage=(()=>{
  }
  function add(kind,life,data){
   if(traces.length>=96)traces.shift()
-  traces.push({kind,t:0,life,seed:++serial,...data})
+  const f={kind,t:0,life,seed:++serial,...data}
+  traces.push(f)
+  return f
  }
  function at(p,h){
   const x=p.x/METRE,z=p.y/METRE
@@ -26,8 +33,9 @@ const SpellStage=(()=>{
  }
  // Take the point on the rig at the release key, independent of rendering rate.
  function muzzle(){
-  if(anim?.id!=='E01'||!owns(anim.spell))return at(hero,1.12)
-  const tip=vec(),d=Knight.sample('E01',anim.dir,5,0,job,discipline().id,tip)
+  if(!owns(anim?.spell)||!['E01','E02'].includes(anim.id))return at(hero,1.12)
+  const index=anim.id==='E01'?5:7
+  const tip=vec(),d=Knight.sample(anim.id,anim.dir,index,0,job,discipline().id,tip,anim.spell.i.id)
   const k=Players3D.heroScale,s=k*3.43/256
   return at(hero,.014).addScaledVector(tip,k).add(vec(s*d[190],s*d[189]/.79,s*d[191]/.62))
  }
@@ -152,13 +160,35 @@ const SpellStage=(()=>{
      float s=1.-smoothstep(.65,1.,w);
      c*=s*(1.-.41*d*d);
      c.rgb*=flame;
-    }else{
+    }else if(mode<7.5){
      // Continuous ionised sheath. Keep the central filament brighter than
      // the glow at the edge, even against a sunny patch of grass.
      float s=1.-smoothstep(.08,1.,w);
      vec3 voltage=mix(vec3(.64,.3,1.),vec3(1.,1.,1.),1.-smoothstep(.24,.67,w));
      c*=s;
      c.rgb*=voltage;
+    }else if(mode<8.5){
+     float q=w+.65*uv.x;
+     vec3 fire=mix(vec3(1.,.36,.29),vec3(1.,.63,.42),1.-smoothstep(.53,1.04,q));
+     fire=mix(fire,vec3(1.,.92,.59),1.-smoothstep(.37,.74,q));
+     c.rgb*=fire;
+     c*=1.-smoothstep(.81,1.,w);
+    }else if(mode<9.5){
+     // Fold the plane into six sectors. Each tapered arm has a single
+     // crystal barb, a blue bevel, and a small bright facet near its tip.
+     vec2 p=abs(uv);
+     p=p.y>p.x*.57735?abs(mat2(.5,-.8660254,.8660254,.5)*p):p;
+     float spine=p.y-.075-.064*smoothstep(.62,.89,p.x);
+     float barb=max(abs(p.y-.77*(p.x-.34))-.059,abs(p.x-.517)-.207);
+     float d=max(min(spine,barb),r-.91+.64*p.y);
+     d=min(d,r-.223);
+     float aa=min(.108,.62*fwidth(d));
+     c.rgb*=mix(vec3(.31,.82,1.),vec3(.995,1.,1.),1.-smoothstep(-.088,.007,d));
+     c*=1.-smoothstep(-aa,.036+aa,d);
+    }else{
+     float s=1.-smoothstep(.16,1.,r);
+     c.rgb*=.91+.13*uv.y;
+     c*=s;
     }
     gl_FragColor=c;
    }`
@@ -186,16 +216,18 @@ const SpellStage=(()=>{
   quad(p,length*1.23,width*2.5,angle,c,a*.43,0,1)
   quad(p,length,width,angle,c,a,.83,2)
  }
- function light(p,energy){
-  if(quiet||Math.abs(energy)<.02)return
-  const {uSpells:l,uSpellCount:n}=world.uniform
+ function light(p,energy,hue=energy<0?0x9147ff:0xff5e08){
+  energy=Math.abs(energy)
+  if(quiet||energy<.02)return
+  const {uSpells:l,uSpellCount:n,uSpellHue:c}=world.uniform
   let i=n.value
   if(i===4){
    i=0
-   for(let k=1;k<4;k++)if(Math.abs(l.value[k].w)<Math.abs(l.value[i].w))i=k
-   if(Math.abs(l.value[i].w)>Math.abs(energy))return
+   for(let k=1;k<4;k++)if(l.value[k].w<l.value[i].w)i=k
+   if(l.value[i].w>energy)return
   }else n.value++
   l.value[i].set(p.x,p.y,p.z,energy)
+  c.value[i].set((hue>>16)/255,((hue>>8)&255)/255,(hue&255)/255)
  }
  // A centreline is in 3D, the band expands perpendicular to the view and
  // tangent. A shared normal at each knot avoids cracks through a sharp turn.
@@ -399,19 +431,29 @@ const SpellStage=(()=>{
    flare(q,a,size*.88+radius*.82,radius*.74,arc?0xfffaff:0xfffbbc,fade)
   }
  }
+ // Arbitrarily oriented surfaces use a triangle strip with shared colours
+ // along each edge. A repeated corner is a triangle (rocks, leaves, tips).
+ function patch(a,b,c,d,base,outer,alpha=1,end=alpha,cover=1){
+  if(count>=capacity)return
+  vertex(a.x,a.y,a.z,base,alpha,cover,0,0,0);vertex(b.x,b.y,b.z,outer,end,cover,0,0,0)
+  vertex(c.x,c.y,c.z,base,alpha,cover,0,0,0);vertex(d.x,d.y,d.z,outer,end,cover,0,0,0)
+ }
+ const area=createAreaSpells({vec,mix,sat,soft,noise,traces,add,at,muzzle,quad,glow,flare,light,band,point,patch,eye,up,east})
  function charge(){
-  if(quiet||anim?.id!=='E01'||anim.index>=5||!owns(anim.spell))return
+  if(quiet||!owns(anim?.spell))return
+  const release=anim.id==='E01'?5:7
+  if(anim.index>=release)return
   const actor=world.players.hero
   const p=actor.spellTip.clone().multiplyScalar(actor.scale.x).add(actor.position)
-  const u=soft(anim.t*4),arc=anim.spell.i.id==='G04'
-  const hue=arc?0xbc64ff:0xff740c
-  light(p,(arc?-.7:.7)*u)
+  const u=soft(anim.t*20/release),id=anim.spell.i.id,arc=id==='G04'
+  const hue=palette[id],cold=id==='G12'||id==='G24'
+  light(p,.7*u,id==='G01'?0xff5e08:arc?0x9147ff:hue)
   glow(p,1.08*u,hue,.75*u)
-  quad(p,.18*u,.18*u,0,arc?0xfff6ff:0xffffac,u,1,5)
+  quad(p,.18*u,.18*u,0,cold?0xf1ffff:arc?0xfff6ff:0xffffac,u,1,5)
   for(let i=0;i<5;i++){
    const a=u*2+i*TAU/5,r=.88*(1-u)+.11
    const v=p.clone().addScaledVector(east,Math.cos(a)*r).addScaledVector(up,Math.sin(a)*r)
-   flare(v,a+.56,.133,.034,arc?0xf5caff:0xffd66a,Math.sin(u*PI))
+   flare(v,a+.56,.133,.034,cold?0xb3ffff:arc?0xf5caff:0xffd66a,Math.sin(u*PI))
   }
  }
  function prepare(w){
@@ -419,6 +461,7 @@ const SpellStage=(()=>{
   w.uniform.uSpellCount.value=0
   if(phase!=='fight')return
   eye.set(0,w.sn,w.cs);up.set(0,w.cs,-w.sn)
+  area.prepare(quiet)
   charge()
   for(const f of traces){
    if(f.kind==='gate')gate(f)
@@ -437,5 +480,5 @@ const SpellStage=(()=>{
   gl.autoClear=false
   try{gl.render(scene,w.camera)}finally{gl.autoClear=clear}
  }
- return {owns,projectile,reset,tick,launch,link,track,strike,finish,prepare,render}
+ return {owns,spark,area,projectile,reset,tick,launch,link,track,strike,finish,prepare,render}
 })()

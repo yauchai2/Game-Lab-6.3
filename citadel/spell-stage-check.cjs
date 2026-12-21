@@ -33,6 +33,7 @@ const file=p=>require('node:url').pathToFileURL(path.resolve(p)).href
     }
     sound=(type,x)=>{calls.push([type,frame]);old(type,x)}
     function scene(id,sites,extra={}){
+     job=id==='G24'?'ranger':'mage'
      Object.assign(hero,{hp:87,shield:0,guard:0,paths:{},school:null,chargePips:0,glide:null,bloom:null,ray:null,river:false,flash:0,inv:0,dir:'E'})
      clearActions();Contact.reset()
      run.stance=0;fx=[];tasks=[];bolts=[];landings=[];hazards=[];mobs=[];clearing=combo=cameraKick=hitPause=0
@@ -67,19 +68,33 @@ const file=p=>require('node:url').pathToFileURL(path.resolve(p)).href
      const hits=[]
      let lastHp=mobs.map(m=>m.hp)
      action(0,options.aim||aim)
-     for(let j=1;j<=240;j++){
+     const area=id==='G06'||id==='G12'||id==='G24'
+     const samples=area?[9,14,22,29,33,39,45,46,49,63,88,151,294,317,361]:[8,13,17,29,36]
+     const origin=loc(hero)
+     for(let j=1;j<=(area?720:240);j++){
+      if(options.move&&j>40&&j<112)hero.x+=METRE/60
       step()
+      if(options.detonate===j){
+       if(!s.mine)throw Error('no mine '+key)
+       detonate(s)
+      }
       mobs.forEach((m,i)=>{
        if(m.hp!==lastHp[i])hits.push([frame,i,+(lastHp[i]-m.hp).toFixed(3)])
        lastHp[i]=m.hp
       })
-      if([8,13,17,29,36].includes(j))draw()
+      if(samples.includes(j)||options.detonate&&samples.includes(j-options.detonate))draw()
+      if(check&&options.move&&j===86){
+       const z=s.zones[0]
+       if(z.center!==hero||z.center.x<=origin.x)throw Error('moving aura')
+       if(mobs.some(m=>m.frozen>0))throw Error('aura froze an enemy on dry land')
+      }
      }
      const before=draws
      draw()
      if(check&&(draws!==before||world3D.uniform.uSpellCount.value!==0))throw Error('stale FX '+key)
      if(check&&(!before||(!options.quiet&&!lighting)||options.quiet&&lighting))throw Error('render '+key+' '+before+' '+lighting)
-     rows.push({key,hits,casts:s.casts,damage:+s.damage.toFixed(3),remaining:bolts.length,cd:s.cd})
+     rows.push({key,hits,casts:s.casts,damage:+s.damage.toFixed(3),remaining:bolts.length+tasks.length+s.zones.length,cd:s.cd})
+     Object.assign(hero,origin)
      return calls.slice()
     }
     const fire=castCase('direct','G01',[[5,0],[6.4,0]])
@@ -106,6 +121,17 @@ const file=p=>require('node:url').pathToFileURL(path.resolve(p)).href
     const behind=[[wall.x*8.6,wall.y*8.6]]
     const wallSound=castCase('wall','G01',behind,{}, {aim:wall})
     castCase('wall arc','G04',behind,{}, {aim:wall})
+    const areas={G06:[[4.63,-.96],[5.71,1.17],[5,2.5]],G12:[[-2.23,1.1],[2.2,-1.32],[2.17,1.46],[3.7,1.5]],G24:[[3.8,-.68],[6.17,-1.26],[5.16,1.43],[7.76,0]]}
+    const audio={}
+    for(const [id,sites] of Object.entries(areas)){
+     audio[id]=castCase(id,id,sites)
+     castCase(id+' reduced',id,sites,{},{quiet:true})
+     castCase(id+' echo',id,sites,{echo:true})
+     castCase(id+' empty',id,[])
+     castCase(id+' remote',id,sites,{form:'T03'},{detonate:54})
+    }
+    castCase('footwork','G12',areas.G12,{},{move:true})
+    castCase('trail','G12',areas.G12,{form:'T04'})
     if(check){
      // Save an in-flight shot through the real checkpoint graph.
      scene('G01',[[5,0]]);action(0,aim)
@@ -121,12 +147,27 @@ const file=p=>require('node:url').pathToFileURL(path.resolve(p)).href
      for(let j=0;j<27;j++)step()
      draw()
      if(mobs[0].hp!==1160)throw Error('restored hit')
+     // Preserve the hero reference and remaining ticks of a moving zone.
+     scene('G12',[[1,0]]);action(0,aim)
+     for(let j=0;j<86;j++)step()
+     draw()
+     const saved=skills[0].zones[0],life=saved.life
+     if(saved.center!==hero||mobs[0].hp!==1160)throw Error('pre-save aura')
+     FieldTools.save();loadGame();FieldTools.restore()
+     const aura=skills[0].zones[0]
+     if(modal!=='recover'||aura===saved||aura.center!==hero||aura.life!==life)throw Error('restored aura')
+     $('recoverGo').click()
+     const lastDraws=draws
+     draw()
+     if(draws!==lastDraws+1)throw Error('missing restored disc')
+     for(let j=0;j<245;j++)step()
+     if(mobs[0].hp!==1100||skills[0].zones.length)throw Error('restored pulses')
      // Render across the state transition without ticking any stale particles.
      Contact.reset();SpellStage.prepare(world3D)
      if(world3D.uniform.uSpellCount.value)throw Error('stale light')
     }
     sound=old;gl.render=render
-    return {rows,fire,arc,miss,wallSound,errors}
+    return {rows,fire,arc,miss,wallSound,errors,audio}
    },check)
    await page.close()
    assert.deepEqual(errors,[])
@@ -134,6 +175,7 @@ const file=p=>require('node:url').pathToFileURL(path.resolve(p)).href
   }
   const r=await run(process.env.URL||file(path.join(__dirname,'index.html')),true)
   console.log(r.rows.map(x=>[x.key,x.damage]))
+  console.log(r.audio)
   assert.equal(r.errors,0)
   assert(r.rows.every(v=>v.casts===1&&!v.cd&&!v.remaining))
   assert.equal(r.rows[0].damage,40)
@@ -146,6 +188,19 @@ const file=p=>require('node:url').pathToFileURL(path.resolve(p)).href
   assert.deepEqual(r.arc.filter(e=>e[0].startsWith('zap')).map(e=>e[0]),['zap0','zap1','zap2'])
   assert(!r.miss.some(e=>e[0].startsWith('zap')))
   assert(r.wallSound.some(e=>e[0]==='fireWall')&&!r.wallSound.some(e=>e[0]==='fireHit'))
+  const hitsFor=id=>r.rows.find(x=>x.key===id).hits
+  for(const [id,ticks,targets,value] of [['G06',1,2,110],['G12',5,3,20],['G24',3,3,32]]){
+   const hits=hitsFor(id)
+   assert.equal(hits.length,ticks*targets,id)
+   assert.equal(new Set(hits.map(x=>x[0])).size,ticks)
+   assert(hits.every(x=>x[2]===value&&x[1]<targets))
+   assert.deepEqual(hitsFor(id+' reduced'),hits)
+   assert.deepEqual(hitsFor(id+' empty'),[])
+  }
+  assert.deepEqual(r.audio.G06.filter(e=>e[0]==='rockHit').map(e=>e[1]),[hitsFor('G06')[0][0]])
+  assert.deepEqual(r.audio.G12.filter(e=>/^ice(Open|Ripple[0-2])$/.test(e[0])).map(e=>e[1]),[...new Set(hitsFor('G12').map(x=>x[0]))])
+  assert.equal(r.audio.G12.filter(e=>e[0]==='iceClose').length,1)
+  assert.deepEqual(r.audio.G24.filter(e=>e[0].startsWith('gust')).map(e=>e[1]),[...new Set(hitsFor('G24').map(x=>x[0]))])
   if(process.env.BASELINE){
    const original=await run(file(process.env.BASELINE),false)
    assert.deepEqual(r.rows,original.rows)

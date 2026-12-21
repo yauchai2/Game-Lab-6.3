@@ -89,7 +89,7 @@ const Tailor=(()=>{
   }
   return vec().fromArray(hull,at).applyQuaternion(rot)
  }
- function fit(src,id,dir,time,role,name,tipOut){
+ function fit(src,id,dir,time,role,name,tipOut,spellId){
 
   const a=new Float32Array(196);a.set(src)
   const p=j=>vec().fromArray(a,j*8)
@@ -200,9 +200,11 @@ const Tailor=(()=>{
    const power=clamp(Math.max(hold,soft((t+1)/Math.max(1,hit||3))*soft((.84-f)/.96)*h))
    const pull=cross?.18*power:(small?.398:.61)*power
    const recoil=hit===undefined?0:Math.exp(-2*(f-.714)*(f-.714))
-   const lift=.137*focus+.056*breath+.044*step-.083*recoil
+   // Elevate the bow and nock together during the one skyward draw.
+   const loft=spellId==='G24'&&id==='E02'?focus:0
+   const lift=.137*focus+.056*breath+.044*step-.083*recoil+.246*loft
    const aim=Math.max(focus,hold),restAngle=1-aim
-   const r=orient(cross?.157:+.054*restAngle-.025+.023*breath, (cross?.274:.821)*restAngle-.143*recoil-.487*cheer,(cross?.618:1.365)*restAngle-.02*focus)
+   const r=orient(cross?.157:+.054*restAngle-.025+.023*breath, (cross?.274:.821)*restAngle-.143*recoil-.487*cheer-.68*loft,(cross?.618:1.365)*restAngle-.02*focus)
    const hand=pos(.767+.14*aim-.091*recoil-.105*guard,(cross?.38:.569)+.272*restAngle-(cross?.293:.418)*aim-.19*guard,-.144+lift-.121*restAngle+.117*guard+.261*cheer)
    hand.lerp(left,down)
    let tail=cross?offset(hand,r,-.407,0,.151):small?offset(hand,r,-.455-pull,-.079,.081):offset(hand,r,-.211-pull,-.249,.075)
@@ -234,10 +236,12 @@ const Tailor=(()=>{
   }else if(role==='mage'){
    const book=name==='codex',orb=name==='orb',float=.046*Math.sin(clock+.74)
    const gesture=focus*seq,swish=soft((f+1.65)/2.2)*focus
-   const high=Math.max(hold,wind,cheer)
-   const r=book?orient(.078,.439-.232*gesture,.32+.064*breath):orb?orient(.31+clock,-1.33+.992*gesture-.163*high,-.05):orient(-.184*(1-focus),-1.111+1.026*swish-.307*high+.07*step,-1.759+1.732*focus)
+   const summon=id==='E02'&&spellId==='G06'?focus:0
+   const lower=id==='E02'&&spellId==='G12'?focus*seq:0
+   const high=Math.max(hold,wind,cheer,summon*.68)
+   const r=book?orient(.078,.439-.232*gesture,.32+.064*breath):orb?orient(.31+clock,-1.33+.992*gesture-.163*high,-.05):orient(-.184*(1-focus),-1.111+1.026*swish-.307*high+.07*step-.708*summon+.58*lower,-1.759+1.732*focus)
    const hand=book?pos(.693+.16*gesture,-.233,-.202+float+.236*high):
-    pos(.418+.49*gesture-.156*high,-.951+.55*gesture,-.258+.454*high+.331*gesture+float+.088*step)
+    pos(.418+.49*gesture-.156*high+.297*summon,-.951+.55*gesture-.21*summon,-.258+.454*high+.331*gesture+float+.088*step-.228*lower)
    const other=book?offset(hand,r,.153,.387,-.043):pos(.387+.35*gesture+.179*guard,.557-.115*gesture,-.381+.41*gesture+.439*guard+.063*breath+.633*cheer)
    hand.lerp(right,down);other.lerp(left,down)
    arm(true,other,r);arm(false,hand,r);put(3,hand,r)

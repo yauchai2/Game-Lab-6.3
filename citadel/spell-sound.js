@@ -3,8 +3,18 @@
 // volume, muting and limiting. No ambience or sound from a reference file.
 const SpellSound=(()=>{
  const rate=32000,cache=new Map()
+ const draws={G01:'fireDraw',G04:'arcDraw',G06:'stoneDraw',G12:'iceDraw',G24:'bowDraw'}
+ function draw(id){return draws[id]||'cast'}
+ function release(id,x){
+  // The meteor starts at its mark, and the ice sounds follow actual pulses.
+  if(id==='G06'||id==='G12')return
+  sound(({G01:'fireCast',G04:'arcCast',G24:'skyBow'})[id]||id,x)
+ }
  const settings={
   fireDraw:[.2,.55],arcDraw:[.198,.49],
+  stoneDraw:[.258,.48],fallingRock:[.70,.88],rockHit:[1.38,.98],rockAfter:[.72,.57],
+  iceStep:[.215,.28],iceDraw:[.248,.49],iceOpen:[1.08,.67],iceRipple0:[.97,.63],iceRipple1:[.94,.61],iceRipple2:[1,.64],iceClose:[1.02,.52],
+  bowDraw:[.244,.63],skyBow:[.5,.87],gust0:[.48,.64],gust1:[.5,.65],gust2:[.98,.81],
   fireCast:[.48,.78],fireHit:[.69,.87],fireWall:[.43,.52],
   arcCast:[.59,.72],zap0:[.41,.54],zap1:[.34,.42],zap2:[.32,.39],zap3:[.28,.35],zap4:[.28,.32]
  }
@@ -39,7 +49,111 @@ const SpellSound=(()=>{
     f*=ratio
    }
   }
-  if(name==='fireDraw'){
+  // Correlated air pressure under a hard transient. Two low-pass stages
+  // take off the hiss, a slower follower rejects subsonic displacement.
+  function air(start,length,attack,cutoff,level,power=1.95){
+   const k=1-Math.exp(-tau*cutoff/rate),gain=level*4/Math.sqrt(k)
+   const peak=Math.round(attack*rate),offset=Math.round(start*rate)
+   const n=Math.min(out.length-offset,Math.round(length*rate))
+   let x=0,y=0,z=0
+   for(let i=0;i<n;i++){
+    x+=k*(2*rand()-1-x);y+=k*(x-y);z+=.26*k*(y-z)
+    const a=i<peak?i/peak:1-(i-peak)/(n-peak)
+    out[i+offset]+=(y-z)*gain*(i<peak?a*a*(3-2*a):a**power)
+   }
+  }
+  // Glass partials settle quickly in pitch, then ring out over the frost.
+  function glass(t,hz,level,span){
+   layer(t,span,.004,hz,hz*.998,level,0,3.36)
+   layer(t+.002,.73*span,.005,hz*1.008,hz*1.001,level*.35)
+   layer(t,.42*span,.001,hz*2.66,hz*2.654,level*.23)
+  }
+  if(name==='stoneDraw'){
+   layer(0,.24,.18,1457,3571,.16,.83)
+   air(.02,.221,.19,269,.032)
+   glass(.141,1318,.024,.106)
+  }else if(name==='fallingRock'){
+   layer(0,.612,.176,5246,238,.39,1.07,1.8)
+   layer(.046,.59,.25,1154,213,.41,1.27,1.65)
+   air(0,.611,.174,86,.122,1.3)
+   air(.054,.603,.42,147,.101,1.64)
+   air(.138,.471,.16,525,.038,1.48)
+   layer(.129,.436,.21,141,73,.042)
+   for(let j=0;j<24;j++)layer(.087+.419*rand(),.043,.007,4400,930,.067,1.1)
+  }else if(name==='rockHit'||name==='rockAfter'){
+   // A hard fracture precedes the slower push of air and rolling debris.
+   layer(0,.16,.002,3641,315,.62,.99)
+   layer(0,.37,.002,141,29,.28,0,4)
+   air(.002,.78,.017,134,.23,2.19)
+   air(.018,1.28,.115,84,.167,1.95)
+   air(.007,.526,.016,630,.119,2.07)
+   air(.107,.931,.19,471,.045,2.48)
+   layer(.011,.724,.052,1668,135,.64,.94,2.35)
+   layer(.101,1.018,.167,203,43,1.04,1.12)
+   for(let j=0;j<49;j++){
+    const u=rand()**1.36,k=1-.94*u,t=.023+.942*u
+    layer(t,.078+.173*rand(),.0028,374+2098*rand(),135,.22*k,.83,4)
+    air(t,.066+rand()*.068,.004,210+rand()*198,.051*k)
+   }
+  }else if(name==='iceStep'){
+   air(0,.16,.013,216,.096)
+   layer(.016,.173,.042,3200,1215,.235,1.13)
+   for(let i=0;i<12;i++)layer(.094*rand(),.037,.001,6374*rand()+1204,1138,.145,.83)
+  }else if(name==='iceDraw'){
+   layer(0,.239,.176,1470,5110,.214,.97)
+   layer(.023,.204,.164,1754,2041,.014)
+  }else if(name==='iceOpen'||name.startsWith('iceRipple')){
+   const first=name==='iceOpen',i=first?0:+name.at(-1)
+   const peak=first?.198:.128+.029*i
+   layer(0,.589,peak,5520-i*442,2616,.29,.78,2.06)
+   layer(0,.536,peak*.72,1204+i*431,3768,.243,.74,2.64)
+   air(.01,.497,peak,78,.047)
+   air(.029,.571,peak*.83,822,.016)
+   for(let j=0;j<(first?22:64);j++){
+    const u=rand(),t=.067+u*(.42+.064*i)
+    layer(t,.01+.041*rand(),.001,5410+rand()*4610,1931,.225*(1-.37*u),1.26)
+    layer(t,.034,.0015,1367+3842*rand(),1168,.022)
+   }
+   glass(peak+.155,first?2974:[3135,2794,3322][i],first?.042:.018,.683)
+   glass(peak+.217,first?2638:2794,.014,.562)
+   glass(.405+.024*i,1975,.009,.508)
+  }else if(name==='iceClose'){
+   layer(0,.29,.061,4282,7488,.17,.93)
+   for(const [i,hz] of [1975,2637,2794,3136].entries())glass(i*.053,hz,.045,.85)
+  }else if(name==='bowDraw'){
+   layer(0,.239,.15,742,2680,.205,1.64)
+   air(.031,.189,.122,497,.024)
+   for(let i=0;i<9;i++)layer(.012+rand()*.145,.054,.009,469+rand()*760,381,.19,1.11)
+  }else if(name==='skyBow'){
+   layer(0,.19,.002,477,175,.079,0,4)
+   layer(0,.23,.003,2338,236,.43,.6)
+   air(.002,.38,.046,109,.149,2.27)
+   air(.009,.302,.033,660,.064)
+   layer(.024,.365,.071,445,91,.89,.68,2.39)
+   layer(.017,.378,.095,1220,5681,.316,.81)
+   for(let j=0;j<3;j++)layer(.055*j,.226,.068,2259+311*j,615,.205,2.43)
+  }else if(name.startsWith('gust')){
+   const i=+name.at(-1)
+   layer(0,.12,.003,2410,328,.468,.69)
+   air(0,.422,.018,132-i*15,.145)
+   air(.014,.361,.049,719-i*63,.088)
+   layer(.007,.411,.051,372,96,1.15,.84,2.38)
+   layer(.018,.376,.073,1771,449,.423,.69)
+   for(let j=0;j<10;j++){
+    const t=.113*rand()
+    layer(t,.044+rand()*.088,.0012,1122+2950*rand(),258,.416,.84)
+   }
+   if(i===2){
+    layer(.039,.754,.102,351,51,1.34,.72)
+    layer(.086,.602,.148,923,3071,.179,1.2)
+    air(.013,.73,.076,93,.112)
+    air(.048,.791,.116,447,.043)
+    for(let j=0;j<23;j++){
+     const v=rand()
+     layer(.081+.547*v,.035+.056*rand(),.002,3440+2511*rand(),323,.283*(1-.84*v),1)
+    }
+   }
+  }else if(name==='fireDraw'){
    layer(0,.197,.145,327,1873,.32,.88)
    layer(.023,.176,.123,96,230,.073)
    layer(.032,.154,.114,582,973,.026)
@@ -85,7 +199,17 @@ const SpellSound=(()=>{
     layer(.005+t*.234,.007+rand()*.025,.0004,2500+6900*rand(),1800,.33*(1-.82*t),.86)
    }
   }
-  for(let j=0;j<out.length;j++)out[j]=Math.tanh(out[j]*1.7)*.88
+  const spacious=name==='rockHit'||name==='gust2'||name.startsWith('ice')
+  if(spacious){
+   // Short, damped early reflections. Bound the tail to the buffer length.
+   let v=0
+   for(let j=1115;j<out.length;j++){
+    const a=out[j-1115]*.17+(j>=1904?out[j-1904]*.122:0)+(j>=3021?out[j-3021]*.097:0)
+    v+=.54*(a-v)
+    out[j]+=v
+   }
+  }
+  for(let j=0;j<out.length;j++)out[j]=Math.tanh(out[j]*1.7)*.88*Math.min(1,(out.length-j-1)/368)
   return out
  }
  function load(a,name){
@@ -97,7 +221,23 @@ const SpellSound=(()=>{
   }
   return cache.get(name)
  }
+ // Precompute one dry voice at a time after the player enables audio.
+ // If a spell fires earlier, play() fills that cache entry synchronously.
+ function warm(a){
+  const queue=Object.keys(settings)
+  function next(){
+   if(a.state==='closed'||!queue.length)return
+   if(window.requestIdleCallback)window.requestIdleCallback(fill,{timeout:350})
+   else setTimeout(fill,46)
+  }
+  function fill(){
+   if(a.state==='closed')return
+   load(a,queue.shift());next()
+  }
+  next()
+ }
  function play(m,name,pan,t,j){
+  if(name==='step'&&phase==='fight'&&skills.some(s=>s.i.id==='G12'&&s.zones.some(z=>z.center===hero)))name='iceStep'
   if(!Object.hasOwn(settings,name))return false
   const a=m.a,src=a.createBufferSource(),gain=bus(a,m.effects,settings[name][1])
   src.buffer=load(a,name)
@@ -110,5 +250,5 @@ const SpellSound=(()=>{
   src.start(t+delay)
   return true
  }
- return {play}
+ return {play,draw,release,warm}
 })()

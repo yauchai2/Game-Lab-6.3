@@ -41,7 +41,7 @@ function makeFrame(signals){
  for(let j=fx.length-1;j>=0;j--){
   const f=fx[j]
   if(f.type==='vanish')actors.push(enemyModel(f.body,f.t/f.life))
-  else if(f.type==='spark'&&(f.color===magicColors.G01||f.color===magicColors.G04))continue
+  else if(f.type==='spark'&&SpellStage.spark(f.color))continue
   else if(!lit&&prefs.motion&&['contact','burst','thrust','slash','spark','spin','heavy','reverse','finisher'].includes(f.type)){
    lit=true
    const p=toMetres(f),col=typeof f.color==='string'&&/^#[a-f0-9]{6}$/i.test(f.color)?f.color:'#ffc066'
@@ -326,7 +326,7 @@ function paintField(){
   shine(ctx,-8,-7,5+4*Math.sin(u*2),'#ffcc00')
  })
  for(const s of skills){
-  for(const z of s.zones)atObject(z.center,p=>paintZone(s,p,z.color,z.r))
+  if(s.i.id!=='G12')for(const z of s.zones)atObject(z.center,p=>paintZone(s,p,z.color,z.r))
   if(s.mine)atObject(s.mine.center,()=>paintSigil(s))
   if(s.zone?.center)atObject(s.zone.center,p=>paintZone(s,p,s.zone.color))
  }
@@ -338,7 +338,7 @@ function paintField(){
  if(goal)atObject(goal,p=>dot(ctx,p.x,p.y,13,7,'#fffacd',2))
  atObject(hero,()=>{
   // The 3D release already includes the charge, so skip the stock sword glint.
-  if(anim?.id!=='E01'||!SpellStage.owns(anim.spell))return paintPlayer(signals)
+  if(!SpellStage.owns(anim?.spell))return paintPlayer(signals)
   const points=actorPoints()
   if(signals)paintCombatSignals(signals,points)
   if(hero.shield>0){

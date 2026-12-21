@@ -34,8 +34,8 @@ function proc(s,pos){
 function inZone(p,s){
  return fieldCenters(s).some(z=>dist(p,z.center)<=z.r)
 }
-function burst(s,p,r,v,color){
- effect('burst',p.x,p.y,.42,{r,color})
+function burst(s,p,r,v,color,visual=true){
+ if(visual)effect('burst',p.x,p.y,.42,{r,color})
  for(const m of nearest(p))if(dist(p,m)<=r)hit(m,v,color,s.slow,s)
 }
 function fieldCenters(s){
@@ -74,7 +74,7 @@ function shot(s,m,scale,context){
   context.used=true;context.extra=1;proc(s,m)
  }
 }
-function pulse(s,center,scale=1,r=s.r){
+function pulse(s,center,scale=1,r=s.r,lane=0,beat=0){
  const id=s.i.id,mate=related(s),color=magicColors[id]
  elementAt(id,center,r,s)
  classPulse(s,center,r)
@@ -88,7 +88,8 @@ function pulse(s,center,scale=1,r=s.r){
   }
   if(caught){effect('pull',center.x,center.y,.46,{r:r+70});procPath('zephyr',center)}
  }
- if(s.t&&prefs.motion)effect('fieldPulse',center.x,center.y,.62,{r,color})
+ if(id==='G12')SpellStage.area.frost(center,r,scale,lane,beat)
+ else if(s.t&&prefs.motion)effect('fieldPulse',center.x,center.y,.62,{r,color})
  for(const m of nearest(center)){
   if(dist(m,center)>r)continue
   hit(m,s.v*scale,color,s.slow,s)
@@ -144,8 +145,13 @@ function magic(s,scale=1,anchor,context={used:false},a=manualAim()){
  }
  if(id==='G06'){
   const mark=anchor||targetAt(a)
-  effect('meteor',mark.x,mark.y,.55,{r:s.r,color})
-  later(.55,()=>{pulse(s,mark,scale);burstVisual(mark,s.r,color);sound('crash',mark.x);impact(1)})
+  const delay=.55
+  const flight=SpellStage.area.meteor(mark,s.r,delay,scale)
+  later(delay,()=>{
+   pulse(s,mark,scale)
+   SpellStage.area.crash(mark,s.r,scale,flight)
+   impact(1)
+  })
   return
  }
  if(s.r){
@@ -176,8 +182,8 @@ function areaSpell(s,center,scale,r,color,persistent,lane=0){
   s.zones=s.zones.filter(z=>z.lane!==lane||dist(z.center,center)>r+z.r)
   s.zones.push({life:s.t,tick:1,color,center,r,scale,lane})
  }
- else burstVisual(center,r,color)
- pulse(s,center,scale,r)
+ else if(s.i.id!=='G12')burstVisual(center,r,color)
+ pulse(s,center,scale,r,lane)
 }
 function burstVisual(p,r,color){
  effect('burst',p.x,p.y,.45,{r,color});sparkle(p.x,p.y-20,color,15)
@@ -214,7 +220,7 @@ function unleash(s,center,a){
   effect('meteor',star.x,star.y,.46,{r:78,color:'#ffcf45'})
   later(.46,()=>burst(s,star,78,66,'#ffcf45'))
  }
- sound(s.i.id==='G01'?'fireCast':s.i.id==='G04'?'arcCast':s.i.id,hero.x)
+ SpellSound.release(s.i.id,hero.x)
  magic(s,1,center,context,a)
  if(s.echo)later(.4,()=>magic(s,.4,center,context,a))
 }
@@ -230,7 +236,8 @@ function tickZone(s,dt){
  if(s.mine&&(s.mine.life-=dt)<=0){sparkle(s.mine.center.x,s.mine.center.y,magicColors[s.i.id],5);s.mine=null}
  for(const z of s.zones){
   z.life-=dt;z.tick-=dt
-  if(z.life>.00001&&z.tick<=.00001){z.tick+=1;pulse(s,z.center,z.scale,z.r)}
+  if(s.i.id==='G12'&&!z.lane&&z.life<=.00001)sound('iceClose',z.center.x)
+  if(z.life>.00001&&z.tick<=.00001){z.tick+=1;pulse(s,z.center,z.scale,z.r,z.lane,Math.round(s.t-z.life))}
  }
  s.zones=s.zones.filter(z=>z.life>.00001)
  const z=s.zone

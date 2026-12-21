@@ -28,6 +28,7 @@ const Contact=(()=>{
  function mark(m,value,color,evt,skill){
   const fin=m.hp<=0,big=m.k===3,heavy=!!(evt?.heavy||evt?.third||evt?.charge)
   const elemental=SpellStage.owns(skill)&&color===magicColors[skill.i.id]
+  if(elemental)SpellStage.area.contact(skill,m)
   const power=hero.power||22
   const strong=heavy||value>=power*1.85||big&&fin
   const origin=evt?.from||hero
@@ -42,9 +43,16 @@ const Contact=(()=>{
    m.response={x:v.x,y:v.y,t:elapsed,weight,duration:strong?.277:.2,lift:fin?.19:!big&&strong?.141:.016}
    if(elemental&&!big&&!m.elite){
     m.response.elemental=true
-    m.response.weight=Math.max(weight,skill.i.id==='G01'?.69:.49)
-    m.response.duration=.32
-    m.response.lift=skill.i.id==='G01'?.19:.12
+    // The recoil only offsets the rendered body. Area damage keeps its
+    // original centre and the ice pulse never interrupts movement.
+    const id=skill.i.id
+    if(id==='G06')Object.assign(m.response,{weight:.77,duration:.41,lift:.39})
+    else if(id==='G24')Object.assign(m.response,{weight:.35,duration:.20,lift:.108})
+    else if(id!=='G12'){
+     m.response.weight=Math.max(weight,id==='G01'?.69:.49)
+     m.response.duration=.32
+     m.response.lift=id==='G01'?.19:.12
+    }
    }
    if(!elemental&&prefs.motion&&!low&&which<=6){
     effect('contact',m.x,m.y,strong?.275:.218,{bearing:Math.atan2(v.y*.68,v.x),color,

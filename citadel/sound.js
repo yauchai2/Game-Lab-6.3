@@ -48,6 +48,7 @@ function initSound(){
   }
   for(const id of Object.keys(window.soundBank))if(!arrangements.includes(id)&&id!=='brook')decodeClip(id)
   mixSound()
+  SpellSound.warm(a)
  }catch{return}
  if(mixer.a.state!=='running')mixer.a.resume().catch(()=>{})
 }

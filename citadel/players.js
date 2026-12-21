@@ -47,7 +47,7 @@ const Players3D=(()=>{
    .replace('fill+=.282','fill+=.117')
    .replace('vec3(.628,.565,.467)','vec3(.79,.66,.50)')
   const uniform={
-   uSpells:u.uSpells,uSpellCount:u.uSpellCount,
+   uSpells:u.uSpells,uSpellCount:u.uSpellCount,uSpellHue:u.uSpellHue,
    uLegend:{value:new T.Vector3()},uThread:{value:new T.Vector3()},uDepth:u.uDepth,uShadowPixel:u.uShadowPixel,uLight:u.uLight,uPass:u.uPass,uFlare:u.uFlare,uHit:u.uHit,uNight:u.uNight,uGrey:u.uGrey,
    pitch:{value:.663},thumbnail:{value:0},gesture:{value:new T.Vector4()},joint:{value:new Float32Array(168)},cloth:{value:new Float32Array(9)},ground:{value:0},
    tint:{value:new T.Vector3(1.03,.98,.9)},cue:{value:new T.Vector4()}
@@ -65,8 +65,24 @@ const Players3D=(()=>{
    // A short follow-through keeps the rod extended while the blast clears it.
    // Only the displayed pose is held; combat still fires on the original key.
    const held=id==='E01'&&h.spell&&SpellStage.owns(h.spell)&&role==='mage'&&index>=5
-   const fraction=held?.13*Math.sin(Math.min(Math.PI,(h.t*20-5)*.46)):Math.max(0,h.t*20-index)
-   let data=Knight.sample(id,dir,held?5:index,fraction,role,hand,id==='E01'?actor.spellTip:null)
+   const spell=h.spell?.i?.id,time=h.t*20
+   let key=held?5:index
+   let fraction=held?.13*Math.sin(Math.min(Math.PI,(time-5)*.46)):Math.max(0,time-index)
+   const sky=id==='E02'&&(spell==='G06'&&role==='mage'||spell==='G24'&&role==='ranger')
+   if(sky&&index>=7){
+    // Let the gaze and grip linger through the upward release. The final
+    // recovery blends back into the original key before locomotion resumes.
+    const t=Math.min(1,Math.max(0,(time-11)/5)),ease=t*t*(3-2*t)
+    const eased=7+Math.min(.63,.148*(time-7))
+    const pose=eased+(time-eased)*ease
+    key=Math.min(index,Math.floor(pose))
+    fraction=Math.max(0,pose-key)
+   }
+   let data=Knight.sample(id,dir,key,fraction,role,hand,id==='E01'||id==='E02'?actor.spellTip:null,spell)
+   if(sky){
+    const lift=Math.max(0,Math.min(1,(time-1)/5,(16-time)/4))
+    new T.Quaternion().fromArray(data,4).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),-.39*lift)).toArray(data,4)
+   }
    if(id==='A01'&&hand===Gallery[role].kit){
     // Lift the chin toward the high camera. The upper face stays visible
     // under hat brims. The reference pose in the guild has no such tilt.
