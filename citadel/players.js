@@ -22,6 +22,7 @@ const Players3D=(()=>{
    .replace(' precision highp float;',`precision highp float;
    in vec4 vShade;
    in vec3 scenePoint;
+   ${Paintbox.spellLight}
    uniform sampler2D uDepth;
    uniform vec3 uHit,uFlare,uThread,uLegend;
    uniform float uPass,uShadowPixel,uNight,uGrey;
@@ -35,6 +36,7 @@ const Players3D=(()=>{
     lit=lit*ao*theatre+pigment*.246*max(.0,dot(n,normalize(vec3(-.27,-1.,.03))));
     float bounce=pow(clamp((.49-world.z)*1.02,0.,1.),2.);
     lit+=uFlare*spill*spill*.58;
+    if(uSpellCount>0)lit+=spellLight(scenePoint,normalize(vec3(n.x,n.z,-n.y)));
     lit+=vec3(.025,.12,.086)*(bounce+.56*fres)*(1.-sun*.51);
     lit+=fres*(.59+.41*sun)*mix(vec3(.17,.11,.04),vec3(.061,.48,.59),uNight);
     float bright=max(pigment.r,max(pigment.g,pigment.b));
@@ -45,6 +47,7 @@ const Players3D=(()=>{
    .replace('fill+=.282','fill+=.117')
    .replace('vec3(.628,.565,.467)','vec3(.79,.66,.50)')
   const uniform={
+   uSpells:u.uSpells,uSpellCount:u.uSpellCount,
    uLegend:{value:new T.Vector3()},uThread:{value:new T.Vector3()},uDepth:u.uDepth,uShadowPixel:u.uShadowPixel,uLight:u.uLight,uPass:u.uPass,uFlare:u.uFlare,uHit:u.uHit,uNight:u.uNight,uGrey:u.uGrey,
    pitch:{value:.663},thumbnail:{value:0},gesture:{value:new T.Vector4()},joint:{value:new Float32Array(168)},cloth:{value:new Float32Array(9)},ground:{value:0},
    tint:{value:new T.Vector3(1.03,.98,.9)},cue:{value:new T.Vector4()}
@@ -53,12 +56,17 @@ const Players3D=(()=>{
   const actor=new T.Mesh(g,m)
   actor.frustumCulled=false;actor.layers.enable(1);actor.renderOrder=1
   actor.scale.setScalar(heroScale)
+  actor.spellTip=new T.Vector3()
   const transition=PoseBlend.player()
   actor.setPose=(h,x,y,z,clock,animate)=>{
    const {id,dir,index}=h
    const role=h.role||job,hand=h.branch||discipline().id
    actor.geometry=Tailor.geometry(role,hand)
-   let data=Knight.sample(id,dir,index,Math.max(0,h.t*20-index),role,hand)
+   // A short follow-through keeps the rod extended while the blast clears it.
+   // Only the displayed pose is held; combat still fires on the original key.
+   const held=id==='E01'&&h.spell&&SpellStage.owns(h.spell)&&role==='mage'&&index>=5
+   const fraction=held?.13*Math.sin(Math.min(Math.PI,(h.t*20-5)*.46)):Math.max(0,h.t*20-index)
+   let data=Knight.sample(id,dir,held?5:index,fraction,role,hand,id==='E01'?actor.spellTip:null)
    if(id==='A01'&&hand===Gallery[role].kit){
     // Lift the chin toward the high camera. The upper face stays visible
     // under hat brims. The reference pose in the guild has no such tilt.
@@ -171,7 +179,7 @@ const Players3D=(()=>{
      p[(8+k)*12+11]+=.154*Math.sin(Math.PI*life)
     }
    }
-   uniforms.wet.value=m.frozen?1:m.wet?.35:0;uniforms.flash.value=m.flash?1:0
+   uniforms.wet.value=m.frozen?1:m.wet?.35:0;uniforms.flash.value=m.flash?(m.glint?.29:1):0
    uniforms.ghost.value=m.ghost||0;uniforms.danger.value=m.danger||0
    const grade=m.hue||[1.015,1.01,1]
    uniforms.hue.value.fromArray(grade)

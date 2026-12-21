@@ -4,7 +4,7 @@
 const Contact=(()=>{
  const bruisers=new Set(['axe','maul','crossbow','fist'])
  let shot=null,lastStop=-10,lastTime=-10,count=0
- function reset(){shot=null;lastStop=lastTime=-10;count=0}
+ function reset(){SpellStage.reset();shot=null;lastStop=lastTime=-10;count=0}
  function kick(nx,ny,n,stop){
   if(!prefs.motion)return
   // Share one freeze across a cleave. Periodic damage cannot stall input.
@@ -27,6 +27,7 @@ const Contact=(()=>{
  }
  function mark(m,value,color,evt,skill){
   const fin=m.hp<=0,big=m.k===3,heavy=!!(evt?.heavy||evt?.third||evt?.charge)
+  const elemental=SpellStage.owns(skill)&&color===magicColors[skill.i.id]
   const power=hero.power||22
   const strong=heavy||value>=power*1.85||big&&fin
   const origin=evt?.from||hero
@@ -39,7 +40,13 @@ const Contact=(()=>{
   if((fin||which<4||!m.response)&&(!m.response||elapsed-m.response.t>.083||strong||fin)){
    const weight=(big?.118:m.elite?.294:.438)*n
    m.response={x:v.x,y:v.y,t:elapsed,weight,duration:strong?.277:.2,lift:fin?.19:!big&&strong?.141:.016}
-   if(prefs.motion&&!low&&which<=6){
+   if(elemental&&!big&&!m.elite){
+    m.response.elemental=true
+    m.response.weight=Math.max(weight,skill.i.id==='G01'?.69:.49)
+    m.response.duration=.32
+    m.response.lift=skill.i.id==='G01'?.19:.12
+   }
+   if(!elemental&&prefs.motion&&!low&&which<=6){
     effect('contact',m.x,m.y,strong?.275:.218,{bearing:Math.atan2(v.y*.68,v.x),color,
      radius:(strong?44:fin?34:27)*(which===1?1:.79),height:big?72:36,push:big?25:13,tag:m.uid%7,hard:strong})
    }
@@ -47,7 +54,7 @@ const Contact=(()=>{
   if(which===1||strong&&which===2||fin&&big){
    const id=evt?.type||discipline().id
    const material=skill||job==='mage'?'crystal':bruisers.has(id)?'weight':job==='ranger'?'string':job==='assassin'?'edge':'guard'
-   sound(low?'chip':'impact-'+material+(strong?'-strong':''),m.x)
+   if(!elemental)sound(low?'chip':'impact-'+material+(strong?'-strong':''),m.x)
    if(fin&&big)sound('topple',m.x)
    if(!low&&(main||fin||strong&&skill?.casts>0&&skill.contactCast!==skill.casts)){
     if(skill?.casts)skill.contactCast=skill.casts

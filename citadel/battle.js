@@ -547,6 +547,7 @@ function update(dt){
  stepEnvironment(dt)
  cameraKick=Math.max(0,cameraKick-7*dt);screenPulse=Math.max(0,screenPulse-dt)
  if(phase==='fight'&&hitPause>0){hitPause-=dt;return}
+ SpellStage.tick(dt)
  for(const f of fx)f.t+=dt
  fx=fx.filter(f=>f.t<f.life)
  if(clearing>0){

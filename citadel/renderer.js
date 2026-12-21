@@ -321,11 +321,11 @@ const Knight=(()=>{
    }
    return {image:gl?surface:sprite(id,dir,index),points:data.subarray(177,189),rise:data[189],ox:data[190],oy:data[191]}
  }
- function sample(id,dir,index,blend=0,role=job,branch=discipline().id){
+ function sample(id,dir,index,blend=0,role=job,branch=discipline().id,tipOut){
    const m=model.moves[id],o=m.dirs[dir]+index*model.stride
    const k=blend>0&&(index+1<m.n||m.loop)?Math.min(1,blend):0
    const raw=k?tween(m,o,index,k):poses.subarray(o,o+model.stride)
-   return Tailor.fit(raw,id,dir,index+k,role,branch)
+   return Tailor.fit(raw,id,dir,index+k,role,branch,tipOut)
  }
  return {frame,blade,surface,available:!!gl,vertex,fragment,decode,sample}
 })()

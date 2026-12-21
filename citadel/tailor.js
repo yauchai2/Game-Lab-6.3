@@ -89,7 +89,7 @@ const Tailor=(()=>{
   }
   return vec().fromArray(hull,at).applyQuaternion(rot)
  }
- function fit(src,id,dir,time,role,name){
+ function fit(src,id,dir,time,role,name,tipOut){
 
   const a=new Float32Array(196);a.set(src)
   const p=j=>vec().fromArray(a,j*8)
@@ -364,7 +364,9 @@ const Tailor=(()=>{
    a[j]=256+pt.x*256/3.43
    a[j+1]=352-(pt.y*.57735027+pt.z*.81649658)*256/3.43
   }
-  project(177,offset(p(socket),q(socket),tip))
+  const endpoint=offset(p(socket),q(socket),tip)
+  if(tipOut)tipOut.set(endpoint.x,endpoint.z,-endpoint.y)
+  project(177,endpoint)
   project(179,offset(p(socket),q(socket),near))
   project(181,offset(p(2),q(2),.15))
   project(183,p(1).add(contacts[role].badge.clone().applyQuaternion(q(1))))

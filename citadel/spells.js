@@ -214,7 +214,7 @@ function unleash(s,center,a){
   effect('meteor',star.x,star.y,.46,{r:78,color:'#ffcf45'})
   later(.46,()=>burst(s,star,78,66,'#ffcf45'))
  }
- sound(s.i.id,hero.x)
+ sound(s.i.id==='G01'?'fireCast':s.i.id==='G04'?'arcCast':s.i.id,hero.x)
  magic(s,1,center,context,a)
  if(s.echo)later(.4,()=>magic(s,.4,center,context,a))
 }

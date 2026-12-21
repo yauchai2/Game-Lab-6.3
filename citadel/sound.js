@@ -181,6 +181,7 @@ function sound(type,x){
  m.last[type]=t
  const center=hero?.x??600
  const pan=x==null?0:bound((x-center)/Math.max(260,(world3D?.width||21)*METRE*(narrow?.32:.57)),-.65,.65),j=Math.random()*2-1
+ if(SpellSound.play(m,type,pan,t,j))return
  const play=(id,v=.3,key=0,d=0)=>{
   if(m.clips[id])spatial(id,v,key,d,pan,t)
   else decodeClip(id).then(()=>spatial(id,v,key,d,pan,t))

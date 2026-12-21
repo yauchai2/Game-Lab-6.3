@@ -84,7 +84,10 @@ function eventAt(key){
  case 'riposte_hit':slash(dmg*2.3,132,1.8);break
  case 'shield_spark':case 'parry_success':{let p=socket(2);sparkle(p.x,p.y,'#89ffff');sound(key==='parry_success'?'parry':'guard');break}
  case 'slide_land':afterRoll();break
- case 'charge_on':case 'charge_pulse':case 'tip_charge':{let p=socket(0);sparkle(p.x,p.y);break}
+ case 'charge_on':case 'charge_pulse':case 'tip_charge':{
+  if(key==='tip_charge'&&SpellStage.owns(anim.spell))break
+  const p=socket(0);sparkle(p.x,p.y);break
+ }
  case 'star_charge':sound('charged',h.x);break
  case 'burst':if(anim.star)releaseUltimate();break
  case 'channel_ready':case 'spawn_bolt':case 'field_spawn':case 'ward_on':if(anim.spell)cast(anim.spell,anim.aim);break
@@ -255,7 +258,9 @@ function action(code,aim,queued=false){
  h.pending=null
  if(s){
   playAimed(s.form==='T09'?'E04':s.i.id==='G07'||s.i.id==='G08'?'E03':s.r?'E02':'E01',a)
-  anim.spell=s;sound('cast',h.x);return
+  anim.spell=s
+  sound(SpellStage.owns(s)?(s.i.id==='G01'?'fireDraw':'arcDraw'):'cast',h.x)
+  return
  }
  switch(code){
   case 'KeyJ':comboHit(a);break
