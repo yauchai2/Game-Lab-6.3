@@ -12,7 +12,7 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 SUITES = {
     'core': 'city voyage expedition route pointer menu adventure8 migration8 journeys9 journey11',
-    'field': 'contact desktop-flow flow traversal evolution field-ui passage field pad',
+    'field': 'contact desktop-flow flow traversal evolution field-ui passage field pad rotation arena-motion',
     'history': 'relic pace first intro adventure',
     'opening': 'ten-minute pilot',
     'safety': 'clock save-safety bag-random',

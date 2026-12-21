@@ -39,7 +39,7 @@ onresize=()=>{
   $('meters').width=narrow?1280:2400
   $('meters').height=narrow?2784:1352
   meter.scale(2,2)
-  if(initialized){drag=null;renderUI()}
+  if(initialized){cancelTouchLayout();drag=null;renderUI()}
  }
  if(initialized&&world3D){world3D.resize(renderDensity());paintField()}
 }

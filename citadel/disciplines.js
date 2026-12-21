@@ -110,7 +110,7 @@ function flourish(e,d,power,n){
   }else if(q.kind==='mark'){
    const rune=q.type==='codex'
    const point=castSpot(f.from,a,rune&&!q.ring?bound(d.range||q.reach,92,q.reach):q.reach*(q.ring?.82:1))
-   effect(rune?'rune':'fissure',point.x,point.y,.42,{r:q.r,color:f.color})
+   effect(rune?'rune':'fissure',point.x,point.y,.42,{r:q.r,color:f.color,aftershock:rune?null:q.type})
    later(rune?.19:.084,()=>{
     if(rune)effect('bolt',point.x,point.y-208,.2,{tx:point.x,ty:point.y-34,color:f.color})
     impactCircle(f,point,q.r,value)
@@ -124,7 +124,7 @@ function flourish(e,d,power,n){
     const end=castSpot(origin,aim,q.reach)
     effect('streak',origin.x,origin.y,.21,{tx:end.x,ty:end.y,color:f.color})
    }
-   else if(q.count===1)effect(q.type==='axe'?'fissure':'rune',origin.x,origin.y,.42,{r:q.reach,color:f.color})
+   else if(q.count===1)effect(q.type==='axe'?'fissure':'rune',origin.x,origin.y,.42,{r:q.reach,color:f.color,aftershock:q.type==='axe'?q.type:null})
    else effect('reverse',origin.x,origin.y-39,.23,{angle:Math.atan2(aim.y,aim.x),reach:q.reach,color:f.color})
    const swing=()=>{
     for(const m of nearest(origin)){

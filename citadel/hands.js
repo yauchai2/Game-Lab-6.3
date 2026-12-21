@@ -233,6 +233,14 @@ function touchMove(e){
  stick={x:dx/r,y:dy/r}
  $('joystick').firstChild.style.transform='translate('+(stick.x*43)+'px,'+(stick.y*43)+'px)'
 }
+// A rotated layout may lose the old pointer without a cancel event.
+function cancelTouchLayout(){
+ fieldFingers.clear();pinch=null
+ stickId=stickCenter=stick=aimingTouch=virtualAim=thumbStrike=null
+ touchKeys={}
+ Stride.touch(0);Stride.end('touch')
+ restStick()
+}
 function freeHand(){
  fieldFingers.clear();pinch=null
  stickId=stickCenter=stick=aimingTouch=virtualAim=null
