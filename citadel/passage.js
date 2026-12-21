@@ -76,7 +76,7 @@ window.TrailUI=(()=>{
    b.style.setProperty('--gleam',light(p.i))
    b.style.setProperty('--step',j+'')
    node('i',b)
-   const im=icon(b,id);im.draggable=false;im.alt=''
+   ItemStage.preview(b,id)
    const preview=()=>{show(j,true);Pouch.inspect(b,p.i,'本趟有效',p)}
    b.onfocus=()=>{if(Pouch.inspecting(b)&&active())preview()}
    b.onblur=Pouch.hideHint
@@ -153,7 +153,7 @@ window.TrailUI=(()=>{
    const ok=p.host?socketGem(storeItem,p.host):commitPlacement(storeItem,p.q,p.slot)
    if(!ok){packing=true;renderUI();return}
    if(prefs.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
-    const fly=icon(document.body,p.i.id,'flyHome')
+    const fly=ItemStage.copy(b,p.i.id)
     const end=position(.82)
     Object.assign(fly.style,{left:where.x+'px',top:where.y+'px',width:where.width+'px',height:where.height+'px'})
     const jump=fly.animate([{transform:'scale(.83)'},{transform:'translateY(-21px) scale(1.09)',offset:.31},
@@ -181,6 +181,7 @@ window.TrailUI=(()=>{
    return
   }
   if(!world3D?.units)return
+  for(const b of row.children)b.querySelector("canvas")?.pose(now,b.getAttribute("aria-pressed")==="true")
   const w=innerWidth,h=innerHeight
   const step=Math.min(w*.226,h*(h<510?.174:.198),128)
   const center=position()
