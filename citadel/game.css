@@ -638,3 +638,8 @@ main:not(.still) .lastingPrize{animation:discoverPrize .52s ease-out}
 #atlas .destinations:has(.routeMenu){gap:8px}
 #atlas nav button:disabled{opacity:.48;cursor:default}
 .narrow #atlas .routeMenu{font-size:22px}
+
+#chooseLegacy{max-width:min(94vw,28rem);max-height:90dvh;border:0;border-radius:1.25rem;background:var(--cream);color:var(--ink);padding:1.3rem;touch-action:pan-y}
+#chooseLegacy::backdrop{background:#172d2799}
+#chooseLegacy h2{margin:0}
+#chooseLegacy button{display:flex;width:100%;margin:.6rem 0;white-space:normal;min-height:48px;height:auto;padding:.6rem;touch-action:pan-y}

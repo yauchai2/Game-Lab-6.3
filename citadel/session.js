@@ -2,7 +2,9 @@
 // A separate, bookmarkable trial slot leaves the normal party and options intact.
 const rookieSlot=typeof location!=='undefined'&&new URLSearchParams(location.search).get('slot')==='rookie'
 const challenge8=typeof location==='undefined'?null:/^W9-([0-4])-(knight|mage|warrior|ranger|assassin)-([0-2])-(\d{1,10})-([012])-([0-3])-([012])(?:-([0-4]))?$/.exec(new URLSearchParams(location.search).get('challenge')||'')
-const slotSuffix=challenge8?'.Challenge.'+challenge8[0]:rookieSlot?'.Rookie':''
+// Only the build can select a channel. Query strings select a slot within it.
+const saveChannel=document.querySelector('meta[name="farbound-channel"]')?.content
+const slotSuffix=(saveChannel==='beta'?'.Beta':saveChannel==='dev'?'.Dev':'')+(challenge8?'.Challenge.'+challenge8[0]:rookieSlot?'.Rookie':'')
 const oldStorageKey='StarKnight.Voyage.v5'+slotSuffix,v7Key='StarKnight.Voyage.v7'+slotSuffix,v8Key='StarKnight.Voyage.v8'+slotSuffix,v9Key='StarKnight.Voyage.v9'+slotSuffix,storageKey='StarKnight.Voyage.v11'+slotSuffix,prefsKey=storageKey+'.Options'
 let pausedJourney=null
 let home=true
@@ -29,6 +31,7 @@ function snapshot(){
 }
 function validate(s){
  if(!s||![5,6].includes(s.version)||!Object.hasOwn(guild,s.job)||!journeyValid(s.journey)||!['ready','shop','blessing','victory','lose'].includes(s.phase))return false
+ if(!Number.isSafeInteger(s.nextId)||s.nextId<1||!Number.isFinite(s.hp)||!Number.isFinite(s.max))return false
  if(!(s.wave>=1&&Number.isInteger(s.wave)&&s.gold>=0&&Number.isInteger(s.gold)&&s.hp>=0&&s.max>0))return false
  if(!s.run||!Relics.validRun(s.run,s.job)||!Number.isInteger(s.run.stance)||!guild[s.job].kit[s.run.stance]||!Array.isArray(s.run.choices)||!s.run.choices.every(id=>boons[id])||!s.perks.every(id=>boons[id]))return false
  if(s.stash.length!==slots||s.offers.length!==4||new Set(s.offers).size!==4||!s.offers.every(id=>canWear(id,s.job)&&'GWARTSC'.includes(id[0]))||s.costs.length!==4||s.costs.some(v=>!Number.isInteger(v)||v<=0))return false
@@ -79,27 +82,15 @@ function saveGame(){
  try{
   const record={...s,profile,home,paused:home?pausedJourney:null}
   if(home&&typeof Town!=='undefined')record.city=Town.where
-  localStorage.setItem(storageKey,JSON.stringify(record))
+  saveOK=!!Checkpoints.write(record)
  }catch{saveOK=false}
  window.Paper?.saveNotice()
 }
-function loadGame(){
- readSettings()
- let state
- try{
-  const raw=localStorage.getItem(storageKey)??(rookieSlot?null:localStorage.getItem(v9Key)??localStorage.getItem(v8Key)??localStorage.getItem(v7Key))??(rookieSlot?null:localStorage.getItem(oldStorageKey))
-  state=JSON.parse(raw)
-  if(state?.version===5){
-   if(!localStorage.getItem(storageKey+'.before7'))localStorage.setItem(storageKey+'.before7',raw)
-   migrateTrip(state,prefs.crowns)
-  }
-  if(goodSky(state?.profile))profile=state.profile
-  if(!validate(state))state=null
-  pausedJourney=state?.home&&state.paused&&validate(state.paused)?state.paused:null
- }catch{
-  if(state?.version===5){saveOK=false;console.warn('無法轉換舊版存檔，原存檔已保留')}
-  state=null
- }
+function loadGame(settingsReady=false){
+ if(!settingsReady)readSettings()
+ const state=Checkpoints.load()
+ if(state)profile=state.profile
+ pausedJourney=state?.home?state.paused||null:null
  if(state){job=state.job;prefs.selectedChapter=state.journey.chapter;home=state.home!==false&&['ready','shop'].includes(state.phase)}
  reset(false)
  if(!state&&challenge8&&+challenge8[4]<2147483647){
@@ -107,6 +98,7 @@ function loadGame(){
   return
  }
  if(!state){saveGame();renderUI();return}
+ if(Checkpoints.reason)say(Checkpoints.reason)
  if(home){
   journey.pin=state.journey.pin
   if(state.city&&Number.isFinite(state.city.x)&&Number.isFinite(state.city.z)){
@@ -188,7 +180,15 @@ function detach(i){
 }
 // A proposed exchange is a dry run. Keep both instance IDs, links, rotations
 // and sockets. A loose facet dropped on a board item always tries to socket.
+// A stale preview must never substitute its item shape or write an invalid slot.
+function validPlacement(i,q,slot){
+ if(!i||!Number.isInteger(slot)||slot< -1||slot>=slots)return false
+ if(!q)return slot>=0
+ if(!Number.isInteger(q.r)||q.r<0||q.r>3)return false
+ return slot>=0||Number.isInteger(q.x)&&Number.isInteger(q.y)
+}
 function swapPlan(i,q,slot=-1){
+ if(!validPlacement(i,q,slot))return null
  if(!prep()||modal||!i||!canWear(i.id)||i===storeItem||!owned().includes(i)||slot>=slots)return null
  const src=stash.indexOf(i),toStash=slot>=0
  if(toStash&&src>=0||!toStash&&(!q||isCut(i)))return null
@@ -221,6 +221,8 @@ function exchange(i,q,slot,expected){
 }
 function commitPlacement(i,q,slot=-1){
  if(!prep()||modal||atHome()||!i||!canWear(i.id))return false
+ if(!validPlacement(i,q,slot))return false
+ if(slot<0)q={...i,x:q.x,y:q.y,r:q.r}
  const buy=i===storeItem
  if(buy&&!buyAllowed()){say('每區只能選一件');return false}
  if(!buy&&lab?.held!==i&&!owned().includes(i))return false

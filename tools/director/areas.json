@@ -15,6 +15,7 @@
     "citadel/web.py",
     "citadel/stage.js",
     "citadel/common/rules.js",
+    "citadel/simulation-clock.js",
     "citadel/controls.js"
   ],
   "QA": [
@@ -28,6 +29,7 @@
     "docs/testing/*"
   ],
   "Visual": [
+    "citadel/pointer-card.js",
     "citadel/*.css",
     "citadel/title/*",
     "citadel/web/arrival.*",
@@ -70,6 +72,8 @@
     "citadel/ground-marks.js"
   ],
   "Engineering": [
+    "citadel/checkpoints.js",
+    "citadel/field-tools.js",
     "citadel/session.js",
     "citadel/transfer.js",
     "citadel/vendor/*",

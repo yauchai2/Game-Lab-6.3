@@ -403,24 +403,31 @@ onkeydown=e=>{
 }
 onkeyup=e=>{delete keys[e.code];if(e.code==='Space')Stride.end('keyboard')}
 onblur=()=>{
- if(initialized)FieldTools.save()
  freeHand();cancelDrag()
+ if(initialized)FieldTools.save()
+ simulation.reset()
  if(!modal&&phase==='fight')openModal('guide')
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)onblur();mixSound()})
+const simulation=simulationClock()
 let last=0,lastUI=0
+function gameTick(dt){
+ update(dt)
+ return !modal
+}
 function loop(now){
  const dt=Math.max(0,Math.min(.08,(now-last)/1000));last=now
+ if(document.hidden){simulation.reset();requestAnimationFrame(loop);return}
  if(document.querySelector("dialog.road9[open]")){FieldNotes.frame(now);requestAnimationFrame(loop);return}
  if(StarStudio.active){requestAnimationFrame(loop);return}
  TravelMenu.frame()
  if(modal!=='recover')pollGamepad(dt)
  FieldTools.tick(dt,now)
  FieldNotes.frame(now)
+ if(modal)simulation.reset()
  if(!modal){
   frameStep=dt
-  let t=dt
-  while(t>.000001){const k=Math.min(t,1/60);update(k);t-=k}
+  simulation.advanceBy(dt,gameTick)
  }else if(modal==='viewer'&&view.play){
   view.t=(view.t+dt*(view.slow?.5:1))%(model.moves[view.id].n/20)
  }
@@ -432,10 +439,11 @@ function loop(now){
  else if(TableArrival.pending())clearPanel()
  requestAnimationFrame(loop)
 }
-Promise.all([...pending,window.farbound?.ready]).then(()=>{
+Promise.all([...pending,window.farbound?.ready]).then(async()=>{
  document.querySelectorAll('img[data-icon]').forEach(im=>im.src=images[im.dataset.icon].src)
  loadRivals()
- bootWorld();initialized=true;loadGame()
+ bootWorld();readSettings();await Checkpoints.chooseLegacy()
+ initialized=true;loadGame(true)
  if(window.farbound){
   prefs.audio=window.farbound.audio;saveSettings();initSound();mixSound()
  }
@@ -443,397 +451,3 @@ Promise.all([...pending,window.farbound?.ready]).then(()=>{
  $('status').dataset.arrived=atHome()?'歡迎來到風渡城':prep()?'回到第 '+wave+' 區營地':'繼續旅程'
  $('status').hidden=true;paintField();last=performance.now();requestAnimationFrame(loop)
 }).catch(e=>{$('status').hidden=false;$('status').textContent='3D 場景載入失敗。請使用支援 WebGL 2 的瀏覽器。'+e.message;console.error(e)})
-
-// A checkpoint is one atomic write. The outer record remains playable by older
-// builds. Encode shared references once so owners, marks and cooldowns stay linked.
-const FieldTools=(()=>{
- let bot=false,debug=false,stage='',age=0,next=0,frames=0,lastSave=0,lastSpot='',lastInfo=0,fps=0
- function pack(root){
-  const ids=new Map(),table=[]
-  function ref(v){
-   if(!v||typeof v!=='object')return v
-   if(!ids.has(v)){
-    const id=table.length
-    ids.set(v,id)
-    const row=[Array.isArray(v)?'a':v instanceof Map?'m':v instanceof Set?'s':'o',[]]
-    table.push(row)
-    const entries=v instanceof Map?v.entries():Object.entries(v instanceof Set?[...v]:v)
-    for(const [key,value] of entries)row[1].push([ref(key),ref(value)])
-   }
-   return {id:ids.get(v)}
-  }
-  ref(root)
-  return table
- }
- function unpack(table){
-  const list=table.map(([k])=>k==='a'?[]:k==='m'?new Map():k==='s'?new Set():{})
-  const ref=v=>v&&typeof v==='object'?list[v.id]:v
-  table.forEach(([,pairs],i)=>{
-   const dest=list[i]
-   for(const [key,value] of pairs){
-    const k=ref(key),v=ref(value)
-    if(dest instanceof Map)dest.set(k,v)
-    else if(dest instanceof Set)dest.add(v)
-    else if(!['__proto__','constructor','prototype'].includes(k))dest[k]=v
-   }
-  })
-  return list[0]
- }
- let lastStable=-2
- function save(force=true){
-  if(!initialized||lab||trial||!hero||drag||StarStudio.active||modal==='recover')return
-  if(prep()){
-   const pos=home?Town.where:toMetres(hero)
-   const spot=[home,pos.x,pos.z].join(',')
-   if(lastSpot!==spot){saveGame();lastSpot=spot}
-   return
-  }
-  // Deferred spell callbacks are closures. Prefer a settled frame, but bound
-  // the rollback for sustained channelling or repeated attacks.
-  if(phase!=='fight'||hero.hp<=0)return
-  if(!force&&tasks.length&&elapsedFight-lastStable<1.45)return false
-  try{
-   const base=JSON.parse(localStorage.getItem(storageKey))
-   if(base?.run?.seed!==run.seed||base.wave!==wave||base.home||!['ready','shop'].includes(base.phase))return
-   base.live=pack({version:1,hero,mobs,landings,coins,skills,remaining,spawn,anim,combo,elapsedFight,
-    hazards,waveSize,stageStats,enemyIndex,bossWave,clearing,leg,elapsed,skillSlot,bolts,droplets,
-    gold,inventory,stash,run,materials,nextId,profile,route:journeySave(),loot:Relics.packField()})
-   localStorage.setItem(storageKey,JSON.stringify(base))
-   lastStable=elapsedFight;saveOK=true
-  }catch{saveOK=false}
-  Paper.saveNotice()
- }
- function restore(held=null){
-  sync()
-  if(home||!prep())return
-  let base
-  try{
-   base=held||JSON.parse(localStorage.getItem(storageKey))
-   if(!base?.live)return
-   const v=unpack(base.live)
-   if(v.version!==1||v.run.seed!==run.seed||v.route.seed!==journey.seed||
-    !journeyValid(v.route)||!goodSky(v.profile)||!model.moves[v.anim.id]||
-    !Number.isFinite(v.hero.x)||!Number.isFinite(v.hero.y)||!(v.hero.hp>0)||
-    !Array.isArray(v.mobs)||!Array.isArray(v.skills)||!v.loot)throw Error()
-   if(held){v.profile=profile;v.gold=profile.wallet||0}
-   WayCamp.pack()
-   journeyRestore(v.route)
-   ;({hero,mobs,landings,coins,skills,remaining,spawn,anim,combo,elapsedFight,hazards,waveSize,
-     stageStats,enemyIndex,bossWave,clearing,leg,elapsed,skillSlot,bolts,droplets,gold,inventory,
-     stash,run,materials,nextId,profile}=v)
-   Relics.unpackField(v.loot)
-   phase='fight';bagOpen=false;historyStack=[];tasks=[];fx=[];hero.pending=null
-   if(!hero.school)Schools.begin()
-   else hero.school.kit=Weave.equip()
-   const p=destination()
-   walkmap.way.find(p.x,p.z);walkmap.hunt.find(hero.x/METRE,hero.y/METRE)
-   leg.interval=0;Contact.reset();FirstSteps.start();freeHand();renderUI()
-   $('recoverTitle').textContent=terrain.book.name+' · 第 '+wave+' 區'
-   $('recoverText').textContent=profession().name+'　生命 '+Math.ceil(hero.hp)+' / '+hero.max+'　擊倒 '+stageStats.kills
-   if(held)save()
-   modal='recover'
-   $('recover').showModal()
-  }catch{
-   if(!base?.live)return
-   profile=base.profile||profile;modal='';reset(false);applySnapshot(base);renderUI()
-   say('戰況無法載入，已回到出發前')
-  }
- }
- $('recover').oncancel=e=>e.preventDefault()
- $('recoverGo').onclick=()=>{
-  $('recover').close();modal='';last=performance.now();hero.inv=Math.max(hero.inv,.8)
-  renderUI();mixSound()
- }
- function sync(){
-  $('autoPlay').hidden=$('pilotNote').hidden=!!(trial||lab)
-  $('slotSwap').hidden=!!(trial||lab)
-  $('slotSwap').textContent=rookieSlot?'切回原有存檔':'切到新手試玩存檔'
-  $('autoPlay').setAttribute('aria-checked',String(bot))
-  $('diagnostics').setAttribute('aria-checked',String(debug))
-  $('fieldTools').hidden=!bot&&!debug
-  $('takeOver').hidden=!bot
-  $('telemetry').hidden=!debug
- }
- function stop(){
-  bot=false;autoStride=null;stage='';sync()
- }
- $('slotSwap').onclick=()=>{
-  save()
-  const url=new URL(location.href)
-  if(rookieSlot)url.searchParams.delete('slot')
-  else url.searchParams.set('slot','rookie')
-  location.assign(url.href)
- }
- $('diagnostics').onclick=()=>{debug=!debug;sync()}
- $('autoPlay').onclick=()=>{if(bot)stop();else{bot=true;sync()}}
- $('takeOver').onclick=stop
- for(const event of ['pointerdown','keydown'])window.addEventListener(event,e=>{
-  if(bot&&!modal&&e.target!==$('takeOver'))stop()
- },true)
- window.addEventListener('pagehide',()=>save())
- let provision=null,lastHit=0,lastTotal=0
- function drive(dt){
-  if(!bot||modal||drag)return
-  if(padMove||padAim){stop();return}
-  if(ended()||trial||lab){stop();return}
-  const key=phase+wave
-  if(stage!==key){
-   stage=key;age=0;next=0;autoStride=null;lastHit=0;lastTotal=0
-   if(phase==='shop'){
-    if(Adventure8.routes())Adventure8.select(Number(hero.hp>hero.max*.8))
-    Road.chooseAI()
-    const j=Schools.choice()
-    if(j>=0){
-     const host=Adventure8.host(offers[j])
-     chooseShop(j)
-     if(storeItem)socketGem(storeItem,host)
-    }
-   }
-   provision=phase==='shop'?Quartermaster.camp():null
-   $('takeOver').textContent=provision?'AI 整備 · 接手':'AI 遊玩中 · 接手'
-  }
-  age+=dt
-  if(phase==='blessing'){if(age>3)chooseBoon(Quartermaster.boon());return}
-  if(prep()){
-   if(provision){
-    if(age<Math.max(.8,next))return
-    const note=provision()
-    if(note){
-     $('takeOver').textContent=note+'　· 接手'
-     next=age+(profile.clears<4?1.35:.95)
-     return
-    }
-    provision=null
-   }
-   if(age>(home?1.4:4))start()
-   return
-  }
-  if(phase!=='fight'||clearing){autoStride=null;return}
-  if(age<next)return
-  next=age+.09
-  const m=nearest()[0],d=m?dist(m,hero):Infinity
-  const target=m&&(leg.active||d<380)&&clearShot(hero,m,.13)
-  const a=target?direction(m.x-hero.x,m.y-hero.y,d):null
-  if(stageStats.damage!==lastTotal){lastTotal=stageStats.damage;lastHit=age}
-  const reach=age-lastHit>10?62:hero.moon?245:({axe:131,maul:137,fist:84,lance:151,buckler:211,stars:210,wand:224,orb:225,codex:245,longbow:268,shortbow:217,crossbow:250})[discipline().id]||78
-  const p=toMetres(hero),q=leg.guide||destination()
-  autoStride=a?d>reach?a:null:leg.active?m?direction(m.x-hero.x,m.y-hero.y):null:direction(q.x-p.x,q.z-p.z)
-  if(!a)return
-  if(hero.ray){hero.ray.a=a;return}
-  if(!hero.dash&&hazards.some(o=>exposed(hero,o)&&o.life-o.t<.35)){
-   autoStride={x:a.y,y:-a.x};action('Space',autoStride);return
-  }
-  if(!readyMove())return
-  const n=Quartermaster.castIndex(d)
-  if(run.radiance>=maxEnergy)action('KeyR',a)
-  else if(n>=0&&d<300&&(!FirstSteps.opening()||stageStats.damage))action(n,a)
-  else if(d<reach+32)action('KeyJ',a)
- }
- function tick(dt,now){
-  if(modal==='recover')return
-  drive(dt)
-  if(phase!=='fight')lastStable=-2
-  if(!modal&&now-lastSave>=850){lastSave=save(false)===false?now-760:now}
-  if(!debug)return
-  frames++
-  if(now-lastInfo<450)return
-  fps=Math.round(frames*1000/(now-lastInfo));frames=0;lastInfo=now
-  const p=home?Town.where:toMetres(hero)
-  $('telemetry').textContent=(rookieSlot?'試玩':'正式')+' · '+fps+' FPS · '+(home?'主城':'第 '+wave+' 區')+' · '+(saveOK?'存檔正常':'存檔失敗')+'\n位置 '+p.x.toFixed(1)+' / '+p.z.toFixed(1)+' · '+anim.id+' · 敵人 '+mobs.length+' · 傷害 '+Math.round(stageStats?.damage||0)
- }
- return {sync,save,restore,tick,get playing(){return bot&&!modal}}
-})()
-
-// Render in viewport coordinates so small game scales never shrink text or clip actions.
-;(()=>{
- const pop=node('aside',document.body,null,'pointerCard')
- pop.hidden=true
- let pinned=false,anchor=null,token='',timer,priorTitle,phaseKey
- const state=()=>modal+'|'+phase+'|'+wave
- function close(){
-  clearTimeout(timer)
-  if(demo?.el?.parentElement===pop)dropDemo()
-  if(anchor&&priorTitle&&!anchor.hasAttribute('title'))anchor.title=priorTitle
-  priorTitle=null
-  anchor=null;token='';pinned=false;pop.hidden=true
-  pop.replaceChildren()
- }
- function place(x,y){
-  const w=pop.offsetWidth,h=pop.offsetHeight
-  pop.style.left=Math.max(6,x+w+22<innerWidth?x+14:x-w-12)+'px'
-  pop.style.top=Math.max(6,Math.min(y+12,innerHeight-h-7))+'px'
- }
- function item(i,status,action){
-  const k=db[i.id]
-  const tip=gear(i)?equipmentText(i):k.effect
-  return {title:k.name+(i.l>1?' · '+i.l+' 階':''),body:[tip,i.mods?Foundry.lines(i):i.stamp?Relics.lines(i):''].filter(Boolean).join('　'),
-   foot:[status,k.area+' 格',action].filter(Boolean).join('  ·  ')}
- }
- function info(b,e){
-  if(b===field){
-   if(!modal&&atCamp()&&atHome()&&!showingPanel()){
-    const hit=townHover.has(e)?townHover.get(e):Town.hit(point(e,'field'),false,true)
-    if(hit)return {...hit,foot:prefs.minimal?'':'左鍵'+hit.label+' · 右鍵查看'}
-   }
-   return null
-  }
-  if(b.id==='bag'){
-   const [x,y]=gridPoint(point(e)),i=at(x,y)
-   if(i)return {...item(i,'背包',modal?'右鍵查看':'右鍵操作'),piece:i}
-   if(inBag(x,y)&&!openCell(x,y))return {title:'尚未解鎖',foot:'右鍵查看解鎖方式',locked:[x,y]}
-   return selected||storeItem?{title:'空格',foot:'左鍵放置 · 右鍵取消'}:null
-  }
-  if(b.matches('.deal')&&!lab&&!b.disabled){
-   const j=deals.indexOf(b)
-   if(db[offers[j]])return {...item({id:offers[j],l:1},'四選一','右鍵查看'),shop:j}
-  }
-  if(b.matches('.slot')){
-   const i=stash[+b.dataset.n]
-   if(i)return {...item(i,'暫存中','右鍵操作'),piece:i}
-  }
-  if(b.matches('#spells [data-number]')){
-   const s=skills[+b.dataset.number]
-   if(s)return {title:nameOf(s.i),body:statLine(s),foot:skillSlot===+b.dataset.number?'目前右鍵技能':'右鍵設為施法技能',spell:+b.dataset.number}
-  }
-  if(b.matches('.wishTile,[data-id]')){
-   const id=b.dataset.itemId||b.dataset.id
-   const ownedItem=b.dataset.collectionKey&&profile.vault?.find(v=>v.key===+b.dataset.collectionKey)
-   if(ownedItem)return {title:Foundry.title(ownedItem),body:Foundry.lines(ownedItem),foot:Voyage.slot(id)+' · '+db[id].area+' 格 · 右鍵查看'}
-   if(db[id])return item({id,l:1},b.matches('.wishTile')?'收藏':'試排','右鍵查看')
-  }
-  if(b.matches('[data-role]')&&guild[b.dataset.role]){
-   const k=guild[b.dataset.role]
-   return {title:k.name,body:k.title,foot:'右鍵預覽'}
-  }
-  if(b.matches('.heroCanvas'))return {title:'角色預覽',foot:'左鍵試招 · 拖動轉身 · 右鍵轉一格'}
-  if(b.id==='journeyMap')return {title:b.dataset.tip||'旅程地圖',foot:'右鍵清除標記並返回當前區域'}
-  if(b.matches('.citySign,.site'))return {title:b.ariaLabel||b.textContent,foot:'右鍵查看地點'}
-  const title=b.title||priorTitle&&anchor===b&&priorTitle||b.ariaLabel
-  return title&&title.trim()!==b.textContent.trim()?{title}:null
- }
- function show(b,e,q,actions){
-  close()
-  anchor=b;phaseKey=state();pinned=!!actions
-  pop.classList.toggle('interactive',pinned)
-  pop.setAttribute('role',pinned?'dialog':'tooltip')
-  pop.ariaLabel=q.title
-  node('strong',pop,q.title)
-  if(q.body)node('div',pop,q.body)
-  if(q.spell!=null&&skills[q.spell]){
-   const s=skills[q.spell]
-   if(extraLine(s))node('small',pop,extraLine(s))
-   if(pinned)Pouch.sketch(pop,null,s)
-  }
-  if(q.shop!=null){
-   const id=offers[q.shop],p=Adventure8.pair(id)
-   if(p&&Voyage.ready('cuts'))node('small',pop,'可合成「'+p.name+'」 · '+cuts[p.out][2])
-   if(cuts[id])node('small',pop,'可鑲嵌 · '+cutDescription(id))
-  }
-  if(q.shop!=null&&pinned===false&&!storeItem&&!selected){
-   const id=offers[q.shop],form=cuts[id]?id:Voyage.ready('cuts')&&Adventure8.pair(id)?.out
-   if(form)openDemo(pop,form)
-  }
-  if(!pinned&&q.foot)node('small',pop,q.foot)
-  if(pinned){
-   const row=node('footer',pop)
-   for(const [label,run,disabled] of actions){
-    const opt=button(row,label,()=>{
-     const valid=phaseKey===state()&&anchor?.isConnected
-     close()
-     if(valid)run()
-    })
-    opt.disabled=!!disabled
-   }
-   if(!actions.length&&q.foot)node('small',row,q.foot)
-   const x=button(pop,'×',close,'pointerClose');x.ariaLabel='關閉'
-   pop.hidden=false;place(e.clientX,e.clientY)
-   ;(row.querySelector('button:enabled')||x).focus({preventScroll:true})
-  }else{
-   token=[q.title,q.foot,q.body].join('|')
-   priorTitle=b.title
-   if(priorTitle)b.removeAttribute('title')
-   const {clientX:x,clientY:y}=e
-   timer=setTimeout(()=>{
-    if(phaseKey!==state()||!b.isConnected||!b.getClientRects().length)return close()
-    pop.hidden=false
-    if(demo?.el?.parentElement===pop)paintDemo(performance.now())
-    place(x,y)
-    if(q.spell!=null&&skills[q.spell])timer=setTimeout(()=>{
-     if(phaseKey!==state()||anchor!==b||!b.isConnected||!b.getClientRects().length)return close()
-     Pouch.sketch(pop,null,skills[q.spell]);place(x,y)
-    },635)
-   },145)
-  }
- }
- pop.addEventListener('keydown',e=>e.stopPropagation())
- pop.addEventListener('focusout',e=>{
-  if(pinned&&e.relatedTarget&&!pop.contains(e.relatedTarget))close()
- })
- const target=e=>e.target.closest('button,#field,#bag,.heroCanvas,#journeyMap')
- document.addEventListener('pointermove',e=>{
-  if(pinned||e.pointerType==='touch'||e.buttons||!initialized||drag)return
-  const b=target(e)
-  if(!b||!main.contains(b)){if(anchor)close();return}
-  if(anchor===b&&!b.matches('#field,#bag,#journeyMap'))return
-  const q=info(b,e)
-  if(!q){if(anchor)close();return}
-  if(anchor===b&&token===[q.title,q.foot,q.body].join('|'))return
-  show(b,e,q)
- })
- document.addEventListener('pointerout',e=>{
-  if(!pinned&&anchor&&!anchor.contains(e.relatedTarget))close()
- })
- document.addEventListener('pointerdown',e=>{
-  if(pop.contains(e.target))return
-  if(anchor)close()
-  // A secondary press must never start a purchase, drag, or primary attack.
-  if(secondary(e)&&e.target!==field&&main.contains(e.target))e.stopPropagation()
- },true)
- document.addEventListener('keydown',e=>{
-  if(!anchor)return
-  if(pinned&&e.key==='Escape'){
-   const b=anchor;close();b.focus({preventScroll:true});e.preventDefault();e.stopImmediatePropagation()
-  }else if(!pinned||!['Tab','Enter',' '].includes(e.key))close()
- },true)
- for(const event of ['resize','blur'])window.addEventListener(event,close)
- document.addEventListener('scroll',e=>{if(anchor&&!pop.contains(e.target))close()},true)
- function buttons(selector){
-  return [...document.querySelectorAll(selector)].filter(b=>b.textContent.trim()&&!b.hidden)
-   .map(b=>[b.textContent.trim(),()=>{if(b.isConnected)b.click()},b.disabled])
- }
- document.addEventListener('contextmenu',e=>{
-  e.preventDefault()
-  if(e.defaultPrevented&&e.target.closest('.pouch,.finds'))return
-  if(!initialized||e.pointerType==='touch'||modal==='recover')return
-  close()
-  if(drag){rotateItem();return}
-  if(e.target===field){
-   if(!modal&&atCamp()&&!showingPanel()){
-    const pos=picker(point(e,'field'))
-    if(atHome()){
-     const hit=info(field,e)
-     if(hit)show(field,e,hit,[[hit.label,hit.run]])
-     else Town.tap(pos)
-    }
-    else if(!TrailUI.walkTap(pos.screen)&&!brushScene(pos,true)){constrain(pos);goal=pos}
-   }
-   return // Combat casting is handled on pointerdown.
-  }
-  const b=target(e)
-  if(!b||!main.contains(b)||b.disabled||b.matches('.heroCanvas,#journeyMap'))return
-  const q=info(b,e)
-  if(q?.locked)pocketHint(...q.locked)
-  else if(q?.piece||q?.shop!=null){
-   if(modal&&modal!=='backpack'||!modal&&!prep())return
-
-   if(q.shop!=null)chooseShop(q.shop)
-   else {resetChoice();selected=q.piece}
-   renderUI()
-   if(!modal)show(b,e,q,buttons('#card footer button,#card .cutline button,#card .pick8 button'))
-  }else if(b.id==='bag'&&!modal)clearSelection()
-  else if(q?.spell!=null&&phase==='fight'&&!modal)cycleSkill(q.spell-skillSlot)
-  else if(b.matches('.wishTile,[data-role]'))b.click()
-  else if(b.matches('.citySign,.site'))show(b,e,q,[[b.id==='town-gate'?'出發':'前往',()=>b.click()]])
-  else if(q?.body||q?.foot)show(b,e,q,[])
- },true)
-})()

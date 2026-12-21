@@ -106,11 +106,13 @@ window.farbound=(()=>{
  }
  layout()
  const resize=new ResizeObserver(layout);resize.observe(root)
+ const channel=document.querySelector('meta[name="farbound-channel"]')?.content
+ const suffix=channel==='beta'?'.Beta':channel==='dev'?'.Dev':''
  const slot=/^W9-/.test(params.get('challenge'))?'.Challenge.'+params.get('challenge'):params.get('slot')==='rookie'?'.Rookie':''
  let audio=true,motion=true
  try{
   for(const v of slot==='.Rookie'?[11]:[11,9,8,7,5]){
-   const o=JSON.parse(localStorage.getItem('StarKnight.Voyage.v'+v+slot+'.Options'))
+   const o=JSON.parse(localStorage.getItem('StarKnight.Voyage.v'+v+suffix+slot+'.Options'))
    if(o){audio=o.audio!==false;motion=o.motion!==false;break}
   }
  }catch{}
