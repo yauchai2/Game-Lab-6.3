@@ -55,7 +55,11 @@ def model_block(group):
             encode([bank,name,'vertices'],14)
             encode([bank,name,'indices'],piece['indexSize'])
     header=compact([group,fields]).encode()+b'\n'
-    return gzip.compress(header+columns,compresslevel=6,mtime=0)
+    # Different Python/zlib builds can use different host OS tags. A changed
+    # tag alone invalidates four large, otherwise identical Beta asset URLs.
+    payload = bytearray(gzip.compress(header+columns,compresslevel=6,mtime=0))
+    payload[9] = 255  # RFC 1952 OS = unknown, same as the published model bank
+    return bytes(payload)
 
 def write_site(dest, channel="play"):
     if channel not in ("play","beta","dev"):
