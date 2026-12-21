@@ -14,4 +14,6 @@ Director，分支 `codex/bridge-journey-15`，基於 [#10](https://github.com/ya
 
 新旅程使用 `run.rules15`，舊 Beta 存檔保留舊規則。舊版、候選、新手分槽、舊版、再進候選的回退測試已在 Chrome 和 WebKit 通過。測試也覆蓋舊旅程打完再開新旅程、營地重載、金幣與正式版哨兵。新規則的完整回退能力以實際測到的情境為限。遇到復原失敗先保留原檔。
 
-站點基準為 `yauchai2/yauchai2.github.io` 的 a887f63，只有 `farbound/beta/index.html` 和 `farbound/beta/assets/city.7766d029095cf42b.js` 需要變更。保留所有舊資產。經授權回退時以新提交只還原該入口，先驗證舊程式可讀現有旅程。若新進度無法安全讀入，優先向前修復。正式 `/farbound/`、站點首頁、dev、舊網址和共用檔案均不更動。
+站點 `yauchai2/yauchai2.github.io` 由 a887f63 更新至 68eb059（來源 e0f5a33，beta.1）。beta.2 修復使用者在 AI 整備中按接手時缺少四選一，並釐清除錯列的存檔標示。以 68eb059 為基準，僅改動 `farbound/beta/index.html` 與新增 `farbound/beta/assets/city.72146bf811a56dca.js`。保留所有舊資產。測試要在 AI 取物前後各接手一次，並用 Z 復原到相同四件。
+
+經授權回退時以新提交只還原該入口，先驗證舊程式可讀現有旅程。若新進度無法安全讀入，優先向前修復。正式 `/farbound/`、站點首頁、dev、舊網址和共用檔案均不更動。

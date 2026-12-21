@@ -11,7 +11,7 @@ window.TrailUI=(()=>{
  gearBag.ariaLabel=gearBag.title='整理背包（B）'
  const actions=node('div',field,null,'findActions')
  const back=button(actions,'',()=>{undo();sync()},'unpick','back')
- back.ariaLabel=back.title='復原選擇（Z）'
+ back.ariaLabel=back.title='復原上一步（Z）'
  const branches=node('div',field,null,'branches')
  const pathNote=node('small',branches.parentNode,null,'pathNote')
  pathNote.hidden=true;pathNote.role='status'
@@ -26,7 +26,7 @@ window.TrailUI=(()=>{
  trace.title='看看發生了甚麼（F）';trace.id='meetOnTrail'
  let pinned=-1,compareAt=-1,weaponAt=-1
  let previous,signature='',plans=[],index=-1,packing=false,picking=false,hover=-1
- let landed=0,picked=0,cache='',oldHeading=null
+ let landed=0,picked=0,cache='',oldHeading=null,lastEdit
  const inField=()=>!trial&&!lab&&!atHome()&&phase==='shop'&&!!report&&!FieldTools.playing
  const choosing=()=>inField()&&!bought&&offers.length===4&&Voyage.ready('market')
  const active=()=>choosing()&&!packing
@@ -200,7 +200,7 @@ window.TrailUI=(()=>{
      {duration:390,easing:'ease-in-out'})
     jump.onfinish=jump.oncancel=()=>fly.remove()
    }
-   picked=performance.now();sound('gateLift')
+   sound('gateLift')
    bagOpen=false;resetChoice();clearActions()
    $('toast').hidden=true
    if(p.quick)say(p.quick)
@@ -279,7 +279,7 @@ window.TrailUI=(()=>{
  function sync(){
   if(picking)return
   if(previous!==report||!inField()){
-   previous=report;packing=false;signature='';picked=0;oldHeading=null
+   previous=report;packing=false;signature='';picked=0;oldHeading=null;lastEdit=undefined
   }
   field.hidden=!inField()||!!modal||packing||!!bought&&bagOpen||!bought&&!choosing()
   if(field.hidden)return
@@ -300,6 +300,10 @@ window.TrailUI=(()=>{
    for(const [j,b] of Array.from(row.children).entries())b.classList.toggle('pinned',run.lock===j)
   }else{
    signature=''
+   // Give touch players a full undo window on handoff, reload or a new
+   // edit. Repainting the same state must still let the controls fade.
+   const edit=historyStack.at(-1)
+   if(oldHeading!==report||lastEdit!==edit){picked=performance.now();lastEdit=edit}
    // A hidden, still-focused accept button consumes the very next Enter
    // in Chromium. Return control to the world as soon as the item lands.
    if(row.childElementCount){row.replaceChildren();reset();plans=[]}

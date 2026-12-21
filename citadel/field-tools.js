@@ -122,7 +122,10 @@ const FieldTools=(()=>{
   $('telemetry').hidden=!debug
  }
  function stop(){
-  bot=false;autoStride=null;stage='';sync()
+  bot=false;autoStride=null;stage='';provision=null;sync()
+  // The pilot hides both the drops and the bag. Hand the clearing back
+  // before the same input reaches the keyboard or pointer handlers.
+  if(phase==='shop'&&!modal)window.TrailUI?.reopen()
  }
  $('slotSwap').onclick=()=>{
   save()
@@ -197,7 +200,9 @@ const FieldTools=(()=>{
   if(now-lastInfo<450)return
   fps=Math.round(frames*1000/(now-lastInfo));frames=0;lastInfo=now
   const p=home?Town.where:toMetres(hero)
-  $('telemetry').textContent=(rookieSlot?'試玩':'正式')+' · '+fps+' FPS · '+(home?'主城':'第 '+wave+' 區')+' · '+(saveOK?'存檔正常':'存檔失敗')+'\n位置 '+p.x.toFixed(1)+' / '+p.z.toFixed(1)+' · '+anim.id+' · 敵人 '+mobs.length+' · 傷害 '+Math.round(stageStats?.damage||0)
+  const channel=saveChannel==='beta'?'Beta':saveChannel==='dev'?'開發':'正式'
+  const slot=challenge8?'挑戰':rookieSlot?'新手':''
+  $('telemetry').textContent=channel+slot+' · '+fps+' FPS · '+(home?'主城':'第 '+wave+' 區')+' · '+(saveOK?'存檔正常':'存檔失敗')+'\n位置 '+p.x.toFixed(1)+' / '+p.z.toFixed(1)+' · '+anim.id+' · 敵人 '+mobs.length+' · 傷害 '+Math.round(stageStats?.damage||0)
  }
  return {sync,save,restore,tick,get playing(){return bot&&!modal}}
 })()
