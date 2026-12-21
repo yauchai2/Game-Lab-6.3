@@ -63,7 +63,7 @@ function start(){
  const b=build()
  Object.assign(hero,{...b,aimHint:0,hp:bound(b.max-missingLife(),1,b.max),dir:'NE',inv:.7,dash:0,dashTime:b.dash,spin:0,leap:0,lunge:0,guard:0,shield:0,shieldMax:0,flash:0,charge:0,firstSpell:false,
   cloak:false,potion:false,springUntil:0,watch:false,firstHeal:false,fast:0,chill:0,immune:0,hood:false,lastSwing:0,nextHeal:0,leafProc:0,moonProc:0,charged:false,undertow:0,notices:{},paths:pathLinks(),moon:equippedCut('T11'),fold:equippedCut('T12'),trace:null,cometUntil:0,bloom:null,river:equippedCut('T10'),ray:null,shade:equippedCut('T07'),rupture:equippedCut('T08'),glide:null,inDanger:false})
- hero.shieldFrom=null;resetTalent()
+ hero.shieldFrom=null;hero.wards15=fresh?[]:null;resetTalent()
  hero.quick15=Techniques.enabled()&&run.supply15==='C02'
  hero.resist15=Techniques.enabled()&&run.supply15==='C04'
  delete run.supply15
@@ -411,8 +411,7 @@ function attackPlayer(m,areaHit=0,ice=false,ram=false,zone=null){
  const blockable=finale&&m.k===3?Math.ceil(dmg*(areaHit?.16:.39)):areaHit&&m.k===3&&wave>=8?Math.ceil(dmg*.55):dmg
  const absorbed=Math.min(blockable,h.shield),lost=Math.min(h.hp,dmg-absorbed)
  stageStats.absorbed+=absorbed
- if(h.shieldFrom)h.shieldFrom.absorbed+=absorbed
- h.shield=Math.max(0,h.shield-absorbed)
+ useWard(absorbed)
  h.hp=Math.max(0,h.hp-lost);h.flash=.12;stageStats.taken+=lost
  if(lost&&stageStats.technique?.matches){
   const t=stageStats.technique
@@ -599,7 +598,7 @@ function update(dt){
  const h=hero
  for(const prop of ['inv','dash','guard','flash','spin','leap','lunge','fast','chill','immune','undertow'])h[prop]=Math.max(0,h[prop]-dt)
  if(h.trace&&(elapsedFight>=h.trace.expires||h.dash<=0))h.trace=null
- if(h.guard<=0){h.shield=0;h.shieldFrom=null}
+ if(h.guard<=0){h.shield=0;h.shieldFrom=null;if(h.wards15?.length)h.wards15=[]}
  if(!h.glide)moveHero(dt)
  Techniques.track(dt)
  journeyStep(dt)

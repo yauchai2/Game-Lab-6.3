@@ -36,6 +36,16 @@ const Schools=(()=>{
  const hues=['#a1ecff','#ffd667','#ff9471','#96f39b','#dd9bff']
  const at=()=>Number.isInteger(run.school9)?run.school9:profile.schools9?.[job]??[0,1,2][run.stance||0]
  const info=()=>list[job][at()]
+ // Two easy entrances for each weapon, not a restriction on builds. One
+ // leans on weapon timing, one on position or alternating skills.
+ const matches={
+  sword:[0,2],lance:[3,0],buckler:[1,4],
+  axe:[3,0],maul:[1,4],fist:[2,4],
+  wand:[4,0],orb:[1,3],codex:[2,1],
+  longbow:[0,3],shortbow:[4,1],crossbow:[2,0],
+  daggers:[0,3],stars:[4,2],crescent:[1,3]
+ }
+ const fit=()=>matches[discipline().id]
  function pick(n){
   if(!Number.isInteger(n)||!list[job]?.[n]||!prep()||drag||lab||trial||modal)return
   if(atHome()){profile.schools9??={};profile.schools9[job]=n}
@@ -250,5 +260,5 @@ const Schools=(()=>{
   if(offers.includes(support)&&!active(support)||offers.some(id=>Adventure8.pair(id)))return -1
   return offers.findIndex(id=>cuts[id]&&Adventure8.host(id)&&!equippedCut(id))
  }
- return {choice,at,list,info,pick,begin,attack,roll,cast,tick,death,draw,pulse}
+ return {choice,at,list,info,fit,pick,begin,attack,roll,cast,tick,death,draw,pulse}
 })()

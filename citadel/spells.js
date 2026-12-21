@@ -5,11 +5,40 @@ const magicColors={
  G07:'#59b9ff',G08:'#81ec32',G09:'#aee027',G10:'#419aff',G11:'#4bddff',G12:'#90fcff'
 }
 function later(delay,fn){tasks.push({delay,fn})}
-function grantShield(value,life,source=null){
+// Ward points are consumed oldest first. Only reserve a claim for points
+// a spell actually added. Passive, terrain and starting points leave gaps.
+// Field checkpoints preserve each claim's reference to the skill record.
+function trackWard(from,source){
+ if(!hero.wards15||!source||hero.shield<=from)return
+ const prev=hero.wards15.at(-1)
+ if(prev?.source===source&&prev.end===from)prev.end=hero.shield
+ else hero.wards15.push({from,end:hero.shield,source})
+}
+function useWard(n){
+ if(!n)return
+ const h=hero
+ if(h.wards15){
+  for(const q of h.wards15){
+   q.source.absorbed+=Math.max(0,Math.min(n,q.end)-q.from)
+   q.from=Math.max(0,q.from-n);q.end-=n
+  }
+  h.wards15=h.wards15.filter(q=>q.end>0)
+ }else if(h.shieldFrom)h.shieldFrom.absorbed+=n
+ h.shield=Math.max(0,h.shield-n)
+}
+function spellWard(amount,time,s){
+ const from=hero.shield
+ schoolShield(amount,time,s);trackWard(from,s)
+}
+function grantShield(value,life,source=null,stack=false){
+ if(hero.wards15&&!stack)hero.wards15=[]
+ const from=stack?hero.shield:0
  hero.shieldFrom=source
  hero.shield=hero.shieldMax=value;hero.guard=life
+ trackWard(from,source)
  sparkle(hero.x,hero.y-55,'#85eaff',14)
 }
+function extendShield(amount,life){grantShield(hero.shield+amount,life,null,true)}
 function healPlayer(value,s){
  if(hero.hp>=hero.max)return 0
  if(!hero.firstHeal){value+=count('R03')*12;hero.firstHeal=true}
@@ -129,7 +158,8 @@ function magic(s,scale=1,anchor,context={used:false},a=manualAim()){
   for(const pet of allies())if(dist(pet,hero)<=s.r)pet.hp=Math.min(pet.max,pet.hp+s.v)
   if(mate&&remainder>0&&hero.guard>0&&hero.shield>0&&hero.shield<hero.shieldMax){
    const n=Math.min(remainder,20,hero.shieldMax-hero.shield)
-   hero.shield+=n;proc(s,hero)
+   const from=hero.shield
+   hero.shield+=n;trackWard(from,s);proc(s,hero)
   }
   effect('burst',hero.x,hero.y,.4,{r:s.r,color});return
  }

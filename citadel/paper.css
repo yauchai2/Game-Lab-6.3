@@ -452,3 +452,18 @@ main[data-reading] #finish .endText>small.playResult{font-size:16px;letter-spaci
 .kitPlan15[open] summary{font-weight:800}
 .pouch .kitPlan15 summary{color:#9cf1da}
 .pouch .kitPlan15 p{margin:3px 0}
+
+/* Keep the two immediate choices together. Optional details are independent
+   disclosures with full-width targets on touch as well as on a desktop. */
+.road9 #moreSchools{display:block;width:100%;min-height:44px;margin:0 0 12px}
+.road9 article>details,.road9 article>details.bond9{
+ border-block-start:1px solid #17473729;border-radius:0;padding:0 4px;margin:0;
+ background:none;line-height:1.45
+}
+.road9 article>details>summary{
+ display:flex;align-items:center;justify-content:space-between;list-style:none;
+ min-height:44px;gap:8px;cursor:pointer
+}
+.road9 article>details>summary::after{content:'›';font-size:20px}
+.road9 article>details[open]>summary::after{transform:rotate(90deg)}
+.road9 article>details>summary:is(:focus-visible,:hover){color:#087159;text-decoration:underline;text-underline-offset:.18em}

@@ -16,6 +16,7 @@ SUITES = {
     'history': 'relic pace first intro adventure',
     'opening': 'ten-minute pilot',
     'safety': 'clock save-safety bag-random',
+    'play': 'bridge technique crossing practice chronicle fork terrain keepsake challenge recovery15 ward',
 }
 
 def main():
@@ -26,8 +27,8 @@ def main():
     args = p.parse_args()
     args.output.mkdir(parents=True, exist_ok=False)
     env = {k:v for k,v in os.environ.items() if k not in ('URL','SRC','OLD','PW','NODE_OPTIONS')}
-    if 'field' in args.suites:
-        # passage exercises the built title page. No pre-existing service or fixed port.
+    if {'play', 'field'}.intersection(args.suites):
+        # Passage and practice exercise the built title page. No pre-existing service or fixed port.
         from tempfile import TemporaryDirectory
         from contextlib import ExitStack
         with ExitStack() as stack:
@@ -49,7 +50,7 @@ def checks(args,env,url):
             with (args.output / (case+'.log')).open('w') as log:
                 try:
                     status = subprocess.run(['node',case+'-check.cjs'],cwd=ROOT/'citadel',
-                        env=dict(env,URL=url) if case=='passage' else env,stdout=log,stderr=subprocess.STDOUT,timeout=args.timeout).returncode
+                        env=dict(env,URL=url) if case in ('passage','practice') else env,stdout=log,stderr=subprocess.STDOUT,timeout=args.timeout).returncode
                 except subprocess.TimeoutExpired:
                     status = 'timeout'
             results[case] = dict(status=status,seconds=round(time.monotonic()-start,2))

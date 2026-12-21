@@ -131,11 +131,62 @@ const Quartermaster=(()=>{
   if(w&&usableRule(w)&&!active(w.out,owned())&&missingFor(w).length===2)return w
   return supportPairs.find(r=>missingFor(r).length===1&&[r.a,r.b].every(id=>inventory.some(i=>skill(i)&&compatible(id,null,i,inventory))))
  }
+ // Use only information a player has at the clearing: the current kit,
+ // the four actual pieces, visible seals and the next area. Never read
+ // future drops or pick by screen position.
+ function direction15(){
+  const form=Techniques.resolve(),school=Schools.at(),[weapon,skill]=Schools.fit()
+  const [,,cut,support]=Schools.info()
+  const previous=run.record.at(-1)?.technique
+  const cold=previous?.id===form.id&&previous.form==='edge'&&!previous.hits&&!previous.caught
+  const focus=cold?'skill':school===weapon?'weapon':school===skill?'skill':
+   equippedCut(cut)||active(support)?'resonance':isBoss()?'survival':'recipe'
+  return {form,focus,cut,support}
+ }
+ function claim15(score){
+  const {form,focus,cut,support:resonance}=direction15()
+  const low=hero.hp<hero.max*.58&&!active('C01')
+  const items=offers.map((id,j)=>{
+   const plan=TrailUI.plan(j),fit=plan.q||plan.host||plan.quick
+   let value=score(id,j)
+   if(!fit)value-=plan.slot<0?820:390
+   if(Weave.roll(j)?.grade)value+=Weave.roll(j).grade*6
+   if(id===cut&&plan.host||id===resonance&&plan.link)
+    value+=focus==='resonance'?190:72
+   if(plan.alt&&id===form.gem&&form.form!=='edge')value+=focus==='weapon'?222:47
+   if(wave===2&&profile.clears===1&&plan.link&&focus!=='recipe'&&focus!=='survival')value+=94
+   if(plan.link&&inventory.some(o=>o.mate)&&!inventory.some(o=>support(o)))value+=138
+   if(focus==='skill'&&(plan.link||skill({id})&&profession().signature.includes(id)))value+=115
+   if((low||focus==='survival')&&['C01','G07','A01','A05','A07','C05'].includes(id))value+=low?320:120
+   if(focus==='recipe'&&id===wishedId())value+=95
+   if(id==='C07'&&Finds.chestAhead()&&!active('C07'))value+=72
+   if(form.id==='wand'&&id==='G20'&&!active(id))value+=200
+   return {id,j,value,plan}
+  }).sort((a,b)=>b.value-a.value||a.id.localeCompare(b.id))
+  for(const {id,j,value,plan} of items){
+   if(!Number.isFinite(value))continue
+   chooseShop(j)
+   const i=storeItem
+   const q=focus==='weapon'&&plan.alt?plan.alt.spot:plan.q
+   if(plan.quick?Finds.takeQuick(i):plan.host?socketGem(i,plan.host):
+      q||plan.slot>=0?commitPlacement(i,q,plan.slot):salvageReward(i))return nameOf(i)
+   resetChoice()
+  }
+ }
+ function tune15(){
+  if(!Techniques.enabled())return
+  const {form,focus}=direction15()
+  const i=inventory.find(o=>o.id===form.gem&&!o.extra&&!o.combo)
+  if(!i||form.form==='moon')return
+  const onWeapon=focus==='weapon'||(focus!=='skill'&&!inventory.some(g=>supports(i,g))&&form.form==='base')
+  if(onWeapon&&form.form==='edge'||!onWeapon&&inventory.some(g=>supports(i,g)))return
+  if(Finds.change(i,onWeapon))return onWeapon?Techniques.resolve().title:nameOf(i)
+ }
  function shopping(){
   const all=owned(),want=wishedId(),p=path(),g=goal()
   const offerScore=(id,j)=>{
    if(payable(j)>gold||!canWear(id))return -Infinity
-   if(wave===2&&j===2&&!marketRoll&&inventory.some(i=>skill(i)&&compatible(id,null,i,inventory)))return 500
+   if(!Techniques.enabled()&&wave===2&&j===2&&!marketRoll&&inventory.some(i=>skill(i)&&compatible(id,null,i,inventory)))return 500
    if(id===want)return 300
    if(wave===3&&skill({id})&&inventory.some(i=>!i.mate&&guildBonds.some(r=>r.key===pairKey(i.id,id))))return 265
    if(id===missingFor(g).at(0))return 240
@@ -158,6 +209,7 @@ const Quartermaster=(()=>{
    if(gear(item))return discipline().items.includes(id)?95:branchOf(id)?23:48
    return id==='C05'?55:19
   }
+  if(Techniques.enabled())return claim15(offerScore)
   const list=offers.map((id,j)=>({id,j,score:offerScore(id,j)})).sort((a,b)=>b.score-a.score)
   for(const {id,j,score} of list){
    if(!Number.isFinite(score))continue
@@ -171,7 +223,12 @@ const Quartermaster=(()=>{
  function forge(){
   if(!Voyage.ready('craft'))return
   const entries=availableCrafts()
+  const preferred=Techniques.enabled()?direction15():null
   function grade(e){
+   // The combined gem is a skill support, so don't silently destroy the
+   // only source of the weapon move this particular school is trying out.
+   if(preferred?.focus==='weapon'&&e.items.some(i=>i.id===preferred.form.gem)&&
+      inventory.filter(i=>i.id===preferred.form.gem&&!i.extra).length===1)return 0
    if(e.tab===0)return e.rule.weave?155:140
    if(e.rule.key==='level')return 98
    if(e.tab===1)return e.rule.out===route()[3]&&!active(e.rule.out,owned())?130:0
@@ -218,9 +275,22 @@ const Quartermaster=(()=>{
    return target.name
   }
  }
+ function onRoad(){
+  if(Adventure8.routes()&&run.namedFork15!==wave)Adventure8.select(Number(hero.hp>hero.max*.8))
+  Road.chooseAI()
+  if(!Techniques.enabled()){
+   const j=Schools.choice()
+   if(j>=0){
+    const host=Adventure8.host(offers[j])
+    chooseShop(j)
+    if(storeItem)socketGem(storeItem,host)
+   }
+  }
+  return camp()
+ }
  function camp(){
   const steps=[['收取',loot],['選取',()=>!bought&&shopping()],['編排',arrange],
-   ['合成',forge],['鑲嵌',socket],['合成',forge],['鑲嵌',socket],['整理',arrange],['追蹤',plan]]
+   ['合成',forge],['鑲嵌',socket],['合成',forge],['鑲嵌',socket],['整理',arrange],['換招',tune15],['追蹤',plan]]
   return ()=>{
    while(steps.length){
     const [verb,work]=steps.shift(),result=work()
@@ -232,6 +302,52 @@ const Quartermaster=(()=>{
     return linked?'輔助 · '+nameOf(linked):'背包已整理'
    }
   }
+ }
+ // Choose ordinary player inputs only. The planner never writes a pose,
+ // a hit, an immunity timer or a charge level. Taking over stops it at once.
+ function technique(m,a,d,reach){
+  const h=hero.steps15
+  if(!h||!leg.active||!m||!a||!Techniques.enabled())return false
+  const {id,form}=h.plan,edge=form==='edge'
+  const swing=m.wind?.left,wind=m.charge?m.charge.wind-m.charge.t:Infinity
+  const brace=job==='knight'?.18:.3
+  if(edge&&id==='sword'&&!(h.counter>=elapsedFight)&&m.k!==4&&
+    (swing>brace||wind>.18&&wind<.42||!m.wind&&!m.charge&&m.stun<=0&&m.frozen<=0&&!m.guardian15&&
+     (!stageStats.parries&&d<312||m.cool<=.2&&d<81))){
+   // Leave time for the shield to come up instead of cancelling the cue
+   // with an attack. Back off from waiting if the foe never starts a swing.
+   if(h.waitFor!==m.uid){h.waitFor=m.uid;h.waitEnd=elapsedFight+Math.min(1.72,d/240+.77)}
+   if(elapsedFight<h.waitEnd){autoStride=d>touchRange(m)-3?a:null;return true}
+  }
+  const near=d<reach+35,opening=m.open15>elapsedFight+.4
+  const side=()=>({x:a.y*(m.uid%2?1:-1),y:a.x*(m.uid%2?-1:1)})
+  if((swing>0&&swing<=brace&&d<162||wind>0&&wind<.18&&d<420)&&readyMove()){
+   if(job==='knight'&&hero.inv<=0){autoStride=null;action('KeyL',a);return true}
+   if(!hero.dash&&(m.guardian15||m.chargeLesson||id==='daggers')){
+    autoStride=side();action('Space',autoStride);return true
+   }
+  }
+  if(!near)return false
+  if((edge&&['buckler','orb','codex','shortbow'].includes(id)||form==='pair')&&!opening){
+   autoStride=side()
+  }
+  if(!readyMove())return false
+  if(edge&&id==='sword'&&h.counter>=elapsedFight){action('KeyJ',a);return true}
+  if(edge&&id==='daggers'){
+   if(h.trace?.end>=elapsedFight){action('KeyJ',a);return true}
+   if(!hero.dash&&d>55){autoStride=a;action('Space',a);return true}
+  }
+  if(edge&&id==='wand'){
+   const n=skills.findIndex(s=>s.i.id==='G20'&&s.cd<=0)
+   if(n>=0){action(n,a);return true}
+   if(skills.some(s=>s.i.id==='G20'&&s.zones?.some(z=>z.life>0))){action('KeyJ',a);return true}
+  }
+  if(h.strongAt>elapsedFight)return false
+  if(opening||form==='wing'||edge&&(
+    id==='lance'||id==='maul'||id==='axe'&&m.bleed15?.length||id==='fist'&&h.mark)){
+   h.strongAt=elapsedFight+2;autoStride=null;action('KeyK',a);return true
+  }
+  return false
  }
  function castIndex(d){
   let best=-1,weight=-Infinity
@@ -248,5 +364,5 @@ const Quartermaster=(()=>{
   }
   return best
  }
- return {camp,boon,arrange,route,castIndex}
+ return {camp,onRoad,boon,arrange,route,castIndex,technique}
 })()

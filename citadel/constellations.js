@@ -5,7 +5,7 @@ function taint(s,m,scale=1){
 }
 function schoolContact(s,m,scale){
  const id=s.i.id
- if(id==='G13')schoolShield(4,3,s)
+ if(id==='G13')spellWard(4,3,s)
  if(id==='G15')shove(m,hero,38,.2)
  if(id==='G25')taint(s,m,scale)
 }
@@ -59,7 +59,7 @@ function arrowRain(s,p,power,r){
 }
 function classPulse(s,center,r){
  const id=s.i.id
- if(id==='G14'&&dist(hero,center)<r&&nearest(center).some(m=>dist(center,m)<=r))schoolShield(6,3,s)
+ if(id==='G14'&&dist(hero,center)<r&&nearest(center).some(m=>dist(center,m)<=r))spellWard(6,3,s)
  if(id==='G20'){
   for(const m of nearest(center)){
    const d=dist(m,center)
@@ -109,7 +109,7 @@ function resolveBraid(kind,s,d,target){
  const e={from:p,key:skillPairs.find(r=>r.key===s.pair).name,color}
  proc(s,hero)
  if(kind==='ring'){
-  schoolShield(22,4,s);burst(s,p,148,40,color)
+  spellWard(22,4,s);burst(s,p,148,40,color)
   for(const m of nearest(p))if(dist(m,p)<=148)shove(m,p,55,.4)
  }else if(kind==='fork'){
   for(const angle of [-.19,.19])dart(e,turned(d,angle),56,'sun',{length:474,pierce:true})

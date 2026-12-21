@@ -82,6 +82,7 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
     if(shop){if(shop())return;shop=null}
     // Keep the historical matrix comparable, with an opt-in second pass
     // matching the playable UI where each exit requires one reward.
+    if(pick==='live'&&phase==='shop'&&!bought)throw Error('AI missed reward '+chapter+'/'+wave)
     if(allPicks&&phase==='shop'&&!bought){
      const j=0,p=TrailUI.plan(j)
      chooseShop(j)
@@ -114,7 +115,7 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
    if(!hero.dash&&hazards.some(o=>exposed(hero,o)&&o.life-o.t<.62)&&random()<[.25,.5,.75,.9][l]){
     autoStride={x:a.y,y:-a.x};action('Space',autoStride);return
    }
-   if(!readyMove())return
+   if(pick==='live'&&Quartermaster.technique(m,a,d,reach)||!readyMove())return
    const n=random()<plan?Quartermaster.castIndex(d):Math.floor(random()*skills.length)
    if(run.radiance>=maxEnergy&&random()<[.1,.28,.6,.95][l])action('KeyR',a)
    else if(n>=0&&skills[n]?.cd<=0&&d<290&&random()<[.35,.5,.7,.95][l])action(n,a)
@@ -138,17 +139,19 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
     seen=key;autoStride=null;idleSince=t;lastDamage=0
     next=t+(home?22-l*6:phase==='shop'?23-l*6:phase==='blessing'?5:delay)
     if(phase==='shop'){
-     if(mode&&adapt)Road.chooseAI()
+     if(mode&&adapt&&pick!=='live')Road.chooseAI()
      if(order==='rotate'&&wave===2){
       offers.push(offers.shift());costs.push(costs.shift())
       if(run.shelf)run.shelf=[...offers]
       if(run.roll11)run.roll11.push(run.roll11.shift())
+      if(run.protected15)run.protected15=run.protected15.map(n=>(n+3)%4)
       if(run.lock>=0&&run.lock!=null)run.lock=(run.lock+3)%4
      }
      shown=[...offers]
      if(run.roll11?.some((r,j)=>r.id!==offers[j]))throw Error('Quality changed at '+wave)
      quality=run.roll11?.map(q=>[q.grade,q.myth])
-     if(pick!=='historical'&&(!/^[0-3]$/.test(pick)||wave===2)){
+     if(pick==='live')shop=Quartermaster.onRoad()
+     else if(pick!=='historical'&&(!/^[0-3]$/.test(pick)||wave===2)){
       planned()
      }else{
      shop=style==='hoard'||style==='random'?browse:random()<plan?Quartermaster.camp():browse

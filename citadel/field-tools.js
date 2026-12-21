@@ -147,17 +147,7 @@ const FieldTools=(()=>{
   const key=phase+wave
   if(stage!==key){
    stage=key;age=0;next=0;autoStride=null;lastHit=0;lastTotal=0
-   if(phase==='shop'){
-    if(Adventure8.routes())Adventure8.select(Number(hero.hp>hero.max*.8))
-    Road.chooseAI()
-    const j=Schools.choice()
-    if(j>=0){
-     const host=Adventure8.host(offers[j])
-     chooseShop(j)
-     if(storeItem)socketGem(storeItem,host)
-    }
-   }
-   provision=phase==='shop'?Quartermaster.camp():null
+   provision=phase==='shop'?Quartermaster.onRoad():null
    $('takeOver').textContent=provision?'AI 整備 · 接手':'AI 遊玩中 · 接手'
   }
   age+=dt
@@ -191,7 +181,7 @@ const FieldTools=(()=>{
   if(!hero.dash&&hazards.some(o=>exposed(hero,o)&&o.life-o.t<.35)){
    autoStride={x:a.y,y:-a.x};action('Space',autoStride);return
   }
-  if(!readyMove())return
+  if(Quartermaster.technique(m,a,d,reach)||!readyMove())return
   const n=Quartermaster.castIndex(d)
   if(run.radiance>=maxEnergy)action('KeyR',a)
   else if(n>=0&&d<300&&(!FirstSteps.opening()||stageStats.damage))action(n,a)

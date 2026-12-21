@@ -90,7 +90,7 @@ if __name__ == '__main__':
     p.add_argument('--kit',type=int,default=0)
     p.add_argument('--fps',type=int,default=60)
     p.add_argument('--difficulty',type=int,default=0)
-    p.add_argument('--pick',default='historical',choices=['historical','0','1','2','3','recipe','survival','random','range','weapon'])
+    p.add_argument('--pick',default='historical',choices=['historical','live','0','1','2','3','recipe','survival','random','range','weapon'])
     p.add_argument('--order',default='normal',choices=['normal','rotate'])
     p.add_argument('--planner',type=Path,help='freeze an earlier quartermaster.js for paired comparisons')
     args=p.parse_args()
