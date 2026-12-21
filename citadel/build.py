@@ -44,10 +44,21 @@ def title_screen(page, publish=None):
     css=(folder/'screen.css').read_text()
     return page.replace('</head>','<style>'+css+'</style></head>').replace('</main>','</main><script>'+script+'</script>',1)
 
-def release(src,out,plan=False):
+def release(src,out,plan=False,skill_lab=False):
     template=(base/src).read_text()
+    if skill_lab:
+        # Use the exact game scripts, including the real skill and audio clocks.
+        # Embed the sampler before controls boots. Never read a player's save.
+        assert src == 'index.html' and not plan
+        tag='<script src="controls.js"></script>'
+        assert template.count(tag)==1
+        template=template.replace(tag,(base/'skill-lab.html').read_text()+tag)
+        template=template.replace('<title>FARBOUND</title>', '<title>FARBOUND · 花溪遺跡試招場</title>')
+        template=template.replace('</head>','<script>const rehearsalStorage={getItem(){return null},setItem(){},removeItem(){}}</script></head>')
     def script(m):
         code=(base/m[1]).read_text()
+        if skill_lab:
+            code=code.replace('localStorage.', 'rehearsalStorage.')
         assert '</script' not in code.lower(),m[1]
         return '<script>\n'+code+'\n</script>'
     page=re.sub(r'<link rel="stylesheet" href="([^"]+)">',lambda m:'<style>\n'+(base/m[1]).read_text()+'\n</style>',template)
@@ -57,7 +68,7 @@ def release(src,out,plan=False):
     page=re.sub(r'<script src="([^"]+)"></script>',script,page)
     assert '<script src=' not in page and 'stylesheet" href=' not in page
     page=page.replace('</body>','<!--\n'+licenses().replace('--','- -')+'\n-->\n</body>')
-    if src=='index.html':page=title_screen(arrival(page))
+    if src=='index.html' and not skill_lab:page=title_screen(arrival(page))
     out.write_text(page)
     print(out.name, out.stat().st_size)
 
@@ -87,8 +98,12 @@ def codex(out):
 if __name__=='__main__':
     p=argparse.ArgumentParser()
     p.add_argument('--out',type=Path,default=base.parent)
+    p.add_argument('--skill-lab',action='store_true',help='Only build the standalone six-spell rehearsal')
     opts=p.parse_args()
     opts.out.mkdir(exist_ok=True,parents=True)
+    if opts.skill_lab:
+        release('index.html',opts.out/'FARBOUND-Six.html',skill_lab=True)
+        sys.exit(0)
     release('index.html',opts.out/'Wanderers.html')
     release('photo.html',opts.out/'Wanderers-Heroes.html',True)
     if (base/'plan.html').is_file():

@@ -117,8 +117,26 @@ const Tailor=(()=>{
     put(j,shoulder,q(j));put(j-4,shoulder,q(j-4),a[(j-4)*8+3])
    }
   }
+  const yaw=-yawTable.indexOf(dir)*PI/4
+  const mirror=spellId==='G27'&&id==='E02'&&role==='assassin'
+  const coil=mirror?soft(t/5)*soft((m.n-1-t)/4):0
+  const first=mirror?soft((t-5.5)/3.07):0,second=mirror?soft((t-10.03)/2.76):0
+  if(coil){
+   // Compress over the lead leg, keeping the soles on the source animation.
+   // Both the live figure and the mirrored follow-through use these sockets.
+   const lean=turn(0,0,yaw),twist=(-.33+.58*first-.5*second)*coil
+   const dip=coil*(.236-.103*first+.079*second)
+   const shift=vec((.119+.133*first)*coil,0,-dip).applyQuaternion(lean)
+   const rotation=lean.clone().multiply(turn(0,.275*coil,twist)).multiply(lean.clone().invert())
+   const hip=p(5).lerp(p(13),.5)
+   for(const j of [0,1,5,11,13,19]){
+    const v=p(j).sub(hip).applyQuaternion(rotation).add(hip).add(shift)
+    put(j,v,q(j).premultiply(rotation),a[j*8+3])
+   }
+   for(const j of [6,14])put(j,p(j).addScaledVector(shift,.45),q(j))
+   a[168]+=coil*7.3;a[169]+=twist*14
+  }
   const actual=p(11).add(p(19)).multiplyScalar(.5),chest=q(1)
-  let yaw=-yawTable.indexOf(dir)*PI/4
   const facing=vec(1,0,0).applyQuaternion(chest)
   const spin=id==='D08',azimuth=Math.atan2(facing.y,facing.x)
   const twist=Math.atan2(Math.sin(yaw-azimuth),Math.cos(yaw-azimuth))
@@ -256,10 +274,19 @@ const Tailor=(()=>{
    const r=orient(.064,-lift+.049*breath+.073*step,name==='axe'?-1.478:-1.818).slerp(sword,clamp(action))
    if(name==='axe')r.multiply(turn(-1.334+1.528*focus+.88*hold+.74*down))
    if(name==='daggers')r.multiply(turn(-.215))
+   if(mirror){
+    const lead=first-.83*second
+    hand.lerp(pos(-.35+1.084*lead,-.71+.41*lead,.095-.26*lead),coil)
+    r.slerp(orient(-.37,.33-.51*first,-2.46+3.15*lead),coil)
+   }
    arm(false,hand,r);put(3,hand,r)
    const back=two?soft((f+1.33)/2.781)*focus:0
    const hand2=pos(.446+.424*back+.177*guard+.139*step,.609-.56*back-.19*guard,-.31+.248*back+.308*guard+.121*wind-.092*step).lerp(left,down)
    const nr=orient(-.16,-.399+.69*back,1.38-2.159*back)
+   if(mirror){
+    hand2.lerp(pos(.47-.93*first+1.18*second,.55+.09*first-.39*second,.25*first-.24-.19*second),coil)
+    nr.slerp(orient(.22,-.26+.44*second,.68+1.86*first-3.29*second),coil)
+   }
    arm(true,hand2,nr);put(2,hand2,nr)
    tip=name==='stars'?.384:two?.736:name==='axe'?1.33:1.48
   }

@@ -436,13 +436,19 @@ Promise.all([...pending,window.farbound?.ready]).then(()=>{
  document.querySelectorAll('img[data-icon]').forEach(im=>im.src=images[im.dataset.icon].src)
  loadRivals()
  bootWorld();initialized=true;loadGame()
+ if(window.skillLab){window.skillLab.init();return}
  if(window.farbound){
   prefs.audio=window.farbound.audio;saveSettings();initSound();mixSound()
  }
  FieldTools.restore()
  $('status').dataset.arrived=atHome()?'歡迎來到風渡城':prep()?'回到第 '+wave+' 區營地':'繼續旅程'
  $('status').hidden=true;paintField();last=performance.now();requestAnimationFrame(loop)
-}).catch(e=>{$('status').hidden=false;$('status').textContent='3D 場景載入失敗。請使用支援 WebGL 2 的瀏覽器。'+e.message;console.error(e)})
+}).catch(e=>{
+ const status=$(window.skillLab?'spellRoomMsg':'status')
+ status.hidden=false
+ status.textContent='3D 場景載入失敗。請使用支援 WebGL 2 的瀏覽器。'+e.message
+ console.error(e)
+})
 
 // A checkpoint is one atomic write. The outer record remains playable by older
 // builds. Encode shared references once so owners, marks and cooldowns stay linked.

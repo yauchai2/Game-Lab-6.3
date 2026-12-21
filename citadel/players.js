@@ -25,9 +25,18 @@ const Players3D=(()=>{
    ${Paintbox.spellLight}
    uniform sampler2D uDepth;
    uniform vec3 uHit,uFlare,uThread,uLegend;
+   uniform vec2 uMirror;
    uniform float uPass,uShadowPixel,uNight,uGrey;
    ${Paintbox.shadowKernel.replaceAll('texture2D(', 'texture(')}`)
    .replace('if(ground==1)', 'if(ground==1||uPass>.5)')
+   .replace('vec3(.45455)),1.);',`vec3(.45455)),1.);
+   if(uMirror.x>0.){
+    vec3 silver=mix(vec3(.63,.58,.78),vec3(1.,.979,.938),clamp(.13+.57*key+.29*n.z+.43*ao,0.,1.));
+    silver+=.26*fres*vec3(1.,.53,.81)+.19*rim+.08*glint;
+    silver=mix(silver,color.rgb,.16*(1.-fres));
+    color.rgb=mix(color.rgb,silver,uMirror.x);
+    color.a=uMirror.y;
+   }`)
    .replace('vec3(-.571,-.648,.78)','vec3(.57,.53,1.)')
    .replace('lit*=ao;',`float sun=shade();
     vec3 delta=scenePoint-uHit;
@@ -48,7 +57,7 @@ const Players3D=(()=>{
    .replace('vec3(.628,.565,.467)','vec3(.79,.66,.50)')
   const uniform={
    uSpells:u.uSpells,uSpellCount:u.uSpellCount,uSpellHue:u.uSpellHue,
-   uLegend:{value:new T.Vector3()},uThread:{value:new T.Vector3()},uDepth:u.uDepth,uShadowPixel:u.uShadowPixel,uLight:u.uLight,uPass:u.uPass,uFlare:u.uFlare,uHit:u.uHit,uNight:u.uNight,uGrey:u.uGrey,
+   uMirror:{value:new T.Vector2(0,1)},uLegend:{value:new T.Vector3()},uThread:{value:new T.Vector3()},uDepth:u.uDepth,uShadowPixel:u.uShadowPixel,uLight:u.uLight,uPass:u.uPass,uFlare:u.uFlare,uHit:u.uHit,uNight:u.uNight,uGrey:u.uGrey,
    pitch:{value:.663},thumbnail:{value:0},gesture:{value:new T.Vector4()},joint:{value:new Float32Array(168)},cloth:{value:new Float32Array(9)},ground:{value:0},
    tint:{value:new T.Vector3(1.03,.98,.9)},cue:{value:new T.Vector4()}
   }
@@ -211,6 +220,36 @@ const Players3D=(()=>{
  function mount(world){
   const {scene,uniform:u}=world,hero=knight(u)
   scene.add(hero)
+  let reflection
+  function reflect(f,h){
+   // One depth prepass makes the entire articulated model translucent as
+   // a unit. Back faces, the inside of the hood and covered limbs stay hidden.
+   if(!reflection){
+    const a=reflection=knight(u)
+    a.layers.set(0);a.renderOrder=91
+    Object.assign(a.material,{transparent:true,forceSinglePass:true,depthWrite:false,depthFunc:T.EqualDepth})
+    const shell=new T.Mesh(a.geometry,new T.RawShaderMaterial({
+     vertexShader:a.material.vertexShader,uniforms:a.material.uniforms,glslVersion:T.GLSL3,
+     fragmentShader:'precision highp float; out vec4 color; void main(){color=vec4(0.);}',
+     side:T.DoubleSide,transparent:true,forceSinglePass:true,colorWrite:false,depthWrite:true
+    }))
+    shell.frustumCulled=false;shell.renderOrder=90
+    a.add(shell);scene.add(a)
+   }
+   const t=f.t,clamp=x=>Math.min(1,Math.max(0,x)),ease=x=>(x=clamp(x),x*x*(3-2*x))
+   const key=7+2.1*ease(t/.132),glaze=ease((t-.057)/.076),alpha=1-.21*glaze-.79*ease((t-.218)/.352)
+   const pose={role:f.role,branch:f.branch,dir:f.dir,id:'E02',t:key/20,index:Math.floor(key),spell:{i:{id:'G27'}}}
+   const a=reflection,p=f.a
+   a.visible=true;a.setPose(pose,p.x,p.y,p.z)
+   a.children[0].geometry=a.geometry
+   a.material.uniforms.uMirror.value.set(glaze,alpha)
+   a.material.uniforms.uThread.value.copy(hero.material.uniforms.uThread.value)
+   world.shadowFoot(p.x,p.z,.69,.43,.51*alpha)
+   if(h.spell?.i?.id==='G27'&&h.id==='E02'){
+    hero.visible=t>=.106
+    hero.material.uniforms.uMirror.value.set(1-ease((t-.092)/.1),1)
+   }
+  }
   const citizens=[]
   const reveals=new Map()
   // Key each arrival to the represented character, never to visibility.
@@ -244,10 +283,14 @@ const Players3D=(()=>{
   function place(state){
    const {data:s}=world,{x,z,sites,hero:h}=state
    hero.visible=!!h
+   hero.material.uniforms.uMirror.value.set(0,1)
+   if(reflection)reflection.visible=false
    if(h){
     const amt=arrive('lead',(h.role||job)+'/'+(h.branch||discipline().id),state,.02,.367)
     hero.scale.setScalar(heroScale*amt)
     hero.setPose(h,x,s.height(x,z)+.52*(1-amt),z,state.time,state.motion!==false&&!state.paused)
+    const step=state.motion!==false&&typeof SpellStage!=='undefined'&&SpellStage.mirror.look()
+    if(step)reflect(step,h)
    }
    for(let k of pool)k.count=0
    function add(which,m,height=0){
@@ -293,7 +336,7 @@ const Players3D=(()=>{
    }
    for(const k of pool)for(let i=k.count;i<k.batch.length;i++)k.batch[i].visible=false
   }
-  return {place,pool,hero}
+  return {place,pool,hero,get reflection(){return reflection}}
  }
  return {mount,heroScale,size:(chapter,k)=>reach[chapter][k],clearance:(chapter,k)=>clearances[chapter][k]}
 })()

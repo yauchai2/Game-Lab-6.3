@@ -33,7 +33,7 @@ const file=p=>require('node:url').pathToFileURL(path.resolve(p)).href
     }
     sound=(type,x)=>{calls.push([type,frame]);old(type,x)}
     function scene(id,sites,extra={}){
-     job=id==='G24'?'ranger':'mage'
+     job=id==='G24'?'ranger':id==='G27'?'assassin':'mage'
      Object.assign(hero,{hp:87,shield:0,guard:0,paths:{},school:null,chargePips:0,glide:null,bloom:null,ray:null,river:false,flash:0,inv:0,dir:'E'})
      clearActions();Contact.reset()
      run.stance=0;fx=[];tasks=[];bolts=[];landings=[];hazards=[];mobs=[];clearing=combo=cameraKick=hitPause=0
@@ -69,9 +69,11 @@ const file=p=>require('node:url').pathToFileURL(path.resolve(p)).href
      let lastHp=mobs.map(m=>m.hp)
      action(0,options.aim||aim)
      const area=id==='G06'||id==='G12'||id==='G24'
-     const samples=area?[9,14,22,29,33,39,45,46,49,63,88,151,294,317,361]:[8,13,17,29,36]
-     const origin=loc(hero)
-     for(let j=1;j<=(area?720:240);j++){
+     const blink=id==='G27',samples=blink?[8,13,14,16,18,21,23,24,26,30,35,42,50,68]:area?[9,14,22,29,33,39,45,46,49,63,88,151,294,317,361]:[8,13,17,29,36]
+     const origin=loc(hero),direction=options.aim||aim
+     const end=blink&&blinkSpot(hero,direction,Math.min(188,direction.range))
+     let jump
+     for(let j=1;j<=(area?720:blink?300:240);j++){
       if(options.move&&j>40&&j<112)hero.x+=METRE/60
       step()
       if(options.detonate===j){
@@ -83,6 +85,22 @@ const file=p=>require('node:url').pathToFileURL(path.resolve(p)).href
        lastHp[i]=m.hp
       })
       if(samples.includes(j)||options.detonate&&samples.includes(j-options.detonate))draw()
+      if(blink){
+       if(j===14){
+        jump=[+(hero.x-origin.x).toFixed(3),+(hero.y-origin.y).toFixed(3),hero.inv,hero.chargePips,s.c,+s.cd.toFixed(4)]
+        if(dist(hero,end)>.001||hero.inv!==.31||!traitReady()||s.c!==3.8)throw Error('blink '+key+' '+jump)
+       }
+       if(check&&samples.includes(j)){
+        const {reflection,hero:actor}=world3D.players
+        const reflected=!options.quiet&&dist(origin,end)>.3*METRE&&j>=14&&j<=48
+        if(!!reflection?.visible!==reflected)throw Error('reflection '+key+' '+j)
+        if(reflected&&(reflection.geometry!==actor.geometry||reflection.layers.test(world3D.sun.layers)))throw Error('reflection rig')
+        if(j>=50&&(!actor.visible||actor.material.uniforms.uMirror.value.x!==0))throw Error('lingering veil')
+        if(fx.some(f=>['spin','fold','burst'].includes(f.type)))throw Error('legacy G27 effect')
+       }
+       if(j===30&&options.walk)hero.y+=METRE
+       if(j===70&&Math.abs(hero.y-end.y-(options.walk?METRE:0))>.001)throw Error('echo moved player')
+      }
       if(check&&options.move&&j===86){
        const z=s.zones[0]
        if(z.center!==hero||z.center.x<=origin.x)throw Error('moving aura')
@@ -93,7 +111,7 @@ const file=p=>require('node:url').pathToFileURL(path.resolve(p)).href
      draw()
      if(check&&(draws!==before||world3D.uniform.uSpellCount.value!==0))throw Error('stale FX '+key)
      if(check&&(!before||(!options.quiet&&!lighting)||options.quiet&&lighting))throw Error('render '+key+' '+before+' '+lighting)
-     rows.push({key,hits,casts:s.casts,damage:+s.damage.toFixed(3),remaining:bolts.length+tasks.length+s.zones.length,cd:s.cd})
+     rows.push({key,hits,jump,casts:s.casts,damage:+s.damage.toFixed(3),remaining:bolts.length+tasks.length+s.zones.length,cd:s.cd})
      Object.assign(hero,origin)
      return calls.slice()
     }
@@ -132,6 +150,20 @@ const file=p=>require('node:url').pathToFileURL(path.resolve(p)).href
     }
     castCase('footwork','G12',areas.G12,{},{move:true})
     castCase('trail','G12',areas.G12,{form:'T04'})
+    const pair=[[1.25,1.71],[5.78,-.93],[2,1.64]]
+    audio.G27=castCase('G27','G27',pair)
+    castCase('G27 reduced','G27',pair,{},{quiet:true})
+    castCase('G27 echo','G27',pair,{echo:true},{walk:true})
+    castCase('G27 empty','G27',[])
+    castCase('G27 overlap','G27',[[2,0]])
+    castCase('G27 short','G27',[[1.5,0]],{},{aim:{x:1,y:0,range:8}})
+    const start=loc(hero)
+    // Start just short of the first obstacle, using the real body sweep.
+    const cover=blinkSpot(start,wall,408)
+    hero.x=cover.x-wall.x*56;hero.y=cover.y-wall.y*56
+    if(dist(hero,blinkSpot(hero,wall,188))>179)throw Error('test needs a nearer wall')
+    castCase('G27 cover','G27',[],{},{aim:wall})
+    Object.assign(hero,start)
     if(check){
      // Save an in-flight shot through the real checkpoint graph.
      scene('G01',[[5,0]]);action(0,aim)
@@ -197,6 +229,13 @@ const file=p=>require('node:url').pathToFileURL(path.resolve(p)).href
    assert.deepEqual(hitsFor(id+' reduced'),hits)
    assert.deepEqual(hitsFor(id+' empty'),[])
   }
+  assert.deepEqual(hitsFor('G27'),[[14,0,47],[24,1,47]])
+  assert.deepEqual(hitsFor('G27 reduced'),hitsFor('G27'))
+  assert.deepEqual(hitsFor('G27 overlap'),[[14,0,47],[24,0,47]])
+  assert.deepEqual(hitsFor('G27 short'),hitsFor('G27 overlap'))
+  assert.deepEqual(hitsFor('G27 empty'),[])
+  assert.deepEqual(hitsFor('G27 echo').map(h=>h[1]),[0,1,0,1])
+  assert.deepEqual(r.audio.G27.filter(e=>e[0].startsWith('mirror')),[['mirrorDraw',0],['mirrorSlip',14],['mirrorLand',24]])
   assert.deepEqual(r.audio.G06.filter(e=>e[0]==='rockHit').map(e=>e[1]),[hitsFor('G06')[0][0]])
   assert.deepEqual(r.audio.G12.filter(e=>/^ice(Open|Ripple[0-2])$/.test(e[0])).map(e=>e[1]),[...new Set(hitsFor('G12').map(x=>x[0]))])
   assert.equal(r.audio.G12.filter(e=>e[0]==='iceClose').length,1)

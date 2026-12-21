@@ -8,7 +8,7 @@ const SpellStage=(()=>{
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  const traces=[]
  let serial=0,world,quiet
- const palette={G01:0xff740c,G04:0xbc64ff,G06:0xff7952,G12:0x81efff,G24:0x5efad9}
+ const palette={G01:0xff740c,G04:0xbc64ff,G06:0xff7952,G12:0x81efff,G24:0x5efad9,G27:0xff509b}
  function owns(s){return s&&s.form!=='T09'&&Object.hasOwn(palette,s.i?.id)}
  function spark(color){
   for(const id in palette)if(magicColors[id]===color)return true
@@ -103,7 +103,9 @@ const SpellStage=(()=>{
  // One dynamic mesh. Solid pigment and emissive falloff share premultiplied
  // blending. Transparent contours depth-test against the hill, actors and walls.
  const scene=new T.Scene(),geometry=new T.BufferGeometry()
- const stride=10,capacity=32768,data=new Float32Array(capacity*stride)
+ // Leave space for overlapping volleys, the reflected step and their echoes
+ // on dense waves. Upload only live vertices and keep 16-bit indices.
+ const stride=10,capacity=40960,data=new Float32Array(capacity*stride)
  const buffer=new T.InterleavedBuffer(data,stride).setUsage(T.DynamicDrawUsage)
  for(const [key,n,start] of [['position',3,0],['tint',4,3],['shape',3,7]]){
   geometry.setAttribute(key,new T.InterleavedBufferAttribute(buffer,n,start))
@@ -185,10 +187,36 @@ const SpellStage=(()=>{
      float aa=min(.108,.62*fwidth(d));
      c.rgb*=mix(vec3(.31,.82,1.),vec3(.995,1.,1.),1.-smoothstep(-.088,.007,d));
      c*=1.-smoothstep(-aa,.036+aa,d);
-    }else{
+    }else if(mode<10.5){
      float s=1.-smoothstep(.16,1.,r);
      c.rgb*=.91+.13*uv.y;
      c*=s;
+    }else if(mode<11.5){
+     // The outside of the rotating blade is a narrow polished edge.
+     // The wider pink face splits into a second fine ridge near the tip.
+     float d=uv.y,along=uv.x;
+     float shine=smoothstep(.06,.62,along);
+     vec3 rose=mix(vec3(.96,.018,.29),vec3(1.,.15,.60),smoothstep(-.98,-.25,d));
+     float face=1.-smoothstep(.26,.57,abs(d-.26)+.38*(1.-shine));
+     float bevel=1.-smoothstep(.012,.12,abs(d-.76));
+     float ridge=1.-smoothstep(.016,.145,abs(d+.28+.41*along));
+     rose=mix(rose,vec3(1.19,1.03,1.1),max(max(bevel*.87,face),ridge*.73*shine));
+     c.rgb*=rose;
+     c*=smoothstep(-1.,-.37,d)*(1.-smoothstep(.71,.98,d));
+    }else{
+     // One quad per contact. The three caustic arcs open with the glints
+     // instead of spending hundreds of ribbon vertices per struck enemy.
+     float split=mode-12.;
+     float sector=fract(atan(uv.y,uv.x+1e-6)*.47746483+1.);
+     float portion=sector/(1.-.42*split);
+     float gap=1.-smoothstep(.94,1.,portion);
+     float mask=mix(1.,gap,smoothstep(0.,.16,split));
+     float d=abs(r-.83333),aa=clamp(.6*fwidth(r),.003,.045);
+     float width=.037*mix(.53,1.,sin(3.14159*min(portion,1.)))*ink.a;
+     float line=1.-smoothstep(width-aa,width+aa,d);
+     c.rgb*=vec3(1.,1.,.92)*line+vec3(.53,.23,.44)*exp(-467.*d*d);
+     c.a*=line;
+     c*=mask;
     }
     gl_FragColor=c;
    }`
@@ -438,7 +466,8 @@ const SpellStage=(()=>{
   vertex(a.x,a.y,a.z,base,alpha,cover,0,0,0);vertex(b.x,b.y,b.z,outer,end,cover,0,0,0)
   vertex(c.x,c.y,c.z,base,alpha,cover,0,0,0);vertex(d.x,d.y,d.z,outer,end,cover,0,0,0)
  }
- const area=createAreaSpells({vec,mix,sat,soft,noise,traces,add,at,muzzle,quad,glow,flare,light,band,point,patch,eye,up,east})
+ const draw={vec,mix,sat,soft,noise,traces,add,at,muzzle,center,quad,glow,flare,light,band,point,patch,eye,up,east,reduced}
+ const area=createAreaSpells(draw),mirror=createMirrorStep(draw)
  function charge(){
   if(quiet||!owns(anim?.spell))return
   const release=anim.id==='E01'?5:7
@@ -446,6 +475,7 @@ const SpellStage=(()=>{
   const actor=world.players.hero
   const p=actor.spellTip.clone().multiplyScalar(actor.scale.x).add(actor.position)
   const u=soft(anim.t*20/release),id=anim.spell.i.id,arc=id==='G04'
+  if(id==='G27')return mirror.charge(p,u)
   const hue=palette[id],cold=id==='G12'||id==='G24'
   light(p,.7*u,id==='G01'?0xff5e08:arc?0x9147ff:hue)
   glow(p,1.08*u,hue,.75*u)
@@ -462,6 +492,7 @@ const SpellStage=(()=>{
   if(phase!=='fight')return
   eye.set(0,w.sn,w.cs);up.set(0,w.cs,-w.sn)
   area.prepare(quiet)
+  mirror.prepare(quiet)
   charge()
   for(const f of traces){
    if(f.kind==='gate')gate(f)
@@ -480,5 +511,5 @@ const SpellStage=(()=>{
   gl.autoClear=false
   try{gl.render(scene,w.camera)}finally{gl.autoClear=clear}
  }
- return {owns,spark,area,projectile,reset,tick,launch,link,track,strike,finish,prepare,render}
+ return {owns,spark,area,mirror,projectile,reset,tick,launch,link,track,strike,finish,prepare,render}
 })()

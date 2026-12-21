@@ -3,17 +3,18 @@
 // volume, muting and limiting. No ambience or sound from a reference file.
 const SpellSound=(()=>{
  const rate=32000,cache=new Map()
- const draws={G01:'fireDraw',G04:'arcDraw',G06:'stoneDraw',G12:'iceDraw',G24:'bowDraw'}
+ const draws={G01:'fireDraw',G04:'arcDraw',G06:'stoneDraw',G12:'iceDraw',G24:'bowDraw',G27:'mirrorDraw'}
  function draw(id){return draws[id]||'cast'}
  function release(id,x){
-  // The meteor starts at its mark, and the ice sounds follow actual pulses.
-  if(id==='G06'||id==='G12')return
+  // Area and blink sounds follow the mark, pulses or individual cuts.
+  if(id==='G06'||id==='G12'||id==='G27')return
   sound(({G01:'fireCast',G04:'arcCast',G24:'skyBow'})[id]||id,x)
  }
  const settings={
   fireDraw:[.2,.55],arcDraw:[.198,.49],
   stoneDraw:[.258,.48],fallingRock:[.70,.88],rockHit:[1.38,.98],rockAfter:[.72,.57],
   iceStep:[.215,.28],iceDraw:[.248,.49],iceOpen:[1.08,.67],iceRipple0:[.97,.63],iceRipple1:[.94,.61],iceRipple2:[1,.64],iceClose:[1.02,.52],
+  mirrorDraw:[.23,.39],mirrorSlip:[.34,.83],mirrorLand:[.99,.86],mirrorEcho:[.34,.41],
   bowDraw:[.244,.63],skyBow:[.5,.87],gust0:[.48,.64],gust1:[.5,.65],gust2:[.98,.81],
   fireCast:[.48,.78],fireHit:[.69,.87],fireWall:[.43,.52],
   arcCast:[.59,.72],zap0:[.41,.54],zap1:[.34,.42],zap2:[.32,.39],zap3:[.28,.35],zap4:[.28,.32]
@@ -68,7 +69,42 @@ const SpellSound=(()=>{
    layer(t+.002,.73*span,.005,hz*1.008,hz*1.001,level*.35)
    layer(t,.42*span,.001,hz*2.66,hz*2.654,level*.23)
   }
-  if(name==='stoneDraw'){
+  if(name==='mirrorDraw'){
+   // Restrained cloth pull and the tip of the blade catching the light.
+   layer(0,.222,.146,510,1440,.19,1.25)
+   layer(.08,.14,.114,2027,6630,.10,2.16)
+   layer(.157,.071,.005,3698,3491,.009)
+  }else if(name==='mirrorSlip'||name==='mirrorEcho'){
+   air(.01,.17,.039,336,.093,2.66)
+   layer(0,.147,.042,1530,244,.76,2.24,3.52)
+   layer(.009,.112,.032,1020,412,.65,4.15)
+   layer(.018,.09,.021,259,58,.109)
+   layer(.015,.228,.039,3876,9835,.56,.88,1.84)
+   layer(.037,.207,.012,9945,1092,.42,.62,2.35)
+   layer(.061,.132,.029,5380,9145,.29,1.58,2.1)
+   layer(.064,.197,.018,4538,4964,.114,6.9)
+   layer(.102,.217,.015,1239,974,.066,9.72)
+  }else if(name==='mirrorLand'){
+   // A narrow scrape over a short heel impact. The 2.78 kHz partial
+   // outlives the shorter metallic overtones as the tether falls away.
+   air(.016,.193,.041,182,.18,3.1)
+   layer(0,.14,.041,1426,10748,.56,.88)
+   layer(.017,.134,.039,247,54,.185)
+   layer(.02,.228,.037,8268,2920,.62,.77,1.94)
+   layer(.029,.185,.028,10420,5350,.42,1.54,3.31)
+   layer(.033,.14,.006,1814,480,.32,1.8)
+   layer(.059,.137,.012,6157,6121,.26,14)
+   layer(.047,.2,.02,4673,4588,.217,17)
+   layer(.084,.19,.018,2324,2257,.027)
+   layer(.11,.293,.012,3729,3697,.036)
+   layer(.134,.222,.009,3086,3084,.016)
+   layer(.134,.811,.017,2785,2781,.035,0,3.56)
+   layer(.149,.475,.024,2791,2786,.011)
+   for(let i=0;i<6;i++){
+    const v=rand()
+    layer(.092+v*.176,.007+.024*rand(),.0011,5790+4260*rand(),2330,.19*(1-.7*v),2.2)
+   }
+  }else if(name==='stoneDraw'){
    layer(0,.24,.18,1457,3571,.16,.83)
    air(.02,.221,.19,269,.032)
    glass(.141,1318,.024,.106)
@@ -199,7 +235,7 @@ const SpellSound=(()=>{
     layer(.005+t*.234,.007+rand()*.025,.0004,2500+6900*rand(),1800,.33*(1-.82*t),.86)
    }
   }
-  const spacious=name==='rockHit'||name==='gust2'||name.startsWith('ice')
+  const spacious=name==='mirrorLand'||name==='rockHit'||name==='gust2'||name.startsWith('ice')
   if(spacious){
    // Short, damped early reflections. Bound the tail to the buffer length.
    let v=0

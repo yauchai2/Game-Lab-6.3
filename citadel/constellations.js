@@ -34,14 +34,15 @@ function specialCast(s,scale,anchor,context,a){
   if(scale===1){
    hero.inv=Math.max(hero.inv,.31)
    Object.assign(hero,end)
-   effect('fold',start.x,start.y-43,.33,{tx:end.x,ty:end.y-43})
    if(id==='G27')focusGain()
+   else effect('fold',start.x,start.y-43,.33,{tx:end.x,ty:end.y-43})
   }
+  if(id==='G27')SpellStage.mirror.begin(start,end,a,scale)
   for(const [j,q] of [start,end].entries()){
    later(j*.18,()=>{
-    burst(s,q,s.r,s.v*scale,colour)
-    if(id==='G27')effect('spin',q.x,q.y-42,.28,{reach:s.r,color:colour,angle:Math.atan2(a.y,a.x)})
-    else effect('rune',q.x,q.y,.42,{r:s.r,color:colour})
+    if(id==='G27')SpellStage.mirror.cut(s,q,j,a,scale)
+    burst(s,q,s.r,s.v*scale,colour,id!=='G27')
+    if(id==='G21')effect('rune',q.x,q.y,.42,{r:s.r,color:colour})
    })
   }
  }else return false
