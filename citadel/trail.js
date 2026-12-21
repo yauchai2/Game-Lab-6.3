@@ -146,10 +146,9 @@ function paintTrail(){
  const light=ctx.createRadialGradient(0,0,3,0,0,80)
  light.addColorStop(0,col+'d1');light.addColorStop(1,col+'00');dot(ctx,0,0,80,80,light)
  if(p.kind==='hit'){
-  ctx.drawImage(images.M02,-31,-33,62,66);shine(ctx,6,-20,11,'#ff73ff')
+  drawSprite(ctx,images.M02,-31,-33,62,66);shine(ctx,6,-20,11,'#ff73ff')
  }else if(p.kind==='roll'){
-  dot(ctx,0,0,40,41,'#18226355');dot(ctx,0,0,40,41,col,6);dot(ctx,0,0,33,34,'#ffffff',2)
-  ctx.drawImage(images.A05,-22,-24,44,48)
+  drawSprite(ctx,images.A05,-22,-24,44,48)
  }else{
   ctx.rotate(.154*Math.sin(u*4.32))
   const rim=metal(ctx,-23,0,23,0,'#cc6315','#ffe754','#ffad1e','#dd6c12')

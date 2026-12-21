@@ -70,7 +70,7 @@ function load(key,url){
 layers.forEach((k,j)=>j>=5&&load(j,'../scene/layers/_7__'+k+'.png'))
 
 const db=Object.fromEntries(catalog.items.map(i=>[i.id,i]))
-for(let id of Object.keys(db))load(id,stockArt(id))
+
 function crop(c,id,rect,x,y,w=rect[2],h=rect[3]){
  c.drawImage(images[id],...rect,x,y,w,h)
 }

@@ -163,7 +163,7 @@ function drawSamples(){
   const {id,title}=samples[j],x=751+j*111,d=db[id],s=Math.min(70/d.width,61/d.height)
   ui.save();TableArrival.place(j,true,x,516)
   rounded(ui,x-51,456,102,109,13,lab.sample===j?'#396f62':'#133c33')
-  ui.drawImage(images[id],x-d.width*s/2,495-d.height*s/2,d.width*s,d.height*s)
+  drawSprite(ui,images[id],x-d.width*s/2,495-d.height*s/2,d.width*s,d.height*s)
   label(ui,title,x,544,17,lab.sample===j?'#ffda78':'#fff9e9','',0)
   ui.restore()
  }

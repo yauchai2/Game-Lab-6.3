@@ -24,7 +24,12 @@ for(const [id,src] of Object.entries(illustrations)){
  const bytes=Uint8Array.from(atob(src.split(',')[1]),c=>c.charCodeAt(0))
  sources[id]=URL.createObjectURL(new Blob([bytes],{type:'image/png'}))
 }
-const img=(id,cls='')=>'<img class="'+cls+'" src="'+(sources[id]||'../'+stockArt(id))+'" alt="" draggable="false">'
+const guideIcons={}
+preloadItems((id,url)=>{
+ const im=guideIcons[id]=new Image()
+ im.src=sources[id]||'../'+url
+})
+const img=(id,cls='')=>'<img class="'+cls+'" src="'+guideIcons[id].src+'" alt="" draggable="false">'
 const span=(s,cls='')=>'<span class="'+cls+'">'+s+'</span>'
 const coord=(x,y)=>String.fromCharCode(65+x)+(y+1)
 const joinIds=arr=>arr.filter(Boolean).map(i=>i+' '+titleFor(i)).join(' ')
@@ -158,8 +163,8 @@ function grid(items,k){
  }).join('')
  items.forEach((i,p)=>{
   const shape=mask(i),aspect=shape[0].length/shape.length
-  const fix=i.r%2?'width:'+(94/aspect)+'%;height:'+(94*aspect)+'%;max-width:none;max-height:none;':''
-  const art=img(i.id).replace('<img','<img style="'+fix+'rotate:'+90*i.r+'deg"')
+  const fix=i.r%2?'width:'+(100/aspect)+'%;height:'+(100*aspect)+'%;':'width:100%;height:100%;'
+  const art=img(i.id).replace('<img','<img style="'+fix+'max-width:none;max-height:none;transform:'+itemTransform(i,items)+'"')
   marks.push('<span data-figure="'+p+'" class="tileArt" style="'+rect(i,shape)+'">'+art+'</span>')
   if(i.cut){
    const [x,y]=offsets(i).at(-1)

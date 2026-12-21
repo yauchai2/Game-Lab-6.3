@@ -15,7 +15,7 @@ main.scenePack:not(.cinema) #field,main.scenePack #mountains{filter:none}
 .fieldDrop[aria-pressed=true] img,.fieldDrop:focus-visible img{scale:1.19;filter:drop-shadow(0 0 1px white) drop-shadow(0 0 8px var(--gleam)) drop-shadow(0 3px 3px #293418c9)}
 .fieldDrop[aria-pressed=true] i{height:122%;opacity:.91}
 .fieldDrop[aria-pressed=true]::after{height:18%;opacity:1}
-@keyframes land{0%{transform:translate(calc((1.5 - var(--step)) * var(--span) * .83),-45%) scale(.1);opacity:0}45%{transform:translate(calc((1.5 - var(--step)) * var(--span) * .18),-65%) scale(1.02);opacity:1}85%{transform:translate(0,3%) scale(1,.92)}100%{transform:none}}
+@keyframes land{0%{transform:translate(calc((1.5 - var(--step)) * var(--span) * .83),-45%) scale(.1);opacity:0}45%{transform:translate(calc((1.5 - var(--step)) * var(--span) * .18),-65%) scale(1.02);opacity:1}85%{transform:translate(0,3%) scale(.96)}100%{transform:none}}
 @keyframes drift{from{translate:0 0}to{translate:0 -8%}}
 .finds .fieldBag,.findActions,.branches{position:absolute;bottom:max(11px,env(safe-area-inset-bottom))}
 .finds .fieldBag,.findActions button{background:#14352cbb;color:#fff8d8;border-radius:50%}
@@ -70,7 +70,7 @@ main.scenePack:not(.cinema) #field,main.scenePack #mountains{filter:none}
 .pact{translate:-50% -50%;width:calc(var(--cell)*.118);aspect-ratio:1;rotate:45deg;background:#fffce0;box-shadow:0 0 0 1.4px #ffe069,0 0 8px 3px #fadb65d6;border-radius:2px}
 .kitCell .levelTag{top:-2px;right:-3px;background:#fbd575;color:#452916;border-radius:5px;font-size:12px;padding:0 3px}
 .kitCell .shineTag{top:5%;left:7%;width:14%;height:14%;border-radius:50%;background:#ffee84;box-shadow:0 0 2px 2px #66440a99}
-.kitCell .cutTag{bottom:0;right:0;width:41%;height:41%;background:#183c33;border:1.5px solid #ffe8a4;border-radius:50%}
+.kitCell .cutTag{bottom:0;right:0;width:41%;height:41%;filter:drop-shadow(0 1px 2px #092d29aa)}
 .pouch .kitCell.landed{animation:weft .39s ease-out}
 .pouch .connect{animation:joinFlash .43s ease-out}
 @keyframes weft{from{background:#fbda71;box-shadow:0 0 13px #ffef9d}to{box-shadow:none}}
@@ -100,10 +100,10 @@ main.scenePack:not(.cinema) #field,main.scenePack #mountains{filter:none}
 .pouch .kitShelf{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;flex:none}
 .pouch .kitShelf.offer{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .pouch .kitShelf.stock:has(:nth-child(6):last-child){grid-template-columns:repeat(6,minmax(0,1fr))}
-.pouch button.shelfItem{position:relative;min-width:0;min-height:44px;aspect-ratio:1;width:100%;padding:4px;touch-action:none;background:#082b25}
+.pouch button.shelfItem{position:relative;min-width:0;min-height:44px;aspect-ratio:1;width:100%;padding:4px;touch-action:none;background:transparent}
 .pouch .shelfItem img{position:absolute;width:80%;height:80%;inset:10%;object-fit:contain;transition:scale .15s}
 .pouch .shelfItem:hover img{scale:1.1}
-.pouch .shelfItem[aria-pressed=true]{background:#3c6654;outline:2px solid #ffdb76;outline-offset:-2px}
+.pouch .shelfItem[aria-pressed=true] img{filter:drop-shadow(0 0 5px #ffdb76)}
 .pouch .shelfItem:is(.inKit,.kept)::after{content:'✓';position:absolute;right:-2px;top:-2px;background:#237c60;color:#fff9df;border:1px solid #b5e5be;border-radius:50%;width:18px;height:18px;line-height:17px;text-align:center;font-size:12px}
 .pouch .shelfItem.kept::after{content:'◆';color:#ffe482}
 .kitInfo{display:grid;gap:7px;flex:none}

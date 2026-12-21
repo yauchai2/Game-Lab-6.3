@@ -142,7 +142,7 @@ function paintState(m){
    const a=i*TAU/3+world3D.clock*6
    dot(ctx,Math.cos(a)*13,-13+Math.sin(a)*3.3,3.8,3,'#fff087')
   }
-  else if(m.frozen>0)ctx.drawImage(images.S11,-10,-24,20,20)
+  else if(m.frozen>0)drawSprite(ctx,images.S11,-10,-24,20,20)
   else if(m.fire>0)shine(ctx,0,-11,11,'#ff4811')
   else dot(ctx,0,-11,4.2,4.2,'#66fbff')
  }
@@ -171,7 +171,7 @@ function paintDiscovery(){
    ctx.save()
    ctx.globalAlpha=active('C07')?1:.88
    dot(ctx,p.x,q-17,17,17,active('C07')?'#975625eb':'#3e2b24cd')
-   ctx.drawImage(images.C07,p.x-13,q-30,26,26)
+   drawSprite(ctx,images.C07,p.x-13,q-30,26,26)
    ctx.restore()
   }else if(Math.hypot(world3D.x-s.x,world3D.z-s.z)<6.7&&!prefs.minimal){
    const name={chest:'藏寶箱',ward:'石碑',spring:'清泉',trial:'歷練燈塔'}[s.kind]
@@ -299,7 +299,7 @@ function paintField(){
    ctx.rotate(f.side*.3*u);ctx.scale(.13+.87*Math.abs(Math.cos(3*PI*u)),1)
    mintToken(ctx,-12,-12,24,24)
   }else{
-   shine(ctx,0,0,23,'#ffe478');ctx.drawImage(images.M02,-22,-23,44,46)
+   shine(ctx,0,0,23,'#ffe478');drawSprite(ctx,images.M02,-22,-23,44,46)
   }
   ctx.restore()
  })
@@ -328,7 +328,7 @@ function paintField(){
  }
  if(hero.bloom&&phase==='fight')atObject(hero.bloom.p,p=>{
   dot(ctx,p.x,p.y,106,65,'#6fff9037');dot(ctx,p.x,p.y,106,65,'#a9f589d9',2)
-  ctx.drawImage(images.R04,p.x-23,p.y-37,46,46)
+  drawSprite(ctx,images.R04,p.x-23,p.y-37,46,46)
   shine(ctx,p.x+13,p.y-28,6+hero.bloom.life,'#a7ff47')
  })
  if(goal)atObject(goal,p=>dot(ctx,p.x,p.y,13,7,'#fffacd',2))
@@ -400,10 +400,8 @@ function treasureIcon(q,k=1){
  ctx.save()
  ctx.scale(k,k)
  ctx.shadowBlur=11;ctx.shadowColor=color
- dot(ctx,0,1,22,22,rare?'#571e29eb':'#114551e6')
- dot(ctx,0,1,22,22,color,2.3)
+ drawSprite(ctx,img,-w/2,-h/2,w,h)
  ctx.shadowBlur=0
- ctx.drawImage(img,-w/2,-h/2,w,h)
  shine(ctx,15,-15,rare?12:7,color)
  if(rare)shine(ctx,-18,9,7,color)
  ctx.restore()

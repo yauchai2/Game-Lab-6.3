@@ -19,32 +19,8 @@ const isCut=i=>i?.id?.[0]==='T'
 const accepts=(id,i)=>!!cuts[id]&&cuts[id][1].split(' ').some(k=>k===i.id||k===i.id[0])
 const cutHosts=i=>inventory.filter(o=>accepts(i.id,o))
 const equippedCut=(id,bag=inventory)=>bag.some(o=>o.cut===id)
-function cutArt(id,info){
- const canvas=document.createElement('canvas')
- canvas.width=canvas.height=180
- const c=canvas.getContext('2d')
- c.scale(1.8,1.8);c.translate(3,11)
- const verts=[[46,-4],[76,15],[86,39],[64,70],[46,81],[27,70],[6,39],[16,15]],pt=(p,s)=>[46+(p[0]-46)*s,38+(p[1]-38)*s]
- function poly(points,color){
-  c.fillStyle=color;c.beginPath();for(const p of points)c.lineTo(...p);c.closePath();c.fill()
- }
- const g=c.createLinearGradient(0,0,20,75)
- g.addColorStop(0,'#fffeda');g.addColorStop(.32,'#ffdb63');g.addColorStop(.66,'#ea831f');g.addColorStop(1,'#fff0a4')
- poly(verts.map(p=>pt(p,1.1)),g)
- const f=c.createLinearGradient(0,2,37,66)
- f.addColorStop(0,info[3]);f.addColorStop(.84,info[4])
- poly(verts,f)
- verts.forEach((p,j)=>{
-  const q=verts[(j+1)%8]
-  poly([p,q,pt(q,.75),pt(p,.75)],['#fff9','#fff5','#fff3','#27034355','#fff4','#0002','#fff7','#fffA'][j])
- })
- c.lineWidth=6;c.lineCap='round';c.lineJoin='round';c.shadowColor='#331327aa';c.shadowBlur=5;c.shadowOffsetY=3
- c.strokeStyle='#fffbd7';c.stroke(new Path2D(info[5]))
- return canvas.toDataURL()
-}
 for(const [id,t] of Object.entries(cuts)){
  db[id]={id,name:t[0],category:'質變寶石',effect:t[2],tags:['鑲嵌'],width:1,height:1,area:1,rotations:[['1'],['1'],['1'],['1']]}
- if(typeof document!=='undefined'&&typeof Path2D!=='undefined')load(id,cutArt(id,t))
 }
 function cutDescription(id){
  return cuts[id][1].split(' ').map(k=>k==='W'?'所有武器':k==='A'?'所有防具':k==='R'?'所有飾物':db[k].name).join('、')

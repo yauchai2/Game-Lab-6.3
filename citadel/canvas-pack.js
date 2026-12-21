@@ -85,8 +85,8 @@ window.Pouch=(()=>{
   const cx=(i.x-bounds.x+w*.5),cy=(i.y-bounds.y+h*.5)
   Object.assign(pic.style,{
    left:cx*100/bounds.w+'%',top:cy*100/bounds.h+'%',
-   width:'calc(var(--cell) * '+((i.r%2?h:w)*.92)+')',height:'calc(var(--cell) * '+((i.r%2?w:h)*.92)+')',
-   transform:'translate(-50%,-50%) rotate('+i.r*90+'deg)'
+   width:'calc(var(--cell) * '+(i.r%2?h:w)+')',height:'calc(var(--cell) * '+(i.r%2?w:h)+')',
+   transform:'translate(-50%,-50%) '+itemTransform(i,inventory)
   })
   const t=tile(...cells(i)[0])
   if(!t)return
@@ -533,7 +533,7 @@ window.Pouch=(()=>{
  function begin(e,i,kind,j,dx=0,dy=0){
   if(view()||e.button||e.ctrlKey||hold||e.isPrimary===false)return
   if(kind==='stock'&&Outfit.by(i.id))i=inventory.find(o=>o.id===i.id)
-  if(kind!=='cell')[dx,dy]=offsets(i)[0]
+  if(kind!=='cell')[dx,dy]=kind==='reserve'?reserveAnchor(e,i):offsets(i)[0]
   hold={id:e.pointerId,sx:e.clientX,sy:e.clientY,i,q:{...i},kind,j,dx,dy,last:e}
   if(e.isTrusted)e.currentTarget.setPointerCapture(e.pointerId)
  }
@@ -562,8 +562,8 @@ window.Pouch=(()=>{
   d.ghost??=icon(root,q.id,'packGhost')
   Object.assign(d.ghost.style,{
    left:e.clientX+(m[0].length/2-d.dx-.5)*u+'px',top:e.clientY+(m.length/2-d.dy-.5)*u+'px',
-   width:(q.r%2?m.length:m[0].length)*u*.92+'px',height:(q.r%2?m[0].length:m.length)*u*.92+'px',
-   transform:'translate(-50%,-50%) rotate('+q.r*90+'deg)'
+   width:(q.r%2?m.length:m[0].length)*u+'px',height:(q.r%2?m[0].length:m.length)*u+'px',
+   transform:'translate(-50%,-50%) '+itemTransform(q)
   })
   root.querySelectorAll('.can,.bad,.exchange').forEach(b=>b.classList.remove('can','bad','exchange'))
   d.ghost.classList.toggle('stowing',d.returning)
