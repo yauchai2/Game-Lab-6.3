@@ -445,3 +445,10 @@ main[data-reading] #finish .endText>small.playResult{font-size:16px;letter-spaci
  .inn8 .folio15 summary,.evidence15 summary,.wishTrail{gap:5px;font-size:14px}
  .inn8 .folio15 summary img,.wishTrail img,.undiscovered15 img,.evidence15 img{width:26px;height:26px}
 }
+
+.kitPlan15{font-size:.93em;line-height:1.36;margin:6px 0}
+.kitPlan15 summary{cursor:pointer;line-height:1.45;padding:.32em 0;color:var(--ocean,#086254)}
+.kitPlan15 summary:is(:focus-visible,:hover){text-decoration:underline;text-underline-offset:.2em}
+.kitPlan15[open] summary{font-weight:800}
+.pouch .kitPlan15 summary{color:#9cf1da}
+.pouch .kitPlan15 p{margin:3px 0}

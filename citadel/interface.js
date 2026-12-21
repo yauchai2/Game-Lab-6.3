@@ -475,7 +475,11 @@ function renderFinish(){
  const content=node('div',box,null,'endText')
  node('small',content,win?terrain.book.name:terrain.book.name+'　·　第 '+wave+' 區')
  node('h2',content,win?((prefs.crowns&31)===31?'踏遍五境':'旅程完成'):lastBlow())
- if(win){
+ if(Lodge.isolated()){
+  const score=Lodge.best()
+  node('small',content,score?'同路最佳　'+score.zone+' / '+Dungeons.size()+' 區 · '+score.seconds+' 秒':'同路挑戰 · 基礎旅裝')
+  if(!win&&Retry.valid(run.fellTo?.drill))node('small',content,run.fellTo.drill.hint)
+ }else if(win){
   const q=report?.prize,row=node('div',content,null,'lastingPrize')
   if(!report?.claimed&&report?.options&&(report.options.length>1||report.repeat[0]))Lodge.cards(row)
   else if(q){
@@ -487,6 +491,12 @@ function renderFinish(){
  if(win&&Chronicle.note(report,true))node('small',content,Chronicle.note(report,true),'playResult')
  const ft=node('footer',content)
  button(ft,'戰報',()=>openModal('stats'),'teal')
+ if(Lodge.isolated()){
+  if(!win&&Retry.valid(run.fellTo?.drill))button(ft,'練這招',Retry.open,'soft').id='drill15'
+  button(ft,'返回原旅程',Lodge.exitChallenge,'soft')
+  button(ft,'再試同題',()=>Lodge.challenge(challenge8),'green')
+  return
+ }
  button(ft,'回城',()=>Town.back(true),win?'green':'soft')
  if(!win){
   if(Retry.valid(run.fellTo?.drill))button(ft,'練這招',Retry.open,'soft').id='drill15'

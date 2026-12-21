@@ -355,6 +355,7 @@ const Foundry=(()=>{
   key=q.key
   const part=Voyage.slot(q.id),usable=Voyage.stock().includes(q.id)
   const engraving=!!q.offer||smith
+  const plan=usable&&Techniques.enabled()?Outfit.estimate(q.id,q):null
   const top=node('div',panel,null,'itemFocus')
   const pic=icon(top,q.id)
   pic.dataset.grade=q.rank
@@ -362,6 +363,10 @@ const Foundry=(()=>{
   const heading=node('h3',caption,title(q));heading.dataset.grade=q.rank
   textLine(caption,(usable?part:'換職業或武器後可帶')+'　·　'+db[q.id].area+' 格')
   if(!engraving)textLine(panel,gear(q)?equipmentText({...q,l:1}):db[q.id].effect)
+  if(!engraving&&plan){
+   const preview=Outfit.projection(panel,plan)
+   if(v.length===1)preview.open=true
+  }else if(!engraving&&usable&&Techniques.enabled())textLine(panel,'目前旅裝放不下 · 可先整理背包')
   const gain=support(q)?'連接技能冷卻 −4%':isCut(q)?'鑲嵌目標效能 +4%':skill(q)?'技能主數值 +4%':'裝備效能 +4%'
   function commit(){
    gold=p.wallet||0
@@ -378,6 +383,7 @@ const Foundry=(()=>{
    const costText=cost+' 金幣'+(amber?' · '+amber+' 琥珀':'')
    const short=[needGold?needGold+' 金幣':'',needAmber?needAmber+' 琥珀':''].filter(Boolean).join('、')
    node('small',b,costText)
+   b.title=label+' · '+costText+(short?' · 欠 '+short:' · 餘 '+((p.wallet||0)-cost)+' 金幣'+(amber?'、'+((p.amber||0)-amber)+' 琥珀':''))
    if(short)node('small',b,'欠 '+short,'missingCost')
    b.disabled=!!short
   }
@@ -395,6 +401,14 @@ const Foundry=(()=>{
   }else{
    if(engraving){
     node('small',panel,'下趟生效　·　每級'+gain)
+    if(q.plus<5&&plan){
+     const after=Outfit.estimate(q.id,{...q,plus:q.plus+1},{list:plan.list})
+     const a=build(plan.trialBag),b=build(after.trialBag)
+     const shifts=[['power','普攻'],['defense','減傷'],['max','生命'],['speed','移速']].filter(([k])=>a[k]!==b[k])
+     const compare=shifts.map(([k,label])=>label+' '+round(a[k])+' → '+round(b[k])).join('　')
+     if(compare)textLine(panel,compare)
+     else if(after.line!==plan.line)textLine(panel,after.lead+' · '+plan.line+' → '+after.line)
+    }
     const actions=node('div',panel,null,'forgeActions prices')
     if(q.plus<5)purchase(actions,'強化 +'+q.plus+' → +'+(q.plus+1),50*2**q.plus,0,()=>q.plus++,'green')
     if(q.rank<3)purchase(actions,'升至'+grades[q.rank+1],q.rank===1?300:900,q.rank===1?3:8,()=>{
@@ -430,11 +444,19 @@ const Foundry=(()=>{
    }
    button(footer,engraving?'物品':'強化',()=>{smith=!engraving;show(root)},'soft').ariaExpanded=String(engraving)
   }
-  if(usable&&Voyage.ready('lab'))button(footer,'試裝',()=>tryOn(q),'teal')
-  if(usable)button(footer,'編入旅裝',()=>{
-   if(!atHome()||!v.includes(q))return
+  if(usable&&Voyage.ready('lab'))button(footer,plan?'試招':'試裝',()=>{
+   if(!atHome()||!v.includes(q)||modal!=='relics'||key!==q.key)return
+   if(!plan)return tryOn(q)
+   leave();Lodge.rehearse(plan)
+  },'teal').id='tryKeepsake'
+  if(usable)button(footer,plan?'帶上':'編入旅裝',()=>{
+   if(!atHome()||!v.includes(q)||modal!=='relics'||key!==q.key)return
+   if(plan&&!Voyage.valid(plan.list,job,run.stance))return
    const equips=(p.equips??={})[tag]??={}
-   equips[q.id]=q.key;commit();Outfit.open(q.id)
+   equips[q.id]=q.key
+   if(plan){Voyage.commit(plan.list);sound('drop')}
+   else commit()
+   Outfit.open(q.id)
   },'green')
   else button(footer,'到公會',()=>{leave();GuildHall.open()},'green')
  }

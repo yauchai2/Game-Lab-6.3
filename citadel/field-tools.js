@@ -114,7 +114,7 @@ const FieldTools=(()=>{
  function sync(){
   $('autoPlay').hidden=$('pilotNote').hidden=!!(trial||lab)
   $('slotSwap').hidden=!!(trial||lab)
-  $('slotSwap').textContent=rookieSlot?'切回原有存檔':'切到新手試玩存檔'
+  $('slotSwap').textContent=challenge8?'返回原有旅程':rookieSlot?'切回原有存檔':'切到新手試玩存檔'
   $('autoPlay').setAttribute('aria-checked',String(bot))
   $('diagnostics').setAttribute('aria-checked',String(debug))
   $('fieldTools').hidden=!bot&&!debug
@@ -126,6 +126,7 @@ const FieldTools=(()=>{
  }
  $('slotSwap').onclick=()=>{
   save()
+  if(challenge8)return Lodge.exitChallenge()
   const url=new URL(location.href)
   if(rookieSlot)url.searchParams.delete('slot')
   else url.searchParams.set('slot','rookie')

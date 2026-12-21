@@ -48,9 +48,14 @@ function start(){
  if(lab){lab.summary=null;lab.seed=10007+wave*211;lab.test=snapshot();lab.historyBeforeTest=historyStack}
  if(!lab&&!trial)Relics.prepare()
  WayCamp.pack()
- Adventure8.enter()
+ // Save the unopened encounter. A power loss before the first live frame
+ // must still replay the same fork, enemy pack, loot history and supply.
+ const fresh=Techniques.enabled()
+ if(!fresh)Adventure8.enter()
  if(!trial&&!lab)run.school9=Schools.at()
- saveGame();historyStack=[];resetChoice()
+ saveGame()
+ if(fresh)Adventure8.enter()
+ historyStack=[];resetChoice()
  Contact.reset()
  clearing=0;bagOpen=false;phase='fight';clearActions(leaving);$('field').style.cursor=''
  bolts=[];droplets=[];hitPause=cameraKick=screenPulse=skillSlot=0;$('toast').hidden=true
@@ -139,8 +144,8 @@ function rewardMaterials(){
  return drops
 }
 function shuffled(pool){
- let a=[...pool]
- for(let j=a.length-1;j>0;j--){const n=Math.floor(Math.random()*(j+1));[a[j],a[n]]=[a[n],a[j]]}
+ const a=[...pool],random=Techniques.enabled()&&!trial&&!lab?Adventure8.dice(1510):Math.random
+ for(let j=a.length-1;j>0;j--){const n=Math.floor(random()*(j+1));[a[j],a[n]]=[a[n],a[j]]}
  return a
 }
 function recordWave(rewards){

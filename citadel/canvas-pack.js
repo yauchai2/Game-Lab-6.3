@@ -410,6 +410,7 @@ window.Pouch=(()=>{
    const p=Outfit.best()
    const b=button(act,p?.lost?'換下'+db[p.lost].name:p?'帶上':'放不下',Outfit.quick,'accept')
    b.id='kitQuick';b.disabled=!p
+   if(p&&Techniques.enabled())Outfit.projection(host,Outfit.estimate(i.id,null,p))
   }else if(Voyage.valid(Voyage.layout().filter(a=>a.id!==i.id),job,run.stance)){
    button(act,'收回',Outfit.remove).id='kitRemove'
   }

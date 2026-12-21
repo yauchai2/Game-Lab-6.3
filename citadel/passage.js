@@ -132,7 +132,8 @@ window.TrailUI=(()=>{
    b.oncontextmenu=e=>{
     e.preventDefault();e.stopPropagation()
     if(e.pointerType==='touch'||contact)return
-    if(Techniques.enabled()&&compareAt!==j)compare(j)
+    const blocked=!p.q&&!p.host&&!p.quick&&p.slot<0
+    if(Techniques.enabled()&&!blocked&&compareAt!==j)compare(j)
     else{show(j);pack(j)}
    }
    // Take a snapshot before focus. A hover or keyboard focus before the
@@ -393,7 +394,7 @@ window.TrailUI=(()=>{
  }
  function pad(first){
   if(atCamp()&&!modal&&Techniques.enabled()&&(atHome()||bought)){
-   if(first(7)&&Practice.demo())return true
+   if(first(12)&&Practice.demo())return true
    if(first(6)&&Practice.playing){Practice.swap();return true}
   }
   if(inField()&&bought&&!bagOpen&&!modal){

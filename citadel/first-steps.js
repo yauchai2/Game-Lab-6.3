@@ -94,6 +94,8 @@ const FirstSteps=(()=>{
     if(t>.67)show('spring',controls('I','點噴泉','A'),'強化裝備')
     else show()
     return {point:CityMap.source,origin:p,mode:'spring',waiting:true}
+   }else if(!pausedJourney&&gate.mode==='gate'&&profile.pity?.[journey.chapter+'.'+Dungeons.size()]===2){
+    show('guarantee',controls('Enter','敲鐘','RB'),'下次通關有收藏')
    }else if(!profile.clears&&gate.mode==='gate'&&!profile.rangBell){
     gateCue||=elapsed
     if(elapsed-gateCue<2.2)show('bell',controls('Enter','','RB'),touchMode()?'輕觸鐘鈴':'啟程')

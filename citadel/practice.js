@@ -170,7 +170,7 @@ const Practice=(()=>{
   if(shot&&age>3.4){shot=null;flip.hidden=true}
   if(!shot){
    if(hover>=0||prefs.tips&&elapsed-changedAt<4.7&&dist(p,toGame(a))<216)
-    label(ctx,(touchMode()||usingPad?'':'K  ')+'試招',q.x,q.y,18,'#fffdd4','#563219',4)
+    label(ctx,(usingPad?'↑  ':touchMode()?'':'K  ')+'試招',q.x,q.y,18,'#fffdd4','#563219',4)
    return
   }
   if(age>=0&&age<=shot.end){
