@@ -38,7 +38,7 @@ function pack(id,mesh){
  const indices=add(Uint32Array.from(faces),true)
  const doc={asset:{version:'2.0',generator:'FARBOUND'},scene:0,scenes:[{nodes:[0]}],nodes:[{name:id,mesh:0}],
   meshes:[{name:id,primitives:[{attributes,indices,material:0}]}],
-  materials:[{name:'Matte',pbrMetallicRoughness:{roughnessFactor:.65,metallicFactor:.035}}],
+  materials:[{name:'Matte',pbrMetallicRoughness:{roughnessFactor:.59,metallicFactor:.035}}],
   buffers:[{byteLength:size}],bufferViews:views,accessors}
  let json=JSON.stringify(doc)
  while(json.length%4)json+=' '

@@ -9,7 +9,7 @@ const pw=require('playwright'),fs=require('node:fs'),assert=require('node:assert
   for(const path of ['vendor/three.js','item-reliefs.js','item-models.js'])await p.addScriptTag({path})
   const ids=fs.readdirSync('singles').filter(n=>n.endsWith('.png')).map(n=>n.slice(0,-4)).sort()
   assert.equal(ids.length,110)
-  for(const [name,turn] of [['front',.32],['side',1.47],['back',2.87]]){
+  for(const [name,turn] of [['front',-.184],['side',1.47],['back',2.87]]){
    const result=await p.evaluate(({turn,ids})=>{
     const gl=new THREE.WebGLRenderer({alpha:true,antialias:true})
     gl.setSize(172,172)
@@ -24,7 +24,7 @@ const pw=require('playwright'),fs=require('node:fs'),assert=require('node:assert
     const ctx=check.getContext('2d',{willReadFrequently:true})
     ids.forEach((id,i)=>{
      const m=ItemModels.create(id)
-     stage.add(m);m.rotation.set(.238,turn,-.045)
+     stage.add(m);m.rotation.set(.115,turn,0)
      gl.render(stage,cam);stage.remove(m)
      const x=i%10*172,y=Math.floor(i/10)*200
      ctx.clearRect(0,0,172,172);ctx.drawImage(gl.domElement,0,0)

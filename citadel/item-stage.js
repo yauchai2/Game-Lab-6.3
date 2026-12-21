@@ -70,10 +70,10 @@ const ItemStage=(()=>{
   let last=''
   canvas.pose=(time,active)=>{
    const phase=time*.00162+Number(button.dataset.loot)*1.56
-   const turn=moving()?Math.round((.23+Math.sin(phase)*(active?.62:.27))*32)/32:.31
+   const turn=moving()?Math.round((-.17+Math.sin(phase)*(active?.62:.27))*32)/32:.31
    if(turn===last)return
    last=turn
-   m.rotation.set(.22,turn,-.048)
+   m.rotation.set(.128,turn,-.028)
    studio.add(m);gl.render(studio,camera);studio.remove(m)
    c.clearRect(0,0,224,224);c.drawImage(gl.domElement,0,0)
   }
