@@ -10,13 +10,13 @@ const Techniques=(()=>{
   buckler:['S07','歸盾壁','橫移接盾，擋下一次遠攻'],
   axe:['S07','血痕裂地','蓄力收割剩餘流血，劈出地裂'],
   maul:['S05','回山震','蓄力敲向牆壁，震波折向近敵'],
-  fist:['S03','寸勁','連拳留印，重擊收拳引爆'],
+  fist:['S03','寸勁','連拳留印，重擊沿拳路引爆地印'],
   wand:['S05','聚星爆','渦心開啟時，兩側爆破向內收攏'],
   orb:['S06','迴路','移動拉出電線，截住追兵'],
   codex:['S05','曳雷','移動拖出第二道落雷'],
   longbow:['S01','分叉箭','先射前排，箭從敵人身上分開'],
   shortbow:['S04','踏風連射','沿剛跑過的弧線依次出箭'],
-  crossbow:['S03','穿陣爆矢','穿過首敵，在第二人或終點爆開'],
+  crossbow:['S03','穿陣爆矢','穿過首敵，碰到第二人或瞄準點爆開'],
   daggers:['S07','回身影刃','翻滾後回斬，與起點殘影夾擊'],
   stars:['S07','追毒鏢','打中帶毒敵人，折向另一名敵人'],
   crescent:['S07','離身收割','向外擲鐮，回程在起點收割']
@@ -63,7 +63,10 @@ const Techniques=(()=>{
     }
    }
   }
-  if(h.mark&&(h.mark.end<elapsedFight||h.mark.m.hp<=0||dist(hero,h.mark.m)>207))h.mark=null
+  // Finish the same combo after a small foe falls. The imprint stays at
+  // the last point of contact for the remainder of its original lifetime.
+  if(h.mark?.m.hp<=0)h.mark.m=loc(h.mark.m)
+  if(h.mark&&(h.mark.end<elapsedFight||dist(hero,h.mark.m)>207))h.mark=null
   const step=dist(hero,h.last)
   if(step>0){
    t.walk+=step;h.last=loc(hero)
@@ -102,18 +105,21 @@ const Techniques=(()=>{
   return {f:event(e,plan),d:loc(d),range:d.range||300,n,ring:q.ring,
    reach:q.reach,value:power*(q.ring?.34:.26),count:q.count,pierce:q.pierce,returns:q.returns}
  }
- function split(c,from,first){
-  const {f,n,d,ring,value,count,pierce,returns}=c
-  f.from=loc(from);f.targets.add(first)
-  stageStats.technique.casts++
-  const wide=c.wing?.78:.52
-  const volley=ring?count:c.wing?4:2
-  const max=c.reach*(c.wing?.85:.75)
+ // Ground sight, camp rehearsal and combat share one fan. A fork only
+ // exists after contact. A changed aim cannot replace the original heading.
+ function fan(d,{ring,count,reach,wing},emit){
+  const wide=wing?.78:.52,volley=ring?count:wing?4:2
   for(let j=0;j<volley;j++){
    const angle=ring?TAU*j/volley:wide*(2*j/(volley-1)-1)
-   dart(f,turned(d,angle),value,'longbow',{length:max,speed:930,
-    pierce:!!c.wing||pierce,returns,radius:returns&&n>=8?30:24})
+   emit(turned(d,angle),reach*(wing?.85:.75))
   }
+ }
+ function split(c,from,first){
+  const {f,n,d,value,pierce,returns}=c
+  f.from=loc(from);f.targets.add(first)
+  stageStats.technique.casts++
+  fan(d,c,(v,max)=>dart(f,v,value,'longbow',{length:max,speed:930,
+    pierce:!!c.wing||pierce,returns,radius:returns&&n>=8?30:24}))
  }
  function onHit(m,e,s,damage,overkill){
   if(!stageStats.technique)return
@@ -175,22 +181,29 @@ const Techniques=(()=>{
    if(lift)shove(m,p,lift,.1)
   }
  }
- function recoil(c,origin,sign){
+ function crossingLine(c,origin,sign){
   const dx=-c.d.y*sign,dy=c.d.x*sign
   const a=castSpot(origin,{x:dx,y:dy},99)
   const b=castSpot(origin,{x:-dx,y:-dy},99)
   const end=castSpot(b,c.d,c.reach)
-  line(c,a,castSpot(a,toward(a,end),dist(a,end)),c.ring?51:31,12)
+  return [a,castSpot(a,toward(a,end),dist(a,end))]
  }
- function ricochet(c){
+ function recoil(c,origin,sign){
+  line(c,...crossingLine(c,origin,sign),c.ring?51:31,12)
+ }
+ function fault(c){
   const p=c.f.from,r=c.reach*(c.ring?1.6:1.28)
   let q=castSpot(p,c.d,r)
   const stone=Adventure8.state()?.nodes?.filter(o=>!o.gone&&(o.low||[0,3].includes(journey.chapter))&&along(o,p,q)<=o.r)
    .sort((a,b)=>dist(p,a)-dist(p,b))[0]
   if(stone)q=castSpot(p,c.d,Math.max(8,dist(p,stone)-stone.r*.7))
+  return {p,q,r,turn:!!stone||dist(p,q)<r-.5}
+ }
+ function ricochet(c){
+  const {p,q,r,turn}=fault(c)
   line(c,p,q,c.ring?86:60)
   effect('fissure',q.x,q.y,.42,{r:78,color:c.f.color})
-  if(!stone&&dist(p,q)>=r-.5)return
+  if(!turn)return
   const next=nearest(q).find(m=>!c.f.targets.has(m.uid)&&dist(q,m)<=r+65&&clearShot(q,m,.12))
   const a=next?toward(q,next):turned(c.d,PI*.76)
   const end=castSpot(q,a,r)
@@ -222,7 +235,7 @@ const Techniques=(()=>{
     effect('fissure',q.x,q.y,.38,{r:78,color:f.color})
     break
    case 'fist':
-    if(m.hp>0&&dist(hero,m)<=193&&clearShot(hero,m)){
+    if(dist(hero,m)<=193&&clearShot(hero,m)){
      effect('fissure',m.x,m.y,.33,{r:87,color:f.color})
      impactCircle(f,loc(m),ring?120:72,value,34,.16)
     }
@@ -309,8 +322,12 @@ const Techniques=(()=>{
     break
    case 'fist':
     if(!e.charge&&!e.heavy){e.mark15=true;return false}
-    if(!h.mark||h.mark.end<elapsedFight||dist(h.mark.m,p)>181||h.mark.m.hp<=0)return false
-    defer('fist',.133,c,{m:h.mark.m})
+    if(!h.mark||h.mark.end<elapsedFight||dist(h.mark.m,p)>181||!clearShot(p,h.mark.m))return false
+    const mark=loc(h.mark.m)
+    // The seal and the connecting punch spend the same hit per target.
+    // Start from the mark before the ordinary punch can clear the target.
+    line(c,mark,castSpot(p,d,88),41)
+    defer('fist',.133,c,{m:mark})
     h.mark=null
     break
    case 'wand':{
@@ -342,7 +359,7 @@ const Techniques=(()=>{
     }
     break
    case 'crossbow':
-    e.follow15=c;e.targets=new Set()
+    c.limit=boltRange(c.range);e.follow15=c;e.targets=new Set()
     return true
    case 'daggers':{
     if(!h.trace||h.trace.end<elapsedFight||dist(p,h.trace)<36)return false
@@ -380,6 +397,9 @@ const Techniques=(()=>{
    dart(c.f,toward(m,next),c.value,'stars',{length:c.reach*.8,pierce:c.pierce,radius:30})
   }
  }
+ // An aimed explosive bolt must resolve at the chosen ground point
+ // even when the first enemy has already fallen before reaching it.
+ const boltRange=range=>bound(range||300,120,615)
  function move(p,prev){
   const e=p.event,c=e?.main&&!e.copy&&e.follow15
   if(!c||!hero.steps15)return false
@@ -387,7 +407,7 @@ const Techniques=(()=>{
    c.caught=true;catchShield(c,p)
   }
   if(p.arm!=='crossbow')return false
-  for(const t of island.trinkets)if(!t.broken&&t.key!=='chest'&&along(toGame(t),p,prev)<31)crack(t)
+  if(!lab&&!trial)for(const t of island.trinkets)if(!t.broken&&t.key!=='chest'&&along(toGame(t),p,prev)<31)crack(t)
   for(const m of nearest(prev)){
    if(p.passed.has(m.uid)||along(m,prev,p)>p.radius+(m.k===3?20:0)||!clearShot(prev,m,.09))continue
    if(p.passed.size){Object.assign(p,loc(m));p.done=true;break}
@@ -422,7 +442,7 @@ const Techniques=(()=>{
  // for saved journeys begun before rules15.
  const standard=flourish,rank=flourishRank
  function rehearsalRank(){return lab?.practice&&enabled()?run.flourish||0:rank()}
- return {enabled,book,resolve,begin,track,root,onHit,volley,move,roll,parry,shield,bleed,rehearsalRank}
+ return {enabled,book,resolve,begin,track,root,onHit,volley,move,roll,parry,shield,bleed,rehearsalRank,fan,crossingLine,fault,boltRange}
 })()
 flourish=Techniques.volley
 lingering=Techniques.bleed

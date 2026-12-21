@@ -47,6 +47,21 @@ const pw=require('playwright')
      if(mode==='B')check(stageStats.technique.casts===(formation==='miss'?0:1),'one fan on hit')
     }
    }
+   // Exercise the actual skill as well as the otherwise identical normal
+   // attack. Counting a support in stats alone would miss a broken G22 cast.
+   for(const fps of [15,30,60,120])for(const mode of ['A','B']){
+    prep(mode,1)
+    const s={...stats(G),zones:[],cd:0,casts:0,damage:0,healed:0,absorbed:0}
+    skills=[s]
+    mobs=[-74,0,74].map(y=>Object.assign(mob(2,hero.x+190,hero.y+y),{hp:5000,max:5000,practice:true}))
+    cast(s,direction(1,0,190))
+    const arrows=bolts.length
+    for(let i=0;i<fps;i++){elapsedFight+=1/fps;advance(1/fps);updateSkills(1/fps)}
+    const hits=mobs.filter(m=>m.hp<m.max).length
+    rows.push({fps,mode,formation:'skill',hits,arrows})
+    check(arrows===(mode==='A'?3:1)&&hits===arrows&&stageStats.technique.casts===0,
+     'skill '+JSON.stringify(rows.at(-1)))
+   }
    prep('B',3)
    const solo=Object.assign(mob(0,hero.x+180,hero.y),{hp:50000,max:50000})
    mobs=[solo];playAimed('D04',direction(1,0,180))

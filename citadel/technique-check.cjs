@@ -83,6 +83,33 @@ const pw=require('playwright')
       expect(Techniques.shield(wall.a,wall.b)&&!Techniques.shield(wall.a,wall.b),desc+' one wall')
      }
      cases++;targets+=t.targets
+     if(rank===1&&id==='crossbow'){
+      // Dropping a bolt between two groups must respect the reticle
+      // even when a single step of the simulation would overshoot it.
+      counts={};bolts=[];clearActions();combo=0;Techniques.begin()
+      const x=hero.x,y=hero.y
+      mobs=[[80,0],[240,84],[390,0]].map(([i,j])=>Object.assign(mob(2,x+i,y+j),{hp:5000,max:5000,practice:true}))
+      const aim=direction(1,0,240)
+      const end=Sight.survey(aim).marks.at(-1).point
+      expect(Math.abs(end.x-x-240)<.01&&end.y===y,desc+' reticle')
+      expect(Techniques.boltRange(60)===120&&Techniques.boltRange(850)===615,desc+' limits')
+      playAimed('D04',aim);move(1.2)
+      expect(mobs[0].hp<5000&&!counts[mobs[0].uid]&&counts[mobs[1].uid]===1&&mobs[2].hp===5000,desc+' landing')
+     }
+     if(rank===1&&id==='fist'){
+      counts={};clearActions();combo=0;Techniques.begin()
+      const a=hero.steps15
+      playAimed('A04',d);move(.5)
+      const victim=a.mark.m
+      victim.hp=0;move(.1)
+      expect(a.mark&&a.mark.m!==victim&&dist(a.mark.m,victim)<.01,desc+' dead target keeps position')
+      playAimed('D04',d);move(.8)
+      expect(!a.mark&&stageStats.technique.hits>0&&Object.values(counts).every(n=>n===1),desc+' detonate once')
+      a.mark={m:loc(hero),end:elapsedFight+.15};move(.3)
+      expect(!a.mark,desc+' expired')
+      a.mark={m:{x:hero.x-208,y:hero.y},end:elapsedFight+1};move(.1)
+      expect(!a.mark,desc+' out of reach')
+     }
     }
     reports.push({id,cases,targets})
    }

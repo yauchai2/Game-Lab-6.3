@@ -320,7 +320,7 @@ function paintField(){
  })
  if(trial?.point)atObject(trial.point,paintTrail)
  if(phase==='fight'&&!clearing){
-  atObject(hero,paintTarget,true)
+  if(!Sight.draw())atObject(hero,paintTarget,true)
   if(hero.trace)atObject(hero.trace,paintTrace)
  }
  for(const m of mobs)if(m.hp>0&&m.draw&&!m.crystal)paintBeeCue(m)

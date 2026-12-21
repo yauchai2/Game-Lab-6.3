@@ -16,7 +16,7 @@ SUITES = {
     'history': 'relic pace first intro adventure',
     'opening': 'ten-minute pilot',
     'safety': 'clock save-safety bag-random',
-    'play': 'bridge technique crossing practice chronicle fork terrain keepsake challenge recovery15 ward',
+    'play': 'bridge technique crossing practice chronicle fork terrain keepsake challenge recovery15 ward choices sight',
 }
 
 def main():

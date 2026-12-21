@@ -85,7 +85,6 @@ const Practice=(()=>{
   const i=inventory.find(o=>o.id===plan.gem&&!o.extra)
   const spell=i&&inventory.find(g=>supports(i,g))
   const arc=flourishShape(plan.id,rank,rank>=3)
-  const n=rank>=3?arc.count:2
   const edge=plan.form==='edge'
   const linked=!edge&&spell&&rank
   const useSkill=linked||!rank&&j===1&&orderedSpells()[0]
@@ -102,7 +101,8 @@ const Practice=(()=>{
   const cue=Object.keys(frames).find(k=>/hit/.test(frames[k]))
   shot.wind=cue?Number(cue)/20:.19
   const long=['buckler','wand','orb','codex','longbow','shortbow','crossbow','stars'].includes(plan.id)
-  const len=Math.min(415,Math.max(218,d.range+126))
+  const aimedBolt=!skillItem&&edge&&plan.id==='crossbow'
+  const len=aimedBolt?Techniques.boltRange(d.range):Math.min(415,Math.max(218,d.range+126))
   const to=end(p,d,len)
   const swing=(a,r,t=0)=>path(a,a,t,r,'pulse')
   const spread=(a,rad,dist,count,delay=0)=>{for(let j=0;j<count;j++){
@@ -126,7 +126,7 @@ const Practice=(()=>{
     const offset=(delta)=>end(p,turned(d,PI/2),delta)
     const arrival=dist(p,mark)/560
     if(plan.form==='wing'||edge&&plan.id==='longbow'){
-     spread(mark,arc.ring?PI:plan.form==='wing'?.52:1.04,Math.min(arc.reach,235),arc.ring?n:plan.form==='wing'?4:2,arrival)
+     Techniques.fan(d,{...arc,wing:plan.form==='wing'},(v,r)=>path(mark,end(mark,v,Math.min(r,235)),arrival))
     }else if(plan.form==='pair'){
      for(const k of [-1,1])path(p,end(p,turned(d,.37*k),len),k<0?0:.16)
     }else if(edge){
@@ -137,13 +137,17 @@ const Practice=(()=>{
       case 'buckler':path(mark,offset(61),arrival,44);path(offset(-79),offset(89),2*arrival,39);break
       case 'axe':swing(mark,93,.14);path(p,to,.14,73);break
       case 'maul':path(mark,far,arrival,60);swing(far,64,arrival+.16);break
-      case 'fist':swing(mark,72,.16);break
+      case 'fist':path(mark,end(p,d,88),.1,41);swing(mark,arc.ring?120:72,.23);break
       case 'wand':for(const k of [-1,1])path(end(mark,turned(d,PI/2),k*96),far,arrival,48)
        swing(far,76,arrival+.23);break
       case 'orb':path(mark,offset(90),arrival,40);break
       case 'codex':swing(mark,63,.2);path(mark,far,.35,57);break
       case 'shortbow':for(const k of [-1,1])path(offset(k*48),end(p,turned(d,.26*k),len),k<0?0:.12);break
-      case 'crossbow':swing(along(far,p,to)<37?far:to,99,arrival+.18);break
+      case 'crossbow':{
+       const stop=dist(p,far)>dist(p,mark)&&along(far,p,to)<=37?far:to
+       swing(stop,arc.ring?132:99,dist(p,stop)/560)
+       break
+      }
       case 'daggers':path(far,p,.12,73);break
       case 'stars':path(mark,far,arrival);break
       case 'crescent':path(target,p,.31,46);swing(p,arc.reach*.63,.48);break
@@ -209,4 +213,127 @@ const Practice=(()=>{
   return false
  }
  return {models,hit,tap,demo,key,draw,hide,swap,get playing(){return !!shot&&visible()}}
+})()
+
+// Only while the heavy attack is held. A ray describes the current geometry,
+// not a homing lock. This path must not call clipCast (it can break scenery).
+const Sight=(()=>{
+ function lane(p,d,length){
+  const q={x:p.x+d.x*length,y:p.y+d.y*length}
+  stopAtWall(p,q,.12)
+  return q
+ }
+ // Find the first body a stationary volley would meet in order of travel,
+ // including the wider contact radius of a boss.
+ function contacts(p,q,r){
+  const d=direction(q.x-p.x,q.y-p.y),length=dist(p,q),found=[]
+  for(const m of mobs){
+   if(m.hp<=0)continue
+   const size=r+(m.k===3?20:0),x=m.x-p.x,y=m.y-p.y
+   const side=x*d.y-y*d.x
+   if(Math.abs(side)>size)continue
+   const a=x*d.x+y*d.y,dx=Math.sqrt(Math.max(0,size*size-side*side))
+   if(a+dx<0||a-dx>length||!clearShot(p,m,.09))continue
+   found.push({m,near:Math.max(0,a-dx)})
+  }
+  return found.sort((a,b)=>a.near-b.near||dist(p,a.m)-dist(p,b.m)).map(x=>x.m)
+ }
+ function survey(d){
+  const data=hero.steps15,rank=flourishRank()
+  if(!data||!rank||!d||hero.moon||!Techniques.enabled())return
+  const {id,form}=data.plan,p=loc(hero),edge=form==='edge'
+  const arc=flourishShape(id,rank,true)
+  const view={paths:[],marks:[]}
+  const route=(a,b,echo=false)=>view.paths.push({a,b,echo})
+  const mark=(m,r=0)=>view.marks.push({point:loc(m),r})
+  if(id==='longbow'){
+   const q=lane(p,d,bound(d.range||330,130,465)),split=form==='wing'||edge
+   const first=split&&contacts(p,q,57)[0]
+   route(p,first||q)
+   if(first){
+    mark(first)
+    Techniques.fan(d,{...arc,wing:form==='wing'},(v,r)=>route(first,lane(first,v,Math.min(r,arc.ring?126:208)),true))
+   }else if(!split){
+    for(let j=0;j<arc.count;j++)route(p,lane(p,turned(d,arc.angle(j)),arc.ring?116:185),true)
+   }
+  }else if(id==='crossbow'){
+   const q=lane(p,d,edge?Techniques.boltRange(d.range):615),[first,second]=contacts(p,q,37)
+   if(first)route(p,first)
+   if(edge&&first){route(first,second||q,true);mark(first)}
+   if(!first)route(p,q)
+   mark((edge?second:first)||q,edge?arc.ring?132:99:92)
+  }else if(edge&&id==='lance'){
+   route(p,castSpot(p,d,252))
+   for(const sign of [-1,1])route(...Techniques.crossingLine({...arc,d},p,sign),true)
+  }else if(edge&&id==='maul'){
+   const {q,turn}=Techniques.fault({...arc,d,f:{from:p}})
+   route(p,q)
+   if(turn)mark(q,78)
+  }else if(edge&&id==='axe'){
+   for(const m of mobs)if(m.hp>0&&m.bleed15?.length&&dist(p,m)<=210&&clearShot(p,m))mark(m)
+   if(!view.marks.length)return
+   route(p,castSpot(p,d,arc.reach*1.45),true)
+  }else if(edge&&id==='fist'&&data.mark?.end>=elapsedFight&&dist(p,data.mark.m)<=181&&clearShot(p,data.mark.m)){
+   mark(data.mark.m,arc.ring?120:72);route(data.mark.m,castSpot(p,d,88),true)
+  }else if(edge&&id==='sword'&&data.counter>=elapsedFight){
+   route(p,lane(p,d,arc.reach*1.63))
+  }else if(edge&&id==='daggers'&&data.trace?.end>=elapsedFight&&dist(p,data.trace)>=36){
+   const q=castSpot(p,d,88),v=direction(q.x-data.trace.x,q.y-data.trace.y)
+   route(p,q);route(data.trace,castSpot(data.trace,v,dist(data.trace,q)),true)
+   mark(data.trace)
+  }else return
+  return view
+ }
+ function draw(){
+  if(!hero.steps15||virtualAim||hero.ray||modal||bagOpen)return false
+  if(anim.id!=='D02'&&anim.id!=='D03'){
+   const seal=hero.steps15.mark
+   if(!seal||seal.end<elapsedFight)return false
+   const q=projectPoint(seal.m,.1),ready=dist(hero,seal.m)<=181&&clearShot(hero,seal.m)
+   const t=bound((seal.end-elapsedFight)/2.1,0,1)
+   ctx.save();ctx.translate(q.x,q.y);ctx.scale(1,world3D.sn)
+   ctx.globalAlpha=ready?.93:.43
+   ctx.beginPath();ctx.arc(0,0,24,-PI/2,t*TAU-PI/2)
+   ctx.strokeStyle='#5a2919';ctx.lineWidth=6;ctx.stroke()
+   ctx.strokeStyle='#ffeab3';ctx.lineWidth=3;ctx.stroke()
+   star(ctx,0,0,13,'#ffac38',4)
+   ctx.restore();return false
+  }
+  const view=survey(anim.aim)
+  if(!view)return false
+  const light='#ffe69a',echo='#a2fff7',k=world3D.units/METRE
+  const danger=mobs.some(m=>m.charge&&!m.flow||m.wind)
+  ctx.save()
+  ctx.lineCap='round'
+  ctx.globalAlpha=(danger?.57:.9)*(prefs.motion?.52+.48*bound(hero.charge*6,0,1):1)
+  for(const r of view.paths){
+   const p=projectPoint(r.a,.09),q=projectPoint(r.b,.09)
+   const len=Math.hypot(q.x-p.x,q.y-p.y),gap=r.a===hero||dist(hero,r.a)<4?30:11
+   if(len<gap+4)continue
+   ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.atan2(q.y-p.y,q.x-p.x))
+   ctx.setLineDash(r.echo?[3,8]:[8,6]);ctx.lineDashOffset=prefs.motion?-elapsed*18:0
+   ctx.beginPath();ctx.moveTo(gap,0);ctx.lineTo(len-5,0)
+   ctx.strokeStyle='#15393499';ctx.lineWidth=5;ctx.stroke()
+   ctx.strokeStyle=r.echo?echo:light;ctx.lineWidth=2.3;ctx.stroke()
+   ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(len-8,-4);ctx.lineTo(len,0);ctx.lineTo(len-8,4)
+   ctx.stroke()
+   ctx.restore()
+  }
+  for(const {point,r} of view.marks){
+   const p=projectPoint(point,.11)
+   ctx.save();ctx.translate(p.x,p.y);ctx.scale(1,world3D.sn)
+   ctx.beginPath()
+   if(r){
+    ctx.ellipse(0,0,r*k,r*k,0,0,TAU)
+    ctx.fillStyle='#bcfff31a';ctx.fill()
+   }else{
+    ctx.moveTo(-14,0);ctx.lineTo(0,-14);ctx.lineTo(14,0);ctx.lineTo(0,14);ctx.closePath()
+   }
+   ctx.strokeStyle='#163124ba';ctx.lineWidth=6;ctx.stroke()
+   ctx.strokeStyle=echo;ctx.lineWidth=2.7;ctx.stroke()
+   ctx.restore()
+  }
+  ctx.restore();return true
+ }
+ return {survey,draw}
 })()

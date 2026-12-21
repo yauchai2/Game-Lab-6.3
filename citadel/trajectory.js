@@ -63,6 +63,7 @@ function updateBolts(dt){
     const a=direction(hero.x-p.x,hero.y-p.y)
     p.vx=a.x;p.vy=a.y
    }
+   if(p.arm==='crossbow'&&p.event?.follow15?.limit)p.max=p.event.follow15.limit
    const length=p.back?dist(hero,p):p.max-p.travel
    const step=Math.min(dt*(p.back?895:p.speed|| (p.id==='G03'?975:744)),length)
    p.x+=p.vx*step;p.y+=p.vy*step;p.travel+=step
