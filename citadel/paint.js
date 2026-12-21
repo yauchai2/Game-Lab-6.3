@@ -84,6 +84,18 @@ function paintFX(){
     for(let j=0;j<=5;j++)ctx.lineTo(r*Math.sin(j*TAU*.4),-r*Math.cos(j*TAU*.4))
     ctx.strokeStyle='#fff7d8';ctx.lineWidth=2.3;ctx.stroke()
     for(let j=0;j<5;j++){ctx.rotate(TAU/5);shine(ctx,0,-r,10,f.color)}
+   }else if(f.aftershock){
+    // Keep the warning ring and feet visible beneath overlapping echoes.
+    const spokes=f.aftershock==='axe'?7:4
+    ctx.globalAlpha*=.62*(1-t)
+    for(let j=0;j<spokes;j++){
+     ctx.rotate(TAU/spokes);ctx.beginPath()
+     ctx.moveTo(0,-r*(.45+.22*t))
+     ctx.lineTo(-r*.05,-r*.77);ctx.lineTo(r*.025,-r*.73)
+     ctx.lineTo(0,-r);ctx.lineTo(r*.095,-r*.66);ctx.lineTo(r*.015,-r*.69)
+     ctx.closePath();ctx.fillStyle=j%2?'#ffcb28':f.color;ctx.fill()
+     ctx.strokeStyle='#fff7c9';ctx.lineWidth=1.25;ctx.stroke()
+    }
    }else for(let j=0;j<7;j++){
     ctx.rotate(TAU/7);ctx.beginPath()
     ctx.moveTo(0,-13);ctx.lineTo(-r*.11,-r*.51);ctx.lineTo(3,-r*.5);ctx.lineTo(r*.062,-r);ctx.lineTo(r*.19,-r*.37);ctx.lineTo(0,-r*.35);ctx.closePath()
