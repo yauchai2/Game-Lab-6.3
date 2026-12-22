@@ -3,6 +3,7 @@
 // The leg and the enemies hold the timers, so resuming cannot repeat a wave.
 const Crossing=(()=>{
  const opening=()=>!lab&&Techniques.enabled()&&journey.chapter===0&&Dungeons.size()===4&&wave<=4
+ const reversed=()=>!!(profile.completed&1)&&Adventure8.dice(702)()<.5
  function gateway(){
   if(!opening())return false
   const gate=stageStats.gate={lines:0,rush:0,evaded:0,wall:0,sweeps:0,breaks:0,burst:0}
@@ -10,7 +11,7 @@ const Crossing=(()=>{
    line('pair')
    spawn=2.1
   }else if(wave===2){
-   const reverse=(profile.completed&1)&&Adventure8.dice(702)()<.5
+   const reverse=reversed()
    leg.lines15=reverse?['rear','front']:['front','rear']
    line(leg.lines15[0])
    spawn=2.5
@@ -37,13 +38,7 @@ const Crossing=(()=>{
  }
  function line(kind){
   const p=toGame(destination()),v=direction(p.x-hero.x,p.y-hero.y)
-  const group={
-   pair:[[244,-59,3],[244,59,3]],
-   front:[[244,0,3],[244,-91,2],[244,91,2]],
-   rear:[[252,0,2],[505,-147,10],[505,147,10]],
-   vanguard:[[243,0,1]],
-   flanks:[[272,-180,2],[272,180,2]]
-  }[kind]
+  const group=Vanguard.group(kind)
   stageStats.gate.lines++
   for(const [a,b,type] of group){
    if(!remaining)break
@@ -183,5 +178,5 @@ const Crossing=(()=>{
   if(hero.steps15)hero.steps15.queue=[]
   hero.inv=Math.max(hero.inv,1.1)
  }
- return {opening,gateway,reinforce,pillars,posture,lock,wall,recover,guard,stagger,finish}
+ return {opening,reversed,gateway,reinforce,pillars,posture,lock,wall,recover,guard,stagger,finish}
 })()

@@ -1,10 +1,7 @@
 'use strict'
-// A separate, bookmarkable trial slot leaves the normal party and options intact.
-const rookieSlot=typeof location!=='undefined'&&new URLSearchParams(location.search).get('slot')==='rookie'
-const challenge8=typeof location==='undefined'?null:/^W9-([0-4])-(knight|mage|warrior|ranger|assassin)-([0-2])-(\d{1,10})-([012])-([0-3])-([012])(?:-([0-4]))?$/.exec(new URLSearchParams(location.search).get('challenge')||'')
-// Only the build can select a channel. Query strings select a slot within it.
+const {suffix:localSlot,rookieSlot,bridge16,challenge8,echo16,classic16}=saveSlot(typeof location==='undefined'?'':location.search)
 const saveChannel=document.querySelector('meta[name="farbound-channel"]')?.content
-const slotSuffix=(saveChannel==='beta'?'.Beta':saveChannel==='dev'?'.Dev':'')+(challenge8?'.Challenge.'+challenge8[0]:rookieSlot?'.Rookie':'')
+const slotSuffix=(saveChannel==='beta'?'.Beta':saveChannel==='dev'?'.Dev':'')+localSlot
 const oldStorageKey='StarKnight.Voyage.v5'+slotSuffix,v7Key='StarKnight.Voyage.v7'+slotSuffix,v8Key='StarKnight.Voyage.v8'+slotSuffix,v9Key='StarKnight.Voyage.v9'+slotSuffix,storageKey='StarKnight.Voyage.v11'+slotSuffix,prefsKey=storageKey+'.Options'
 let pausedJourney=null
 let home=true
@@ -40,6 +37,7 @@ function validate(s){
  for(const i of all){
   if(!canWear(i.id,s.job)||!Relics.markOK(i)||!Number.isInteger(i.uid)||i.uid>=s.nextId||uids.has(i.uid)||![1,2,3].includes(i.l)||![0,1,2,3].includes(i.r))return false
   if(i.cut&&!accepts(i.cut,i))return false
+  if(i.recipe16!=null&&!direct16.some(r=>r.key===i.recipe16&&i.id===r.out&&canWear(r.out,s.job)))return false
   if(i.skin&&variants[i.skin]?.[0]!==i.id||!Number.isInteger(i.x)||!Number.isInteger(i.y))return false
   if(i.extra&&!supportPairs.some(p=>p.a===i.id&&p.b===i.extra&&p.name===i.combo)||i.combo&&!i.extra)return false
   if(i.mate&&!(byId(i.mate,all)?.mate===i.uid&&skillPairs.some(p=>p.key===pairKey(i.id,byId(i.mate,all).id))))return false
@@ -63,6 +61,7 @@ function validate(s){
      !Number.isInteger(draft.flourish)||draft.flourish<1||draft.flourish>Math.min(11,draft.lastPick-1))return false
  }
  if(draft.road9!=null&&(!Number.isInteger(draft.road9.wave)||draft.road9.wave<3||draft.road9.wave>s.wave||!Number.isInteger(draft.road9.kind)||draft.road9.kind<0||draft.road9.kind>6))return false
+ if(!Pursuit.valid(s))return false
  if(draft.hunt9!=null&&!['G','S','W'].includes(draft.hunt9))return false
  if(draft.school9!=null&&(!Number.isInteger(draft.school9)||draft.school9<0||draft.school9>4))return false
  if(draft.fork!=null&&![0,1].includes(draft.fork)||draft.lock!=null&&![0,1,2,3].includes(draft.lock))return false
@@ -72,7 +71,7 @@ function validate(s){
  if(draft.skipped15!=null&&(!Array.isArray(draft.skipped15)||draft.skipped15.length>4||!draft.skipped15.every(Weave.validDeal)))return false
  if(draft.lastShelves!=null&&(!Array.isArray(draft.lastShelves)||draft.lastShelves.length>2||!draft.lastShelves.every(shelf)))return false
  const tracked=s.run.tracked
- if(tracked!=null&&!(tracked.startsWith?.('path/')?eligiblePaths(s.job).includes(tracked.slice(5)):[...skillPairs,...supportPairs,...gearPairs,...cutPairs].some(p=>p.key===tracked&&usableRule(p,s.job))))return false
+ if(tracked!=null&&!(tracked.startsWith?.('path/')?eligiblePaths(s.job).includes(tracked.slice(5)):[...skillPairs,...supportPairs,...gearPairs,...cutPairs].some(p=>p.key===tracked&&usableRule(p,s.job,s.run.stance,s.run.rules16===1))))return false
  return ['M01','M02','M03','M04'].every(id=>Number.isInteger(s.materials[id])&&s.materials[id]>=0)
 }
 // Only packing is rewindable. Keep a small journal for this clearing, sharing
@@ -126,7 +125,8 @@ function saveGame(){
 }
 function loadGame(settingsReady=false){
  if(!settingsReady)readSettings()
- const state=Checkpoints.load()
+ const saved=Checkpoints.load()
+ const state=echo16&&Retrace.restart()?null:saved
  if(state)profile=state.profile
  pausedJourney=state?.home?state.paused||null:null
  if(state){job=state.job;prefs.selectedChapter=state.journey.chapter;home=state.home!==false&&['ready','shop'].includes(state.phase)}
@@ -207,6 +207,7 @@ function buyAllowed(){
 function pay(){
  if(storeItem?.uid===-1)storeItem.uid=nextId++
  bought=offers[offer]
+ Pursuit.claim(bought)
  // Award once on the same undoable transaction as the pick (including a socket).
  if(!lab&&!trial&&run.lastPick!==wave){
   run.flourish=Math.min(11,(run.flourish||0)+1)

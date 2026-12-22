@@ -12,12 +12,17 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
  await p.waitForFunction('typeof initialized!=="undefined"&&initialized&&!!hero')
  const sets=+process.env.SETS||1
  for(let n=0;n<sets;n++)for(const stance of (process.env.KITS||'012').split('').map(Number))for(const role of (process.env.JOBS||'knight warrior mage ranger assassin').split(' ')){
- const row=await p.evaluate(({role,stance,seed,chapter})=>{
+ const row=await p.evaluate(({role,stance,seed,chapter,route})=>{
   let rand=seed
   Math.random=()=>{rand=(Math.imul(rand,1664525)+1013904223)>>>0;return rand/4294967296}
   profile=blankSky();home=true;job=role;modal='';prefs.audio=false;prefs.motion=false;prefs.tips=true
   prefs.selectedChapter=chapter
+  if(route){
+   profile.completed=31;profile.clears=10
+   profile.routes={[chapter]:{mode:route,level:0,variant:0}}
+  }
   Voyage.set(role,stance);reset(false,stance)
+  if(journey.route.mode!==route||journey.chapter!==chapter)throw Error('wrong journey')
   openModal('guide');Settings.go('more')
   if($('autoPlay').getAttribute('aria-checked')==='false')$('autoPlay').click()
   leave()
@@ -36,6 +41,12 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
    seen=key
    if(phase==='shop'){
     const saved=JSON.parse(localStorage.getItem(storageKey))
+    const h=run.record.at(-1)?.pursuit
+    if(h?.go){
+     const back=run.return16
+     if(!h.spawned||!back||back.item.id!==h.id||back.item.grade!==h.grade||
+        offers[back.slot]!==h.id||run.roll11[back.slot].grade!==h.grade)throw Error('broken promise '+role+' '+wave)
+    }else if(run.return16)throw Error('unexpected reserve')
     if(!validate(saved)||!inspectArchive(makeArchive()))throw Error('invalid camp save '+role+' '+wave)
    }
    if(phase!=='fight')continue
@@ -44,14 +55,18 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
    if(!handPiece())problems.push('weapon'+wave)
    const plan=hero.steps15?.plan,source=plan&&inventory.find(i=>i.uid===plan.from)
    if(plan?.form==='edge'&&(!source||!edge(source,handPiece())||inventory.some(g=>supports(source,g))))problems.push('invalid edge '+wave)
-   camps.push({wave,bought,gold,shape:plan?.form,socketed:inventory.some(i=>i.cut&&accepts(i.cut,i)),bonded:inventory.some(i=>i.mate&&fusion(i)),items:inventory.map(i=>i.id+(i.l>1?'*'+i.l:'')+(i.cut||'')+(i.mate?'&':'')+(i.extra||'')),reserve:stash.filter(Boolean).length,crafts:run.crafts,paths:Object.keys(pathLinks()),built:typeof Quartermaster!=='undefined'&&!!pathLinks()[Quartermaster.route()[0]],links:skills.reduce((a,s)=>a+s.links.length,0),time:Math.round(timer/60)})
+   camps.push({wave,bought,offers:offers.slice(),ret:run.return16?.item?.id,invite:run.offer16?.pair,gold,shape:plan?.form,socketed:inventory.some(i=>i.cut&&accepts(i.cut,i)),bonded:inventory.some(i=>i.mate&&fusion(i)),items:inventory.map(i=>i.id+(i.l>1?'*'+i.l:'')+(i.cut||'')+(i.mate?'&':'')+(i.extra||'')),reserve:stash.filter(Boolean).length,crafts:run.crafts,paths:Object.keys(pathLinks()),built:typeof Quartermaster!=='undefined'&&!!pathLinks()[Quartermaster.route()[0]],links:skills.reduce((a,s)=>a+s.links.length,0),time:Math.round(timer/60)})
   }
-  const actions=run.record.map(z=>({w:z.wave,gate:z.gate,form:z.technique?.form,casts:z.technique?.casts,hits:z.technique?.hits,parry:z.parries,cast:z.lines.filter(s=>s.casts).length}))
-  return {role,stance,seed,chapter,first,actions,stage:phase,cleared:run.cleared,t:Math.round(timer/60),fight:Math.round(run.seconds),combos:run.record.reduce((a,r)=>a+r.combos,0),taken:run.record.reduce((a,r)=>a+r.taken,0),bought:camps.filter(c=>c.bought).length,crafts:run.crafts,perks,maxPlan:Math.round(maxPlan),problems,camps}
- },{role,stance,chapter:(Number(process.env.CHAPTER||0)+(process.env.TOUR?n:0))%5,seed: +process.env.SEED+101*n||4327+101*n})
+  const actions=run.record.map(z=>({w:z.wave,h:z.pursuit,v:z.formation16,gate:z.gate,form:z.technique?.form,casts:z.technique?.casts,hits:z.technique?.hits,parry:z.parries,cast:z.lines.filter(s=>s.casts).length}))
+  return {role,stance,seed,chapter,route,first,actions,stage:phase,cleared:run.cleared,t:Math.round(timer/60),fight:Math.round(run.seconds),combos:run.record.reduce((a,r)=>a+r.combos,0),taken:run.record.reduce((a,r)=>a+r.taken,0),bought:camps.filter(c=>c.bought).length,crafts:run.crafts,perks,maxPlan:Math.round(maxPlan),problems,camps}
+ },{role,stance,route:Number(process.env.ROUTE||0),chapter:(Number(process.env.CHAPTER||0)+(process.env.TOUR?n:0))%5,seed: +process.env.SEED+101*n||4327+101*n})
  console.log(JSON.stringify(row))
  assert.deepEqual(errors,[])
- if(process.argv.includes('--campaign')||(!process.env.BASELINE&&!process.argv.includes('--strict-fusion')&&row.chapter===0)){
+ if(row.route){
+  assert.deepEqual(row.problems,[])
+  assert.ok(['victory','lose'].includes(row.stage))
+  if(row.stage==='victory')assert.equal(row.cleared,row.route===1?4:12)
+ }else if(process.argv.includes('--campaign')||(!process.env.BASELINE&&!process.argv.includes('--strict-fusion')&&row.chapter===0)){
   assert.deepEqual(row.problems,[])
   assert.equal(row.stage,'victory')
   assert.equal(row.cleared,4)

@@ -11,7 +11,7 @@ const Road=(()=>{
  ]
  const archive=()=>profile.mastery9??={}
  function event(){
-  if(lab||trial||phase!=='shop'||bought||wave<3||run.road9?.wave===wave)return -1
+  if(lab||trial||bridge16||Pursuit.invite()||phase!=='shop'||bought||wave<3||run.road9?.wave===wave)return -1
   const r=Adventure8.dice(819)
   if(wave!==3&&(wave%2===0||r()>.73))return -1
   const pool=[0,1,2,3,4,5,6].filter(n=>n!==run.road9?.kind&&(!isBoss()||n!==4))

@@ -30,6 +30,14 @@ const Techniques=(()=>{
    return {...base,form:'moon',title:'弦月',tip:'弦月優先，保留基本追擊'}
   const socket=bag.find(i=>i.id===gem&&!i.extra&&!i.combo&&edge(i,hand)&&!bag.some(g=>supports(i,g,bag)))
   if(socket&&(id!=='wand'||active('G20',bag)))return {...base,form:'edge',title,tip,from:socket.uid}
+  if(run?.rules16===1&&direct16.some(r=>r.stance===id&&r.out===hand.id)){
+   const [name,action]={
+    fist:['拳路引爆','連拳留印，側移重拳引爆最近三個落點'],
+    orb:['逆流回收','移動拉線，下一次蓄力沿原路收回'],
+    shortbow:[title,tip]
+   }[id]
+   return {...base,form:'forged',title:name,tip:action,from:hand.uid}
+  }
   if(id==='longbow'){
    if(hand.id==='W25')return {...base,form:'wing',title:'蓄力展翼',tip:'蓄力貫穿，在前排身後展翼'}
    const second=bag.find(i=>i.id==='W26'&&edge(i,hand))
@@ -130,9 +138,15 @@ const Techniques=(()=>{
    if(t.firstStandard==null)t.firstStandard=elapsedFight
   }
   credit(e,m,damage,overkill)
+  if(m.order16==='column'&&m.draw&&e?.art&&e.type==='sword'&&damage>0){
+   m.draw=null;m.cast=Math.max(1.42,m.cast);t.interrupt16=(t.interrupt16||0)+1
+  }
   if(!e?.main||e.copy||damage<=0)return
   if(e.mark15&&!e.marked15&&h){
    e.marked15=true;h.mark={m,end:elapsedFight+2.1}
+   if(h.plan.form==='forged'&&h.plan.id==='fist'){
+    h.marks16=[...(h.marks16||[]).filter(q=>q.end>elapsedFight),{...loc(m),end:elapsedFight+2.1}].slice(-3)
+   }
    sparkle(m.x,m.y-43,'#ffce60',5)
   }
   const c=e.follow15
@@ -163,7 +177,7 @@ const Techniques=(()=>{
    defer('pair',.16,c)
    return
   }
-  if(plan.form!=='edge'||!alternate(e,c,h,d))standard(e,d,power,n)
+  if(!['edge','forged'].includes(plan.form)||!alternate(e,c,h,d))standard(e,d,power,n)
  }
 
  // Delayed actions are data. FieldTools saves the same shared target set
@@ -249,6 +263,12 @@ const Techniques=(()=>{
     }
     impactCircle(f,q,ring?127:86,value,-31,.1)
     break
+   case 'pull16':{
+    if(dist(p,q)>345||!clearShot(p,q,.12))break
+    effect('bolt',p.x,p.y-31,.21,{tx:q.x,ty:q.y-31,color:f.color})
+    line(c,p,q,ring?54:39)
+    break
+   }
    case 'wire':{
     const end=castSpot(p,toward(p,hero),Math.min(242,dist(p,hero)))
     effect('bolt',p.x,p.y-32,.28,{tx:end.x,ty:end.y-32,color:f.color})
@@ -324,6 +344,11 @@ const Techniques=(()=>{
     if(!e.charge&&!e.heavy){e.mark15=true;return false}
     if(!h.mark||h.mark.end<elapsedFight||dist(h.mark.m,p)>181||!clearShot(p,h.mark.m))return false
     const mark=loc(h.mark.m)
+    if(h.plan.form==='forged'&&h.marks16){
+     const route=h.marks16.filter(a=>a.end>=elapsedFight&&dist(a,p)<194)
+     for(const [j,a] of route.entries())defer('pull16',.065*j,c,{p:a,q:route[j+1]||mark})
+     h.marks16=[]
+    }
     // The seal and the connecting punch spend the same hit per target.
     // Start from the mark before the ordinary punch can clear the target.
     line(c,mark,castSpot(p,d,88),41)
@@ -337,9 +362,18 @@ const Techniques=(()=>{
     return true
    }
    case 'orb':{
+    if(h.plan.form==='forged'&&e.charge&&h.return16?.end>elapsedFight){
+     const nodes=h.return16.nodes;delete h.return16
+     if(dist(nodes[0],p)<318&&clearShot(nodes[0],p)){
+      for(let j=0;j<nodes.length-1;j++)defer('pull16',j*.066,c,{p:nodes[j],q:nodes[j+1]})
+      defer('pull16',nodes.length*.066,c,{p:nodes.at(-1),q:loc(p)})
+      break
+     }
+    }
     if(!h.path.length||dist(p,h.path[0])<20)return false
     const anchor=castSpot(p,d,Math.min(c.range,reach))
     dart(f,d,value,'orb',{length:dist(p,anchor),returns:true,pierce:true,radius:n>=8?41:29})
+    if(h.plan.form==='forged')h.return16={nodes:[loc(anchor),loc(p),...h.path.filter((a,j)=>j%3===0).map(loc).reverse()],end:elapsedFight+3.4}
     const delay=dist(p,anchor)/985
     for(let j=0;j<3;j++)defer('wire',delay+j*.125,c,{p:anchor})
     break

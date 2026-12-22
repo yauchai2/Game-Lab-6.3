@@ -115,6 +115,7 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
    if(!hero.dash&&hazards.some(o=>exposed(hero,o)&&o.life-o.t<.62)&&random()<[.25,.5,.75,.9][l]){
     autoStride={x:a.y,y:-a.x};action('Space',autoStride);return
    }
+   if(pick==='live'&&stageStats.pursuit?.go&&random()<plan&&Quartermaster.react())return
    if(pick==='live'&&Quartermaster.technique(m,a,d,reach)||!readyMove())return
    const n=random()<plan?Quartermaster.castIndex(d):Math.floor(random()*skills.length)
    if(run.radiance>=maxEnergy&&random()<[.1,.28,.6,.95][l])action('KeyR',a)
@@ -139,6 +140,12 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
     seen=key;autoStride=null;idleSince=t;lastDamage=0
     next=t+(home?22-l*6:phase==='shop'?23-l*6:phase==='blessing'?5:delay)
     if(phase==='shop'){
+     const last=waves.at(-1)?.pursuit
+     if(last?.go){
+      const back=run.return16,deal=back&&run.roll11[back.slot]
+      if(!last.spawned||!deal||deal.id!==last.id||deal.grade!==last.grade||deal.myth!==waves.at(-1).heldMyth||
+        offers[back.slot]!==last.id||offers.length!==4||new Set(offers).size!==4)throw Error('Lost carried item '+chapter+'/'+wave)
+     }
      if(mode&&adapt&&pick!=='live')Road.chooseAI()
      if(order==='rotate'&&wave===2){
       offers.push(offers.shift());costs.push(costs.shift())
@@ -166,7 +173,7 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
     }
     if(phase==='fight'){
      if(!inventory.every(i=>fits(i,i))||gold<0||Object.values(materials).some(v=>v<0))throw Error('invalid layout')
-     waves.push({wave,rank:run.flourish||0,event:run.road9?.wave===wave?run.road9.kind:null,rare:!!run.encounter?.rare,bag:inventory.map(i=>i.id),shown,quality,low:hero.hp,max:hero.max,bought,cuts:inventory.filter(i=>i.cut).map(i=>i.cut),crafts:run.crafts,at:Math.round(t)})
+     waves.push({wave,invite:run.offer16?.pair,heldMyth:run.hunt16?.item.myth,rank:run.flourish||0,event:run.road9?.wave===wave?run.road9.kind:null,rare:!!run.encounter?.rare,bag:inventory.map(i=>i.id),shown,quality,low:hero.hp,max:hero.max,bought,cuts:inventory.filter(i=>i.cut).map(i=>i.cut),crafts:run.crafts,at:Math.round(t)})
     }
    }
    if(t>=next){play();next=t+(prep()?.82:delay*(.75+random()*.5))}
@@ -174,7 +181,8 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
    if(!modal)update(1/fps)
    if(cur&&phase!=='fight')Object.assign(cur,{hits:stageStats.damage,combo:stageStats.combos,
     sec:Math.round(elapsedFight),absorbed:stageStats.absorbed,parries:stageStats.parries,
-    taken:stageStats.taken,style:stageStats.technique,gate:stageStats.gate})
+    taken:stageStats.taken,style:stageStats.technique,gate:stageStats.gate,
+    pursuit:stageStats.pursuit})
    if(cur&&stageStats.damage&&!cur.firstDamage)cur.firstDamage=Math.round(t)
    if(phase==='fight'&&waves.length===wave){
     const w=waves.at(-1)

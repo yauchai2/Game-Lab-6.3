@@ -81,7 +81,7 @@ const FieldTools=(()=>{
     !Number.isFinite(v.hero.x)||!Number.isFinite(v.hero.y)||!(v.hero.hp>0)||
     ![v.mobs,v.skills,v.inventory,v.stash,v.landings,v.hazards,v.coins,v.bolts,v.droplets].every(Array.isArray)||
     !v.mobs.every(m=>m&&Number.isFinite(m.x)&&Number.isFinite(m.y)&&Number.isFinite(m.hp))||
-    !v.leg||!v.stageStats||!v.loot||!Number.isFinite(v.elapsedFight))throw Error()
+    !v.leg||!v.stageStats||!v.loot||!Number.isFinite(v.elapsedFight)||!Pursuit.live(base,v))throw Error()
    if(held){v.profile=profile;v.gold=profile.wallet||0}
    WayCamp.pack()
    journeyRestore(v.route)
@@ -114,7 +114,7 @@ const FieldTools=(()=>{
  function sync(){
   $('autoPlay').hidden=$('pilotNote').hidden=!!(trial||lab)
   $('slotSwap').hidden=!!(trial||lab)
-  $('slotSwap').textContent=challenge8?'返回原有旅程':rookieSlot?'切回原有存檔':'切到新手試玩存檔'
+  $('slotSwap').textContent=challenge8||classic16?'返回原有旅程':rookieSlot?'切回原有存檔':'切到新手試玩存檔'
   $('autoPlay').setAttribute('aria-checked',String(bot))
   $('diagnostics').setAttribute('aria-checked',String(debug))
   $('fieldTools').hidden=!bot&&!debug
@@ -131,7 +131,8 @@ const FieldTools=(()=>{
   save()
   if(challenge8)return Lodge.exitChallenge()
   const url=new URL(location.href)
-  if(rookieSlot)url.searchParams.delete('slot')
+  if(classic16)url.searchParams.delete('classic')
+  else if(rookieSlot)url.searchParams.delete('slot')
   else url.searchParams.set('slot','rookie')
   location.assign(url.href)
  }
@@ -184,7 +185,7 @@ const FieldTools=(()=>{
   if(!hero.dash&&hazards.some(o=>exposed(hero,o)&&o.life-o.t<.35)){
    autoStride={x:a.y,y:-a.x};action('Space',autoStride);return
   }
-  if(Quartermaster.technique(m,a,d,reach)||!readyMove())return
+  if(Quartermaster.react()||Quartermaster.technique(m,a,d,reach)||!readyMove())return
   const n=Quartermaster.castIndex(d)
   if(run.radiance>=maxEnergy)action('KeyR',a)
   else if(n>=0&&d<300&&(!FirstSteps.opening()||stageStats.damage))action(n,a)
@@ -201,7 +202,8 @@ const FieldTools=(()=>{
   fps=Math.round(frames*1000/(now-lastInfo));frames=0;lastInfo=now
   const p=home?Town.where:toMetres(hero)
   const channel=saveChannel==='beta'?'Beta':saveChannel==='dev'?'開發':'正式'
-  const slot=challenge8?'挑戰':rookieSlot?'新手':''
+  const slot=bridge16?'橋頭 '+({plain:'A',courier:'B',duel:'C'})[bridge16]:
+   echo16?'試配':challenge8?'挑戰':classic16?'原路':rookieSlot?'新手':''
   $('telemetry').textContent=channel+slot+' · '+fps+' FPS · '+(home?'主城':'第 '+wave+' 區')+' · '+(saveOK?'存檔正常':'存檔失敗')+'\n位置 '+p.x.toFixed(1)+' / '+p.z.toFixed(1)+' · '+anim.id+' · 敵人 '+mobs.length+' · 傷害 '+Math.round(stageStats?.damage||0)
  }
  return {sync,save,restore,tick,get playing(){return bot&&!modal}}

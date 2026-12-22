@@ -11,9 +11,9 @@ const Quartermaster=(()=>{
  }
  const route=()=>routes[discipline().id]
  const path=()=>pathPlan(route()[0])
- const armRule=()=>gearPairs.find(r=>r.out===route()[3])
+ const armRule=()=>direct16.find(r=>usableRule(r)&&active(r.a,owned()))||gearPairs.find(r=>r.out===route()[3])
  const skillRule=()=>skillPairs.find(r=>r.key===pairKey(route()[1],route()[2]))
- const joins=(r,a,b)=>r&&r.key===pairKey(a.id,b.id)
+ const joins=(r,a,b)=>r&&pairKey(r.a,r.b)===pairKey(a.id,b.id)
  const hostFor=id=>inventory.filter(i=>!i.cut&&accepts(id,i)).sort((a,b)=>Number(b===handPiece())-Number(a===handPiece()))[0]
  function usefulPair(a,b){
   if(a.mate&&a.mate===b.uid)return 900
@@ -147,7 +147,7 @@ const Quartermaster=(()=>{
   const {form,focus,cut,support:resonance}=direction15()
   const low=hero.hp<hero.max*.58&&!active('C01')
   const items=offers.map((id,j)=>{
-   const plan=TrailUI.plan(j),fit=plan.q||plan.host||plan.quick
+   const plan=TrailUI.plan(j),fit=plan.q||plan.host||plan.quick||plan.edit?.kept
    let value=score(id,j)
    if(!fit)value-=plan.slot<0?820:390
    if(Weave.roll(j)?.grade)value+=Weave.roll(j).grade*6
@@ -161,6 +161,7 @@ const Quartermaster=(()=>{
    if(focus==='recipe'&&id===wishedId())value+=95
    if(id==='C07'&&Finds.chestAhead()&&!active('C07'))value+=72
    if(form.id==='wand'&&id==='G20'&&!active(id))value+=200
+   if(Pursuit.other(id)&&skill({id})&&inventory.some(i=>skill(i)&&!i.mate&&guildBonds.some(r=>r.key===pairKey(i.id,id))))value+=138
    return {id,j,value,plan}
   }).sort((a,b)=>b.value-a.value||a.id.localeCompare(b.id))
   for(const {id,j,value,plan} of items){
@@ -168,7 +169,7 @@ const Quartermaster=(()=>{
    chooseShop(j)
    const i=storeItem
    const q=focus==='weapon'&&plan.alt?plan.alt.spot:plan.q
-   if(plan.quick?Finds.takeQuick(i):plan.host?socketGem(i,plan.host):
+   if(plan.quick?Finds.takeQuick(i):plan.host?socketGem(i,plan.host):plan.edit?.kept?Packing.commit(i,plan.edit):
       q||plan.slot>=0?commitPlacement(i,q,plan.slot):salvageReward(i))return nameOf(i)
    resetChoice()
   }
@@ -265,13 +266,27 @@ const Quartermaster=(()=>{
   const choice=hero.hp<hero.max*.65?['oak','harvest','dawn']:['mage','warrior'].includes(job)?['arcane','breeze','sword']:['sword','breeze','arcane']
   return choice.find(k=>run.choices.includes(k))||run.choices[0]
  }
- let pin=null
+ // Accept a risk for a visible payoff. A weapon from another stance is
+ // worth a seat only if it finishes a usable project or the player pinned it.
+ function wantsTrail(){
+  const q=Pursuit.held()
+  if(!q||hero.hp<hero.max*.62||!Pursuit.canFit(q.id)&&(!stash.includes(null)||wave+1===Dungeons.size()))return false
+  const id=q.id
+  if(id===wishedId()||path().missing.includes(id)||route().includes(id))return true
+  if(skill(q))return profession().signature.includes(id)||inventory.some(i=>usefulPair(i,q)>=85)
+  return discipline().items.includes(id)||owned().some(i=>!i.cut&&joins(armRule(),i,q))
+ }
+ const pins=new WeakMap()
  function plan(){
   if(!Voyage.ready('craft')||wave>Dungeons.size())return
-  if(run.tracked&&run.tracked!==pin)return
+  if(run.tracked&&run.tracked!==pins.get(run))return
+  // Let a replay's first pair inform its build. No automatic duplicate
+  // pins for a piece already on the trail. Manual tracking always wins.
+  if(Pursuit.enabled()&&journey.route.mode&&wave===2&&!run.tracked)return
   const target=goal()
   if(target&&run.tracked!==target.key){
-   applyWish(target,true);pin=run.tracked
+   if(Pursuit.held()?.id===missingFor(target)[0]&&wantsTrail())return
+   applyWish(target,true);pins.set(run,run.tracked)
    return target.name
   }
  }
@@ -290,7 +305,10 @@ const Quartermaster=(()=>{
  }
  function camp(){
   const steps=[['收取',loot],['選取',()=>!bought&&shopping()],['編排',arrange],
-   ['合成',forge],['鑲嵌',socket],['合成',forge],['鑲嵌',socket],['整理',arrange],['換招',tune15],['追蹤',plan]]
+   ['合成',forge],['鑲嵌',socket],['合成',forge],['鑲嵌',socket],['整理',arrange],['換招',tune15],['追蹤',plan],
+   ['追擊',()=>{
+    if(wantsTrail()&&Pursuit.choose(true,true))return db[Pursuit.held().id].name
+   }]]
   return ()=>{
    while(steps.length){
     const [verb,work]=steps.shift(),result=work()
@@ -308,7 +326,7 @@ const Quartermaster=(()=>{
  function technique(m,a,d,reach){
   const h=hero.steps15
   if(!h||!leg.active||!m||!a||!Techniques.enabled())return false
-  const {id,form}=h.plan,edge=form==='edge'
+  const {id,form}=h.plan,edge=form==='edge'||form==='forged'
   const swing=m.wind?.left,wind=m.charge?m.charge.wind-m.charge.t:Infinity
   const brace=job==='knight'?.18:.3
   if(edge&&id==='sword'&&!(h.counter>=elapsedFight)&&m.k!==4&&
@@ -343,16 +361,52 @@ const Quartermaster=(()=>{
    if(skills.some(s=>s.i.id==='G20'&&s.zones?.some(z=>z.life>0))){action('KeyJ',a);return true}
   }
   if(h.strongAt>elapsedFight)return false
-  if(opening||form==='wing'||edge&&(
+  if(opening||form==='wing'||form==='forged'&&id==='orb'&&h.return16?.end>elapsedFight+.44||edge&&(
     id==='lance'||id==='maul'||id==='axe'&&m.bleed15?.length||id==='fist'&&h.mark)){
    h.strongAt=elapsedFight+2;autoStride=null;action('KeyK',a);return true
   }
   return false
  }
+ // Read only visible cues. A marked side step can be netted at its landing
+ // point, using the same skill, cooldown and casting delay as a player.
+ function react(){
+  if(!stageStats.pursuit?.go||stageStats.pursuit.mode!=='duel')return false
+  const threat=mobs.find(m=>m.hp>0&&ScoutArt.charging(m))
+  const s=threat?.carrier
+  if(s&&s.t>.14&&s.phase!=='out'&&s.phase!=='back'){
+   if(s.kind==='bow'&&s.phase!=='second'){
+    const j=skills.findIndex(k=>k.i.id==='G23'&&k.cd<=0&&!k.mine)
+    const q=s.side||threat
+    if(j>=0&&dist(hero,q)<350&&clearShot(hero,q,.15)&&readyMove()){
+     action(j,{...direction(q.x-hero.x,q.y-hero.y,dist(hero,q)),ground:loc(q)})
+     return true
+    }
+   }
+   if(s.phase!=='step'&&!s.r&&s.finish&&along(hero,threat,s.finish)<(s.width||31)+14){
+    const a=s.aim
+    if(stepAway({x:-a.y,y:a.x})||stepAway({x:a.y,y:-a.x}))return true
+   }
+  }
+  const area=leg.trap16||(s?.r&&s.t>.14?s:null)
+  if(area&&!['ward','smoke'].includes(area.kind)){
+   const q=area.focus||area
+   if(dist(hero,q)<area.r+14)return stepAway(direction(hero.x-q.x,hero.y-q.y))
+  }
+  return false
+ }
+ function stepAway(v){
+  const x=hero.x+v.x*84,y=hero.y+v.y*84
+  if(Dungeons.out(x,y)||!walkmap.canWalk(x/METRE,y/METRE,.5)||!clearShot(hero,{x,y},.22))return false
+  autoStride=v
+  return true
+ }
  function castIndex(d){
   let best=-1,weight=-Infinity
   for(const [j,s] of skills.entries()){
    if(!s.mine&&(s.cd>0||s.i.id==='G08'&&!canHeal(s)))continue
+   const chase=stageStats.pursuit
+   if(s.i.id==='G23'&&chase?.id==='W26'&&chase.mode==='duel'&&!chase.tell&&!chase.counter&&!s.mine&&
+      (!chase.spawned||mobs.some(m=>m.hp>0&&m.carrier?.phase==='wait')||landings.some(a=>a.enemy.carrier)))continue
    const mate=related(s)
    const close=['G17','G26','G12','G05'].includes(s.i.id)&&s.form!=='T03'
    if(close&&d>Math.max(140,s.r+25)&&!s.mine)continue
@@ -364,5 +418,5 @@ const Quartermaster=(()=>{
   }
   return best
  }
- return {camp,onRoad,boon,arrange,route,castIndex,technique}
+ return {camp,onRoad,boon,arrange,route,castIndex,technique,react}
 })()

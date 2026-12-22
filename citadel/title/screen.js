@@ -108,7 +108,8 @@ window.farbound=(()=>{
  const resize=new ResizeObserver(layout);resize.observe(root)
  const channel=document.querySelector('meta[name="farbound-channel"]')?.content
  const suffix=channel==='beta'?'.Beta':channel==='dev'?'.Dev':''
- const slot=/^W9-/.test(params.get('challenge'))?'.Challenge.'+params.get('challenge'):params.get('slot')==='rookie'?'.Rookie':''
+ /*SAVE_SLOT*/
+ const slot=saveSlot(location.search).suffix
  let audio=true,motion=true
  try{
   for(const v of slot==='.Rookie'?[11]:[11,9,8,7,5]){

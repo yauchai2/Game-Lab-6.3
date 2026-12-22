@@ -8,7 +8,9 @@ function canWear(id,k=job){
  if(id[0]==='G')return guild[k].skills.includes(id)
  return true
 }
-const usableRule=(p,k=job)=>!p.key.includes('+')||[p.a,p.b,p.out].filter(Boolean).every(id=>canWear(id,k))
+const usableRule=(p,k=job,n,modern)=>!p.key.includes('+')||(
+ (!p.stance||(modern??(run?.rules16===1))&&p.stance===discipline(k,n).id)&&
+ [p.a,p.b,p.out].filter(Boolean).every(id=>canWear(id,k)))
 const eligiblePaths=(k=job)=>Object.keys(paths).filter(a=>{
  const p=paths[a]
  return p[2].split(' ').some(id=>canWear(id,k))&&guild[k].skills.some(id=>db[id].tags.includes(p[1]))

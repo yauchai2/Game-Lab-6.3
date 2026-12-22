@@ -1,6 +1,6 @@
 # Director 驗證
 
-[Beta 15 玩法對照、測試入口與樣本限制](BETA-15.md) · [Beta 14 回退基準](BETA-14.md)
+[Beta 16 追擊與試配](BETA-16.md) · [Beta 15 玩法對照、測試入口與樣本限制](BETA-15.md) · [Beta 14 回退基準](BETA-14.md)
 
 在獨立工作區根目錄，使用 Node 22、Python 3.10 以上及 Google Chrome。WebKit 測試需另備 Playwright 對應版本的 WebKit。輸出目錄每次使用新名稱。
 

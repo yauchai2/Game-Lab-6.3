@@ -1,12 +1,12 @@
 'use strict'
 const bossLooks=[3,6,7,7]
-const actorId=m=>m.k===3?bossLooks[Seasons.tier()]:m.k===4?8:m.k
+const actorId=m=>m.carrier?1:m.k===3?bossLooks[Seasons.tier()]:m.k===4?8:m.k
 function lean(a){
  const yaw=Math.atan2(a.x,a.y)
  return yaw*(1-.165*Math.sin(Math.abs(yaw)))
 }
 function enemyModel(m,death=0){
- const k=actorId(m),wind=m.wind||m.draw||m.charge
+ const k=actorId(m),wind=m.wind||m.draw||m.charge||(ScoutArt.charging(m)&&m.carrier)
  const d=wind?.aim||{x:hero.x-m.x,y:hero.y-m.y}
  const v=toMetres(m),t=m.stun>0?.08:0
  const modifiers=[
@@ -22,6 +22,7 @@ function enemyModel(m,death=0){
 }
 function makeFrame(signals){
  const actors=[]
+ TrailSigns.models(actors)
  // The incoming body has no contact, hit or targeting presence until landing.
  if(phase==='fight')for(const a of landings){
   if(a.age<=a.warning)continue
@@ -149,7 +150,7 @@ function paintState(m){
   if(m.cracks15>=2){ctx.lineTo(-1,14);ctx.moveTo(-4,3);ctx.lineTo(5,1);ctx.lineTo(10,-5)}
   ctx.stroke();ctx.restore()
  }
- if(m.wind||m.charge&&!m.flow||m.draw){
+ if(m.wind||m.charge&&!m.flow||m.draw||ScoutArt.charging(m)){
   if(stageStats.technique&&m.visible15!==true)m.visible15=x>=0&&x<=1200&&y>=16&&y<=676
   label(ctx,'!',0,-16,25,'#fff1aa','#bb2d08',4)
  }else if(showStatus){
@@ -288,7 +289,7 @@ function paintField(){
  world3D.render()
  ItemStage.render(world3D)
  syncSites()
- Wilds.draw();Schools.draw();Crossroads.draw();Hollows.draw();Practice.draw()
+ Wilds.draw();Schools.draw();Crossroads.draw();Hollows.draw();Practice.draw();TrailSigns.paint()
  if(ended())return
  if(atCamp()&&lab)paintDeparture()
  if(!lab&&!trial)window.TrailUI?.frame()
@@ -439,4 +440,3 @@ function flyRelic(f){
  if(t<.8)shine(ctx,-11,-5,14,Relics.rare(f.item)?'#ffbc34':'#61edcb')
  ctx.restore()
 }
-

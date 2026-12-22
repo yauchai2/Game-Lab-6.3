@@ -110,9 +110,11 @@ window.Paper=(()=>{
    const form=before.title===after.title?'':before.title+' → '+after.title
    const diff=layoutDelta(topology(input),topology(output))
    const gap=n>0?'省 '+n+' 格':n<0?'多佔 '+(-n)+' 格':''
-   const info=[gap,form||diff].filter(Boolean).join('　')
+   const shared=e.rule.stance&&before.title===after.title?'動作不變':''
+   const info=[gap,form||shared,diff].filter(Boolean).join('　')
    if(info)textLine(d,info,'stitchChange')
    if(form&&after.form!=='base')textLine(d,after.tip)
+   if(e.rule.stance)textLine(d,'按'+discipline().name+'架式鍛造 · 本趟有效')
   }
   if(!targets.length)textLine(d,needsSpace?'要先清出一格暫存。':'成品會放進暫存，放入背包才生效。')
   else if(bond){

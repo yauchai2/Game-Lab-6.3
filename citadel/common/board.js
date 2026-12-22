@@ -87,7 +87,7 @@ function drawItems(){
    const connected=pathHint(i,o)||pathHint(o,i)||supports(o,i,preview)||supports(i,o,preview)||gearLink(o,i,preview)||gearLink(i,o,preview)
    const bonded=i.mate===o.uid
    const pair=pairKey(i.id,o.id)
-   const ready=gear(i)&&gear(o)&&(i.id===o.id&&i.l===o.l&&i.l<3||gearPairs.some(r=>r.key===pair))||
+   const ready=gear(i)&&gear(o)&&(i.id===o.id&&i.l===o.l&&i.l<3||gearPairs.some(r=>usableRule(r)&&pairKey(r.a,r.b)===pair))||
     !i.mate&&!o.mate&&!i.extra&&!o.extra&&(skillPairs.some(r=>r.key===pair)||supportPairs.some(r=>r.key===pair)||cutPairs.some(r=>r.key===pair))
    if(connected){
     const crystal=i.skin==='jewel'?i:o,lightning=i===crystal?o:i

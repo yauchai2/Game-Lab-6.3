@@ -285,15 +285,17 @@ field.onpointermove=e=>{
  }
  if(atCamp()){
   const pt=point(e,'field')
-  field.style.cursor=Waywind.hover(pt)||Wander.onHero(pt)||Practice.hit(pt,true)>=0?'pointer':''
+  const prop=Practice.hit(pt,true)>=0
+  field.style.cursor=TrailSigns.hover(pt)||Waywind.hover(pt)||Wander.onHero(pt)||prop?'pointer':''
   brushScene(picker(pt));return
  }
  if(phase!=='fight')return
  cursor={...point(e,'field'),screen:true}
- field.style.cursor=Waywind.hover(TrailUI.safeRoad()?cursor:null)?'pointer':''
+ const pt=TrailUI.safeRoad()?cursor:null
+ field.style.cursor=TrailSigns.hover(pt)||Waywind.hover(pt)?'pointer':''
  combatMouse(e.ctrlKey&&e.buttons===1?2:e.buttons,field.hasPointerCapture(e.pointerId))
 }
-field.onpointerleave=e=>{Town.unhover();Waywind.hover(null);field.style.cursor='';if(e.pointerType!=='touch'&&!e.buttons)cursor=null}
+field.onpointerleave=e=>{Town.unhover();Waywind.hover(null);TrailSigns.hover(null);field.style.cursor='';if(e.pointerType!=='touch'&&!e.buttons)cursor=null}
 field.onpointerup=field.onpointercancel=field.onlostpointercapture=e=>{
  if(e.pointerType==='touch')landscapeUp(e)
  releaseThumb(e)

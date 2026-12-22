@@ -42,7 +42,7 @@ function tickDrops(dt){
   if(p.back)p.a=direction(dest.x-p.x,dest.y-p.y)
   const d=Math.min(p.left,p.speed*dt)
   p.t+=dt;p.left-=d;p.x+=p.a.x*d;p.y+=p.a.y*d
-  if(!walkmap.canWalk(p.x/METRE,p.y/METRE,.175)){
+  if(Scout.projectile(p,prev)||!walkmap.canWalk(p.x/METRE,p.y/METRE,.175)){
    p.finished=true
    if(prefs.motion)sparkle(prev.x,prev.y-39,p.back?'#8afaff':Seasons.profile().light,5)
    continue
@@ -56,7 +56,12 @@ function tickDrops(dt){
     p.finished=true
    }else{
     const h=hero,source={x:h.x-p.a.x*80,y:h.y-p.a.y*80,k:4,type:10,visible15:p.owner.visible15,cool:0,elite:p.owner.elite}
-    const result=attackPlayer(source)
+    const before=h.hp+h.shield,result=attackPlayer(source)
+    if(p.scout&&stageStats.pursuit){
+     if(before>h.hp+h.shield)stageStats.pursuit.hits++
+     else stageStats.pursuit.avoided++
+     if(result==='perfect')Scout.counter(p.owner,'反彈')
+    }
     if(phase!=='fight')return
     if(result==='perfect'&&p.owner.hp>0){
      p.back=true;p.speed=735;p.left=1400;p.x=h.x;p.y=h.y
@@ -66,7 +71,7 @@ function tickDrops(dt){
     }else p.finished=true
    }
   }
-  if(p.left<=0)p.finished=true
+  if(p.left<=0){if(p.scout&&!p.finished)stageStats.pursuit.avoided++;p.finished=true}
   if(p.finished&&prefs.motion)sparkle(p.x,p.y-40,p.back?'#8afaff':Seasons.profile().light,4)
  }
  droplets=droplets.filter(p=>!p.finished&&p.owner.hp>0)
@@ -109,4 +114,3 @@ function paintDrops(){
   ctx.restore()
  }
 }
-

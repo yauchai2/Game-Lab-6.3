@@ -42,6 +42,7 @@ const ItemStage=(()=>{
    place(f.item.id,a.x+(b.x-a.x)*p,y,a.z+(b.z-a.z)*p,24*(1-p*.83)/METRE,
     tilt,moving()?.31+2.35*t:.28,moving()?.45*Math.sin(PI*t):0)
   }
+  ScoutArt.render(w,place)
   if(!used)return
   pool.forEach((m,i)=>m.visible=i<used)
   const gl=w.gl,clear=gl.autoClear

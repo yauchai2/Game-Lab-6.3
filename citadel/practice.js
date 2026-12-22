@@ -1,11 +1,12 @@
 'use strict'
-// Two spring-mounted targets. They're props, never enemies: no HP, resource
+// Spring-mounted targets. They're props, never enemies: no HP, resource
 // mutation, quest progress, collision, encounter seed or combat clock.
 const Practice=(()=>{
  let cache,rows=[],scene,shot,hover=-1,changedAt=0,origin=null
  const flip=button(document.body,'',()=>swap(),'swapPractice')
  flip.hidden=true
- const ready=()=>atCamp()&&!modal&&!trial&&!lab&&!drag&&Techniques.enabled()&&(atHome()||!!bought)
+ const choosing=()=>Pursuit.enabled()&&window.TrailUI?.active()&&!modal
+ const ready=()=>(choosing()||atCamp())&&!modal&&!trial&&!lab&&!drag&&Techniques.enabled()&&(atHome()||!!bought||choosing())
  function anchor(){return atHome()?toGame(Town.where):loc(hero)}
  const visible=()=>ready()&&scene===world3D?.data&&rows.some(r=>!r.hidden)
  function seat(p,x,z,angle,scale){
@@ -19,11 +20,34 @@ const Practice=(()=>{
   // Prefer side lanes so the label and straw never cover the hero's head.
   const angles=[1.18,-1.18,1.82,-1.82,2.4,-2.4,.7,-.7,PI]
   angles.sort((a,b)=>Math.abs(Math.cos(angle+b))-Math.abs(Math.cos(angle+a)))
-  for(const turn of angles){
+  for(const r of rows)r.hidden=true
+  const pattern=shot?.preview&&Vanguard.kind()
+  if(pattern){
+   const shape=Vanguard.group(pattern)
+   // Preview the opening line on a bank above the reward pieces. A hit
+   // against a target never advances the hero or consumes a skill.
+   for(const a of [-2.38,-.78,-2.81,-.35,-1.79,-1.18]){
+    const v=Math.cos(a),w=Math.sin(a),distance=shape[0][0]
+    const marks=shape.map(([dx,dy])=>{
+     const l=2.42+(dx-distance)/79,b=dy/57
+     return {x:p.x+l*v-b*w,z:p.z+l*w+b*v}
+    })
+    if(!marks.every(o=>walkmap.canWalk(o.x,o.z,.42)&&walkmap.direct(p.x,p.z,o.x,o.z,.12)))continue
+    for(const [j,o] of marks.entries())seat(rows[j],o.x,o.z,-.32,.75)
+    return
+   }
+   return
+  }
+  // Keep the thief's detour and the shoreline free of practice props.
+  // Walkable shallows remain a fallback for a tiny island.
+  const thief=Pursuit.ticket()&&TrailSigns.locate(p)
+  for(const dry of [true,false])for(const turn of angles){
    const a=angle+turn
    const unit=d=>({x:p.x+d*Math.cos(a),z:p.z+d*Math.sin(a)})
    const one=unit(2.33),two=unit(3.86)
    two.x-=.89*Math.sin(a);two.z+=.89*Math.cos(a)
+   if(dry&&[one,two].some(o=>pondAt(toGame(o))>=0))continue
+   if(thief&&[one,two].some(o=>Math.hypot(o.x-thief.x,o.z-thief.z)<1.9))continue
    if(![one,two].every(o=>walkmap.canWalk(o.x,o.z,.54)&&walkmap.direct(p.x,p.z,o.x,o.z,.12)))continue
    for(const [j,o] of [one,two].entries())seat(rows[j],o.x,o.z,-.32,.94)
    return
@@ -33,10 +57,10 @@ const Practice=(()=>{
  }
  function models(data){
   if(!data?.range15||!data.range15[0]?.matrix)return
-  const active=atCamp()&&Techniques.enabled()&&(atHome()||!!bought)
-  const key=[atHome(),active,wave,job,journey.seed,journey.rest.x,journey.rest.z].join()
+  const active=atCamp()&&Techniques.enabled()&&(atHome()||!!bought)||!!(shot?.preview&&choosing())
+  const key=[atHome(),active,!!bought,wave,job,journey.seed,journey.rest.x,journey.rest.z].join()
   if(cache!==key||data.range15!==rows||scene!==world3D.data){
-   cache=key;scene=world3D.data;rows=data.range15;changedAt=elapsed;shot=null;hover=-1;flip.hidden=true
+   cache=key;scene=world3D.data;rows=data.range15;changedAt=elapsed;if(!shot?.preview||!choosing())shot=null;hover=-1;flip.hidden=true
    for(const r of rows){r.hidden=!active;r.unwrapped=elapsed;r.kick=null}
    if(active&&!atHome())place()
    world3D.dirty=true
@@ -76,27 +100,100 @@ const Practice=(()=>{
   const span=dist(a,b)/560
   shot.pieces.push({a,b,delay,span,width,kind})
  }
- function demo(j=0){
+ // Share the live floor marks and cast geometry. A rehearsal cannot call
+ // magic(), queue a real effect, move anyone or advance the encounter RNG.
+ const lingeringMark=kind=>['zone','guard','heal','ally'].includes(kind)
+ function spellPaths(s,p,marks){
+  const id=s.i.id,mark=marks[0],range=dist(p,mark),d=direction(mark.x-p.x,mark.y-p.y,range)
+  const parts=[]
+  const add=(a,b,delay,width=23,kind='arrow')=>parts.push({a,b,delay,width,kind,span:dist(a,b)/560})
+  const spot=(q,time,kind='pulse',r=s.r)=>add(q,q,time,r,kind)
+  const offset=(a,n)=>({x:p.x+a.x*n,y:p.y+a.y*n})
+  function cast(t){
+   if(id==='G07')return spot(p,t,'guard',66)
+   if(id==='G08')return spot(p,t,'heal')
+   if(s.n){
+    const count=s.form==='T06'?1:s.n
+    for(let j=0;j<count;j++)spot(offset(turned(d,(j-(count-1)*.5)*.96),79),t+.048*j,'ally',19)
+    return
+   }
+   if(id==='G16'){
+    for(let j=0;j<3;j++)spot(castSpot(p,d,69+83*j),t+.117*j)
+    return
+   }
+   if(id==='G21'||id==='G27'){
+    const to=blinkSpot(p,d,bound(range,8,188))
+    spot(p,t);add(p,to,t,5,'dash');spot(to,t+.18)
+    return
+   }
+   if(id==='G24'){
+    for(let j=0;j<3;j++)spot(mark,t+.148*j+.29)
+    return
+   }
+   if(id==='G06')return spot(mark,t+.55)
+   if(s.form==='T04'){
+    const q=castSpot(p,d,172)
+    for(let j=0;j<4;j++)spot({x:p.x+(q.x-p.x)*j/3,y:p.y+(q.y-p.y)*j/3},t+.06*j,'zone',s.r*.6)
+    return
+   }
+   if(s.r){
+    const center=['G02','G14','G20','G23'].includes(id)?mark:p
+    return spot(center,t,s.t?'zone':'pulse')
+   }
+   const returns=s.form==='T01'||id==='G18'&&!s.form
+   const through=returns||id==='G15'||id==='G22'
+   for(let j=0;j<s.p;j++){
+    const v=turned(d,(j-(s.p-1)/2)*.22)
+    const end=offset(v,through&&!returns?Math.min(435,range+153):range)
+    stopAtWall(p,end,.13)
+    add(p,end,t)
+    if(returns)add(end,p,t+dist(p,end)/560)
+   }
+   let at=t+range/560
+   for(let k=1;k<marks.length&&k<=s.b;k++){
+    add(marks[k-1],marks[k],at)
+    at+=dist(marks[k-1],marks[k])/560
+   }
+  }
+  cast(0)
+  if(s.echo)cast(.4)
+  return parts
+ }
+ function endPreview(){
+  if(shot?.preview){shot=null;cache=null;world3D.dirty=true}
+ }
+ function tryDrop(candidate){
+  if(!choosing())return false
+  shot={preview:true}
+  models(island)
+  if(!visible()){endPreview();return false}
+  return demo(0,candidate)
+ }
+ function demo(j=0,candidate=null){
+  if(choosing()&&!candidate)return false
   if(!visible()||!rows[j]||rows[j].hidden)return false
   const p=anchor(),mark=toGame(rows[j])
   const d=direction(mark.x-p.x,mark.y-p.y,dist(p,mark))
-  const plan=Techniques.resolve(),rank=flourishRank()
+  const other=rows.find((r,k)=>k!==j&&!r.hidden)
+  const bag=candidate?.bag||inventory
+  const plan=candidate?.result||Techniques.resolve(),rank=candidate?Math.min(11,(run.flourish||0)+1):flourishRank()
   const end=(a,v,r)=>({x:a.x+v.x*r,y:a.y+v.y*r})
-  const i=inventory.find(o=>o.id===plan.gem&&!o.extra)
-  const spell=i&&inventory.find(g=>supports(i,g))
+  const i=bag.find(o=>o.id===plan.gem&&!o.extra)
+  const spell=i&&bag.find(g=>supports(i,g,bag))
   const arc=flourishShape(plan.id,rank,rank>=3)
-  const edge=plan.form==='edge'
+  const edge=plan.form==='edge'||plan.form==='forged'
   const linked=!edge&&spell&&rank
   const useSkill=linked||!rank&&j===1&&orderedSpells()[0]
-  const skillItem=useSkill&&(spell||orderedSpells()[0])
+  const skillItem=candidate?skill(candidate.q)?candidate.q:support(candidate.q)?bag.find(g=>supports(candidate.q,g,bag)):null:
+   useSkill&&(spell||orderedSpells()[0])
   if(atHome())Town.halt()
-  else goal=null
+  else if(!candidate)goal=null
   const title=skillItem?nameOf(skillItem):!rank?discipline().name:plan.form==='base'?arc.key:plan.title
-  const color=skillItem?'#55ecff':edge?'#ffbd38':'#b7ff92'
-  shot={start:elapsed,plan,bag:inventory,pieces:[],title,color,hit:new Set(),swap:switchPlan()}
+  const color=skillItem?magicColors[skillItem.id]:edge?'#ffbd38':'#b7ff92'
+  shot={start:elapsed,plan,bag:inventory,preview:!!candidate,pieces:[],title,color,hit:new Set(),swap:!candidate&&switchPlan()}
   origin=p
   const move=rank>=3&&!skillItem?'D01':'A04'
-  playAimed(move,d)
+  if(!candidate)playAimed(move,d)
   const frames=model.moves[move].events
   const cue=Object.keys(frames).find(k=>/hit/.test(frames[k]))
   shot.wind=cue?Number(cue)/20:.19
@@ -110,14 +207,10 @@ const Practice=(()=>{
    path(a,end(a,turned(d,angle),dist),delay)
   }}
   if(skillItem){
-   const s=stats(skillItem)
-   function show(t){
-    if(s.r)swing(mark,s.r,t)
-    else spread(p,.22,len,s.p||1,t)
-    if(s.b)path(mark,toGame(rows[1-j]),t+dist(p,mark)/560)
-   }
-   show(0)
-   if(s.echo)show(.4)
+   const s=stats(skillItem,bag)
+   shot.spell=s
+   const marks=[mark,...rows.filter((r,k)=>k!==j&&!r.hidden).map(r=>toGame(r))]
+   shot.pieces=spellPaths(s,p,marks)
    if(s.p>1)shot.title+=' · '+s.p+' 枚'
   }else{
    const target=long?to:end(p,d,Math.min(arc.reach,188))
@@ -130,7 +223,7 @@ const Practice=(()=>{
     }else if(plan.form==='pair'){
      for(const k of [-1,1])path(p,end(p,turned(d,.37*k),len),k<0?0:.16)
     }else if(edge){
-     const far=toGame(rows[1-j])
+     const far=other?toGame(other):mark
      switch(plan.id){
       case 'sword':path(p,to,.1,61);break
       case 'lance':for(const k of [-1,1])path(offset(k*89),end(offset(-k*89),d,arc.reach),0,31);break
@@ -156,7 +249,7 @@ const Practice=(()=>{
     else for(let k=0;k<arc.count;k++)path(p,end(p,turned(d,arc.angle(k)),Math.min(332,arc.reach)))
    }
   }
-  shot.end=Math.max(...shot.pieces.map(o=>o.delay+o.span))+.42
+  shot.end=Math.max(...shot.pieces.map(o=>o.delay+o.span+(lingeringMark(o.kind)?1.1:.42)))
   sound(long||useSkill?'release-'+plan.id:'slash',p.x)
   if(shot.swap){
    flip.textContent=(touchMode()||usingPad?'':'R · ')+(shot.swap.toBlade?'改貼武器':'改貼技能')
@@ -171,9 +264,10 @@ const Practice=(()=>{
   const a=rows[hover<0?0:hover],q=world3D.project(a.x,a.z,1.96)
   if(shot&&(dist(origin,p)>38||shot.bag!==inventory)){shot=null;flip.hidden=true}
   const age=shot?elapsed-shot.start-shot.wind:Infinity
-  if(shot&&age>3.4){shot=null;flip.hidden=true}
+  if(shot&&age>(shot.preview?Math.max(1.7,shot.end+.25):3.4)){endPreview();shot=null;flip.hidden=true}
   if(!shot){
-   if(hover>=0||prefs.tips&&elapsed-changedAt<4.7&&dist(p,toGame(a))<216)
+   if(choosing())return
+   if(hover>=0||prefs.tips&&!Pursuit.ticket()&&elapsed-changedAt<4.7&&dist(p,toGame(a))<216)
     label(ctx,(usingPad?'↑  ':touchMode()?'':'K  ')+'試招',q.x,q.y,18,'#fffdd4','#563219',4)
    return
   }
@@ -182,15 +276,31 @@ const Practice=(()=>{
    for(const part of shot.pieces){
     const {a,b,delay,span,width,kind}=part
     const u=moving?bound((age-delay)/Math.max(.01,span),0,1):1
-    if(!u||moving&&age>delay+span+.31)continue
+    const lasting=lingeringMark(kind)
+    if(!u||moving&&age>delay+span+(lasting?1.1:.36))continue
     const v=projectPoint(a,.87),point={x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u}
     const w=projectPoint(point,.87)
     ctx.save()
     ctx.lineCap='round'
-    if(kind==='pulse'){
-     const r=width/METRE*world3D.units*(moving?Math.min(1,(age-delay)*6):1)
-     dot(ctx,w.x,w.y,r,r*.63,shot.color+'33')
-     dot(ctx,w.x,w.y,r,r*.63,shot.color,3)
+    if(kind==='zone'){
+     const radius=Math.max(24,width*(moving?Math.min(1,(age-delay)*5.5):1))
+     atObject(point,o=>paintZone(shot.spell,o,shot.color,radius))
+    }else if(kind==='guard'){
+     atObject(point,o=>{
+      dot(ctx,o.x,o.y-54,66,67,'#70eeff24');dot(ctx,o.x,o.y-54,66,67,'#ceffffdc',2)
+      shine(ctx,o.x+46,o.y-102,14,'#25edff')
+     })
+    }else if(kind==='ally'){
+     dot(ctx,w.x,w.y+8,16,6,'#46271147')
+     drawSprite(ctx,images[shot.spell.i.id],w.x-18,w.y-24,36,36)
+    }else if(kind==='pulse'||kind==='heal'){
+     const c=projectPoint(point),r=width/METRE*world3D.units*(moving?Math.min(1,(age-delay)*6):1)
+     dot(ctx,c.x,c.y,r,r*world3D.sn,shot.color+'33')
+     dot(ctx,c.x,c.y,r,r*world3D.sn,shot.color,3)
+     if(kind==='heal'){
+      ctx.fillStyle='#edffd7'
+      ctx.fillRect(w.x-3,w.y-12,6,24);ctx.fillRect(w.x-12,w.y-3,24,6)
+     }
     }else{
      const tail=projectPoint(moving?{x:a.x+(b.x-a.x)*Math.max(0,u-.46),y:a.y+(b.y-a.y)*Math.max(0,u-.46)}:a,.87)
      ctx.globalAlpha=.76
@@ -199,20 +309,25 @@ const Practice=(()=>{
      if(moving)shine(ctx,w.x,w.y,10,shot.color)
     }
     ctx.restore()
-    for(const r of rows)if(!shot.hit.has(r)&&along(toGame(r),a,point)<=width){
+    if(['guard','ally','heal','dash'].includes(kind))continue
+    for(const r of rows)if(!r.hidden&&!shot.hit.has(r)&&along(toGame(r),a,point)<=width){
      r.kick=elapsed;shot.hit.add(r);sound('focus',toGame(r).x)
     }
    }
   }
-  if(age>.06)label(ctx,shot.title,bound(q.x,100,1100),q.y-10,19,'#fffde9','#422706',4,238)
+  if(age>.06){
+   const key=shot.preview&&Vanguard.kind()
+   const words=key?Vanguard.caption(key):shot.title
+   label(ctx,words,bound(q.x,narrow?447:100,narrow?753:1100),q.y-10,18,'#fffde9','#422706',4,220)
+  }
  }
  function key(e){
-  if(e.repeat||!visible()||e.target?.matches('input,textarea,select'))return false
+  if(choosing()||e.repeat||!visible()||e.target?.matches('input,textarea,select'))return false
   if(e.code==='KeyK'){e.preventDefault();return demo(e.shiftKey?1:0)}
   if(e.code==='KeyR'&&shot?.swap){e.preventDefault();swap();return true}
   return false
  }
- return {models,hit,tap,demo,key,draw,hide,swap,get playing(){return !!shot&&visible()}}
+ return {models,hit,tap,demo,key,draw,hide,swap,tryDrop,endPreview,spellPaths,get playing(){return !!shot&&visible()}}
 })()
 
 // Only while the heavy attack is held. A ray describes the current geometry,

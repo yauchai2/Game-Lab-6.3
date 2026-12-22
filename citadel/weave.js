@@ -50,6 +50,8 @@ const Weave=(()=>{
   const old=run.roll11||[]
   run.roll11=offers.map((id,j)=>{
    const p=rng(),myth=Math.floor(rng()*legends.length)
+   const promised=Pursuit.quality(j)
+   if(promised)return promised
    if(marketRoll&&j===run.lock&&old[j]?.id===id)return old[j]
    const grade=p<.45?0:p<.75?1:p<.92?2:p<.99?3:4
    return {id,grade,myth}

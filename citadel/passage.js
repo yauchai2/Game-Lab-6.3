@@ -41,12 +41,27 @@ window.TrailUI=(()=>{
   const useArm=alt&&(!original||weaponAt===j)
   const link=useArm?null:original
   const q=host?null:useArm?alt.spot:link?.spot||planMove([i])?.q
-  const slot=!host&&!q?stash.indexOf(null):-1
   const quick=!host&&!q&&Techniques.enabled()?Finds.quick[i.id]:null
-  return {i,q,link,host,slot,alt,arm:useArm?alt.plan:null,dual:!!(original&&alt),quick}
+  const edit=!q&&!quick&&!host?Packing.plan(i):null
+  const slot=!host&&!q?stash.indexOf(null):-1
+  return {i,q,edit,link,host,slot,alt,arm:useArm?alt.plan:null,dual:!!(original&&alt),quick}
  }
- const effectOf=p=>p.quick||p.arm?.tip||(p.link?nameOf(p.link.skillItem)+'  '+p.link.description:
-  (p.host?'鑲入'+nameOf(p.host)+' · ':'')+Pouch.detailsText(p.i).split('。')[0])
+ function effectOf(p){
+  if(p.quick)return p.quick
+  if(p.arm)return p.arm.title+' · '+p.arm.tip
+  if(p.link)return nameOf(p.link.skillItem)+'  '+p.link.description.split('，')[0]
+  if(!p.q&&!p.host&&!p.edit)return p.slot>=0?'暫存中不會生效':'放不下，可改取素材'
+  const q=p.q||p.edit&&{...p.i,...p.edit.q}
+  if(q?.id==='W26'&&discipline().id==='longbow'){
+   const bag=(p.edit?Packing.copyFor(p.edit):inventory).concat(q)
+   const plan=Techniques.resolve(bag)
+   if(plan.form==='pair')return '走射兩拍 · 移動時第三擊補射'
+   if(plan.form==='moon')return '弦月生效中，雙弓暫不補射'
+   if(plan.form==='edge')return '分叉生效中 · 移開分裂才可走射'
+   if(handPiece(bag)?.id==='W19')return '貼著長弓，可用走射兩拍'
+  }
+  return Pouch.brief(p.i)
+ }
  function compare(j){
   if(!active()||!plans[j])return
   Pouch.hideHint();compareAt=compareAt===j?-1:j
@@ -59,6 +74,7 @@ window.TrailUI=(()=>{
  }
  function show(j,preview=false){
   if(!plans[j]||bought||packing)return
+  if(index!==j)Practice.endPreview()
   const {i,q,link,host,slot,arm,dual,quick}=plans[j]
   index=j
   if(!preview)pinned=j
@@ -69,21 +85,23 @@ window.TrailUI=(()=>{
   read.replaceChildren()
   const title=button(read,'',take,'takeDrop')
   const name=node('b',title,nameOf(i))
-  const verb=quick?'當場用':host?'鑲入'+nameOf(host):q?'拾取':slot>=0?'暫存':'整理背包'
+  const verb=quick?'當場用':host?'鑲入'+nameOf(host):q?'拾取':plans[j].edit?.kept?'移位拾取':plans[j].edit?'查看排法':slot>=0?'暫存':'整理背包'
   title.ariaLabel=verb+' '+nameOf(i)
   node('span',title,verb)
   const current=plans[j],other=plans[compareAt]
   const line=effectOf(current)
-  const hint=arm?arm.title+' · '+line:line
-  textLine(read,hint,'dropEffect')
+  const alt=Pursuit.other(i.id),ret=Pursuit.returned()
+  const art=previewPlan(current)
+  textLine(read,line,'dropEffect')
   if(other&&other!==current)
    textLine(read,nameOf(other.i)+' · '+effectOf(other),'otherEffect')
   else if(other)textLine(read,usingPad?'左右比較 · B 收起':touchMode()?'點另一件比較':'指向另一件比較 · Esc 收起','otherEffect')
   else{
-   if(i.rune11)textLine(read,Weave.desc(i.rune11),'inscription')
-   if(!host&&!q&&!quick)textLine(read,slot>=0?'暫存不生效':'放不下 · 可改取素材')
-   const change=arm?arm.title:nextFlourish()
-   if(change&&!dual)textLine(read,arm?'本趟 · 取代'+evolution[arm.id][0]:'本趟 · 任選皆得 '+change.replace('普攻 · ',''),'lifetime')
+   if(current.edit){
+    const moved=Packing.describe(current.edit)
+    textLine(read,current.edit.kept?moved.split(' · 保留')[0]+(alt?' · 可追'+Pursuit.gearName(alt):''):moved,'rearrange')
+   }else if(alt)textLine(read,'可追'+Pursuit.gearName(alt)+' · 下區再選','trailOffer')
+   else if(ret?.slot===j)textLine(read,'已追回 · 四選一','trailOffer')
   }
   const tools=node('div',read,null,'lootTools')
   if(dual){
@@ -91,14 +109,48 @@ window.TrailUI=(()=>{
    const b=button(tools,(usingPad?'Y ':touchMode()?'':'R ')+label,swapMode)
    b.ariaPressed=String(!!arm);b.title=arm?'改為輔助技能':current.alt.plan.tip
   }
+  if(art){
+   const test=button(tools,(usingPad?'↑ ':touchMode()?'':'K ')+'試招',rehearse,'tryDrop')
+   test.title='預演一次，不會拾取或改動背包'
+  }
   const compareButton=button(tools,(usingPad?'LT ':touchMode()?'':'X ')+(other?'收起比較':'比較'),()=>compare(other?compareAt:j))
   compareButton.ariaPressed=String(!!other);compareButton.title='右鍵釘住一件，指向另一件比較'
 
   name.style.setProperty('--gleam',light(i))
   frame()
  }
+ function previewPlan(p){
+  if(!Pursuit.enabled()||!p||!p.q&&!p.edit||!['G','W','S'].includes(p.i.id[0]))return
+  const q=p.q||{...p.i,...p.edit.q}
+  const bag=(p.edit?Packing.copyFor(p.edit):inventory).concat(q)
+  const result=Techniques.resolve(bag)
+  if(p.i.id[0]==='W'&&result.from!==q.uid&&result.hand!==q.uid)return
+  if(support(q)&&!bag.some(o=>supports(q,o,bag))&&result.from!==q.uid)return
+  return {q,bag,result}
+ }
+ function rehearse(){
+  if(!active()||index<0||modal)return
+  const art=previewPlan(plans[index])
+  if(!art)return
+  Pouch.hideHint()
+  if(Practice.tryDrop(art))return
+  // No safe target placement. Keep the same controls, replace only the
+  // one-line description with the trajectory already used in the pack.
+  const cell=read.querySelector('.dropEffect')
+  if(!cell)return
+  cell.replaceChildren()
+  const {q,bag,result}=art
+  const spell=skill(q)?q:support(q)&&bag.find(g=>supports(q,g,bag))
+  const shape=spell?null:{...flourishShape(result.id,Math.min(11,(run.flourish||0)+1),false),
+   origin15:result.form==='edge'?result.id:null}
+  Pouch.sketch(cell,shape,spell?stats(spell,bag):null)
+  cell.querySelector('svg')?.classList.remove('playing')
+  const intent=Vanguard.caption(Vanguard.kind())
+  if(intent)node('span',cell,intent)
+ }
  const light=i=>['#fff7be','#a2eeff','#ffe170','#e6adff','#ffad58'][i.rune11?.grade||0]
  function reset(){
+  Practice.endPreview()
   index=hover=pinned=compareAt=weaponAt=-1;read.replaceChildren()
   for(const b of row.children){b.setAttribute('aria-pressed','false');b.classList.remove('comparing')}
   if(plans.some(p=>p.dual&&p.arm)&&!bought)plans=offers.map((_,j)=>plan(j))
@@ -109,6 +161,10 @@ window.TrailUI=(()=>{
    const p=plan(j)
    const b=button(row,'',null,'fieldDrop')
    b.ariaLabel=db[id].name+'，第 '+(j+1)+' 件'
+   if(Pursuit.other(id)||Pursuit.returned()?.slot===j){
+    b.classList.add('trace16')
+    b.ariaLabel+=Pursuit.other(id)?'，可追'+Pursuit.gearName(Pursuit.other(id)):'，追擊保留'
+   }
    b.dataset.loot=j;b.setAttribute('aria-pressed','false')
    b.style.setProperty('--gleam',light(p.i))
    b.style.setProperty('--step',j+'')
@@ -117,22 +173,18 @@ window.TrailUI=(()=>{
    const preview=()=>{show(j,true);if(compareAt<0)Pouch.inspect(b,plans[j].i,'本趟有效',plans[j])}
    b.onfocus=()=>{if(Pouch.inspecting(b)&&active())preview()}
    b.onblur=Pouch.hideHint
-   b.onpointerenter=e=>{
-    if(e.pointerType==='mouse'&&active()){
-     hover=j;preview()
-    }
-   }
+   // A landing animation can pass under a stationary cursor. Only a
+   // deliberate motion may supersede the player's keyboard or pad focus.
    b.onpointerleave=e=>{
-    if(e.pointerType!=='mouse')return
+    if(e.pointerType!=='mouse'||hover!==j)return
     Pouch.hideHint()
-    if(hover!==j)return
     hover=-1
     if(pinned>=0&&pinned!==index)show(pinned)
    }
    b.oncontextmenu=e=>{
     e.preventDefault();e.stopPropagation()
     if(e.pointerType==='touch'||contact)return
-    const blocked=!p.q&&!p.host&&!p.quick&&p.slot<0
+    const blocked=!p.q&&!p.edit&&!p.host&&!p.quick&&p.slot<0
     if(Techniques.enabled()&&!blocked&&compareAt!==j)compare(j)
     else{show(j);pack(j)}
    }
@@ -152,6 +204,9 @@ window.TrailUI=(()=>{
     })
    }
    b.onpointermove=e=>{
+    if(e.pointerType==='mouse'&&active()&&hover!==j){
+     hover=j;preview()
+    }
     if(contact&&Math.hypot(e.clientX-contact.clientX,e.clientY-contact.clientY)>12){
      contact=null;confirmed=false;studied=true;Pouch.hideHint()
     }
@@ -170,7 +225,7 @@ window.TrailUI=(()=>{
  }
  function pack(j=-1){
   if(!inField()||modal||picking)return
-  packing=true
+  Practice.endPreview();packing=true
   if(!bought&&j>=0&&offers[j])chooseShop(j)
   else resetChoice()
   bagOpen=true;sound('bag');renderUI()
@@ -182,14 +237,20 @@ window.TrailUI=(()=>{
  }
  function take(){
   if(!active()||previous!==report||modal||picking||index<0)return
+  Practice.endPreview()
   const p=plan(index)
   if(offers[index]!==plans[index]?.i.id)return
-  if(!p.q&&!p.host&&!p.quick&&p.slot<0)return pack(index)
+  if(p.edit?!p.edit.kept:!p.q&&!p.host&&!p.quick&&p.slot<0)return pack(index)
   const b=row.children[index],where=b.getBoundingClientRect()
   picking=true
   try{
    chooseShop(index)
-   const ok=p.quick?Finds.takeQuick(storeItem):p.host?socketGem(storeItem,p.host):commitPlacement(storeItem,p.q,p.slot)
+   // One press is enough only for an announced, lossless shift. If the
+   // fit changed since preview, show the bag instead of changing a link.
+   const edit=p.edit&&Packing.plan(storeItem)
+   const safe=edit?.kept&&JSON.stringify(edit.move)===JSON.stringify(plans[index].edit?.move)
+   const ok=p.edit?safe&&Packing.commit(storeItem,edit)
+    :p.quick?Finds.takeQuick(storeItem):p.host?socketGem(storeItem,p.host):commitPlacement(storeItem,p.q,p.slot)
    if(!ok){packing=true;renderUI();return}
    if(prefs.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
     const fly=ItemStage.copy(b,p.i.id)
@@ -204,7 +265,7 @@ window.TrailUI=(()=>{
    bagOpen=false;resetChoice();clearActions()
    $('toast').hidden=true
    if(p.quick)say(p.quick)
-   else if(p.slot>=0)say('暫存 · '+nameOf(p.i))
+   else if(!p.edit&&p.slot>=0)say('暫存 · '+nameOf(p.i))
    else if(p.arm)say(p.arm.tip)
   }finally{picking=false;renderUI()}
  }
@@ -238,9 +299,14 @@ window.TrailUI=(()=>{
   }
   if(index===-1&&!read.hasChildNodes()&&now-landed>420){
    const first=prefs.tips&&wave===2&&!profile.completed
+   if(!first&&Pursuit.invite()){
+    textLine(read,prefs.tips?'選一件 · 循足印可追另一件':'選一件','takeOne')
+    return
+   }
    textLine(read,first?
     usingPad?'方向鍵選擇 · A 拾取':touchMode()?'點選預覽 · 再點拾取':'1–4 預覽 · Enter 拾取':'選一件','takeOne')
    if(first)textLine(read,'戰利品限本趟 · 最終首領可掉落永久收藏','lifetime')
+   else if(Pursuit.returned())textLine(read,'保留'+Pursuit.gearName(Pursuit.returned().item.id)+' · 另抽三件','trailOffer')
    else if(Chronicle.note(report,true))textLine(read,Chronicle.note(report,true),'lifetime')
    else if(nextFlourish())textLine(read,'任選皆得 · '+nextFlourish(),'lifetime')
   }
@@ -262,6 +328,7 @@ window.TrailUI=(()=>{
    !currentDetour()&&!mobs.some(m=>m.hp>0&&!m.crystal)&&!landings.length&&!hazards.length&&!droplets.length
  }
  function resume(p){
+  if(p&&TrailSigns.tap(p))return true
   if(!safeRoad()||p&&!Waywind.hit(p))return false
   leg.follow=true
   return true
@@ -272,6 +339,7 @@ window.TrailUI=(()=>{
  }
  function walkTap(p){
   if(!atCamp()||atHome()||modal||lab||trial)return false
+  if(TrailSigns.tap(p))return true
   if(Wander.onHero(p)){showBag(true);return true}
   if(Practice.tap(p))return true
   if(bought&&Waywind.hit(p)){depart();return true}
@@ -294,6 +362,7 @@ window.TrailUI=(()=>{
    trace.replaceChildren();icon(trace,img).alt='';node('span',trace,label)
   }
   if(!bought){
+   oldHeading=null
    pathNote.hidden=true
    const k=offers.join()+marketRoll+JSON.stringify(owned())
    if(signature!==k){signature=k;spawn()}
@@ -318,7 +387,26 @@ window.TrailUI=(()=>{
       paired&&profile.clears===1?'寶石相鄰生效 · '+(usingPad?'RB 出發':touchMode()?'輕觸金葉前進':'Enter 沿路走'):walking
      pathNote.hidden=false;pathEnd=performance.now()+4200
     }
-    if(Adventure8.routes()){
+    if(Pursuit.ticket()){
+     const id=Pursuit.held().id,name=Pursuit.gearName(id)
+     const note=(go,first=false)=>{
+      if(!prefs.tips)return
+      const leave=usingPad?'RB 出發':touchMode()?'點金葉出發':'Enter 出發'
+      pathNote.textContent=first?'追上牠，下區可再選'+name+' · '+leave:go?
+       (Pursuit.ticket().mode==='duel'?Scout.hint(id):'保留'+name+'，另抽三件')+' · '+leave:'正路照常抽四件 · '+leave
+      pathNote.hidden=false;pathEnd=performance.now()+(first?5100:3400)
+     }
+     for(const j of [0,1]){
+      const text=j?'追'+name:'正路'
+      const b=button(branches,(usingPad||touchMode()?'':(j+1)+' ')+text,()=>{
+       if(Pursuit.choose(!!j)){note(j);sync()}
+      },'pursuitPath')
+      b.ariaLabel=text;b.setAttribute('aria-keyshortcuts',String(j+1))
+      b.onpointerenter=e=>{if(e.pointerType==='mouse')note(j)}
+      b.onfocus=()=>{if(Pouch.inspecting(b))note(j)}
+     }
+     note(Pursuit.ticket().go,!Pursuit.ticket().go)
+    }else if(Adventure8.routes()){
      for(const [j,name] of Adventure8.names[journey.chapter].entries()){
       const b=button(branches,name,()=>{Adventure8.select(j);noteRoute(j)})
       const route=j?'險路，精英出沒，偏向武器':'平穩路線，偏向寶石'
@@ -331,13 +419,14 @@ window.TrailUI=(()=>{
      }
     }
    }
-   Array.from(branches.children).forEach((b,k)=>b.setAttribute('aria-pressed',String(k===Number(run.fork===1))))
+   Array.from(branches.children).forEach((b,k)=>b.setAttribute('aria-pressed',String(k===Number(Pursuit.ticket()?.go??(run.fork===1)))))
   }
   frame()
  }
  function focusDrop(j){
   const b=row.children[j],p=plans[j]
   if(!b||!p)return
+  hover=-1
   // Escape closes the preview without moving focus. The same digit
   // should open it again even when the browser fires no new focus event.
   if(document.activeElement===b&&compareAt<0)Pouch.inspect(b,p.i,'本趟有效',p)
@@ -348,6 +437,7 @@ window.TrailUI=(()=>{
   focusDrop(index<0?(step>0?0:3):(index+step+4)%4)
  }
  function key(e){
+  if(TrailSigns.key(e))return true
   if(modal||!inField())return false
   const k=e.code
   if(bought&&!bagOpen&&k==='Enter'){
@@ -358,7 +448,7 @@ window.TrailUI=(()=>{
   // Give movement keys back to the player immediately. Left/right only
   // select a fork if its controls have keyboard focus.
   const forkKey=['Digit1','Digit2'].includes(k)||branches.contains(document.activeElement)&&['ArrowLeft','ArrowRight'].includes(k)
-  if(bought&&!bagOpen&&Adventure8.routes()&&forkKey){
+  if(bought&&!bagOpen&&(Pursuit.ticket()||Adventure8.routes())&&forkKey){
    e.preventDefault()
    if(!e.repeat){
     const b=branches.children[Number(k==='Digit2'||k==='ArrowRight')]
@@ -381,6 +471,7 @@ window.TrailUI=(()=>{
   else if(k==='ArrowLeft'||k==='KeyA')shift(-1)
   else if(k==='ArrowRight'||k==='KeyD')shift(1)
   else if(k==='Enter'||k==='Space')index>=0?take():shift(1)
+  else if(k==='KeyK')rehearse()
   else if(k==='KeyR')swapMode()
   else if(k==='KeyX')compare(compareAt>=0?compareAt:index)
   else if(k==='KeyB')pack(index)
@@ -398,13 +489,14 @@ window.TrailUI=(()=>{
   return true
  }
  function pad(first){
+  if(TrailSigns.walking()&&!modal&&(first(14)||first(15)))return TrailSigns.pick(!!first(15))
   if(atCamp()&&!modal&&Techniques.enabled()&&(atHome()||bought)){
    if(first(12)&&Practice.demo())return true
    if(first(6)&&Practice.playing){Practice.swap();return true}
   }
   if(inField()&&bought&&!bagOpen&&!modal){
    if(first(1)&&historyStack.length){undo();return true}
-   if(Adventure8.routes()&&(first(14)||first(15))){
+   if((Pursuit.ticket()||Adventure8.routes())&&(first(14)||first(15))){
     branches.children[Number(first(15))]?.click();return true
    }
   }
@@ -414,6 +506,7 @@ window.TrailUI=(()=>{
    else index>=0?reset():TravelMenu.open()
   }
   else if(first(0))index>=0?take():shift(1)
+  else if(first(12))rehearse()
   else if(first(6))compare(compareAt>=0?compareAt:index)
   else if(first(3)&&plans[index]?.dual)swapMode()
   else if(first(2)||first(3))pack(index)
