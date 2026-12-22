@@ -91,7 +91,30 @@ const assert=require('node:assert/strict'),pw=require('playwright')
   await p.waitForTimeout(1080);await capture('trail')
   await use('.unpick')
   assert.equal(await items(),before)
+  // The road bends at the pond. A visible leaf used to trigger the
+  // nearby straw target after the player had already chosen to pursue.
+  await p.setViewportSize({width:390,height:844})
+  if(touch){await use(net);await use(net)}
+  else{await p.keyboard.press('2');await p.keyboard.press('Enter')}
+  await use('.pursuitPath:last-child')
+  await p.waitForFunction('Pursuit.ticket()?.go&&Waywind.visible&&elapsed-island.range15[0].unwrapped>.55')
+  const tap=(x,y)=>touch?p.touchscreen.tap(x,y):p.mouse.click(x,y)
+  const bullseye=await p.evaluate(()=>{
+   const target=island.range15[0],r=$('field').getBoundingClientRect()
+   const q=world3D.project(target.x,target.z,.92)
+   if(target.hidden||Waywind.hit(q))throw Error('Practice covers the way forward')
+   return [r.left+q.x*r.width/1200,r.top+q.y*r.width/1200]
+  })
+  await tap(...bullseye)
+  await p.waitForFunction('Practice.playing&&phase==="shop"')
+  await p.waitForFunction(()=>{
+   const a=point({clientX:292,clientY:381},'field')
+   return Waywind.hit(a)&&Practice.hit(a)<0
+  })
+  await tap(292,381)
+  await p.waitForFunction('phase==="fight"&&leg.follow&&wave===3')
+  assert.ok(await p.evaluate('Pursuit.ticket()?.go&&run.flourish===2'))
   assert.deepEqual(errors,[])
-  console.log('OK · '+(touch?'WebKit':'Chrome')+' · 24 previews, rehearsal, fork and undo')
+  console.log('OK · '+(touch?'WebKit':'Chrome')+' · 24 previews, rehearsal, fork, undo and leaf departure')
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

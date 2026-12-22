@@ -38,14 +38,24 @@ const Practice=(()=>{
    }
    return
   }
-  // Keep the thief's detour and the shoreline free of practice props.
-  // Walkable shallows remain a fallback for a tiny island.
+  // The road can curve immediately around a pond. Reserve space along
+  // the actual first stretch of leaves and footprints, not the far gate.
   const thief=Pursuit.ticket()&&TrailSigns.locate(p)
-  for(const dry of [true,false])for(const turn of angles){
+  const lanes=[TrailUI.onward()?.point,thief].filter(Boolean)
+  function clear(o){
+   return lanes.every(t=>{
+    const dx=t.x-p.x,dz=t.z-p.z,x=o.x-p.x,z=o.z-p.z
+    const k=bound((x*dx+z*dz)/(dx*dx+dz*dz||1),0,1)
+    return Math.hypot(x-k*dx,z-k*dz)>1.78
+   })
+  }
+  // A narrow island may have only one usable pair.
+  for(const reserve of [true,false])for(const dry of [true,false])for(const turn of angles){
    const a=angle+turn
    const unit=d=>({x:p.x+d*Math.cos(a),z:p.z+d*Math.sin(a)})
    const one=unit(2.33),two=unit(3.86)
    two.x-=.89*Math.sin(a);two.z+=.89*Math.cos(a)
+   if(reserve&&(!clear(one)||!clear(two)))continue
    if(dry&&[one,two].some(o=>pondAt(toGame(o))>=0))continue
    if(thief&&[one,two].some(o=>Math.hypot(o.x-thief.x,o.z-thief.z)<1.9))continue
    if(![one,two].every(o=>walkmap.canWalk(o.x,o.z,.54)&&walkmap.direct(p.x,p.z,o.x,o.z,.12)))continue
@@ -69,10 +79,14 @@ const Practice=(()=>{
  function hide(){shot=null;hover=-1;flip.hidden=true;cache=null}
  function hit(p,preview=false){
   if(!visible())return -1
+  // After walking around the bank a leaf may graze the extra padding
+  // around a target. Only the bullseye wins a tap on a shared edge.
+  const road=!atHome()&&bought&&Waywind.hit(p)
+  const radius=road?Math.max(12,world3D.units*.44):Math.max(21,world3D.units*.76)
   const i=rows.findIndex(r=>{
    if(r.hidden)return false
    const q=world3D.project(r.x,r.z,.92)
-   return Math.hypot(q.x-p.x,q.y-p.y)<Math.max(21,world3D.units*.76)
+   return Math.hypot(q.x-p.x,q.y-p.y)<radius
   })
   if(preview)hover=i
   return i
