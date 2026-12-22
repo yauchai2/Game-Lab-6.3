@@ -116,7 +116,7 @@ const FirstSteps=(()=>{
    return null
   }
   if(t<11&&Spring.ready()&&profile.vault?.length&&!profile.vault.some(i=>i.plus)){
-   show('spring',controls('I','廣場噴泉','選單'),'在收藏工坊強化首件永久物品')
+   show('spring',controls('I','廣場噴泉','選單'),'強化帶回來的裝備')
    const f=CityMap.source
    return {point:f,origin:p,mode:'spring',waiting:true}
   }
@@ -145,8 +145,10 @@ const FirstSteps=(()=>{
   const go=controls(arrowHint(p,q),'左側滑動','左搖桿')
   if(!profile.completed&&wave===Dungeons.size()&&elapsedFight<2.3&&flourishRank()>=3)
    show('mastery',controls('按住左鍵','按住攻擊','按住 X'),'第三擊 · '+flourishShape(discipline().id,flourishRank(),true).key)
+  else if(prefs.tips&&!profile.completed&&wave===3&&flourishRank()===2&&elapsedFight<2.4&&hero.steps15?.plan.form==='base')
+   show('mastery',controls('按住左鍵','按住攻擊','按住 X'),flourishShape(discipline().id,2,false).key)
   else if(!profile.completed&&wave===Dungeons.size()&&elapsedFight<4.7)
-   show('prize','','擊敗首領 · 帶回首件永久收藏')
+   show('prize','','首領掉落的收藏可帶回城')
   else if(opening()&&elapsedFight<2.1&&!leg.scouted&&prefs.minimal)show('arrival',terrain.book.name,commissions[journey.chapter][0])
   else if(stuck>2.5&&!leg.follow&&(leg.scouted||wave>1)){
    // Wait for an actual pause before offering help. Retain the destination

@@ -59,7 +59,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
    return [new Set(shots.map(b=>b.angle)).size,shots[0].piercing,shots[0].returns,Math.round(flourishTempo(rank)*100)]
   })`)
   assert.deepEqual(volleys,[
-   [2,false,false,100],[2,false,false,126],[10,true,false,126],[10,true,false,126],
+   [2,false,false,100],[2,true,false,126],[10,true,false,126],[10,true,false,126],
    [2,true,false,126],[14,true,false,145],[2,true,true,160],[14,true,false,178]
   ])
   console.log('PASS spread, finisher, charge, pierce, return and tempo')

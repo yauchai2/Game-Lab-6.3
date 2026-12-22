@@ -51,7 +51,11 @@ const Pursuit=(()=>{
   const revisit=journey.route.mode!==0
   if(!revisit&&style==='longbow'&&wave===3&&(!active('S01')||handPiece().id!=='W19'||equippedCut('T11')))return
   const pattern=pairs[style]
-  const available=id=>pool.includes(id)&&!active(id,owned())&&id!==wishedId()&&
+  // On the second island a completed skill pair often leaves no useful
+  // weapon to chase. A matching spare can upgrade an uncut basic weapon.
+  const twin=id=>Dungeons.size()===6&&wave===5&&id[0]==='W'&&
+   inventory.some(i=>i.id===id&&i.l===1&&!i.cut&&!i.extra)
+  const available=id=>pool.includes(id)&&(!active(id,owned())||twin(id))&&id!==wishedId()&&
    !protectedSlots.some(j=>out[j]===id)&&canFit(id)
   let pair=pattern.slice()
   // By the second island the starter bond often already exists. Pick a
@@ -62,10 +66,10 @@ const Pursuit=(()=>{
   if(wave>=5||revisit&&!pattern.every(available)){
    const seen=new Set(run.record.flatMap(r=>r.pursuit?[r.pursuit.id,r.pursuit.taken]:[]))
    const parts=new Set([...gearPairs,...guildBonds].filter(r=>usableRule(r)&&missingFor(r).length===1).flatMap(missingFor))
-   const options=Object.keys(Scout.patterns).filter(id=>canWear(id)&&!seen.has(id)&&!active(id,owned()))
-   const interest=id=>4*parts.has(id)+2*pattern.includes(id)+Number(out.includes(id))
+   const options=Object.keys(Scout.patterns).filter(id=>canWear(id)&&!seen.has(id)&&available(id))
+   const interest=id=>6*twin(id)+4*parts.has(id)+2*pattern.includes(id)+Number(out.includes(id))
    options.sort((a,b)=>interest(b)-interest(a))
-   pair=['W','G'].map(k=>options.find(id=>id[0]===k&&available(id)))
+   pair=['W','G'].map(k=>options.find(id=>id[0]===k))
    if(pair.includes(undefined))return
   }else if(!pair.every(available))return
   const choices=out.slice(),busy=new Set(protectedSlots)

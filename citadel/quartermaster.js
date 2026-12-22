@@ -161,6 +161,10 @@ const Quartermaster=(()=>{
    if(focus==='recipe'&&id===wishedId())value+=95
    if(id==='C07'&&Finds.chestAhead()&&!active('C07'))value+=72
    if(form.id==='wand'&&id==='G20'&&!active(id))value+=200
+   // A second copy only matters if it can actually join an uncut weapon.
+   const spare=Pursuit.other(id)
+   if(fit&&!low&&spare&&skill({id})&&profession().signature.includes(id)&&
+      inventory.some(i=>i.id===spare&&i.l===1&&!i.cut&&!i.extra))value+=125
    if(Pursuit.other(id)&&skill({id})&&inventory.some(i=>skill(i)&&!i.mate&&guildBonds.some(r=>r.key===pairKey(i.id,id))))value+=138
    return {id,j,value,plan}
   }).sort((a,b)=>b.value-a.value||a.id.localeCompare(b.id))
@@ -273,6 +277,7 @@ const Quartermaster=(()=>{
   if(!q||hero.hp<hero.max*.62||!Pursuit.canFit(q.id)&&(!stash.includes(null)||wave+1===Dungeons.size()))return false
   const id=q.id
   if(id===wishedId()||path().missing.includes(id)||route().includes(id))return true
+  if(id[0]==='W'&&inventory.some(i=>!i.cut&&!i.extra&&i.l===1&&i.id===id))return true
   if(skill(q))return profession().signature.includes(id)||inventory.some(i=>usefulPair(i,q)>=85)
   return discipline().items.includes(id)||owned().some(i=>!i.cut&&joins(armRule(),i,q))
  }

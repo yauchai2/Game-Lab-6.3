@@ -68,24 +68,40 @@ const evolution={
 // Make each speed step legible, with a matching hit budget at high rates.
 const flourishTempo=n=>n<2?1:n<5?1.26:n<7?1.45:n<9?1.60:n<11?1.78:2
 const expandedAttacks={sword:'八方劍陣',lance:'十方槍陣',fist:'十二連震拳',wand:'十方焰火',longbow:'環射十四箭',daggers:'八影襲殺'}
+// The second find changes the side strikes. Keep their shared target ledger:
+ // hitting the same boss with both paths must not double the damage.
+const roadStyle={
+ sword:'劍氣折返',lance:'交叉長槍',buckler:'盾擊震退',
+ axe:'橫掃兩翼',maul:'地裂擴散',fist:'雙拳突進',
+ wand:'火花跳電',orb:'連電再跳',codex:'雷印擴散',
+ longbow:'側箭貫穿',shortbow:'連箭貫穿',crossbow:'爆矢貫穿',
+ daggers:'遠影夾擊',stars:'飛鏢折返',crescent:'雙鐮廣掃'
+}
 function flourishShape(type,n,finish){
  const [pair,crown,arm,length,spread]=evolution[type]
+ const grown=n>=2&&run?.rules16===1
  const ring=finish&&n>=3
+ const wide=grown&&!ring&&['axe','crescent','lance'].includes(type)
+ const side=wide?spread*1.4:spread
+ const stretch=grown&&['fist','daggers'].includes(type)?1.22:1
  const kind=['maul','codex'].includes(type)?'mark':['daggers','axe','crescent','fist'].includes(type)?'cleave':'dart'
  const count=ring?({sword:4,lance:6,buckler:5,axe:1,maul:6,fist:8,wand:6,orb:6,codex:5,longbow:10,shortbow:12,crossbow:8,daggers:4,stars:12,crescent:1}[type]+(n>=6?(type==='axe'||type==='crescent'?0:4):0)):2
- const reach=Math.round(length*(n>=4?1.2:1)*(ring&&count===1?(n>=6?1.48:1.24):1))
+ const reach=Math.round(length*stretch*(n>=4?1.2:1)*(ring&&count===1?(n>=6?1.48:1.24):1))
  const sweep=count===1?PI:kind==='cleave'?(type==='fist'?.57:1.11):0
- const r=(type==='maul'?101:85)*(n>=8?1.32:1)
- const key=ring?(n>=6&&expandedAttacks[type]||crown):pair
- return {kind,type,arm,key,count,reach,spread,ring,sweep,r,
-  angle:j=>ring?j*TAU/count:(j?spread:-spread),
-  pierce:n>=4||type==='lance'||(ring&&!['wand','crossbow','orb'].includes(type)),
-  returns:type==='buckler'||n>=8&&kind==='dart'&&!ring}
+ const r=(type==='maul'?101:85)*(n>=8?1.32:grown?1.17:1)
+ const key=ring?(n>=6&&expandedAttacks[type]||crown):grown?roadStyle[type]:pair
+ return {kind,type,arm,key,count,reach,spread:side,ring,sweep,r,
+  force:grown&&type==='buckler'?36:0,
+  chain:type==='orb'?(grown?2:1):grown&&type==='wand'?1:0,
+  angle:j=>ring?j*TAU/count:(j?side:-side),
+  pierce:n>=4||grown&&['longbow','shortbow','crossbow'].includes(type)||type==='lance'||(ring&&!['wand','crossbow','orb'].includes(type)),
+  returns:type==='buckler'||grown&&['sword','stars'].includes(type)||n>=8&&kind==='dart'&&!ring}
 }
 function nextFlourish(){
  const n=flourishRank()+1,id=discipline().id
  const [pair,crown]=evolution[id],q=flourishShape(id,n,true)
  if(n===1)return '普攻 · '+pair
+ if(n===2&&run.rules16)return q.key+' · 出手加快'
  if(n===3)return '第三擊或蓄力 · '+crown
  if(n===4)return q.kind==='dart'&&!['lance','buckler'].includes(id)?'追擊貫穿 · 射程 +20%':'追擊距離 +20%'
  if(n===6)return q.count===1?crown+' · 範圍擴大':'第三擊或蓄力 · 增至 '+q.count+' 道'
@@ -104,7 +120,7 @@ function flourish(e,d,power,n){
   if(q.kind==='dart'){
    // Shortbow and shuriken fire in sequence. All shots still share one hit budget.
    const launch=()=>dart(f,a,value,q.arm,{length:q.reach,radius:q.arm==='buckler'?32:24,speed:q.arm==='lance'?1200:883,
-    pierce:q.pierce,returns:q.returns,chain:q.arm==='orb'?1:0,blast:q.arm==='crossbow'?71:q.arm==='wand'?59:0})
+    pierce:q.pierce,returns:q.returns,force:q.force,chain:q.chain,blast:q.arm==='crossbow'?71:q.arm==='wand'?59:0})
    if(['shortbow','stars'].includes(q.arm)&&j)later(q.ring?j*.027:.091,launch)
    else launch()
   }else if(q.kind==='mark'){
