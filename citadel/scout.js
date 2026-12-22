@@ -36,7 +36,7 @@ const Scout=(()=>{
   const d=direction(toGame(destination()).x-hero.x,toGame(destination()).y-hero.y)
   let best=null,score=Infinity
   for(const turn of [0,.63,-.63,1.23,-1.23,1.82,-1.82,2.42,-2.42]){
-   const q=ahead(hero,turned(d,turn),kind==='hammer'?185:kind==='blade'?166:222)
+   const q=ahead(hero,turned(d,turn),kind==='hammer'?153:kind==='blade'?133:222)
    if(Dungeons.out(q.x,q.y)||barrier(q,hero)||!clearShot(q,hero,.32)||
       !walkmap.canWalk(q.x/METRE,q.y/METRE,.78))continue
    const nearest=Math.min(220,...mobs.concat(landings.map(a=>a.enemy)).map(o=>dist(q,o)))
@@ -55,7 +55,7 @@ const Scout=(()=>{
  function foreground(){
   return stageStats.pursuit?.go&&(mobs.some(primed)||primed(coming()?.enemy))
  }
- const reach=k=>k==='blade'||k==='shout'?115:k==='hammer'?193:235
+ const reach=k=>k==='blade'?141:k==='shout'?115:k==='hammer'?193:235
  function landing(a,dt){
   const m=a.enemy,s=m.carrier
   // Draw the bow in the air. The shot is visible throughout the descent.

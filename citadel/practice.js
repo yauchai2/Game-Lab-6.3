@@ -26,13 +26,13 @@ const Practice=(()=>{
    const shape=Vanguard.group(pattern)
    // Preview the opening line on a bank above the reward pieces. A hit
    // against a target never advances the hero or consumes a skill.
-   for(const a of [-2.38,-.78,-2.81,-.35,-1.79,-1.18]){
+   for(const a of [-.78,-2.38,-.35,-2.81,-1.18,-1.79]){
     const v=Math.cos(a),w=Math.sin(a),distance=shape[0][0]
     const marks=shape.map(([dx,dy])=>{
-     const l=2.42+(dx-distance)/79,b=dy/57
+     const l=3.35+(dx-distance)/79,b=dy/57
      return {x:p.x+l*v-b*w,z:p.z+l*w+b*v}
     })
-    if(!marks.every(o=>walkmap.canWalk(o.x,o.z,.42)&&walkmap.direct(p.x,p.z,o.x,o.z,.12)))continue
+    if(!marks.every(o=>Math.abs(o.x-p.x)>1.45&&walkmap.canWalk(o.x,o.z,.42)&&walkmap.direct(p.x,p.z,o.x,o.z,.12)))continue
     for(const [j,o] of marks.entries())seat(rows[j],o.x,o.z,-.32,.75)
     return
    }
@@ -260,7 +260,15 @@ const Practice=(()=>{
       case 'crescent':path(target,p,.31,46);swing(p,arc.reach*.63,.48);break
      }
     }else if(arc.kind==='cleave')swing(p,arc.reach,.1)
-    else for(let k=0;k<arc.count;k++)path(p,end(p,turned(d,arc.angle(k)),Math.min(332,arc.reach)))
+    else for(let k=0;k<arc.count;k++){
+     const tip=end(p,turned(d,arc.angle(k)),Math.min(332,arc.reach))
+     if(arc.kind==='mark')swing(tip,arc.r,.12)
+     else{
+      path(p,tip)
+      if(arc.returns)path(tip,p,.32)
+      if(arc.chain&&other&&k===0&&dist(mark,toGame(other))<205)path(mark,toGame(other),arrival)
+     }
+    }
    }
   }
   shot.end=Math.max(...shot.pieces.map(o=>o.delay+o.span+(lingeringMark(o.kind)?1.1:.42)))

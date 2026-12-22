@@ -43,6 +43,9 @@ const pw=require('playwright'),assert=require('node:assert/strict')
      Object.assign(hero,homePos,{chargePips:0,glide:null,ray:null,springUntil:0,moon:false,school:null})
      playMove('A01','E')
     }
+    const startShape=flourishShape(id,1,false),stepShape=flourishShape(id,2,false)
+    expect(stepShape.key!==startShape.key&&['chain','returns','force','r','reach','spread','pierce']
+     .some(k=>startShape[k]!==stepShape[k]),'second find must change coverage '+id)
     let checked=0
     for(const fps of actionHz)for(const rank of [0,1,2,3,4,5,6,7,8,9,10,11]){
      for(const name of ['A04','A05','D01','D04']){

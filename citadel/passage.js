@@ -273,6 +273,35 @@ window.TrailUI=(()=>{
   const p=Wander.avatar(height),w=$('field').getBoundingClientRect()
   return {x:w.left+p.x*w.width/1200,y:w.top+p.y*w.height/676}
  }
+ // Sample the projected feet, never the tip of a hovering model. Freeze the
+ // chosen bank until the next deal or viewport change, including while reading.
+ let bank
+ function bankSeat(x,y,step,w,h){
+  const rect=$('field').getBoundingClientRect()
+  const key=[landed,w,h,rect.width,rect.height,world3D.units].join('/')
+  if(bank?.key===key)return bank.x
+  const wet=(px,py)=>{
+   const p=world3D.unproject((px-rect.left)*1200/rect.width,(py-rect.top)*676/rect.height)
+   const n=Atlas.index(p.x,p.z),s=terrain.samples
+   return pondAt(toGame(p))>=0||s.water[n]<.18&&s.deck[n]<-80
+  }
+  let best=x,cost=Infinity,mat=false
+  const limit=step*2+5
+  for(const shift of [0,1,-1,2,-2,3,-3,4,-4,5,-5]){
+   const cx=bound(x+shift*step*.48,limit,w-limit)
+   let damp=0
+   for(const i of [-1.5,-.5,.5,1.5]){
+    const py=y+step*(Math.abs(i)>1?.22:.41)
+    for(const dx of [-.26,0,.26])if(wet(cx+step*(i+dx),py))damp++
+   }
+   const score=damp+Math.abs(cx-x)/w
+   if(score<cost){best=cx;cost=score;mat=damp>0}
+   if(!damp)break
+  }
+  row.classList.toggle('onCloth',mat)
+  bank={key,x:Math.round(best)}
+  return bank.x
+ }
  function frame(){
   if(field.hidden)return
   const now=performance.now()
@@ -287,11 +316,12 @@ window.TrailUI=(()=>{
   const w=innerWidth,h=innerHeight
   const step=Math.min(w*.226,h*(h<510?.174:.198),128)
   const center=position()
-  const x=bound(Math.round(center.x),step*2+3,w-step*2-3)
+  const startX=bound(Math.round(center.x),step*2+3,w-step*2-3)
   // Keep the flight and the floor label clear of the avatar and safe edge.
   // A hover must not move the item out from under the pointer.
   const gap=h<510?Math.max(145,read.offsetHeight+10):w<630?Math.max(157,read.offsetHeight+41):h<680?166:195
   const y=bound(Math.round(center.y+Math.min(step*.92,h*.152)),h*.34,h-gap-step*.56)
+  const x=bankSeat(startX,y,step,w,h)
   const k=[x,y,step].join()
   if(cache!==k){
    cache=k;field.style.setProperty('--foot-x',x+'px');field.style.setProperty('--foot-y',y+'px')
@@ -300,15 +330,15 @@ window.TrailUI=(()=>{
   if(index===-1&&!read.hasChildNodes()&&now-landed>420){
    const first=prefs.tips&&wave===2&&!profile.completed
    if(!first&&Pursuit.invite()){
-    textLine(read,prefs.tips?'選一件 · 循足印可追另一件':'選一件','takeOne')
+    textLine(read,prefs.tips?'取一件 · 足印可追':'選一件','takeOne')
     return
    }
    textLine(read,first?
     usingPad?'方向鍵選擇 · A 拾取':touchMode()?'點選預覽 · 再點拾取':'1–4 預覽 · Enter 拾取':'選一件','takeOne')
-   if(first)textLine(read,'戰利品限本趟 · 最終首領可掉落永久收藏','lifetime')
+   if(first)textLine(read,'本趟使用 · 首領有機會掉落永久收藏','lifetime')
    else if(Pursuit.returned())textLine(read,'保留'+Pursuit.gearName(Pursuit.returned().item.id)+' · 另抽三件','trailOffer')
-   else if(Chronicle.note(report,true))textLine(read,Chronicle.note(report,true),'lifetime')
-   else if(nextFlourish())textLine(read,'任選皆得 · '+nextFlourish(),'lifetime')
+   else if(!prefs.minimal&&Chronicle.note(report,true))textLine(read,Chronicle.note(report,true),'lifetime')
+   else if(nextFlourish()&&(!prefs.minimal||wave<=4))textLine(read,nextFlourish(),'lifetime')
   }
  }
  function onward(){
@@ -392,7 +422,7 @@ window.TrailUI=(()=>{
      const note=(go,first=false)=>{
       if(!prefs.tips)return
       const leave=usingPad?'RB 出發':touchMode()?'輕觸光點出發':'Enter 出發'
-      pathNote.textContent=first?'追上牠，下區可再選'+name+' · '+leave:go?
+      pathNote.textContent=first?'追上牠，下區再選'+name+' · 仍取一件':go?
        (Pursuit.ticket().mode==='duel'?Scout.hint(id):'保留'+name+'，另抽三件')+' · '+leave:'正路照常抽四件 · '+leave
       pathNote.hidden=false;pathEnd=performance.now()+(first?5100:3400)
      }

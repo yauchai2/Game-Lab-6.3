@@ -335,8 +335,17 @@ window.Pouch=(()=>{
  function clearHover(){
   hideHint()
   clearTimeout(hoverTimer);hovering=null
-  grid?.querySelectorAll('.hovered').forEach(b=>b.classList.remove('hovered'))
+  grid?.querySelectorAll('.hovered,.craftMate').forEach(b=>b.classList.remove('hovered','craftMate'))
   if(notice?.classList.contains('hoverNote')){notice.hidden=true;notice.classList.remove('hoverNote')}
+ }
+ function showPartner(i){
+  if(!inside(i)||view()||homeKit()||!Voyage.ready('craft'))return
+  for(let k=0;k<books.length;k++){
+   const c=findCrafts(k,i).find(e=>!e.reason&&e.items.includes(i))
+   if(!c)continue
+   for(const other of c.items)if(other!==i&&inside(other))glow(other,'craftMate')
+   return
+  }
  }
  function pieceButton(b,i,kind='cell',j,dx,dy){
   // Drawer offers and stock are light-weight previews, while the grid
@@ -348,12 +357,14 @@ window.Pouch=(()=>{
    b.onpointerdown=grabs.get(b)
    const where=ownership(q,kind)
    const detail=()=>inspect(b,q,where,kind==='offer'?TrailUI.plan(j):null)
-   b.onfocus=()=>{if(inspecting(b))detail()}
-   b.onblur=hideHint
+   b.onfocus=()=>{if(inspecting(b)){detail();showPartner(q)}}
+   b.onblur=clearHover
    b.onpointerenter=e=>{
     if(e.pointerType!=='mouse'||hold)return
     clearHover();hovering=q;detail()
     if(inside(q))glow(q,'hovered')
+    showPartner(q)
+    if(grid?.querySelector(".craftMate"))return
     hoverTimer=setTimeout(()=>{
      if(hovering===q&&q!==choice()){
       const state=kind==='stock'?(Outfit.by(q.id)?'已攜帶':'可攜帶'):kind==='reserve'?'暫存':kind==='cell'?'背包':'戰利品'
