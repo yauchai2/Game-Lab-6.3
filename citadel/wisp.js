@@ -96,7 +96,7 @@ const Waywind=(()=>{
    spray??=scatter(w)
    // Reroute only for a changed objective or a substantial departure.
    if(!trail||target.mode!==q.mode||target.route!==q.route||target.site!==q.site||
-      target.goal!==q.goal||locate(trail,q.origin)>36){
+      target.goal!==q.goal||!trail.len||locate(trail,q.origin)>36){
     hot=false
     trail=trace(q)
    }
@@ -104,6 +104,7 @@ const Waywind=(()=>{
    trail.fade=Math.min(1,trail.fade+dt/.32)
   }
   const a=trail
+  if(!a.len){spray.visible=false;return}
   if(!modal&&moving)a.age+=dt
   const g=spray.geometry,pos=g.attributes.position,light=g.attributes.glint
   spray.material.uniforms.diameter.value=bound(w.units*.55,26,39)*w.gl.domElement.width/1200
@@ -120,7 +121,7 @@ const Waywind=(()=>{
    const r=(i+.5+.44*Math.sin(seed*4.3))*spacing+drift*u
    if(r<=low||r>=high)continue
    const life=moving?smooth(u/.25)*smooth((1-u)/.39):1
-   const onset=moving?smooth((a.age-.16*r-.13*Math.sin(seed))/.62):1
+   const onset=moving?smooth((a.age+.28-.16*r-.13*Math.sin(seed))/.54):1
    const edges=smooth(r/Math.min(1.9,a.len*.42))*smooth((a.len-r)/Math.min(1.7,a.len*.36))
    const windowFade=smooth((r-a.focus+2.8)/2.2)*smooth((a.focus+8.6-r)/2.35)
    const twinkle=Math.sin(seed+a.age*3.1)
