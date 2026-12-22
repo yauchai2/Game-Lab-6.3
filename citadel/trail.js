@@ -50,7 +50,7 @@ function trialCheck(dt){
  }
  elapsedFight+=dt
  for(const prop of ['inv','dash','guard','flash','spin','leap','lunge','fast','chill','immune','undertow'])hero[prop]=Math.max(0,hero[prop]-dt)
- if(hero.guard<=0){hero.shield=0;hero.shieldFrom=null}
+ if(hero.guard<=0)expireShield(hero)
  if(!hero.glide)moveHero(dt)
  updateSkills(dt)
  if(t.k!=='west'&&elapsedFight>=t.next){
@@ -65,7 +65,10 @@ function trialCheck(dt){
   if(exposed(hero,o)&&hero.inv<=0){
    hero.inv=.5
    if(hero.shield>=10){
-    hero.shield-=10;sound('guard');effect('text',hero.x,hero.y-96,.65,{str:'格擋'})
+    hero.shield-=10
+    if(hero.shieldFrom?.i?.id==='G07')SpellStage.elements.wardImpact(o)
+    else sound('guard')
+    effect('text',hero.x,hero.y-96,.65,{str:'格擋'})
    }else{
     t.penalty+=1.5;screenPulse=.26;hero.flash=.15;sound('hurt')
     effect('text',hero.x,hero.y-96,.73,{str:'−1.5 秒'})

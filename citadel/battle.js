@@ -420,6 +420,8 @@ function attackPlayer(m,areaHit=0,ice=false,ram=false,zone=null){
  const absorbed=Math.min(blockable,h.shield),lost=Math.min(h.hp,dmg-absorbed)
  stageStats.absorbed+=absorbed
  useWard(absorbed)
+ const ward=absorbed>0&&h.shieldFrom?.i?.id==='G07'
+ if(ward)SpellStage.elements.wardImpact(m)
  h.hp=Math.max(0,h.hp-lost);h.flash=.12;stageStats.taken+=lost
  if(lost&&stageStats.technique?.matches){
   const t=stageStats.technique
@@ -430,8 +432,9 @@ function attackPlayer(m,areaHit=0,ice=false,ram=false,zone=null){
  if(!h.hood&&active('A02')){h.hood=true;h.fast=3}
  if(ice&&h.immune<=0)h.chill=2.35
  effect('text',h.x,h.y-102,.68,{str:lost?'−'+Math.ceil(lost):'格擋',color:lost?'#ff4c32':'#62faff'})
- Contact.defend(m,lost?'hurt':'guard')
- sound(lost?'hurt':'guard',h.x);screenPulse=lost?.29:0
+ Contact.defend(m,lost?'hurt':'guard',ward&&!lost)
+ if(lost||!ward)sound(lost?'hurt':'guard',h.x)
+ screenPulse=lost?.29:0
  if(h.hp<=0){
   if(birdCompanion()&&!run.rescue&&!run.revived&&!active('C05')){
    run.rescue=true;h.hp=Math.ceil(h.max*.95);h.inv=2
@@ -594,6 +597,7 @@ function update(dt){
  stepEnvironment(dt)
  cameraKick=Math.max(0,cameraKick-7*dt);screenPulse=Math.max(0,screenPulse-dt)
  if(phase==='fight'&&hitPause>0){hitPause-=dt;return}
+ SpellStage.tick(dt)
  for(const f of fx)f.t+=dt
  fx=fx.filter(f=>f.t<f.life)
  if(clearing>0){
@@ -611,7 +615,7 @@ function update(dt){
  const h=hero
  for(const prop of ['inv','dash','guard','flash','spin','leap','lunge','fast','chill','immune','undertow'])h[prop]=Math.max(0,h[prop]-dt)
  if(h.trace&&(elapsedFight>=h.trace.expires||h.dash<=0))h.trace=null
- if(h.guard<=0){h.shield=0;h.shieldFrom=null;if(h.wards15?.length)h.wards15=[]}
+ if(h.guard<=0)expireShield(h)
  if(!h.glide)moveHero(dt)
  Techniques.track(dt)
  journeyStep(dt)
@@ -631,6 +635,7 @@ function update(dt){
  }
  updateSkills(dt)
  if(stageStats.pursuit)Scout.ground(dt)
+ if(lab?.practice)Lodge.practiceSupport()
  if(!lab&&phase==='fight'){
   if(h.chill>0&&automatic('C04')&&active('C04'))activate('C04')
   if(automatic('C02')&&active('C02')&&elapsedFight>=(h.springUntil||0)&&skills.reduce((n,s)=>n+Math.max(0,s.cd),0)>=3){

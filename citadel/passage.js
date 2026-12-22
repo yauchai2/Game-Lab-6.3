@@ -381,17 +381,17 @@ window.TrailUI=(()=>{
     oldHeading=report;branches.replaceChildren();pathNote.hidden=true
     if(prefs.tips&&wave<=3&&!profile.completed){
      const paired=inventory.some(s=>support(s)&&inventory.some(g=>supports(s,g)))
-     const walking=usingPad?'按 RB 出發':touchMode()?'輕觸金葉前進':'WASD 移動 · Enter 沿路走'
+     const walking=usingPad?'按 RB 出發':touchMode()?'輕觸光點前進':'WASD 移動 · Enter 沿路走'
      pathNote.textContent=wave===3&&profile.clears===2?
       (usingPad?'Y 背包':touchMode()?'點自己':'B 背包')+' · 相鄰物品可試合成':
-      paired&&profile.clears===1?'寶石相鄰生效 · '+(usingPad?'RB 出發':touchMode()?'輕觸金葉前進':'Enter 沿路走'):walking
+      paired&&profile.clears===1?'寶石相鄰生效 · '+(usingPad?'RB 出發':touchMode()?'輕觸光點前進':'Enter 沿路走'):walking
      pathNote.hidden=false;pathEnd=performance.now()+4200
     }
     if(Pursuit.ticket()){
      const id=Pursuit.held().id,name=Pursuit.gearName(id)
      const note=(go,first=false)=>{
       if(!prefs.tips)return
-      const leave=usingPad?'RB 出發':touchMode()?'點金葉出發':'Enter 出發'
+      const leave=usingPad?'RB 出發':touchMode()?'輕觸光點出發':'Enter 出發'
       pathNote.textContent=first?'追上牠，下區可再選'+name+' · '+leave:go?
        (Pursuit.ticket().mode==='duel'?Scout.hint(id):'保留'+name+'，另抽三件')+' · '+leave:'正路照常抽四件 · '+leave
       pathNote.hidden=false;pathEnd=performance.now()+(first?5100:3400)

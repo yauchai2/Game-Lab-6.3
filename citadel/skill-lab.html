@@ -1,0 +1,245 @@
+<style>
+body{background:#122820!important}
+body>main,body>#surround,body>dialog,body>aside,body>div:not(#spellRoom){display:none!important}
+#spellRoom{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;z-index:20000;background:radial-gradient(ellipse at 50% 42%,#335e44,#0f241e);color:#fff4cf;font-family:Travel,'PingFang TC',sans-serif}
+#spellRoomViewport{position:relative;width:min(100vw,177.51dvh);aspect-ratio:1200/676;overflow:hidden;isolation:isolate}
+#spellRoomViewport canvas{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;transform:none!important;pointer-events:none!important}
+#spellRoomTitle{z-index:3;position:absolute;top:max(3%,env(safe-area-inset-top));display:flex;align-items:center;justify-content:space-between;width:min(94vw,165dvh);gap:12px;text-shadow:0 2px 5px #16311c;color:#fff9e8;font-weight:900;font-size:15px}
+#spellRoomHeader{display:flex;align-items:center;gap:12px}
+#spellRoomHeader b{font:1000 19px Travel,sans-serif;letter-spacing:2px;color:#fff2bb}
+#spellRoomTools{display:flex;gap:6px;align-items:center}
+#spellRoomMsg{font-size:16px;position:absolute;top:43%}
+#spellRoom button{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:850;cursor:pointer;transition:filter .16s,transform .16s;background:#213c34ed;color:#fff8dc;border:2px solid #fff3c57d;border-radius:32px;box-shadow:0 3px 0 #081f19ab;padding:5px 13px;min-height:36px;font-size:15px;white-space:nowrap}
+#spellRoom button:focus-visible{outline:3px solid white;outline-offset:3px}
+#spellRoom button:active{transform:translateY(2px)}
+#spellRoom button[aria-pressed=true]{color:#17362e;background:#b1ead5;border-color:#fff6d0}
+#spellRoomNav{position:absolute;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));bottom:max(3%,env(safe-area-inset-bottom));width:min(95vw,1060px,166dvh);gap:8px 10px;z-index:3}
+#spellRoomNav[hidden]{display:none}
+#spellRoomNav button{padding:3px 8px;min-height:44px;font-size:clamp(14px,1.41vw,18px);background:linear-gradient(#fff6d7,#ffdd9e);color:#5f3916;border-color:#fffae3;box-shadow:inset 0 -3px #d9964c87,0 3px 0 #6d4228a1}
+#spellRoomNav img{width:clamp(24px,3.22vw,36px);height:clamp(24px,3.22vw,36px);object-fit:contain;filter:drop-shadow(0 2px 2px #824f3933)}
+#spellRoomNav kbd{font:900 .76em Travel,sans-serif;border-radius:50%;color:#fff7d7;background:#775335dc;width:1.6em;height:1.6em;display:grid;place-items:center}
+#spellRoomNav [aria-current=true]{background:linear-gradient(#fffbed,#fff8be);border-color:#fffbe4;box-shadow:inset 0 -3px #e6b15497,0 0 0 3px #f6b33d,0 5px 10px #67300c8c}
+@media(hover:hover){#spellRoom button:hover{filter:brightness(1.1)}}
+@media(max-width:1000px),(max-height:585px){
+ #spellRoomNav{gap:6px;width:min(95vw,1020px)}
+ #spellRoomNav button{font-size:clamp(11px,1.7vw,15px);gap:3px;padding:2px 4px;min-height:35px}
+ #spellRoomNav img{height:26px;width:26px}
+ #spellRoomNav kbd{display:none}
+ #spellRoomTools button{min-height:31px;font-size:13px;padding:4px 10px}
+ #spellRoomTitle{font-size:13px;width:94vw}
+ #spellRoomHeader b{font-size:15px}
+}
+@media(orientation:landscape) and (max-width:672px){
+ #spellRoomNav{gap:5px 4px}
+ #spellRoomNav button{font-size:11px;padding:1px 2px;gap:1px;min-height:30px}
+ #spellRoomNav img{width:20px;height:20px}
+ #spellRoomHeader span{display:none}
+}
+@media(orientation:portrait){
+ #spellRoomNav{grid-template-columns:repeat(3,minmax(0,1fr));width:min(94vw,545px);gap:8px;bottom:max(4%,env(safe-area-inset-bottom))}
+ #spellRoomNav button{min-height:clamp(38px,5.1dvh,53px);font-size:clamp(12px,3.51vw,17px);gap:4px}
+ #spellRoomNav img{width:clamp(24px,7.3vw,36px);height:clamp(24px,7.3vw,36px)}
+ #spellRoomViewport{margin-bottom:min(17dvh,118px)}
+ #spellRoomTitle{top:max(4%,env(safe-area-inset-top))}
+}
+@media(orientation:portrait) and (max-width:660px){
+ #spellRoomViewport{width:100vw;height:78vw}
+ #spellRoomViewport canvas{width:138%!important;left:-18%!important}
+ #spellRoomTitle{flex-direction:column;top:max(4%,calc((100dvh - 78vw)*.115))}
+ #spellRoomHeader{font-size:15px}
+ #spellRoomHeader b{font-size:18px}
+ #spellRoomTools button{padding:6px 12px;font-size:14px;min-height:39px}
+}
+@media(orientation:portrait) and (max-height:625px){
+ #spellRoomNav{gap:5px;bottom:3%}
+ #spellRoomNav button{min-height:34px;font-size:12px}
+ #spellRoomTitle{gap:7px;top:max(3%,env(safe-area-inset-top))}
+ #spellRoomTools button{min-height:31px;font-size:13px;padding:4px 11px}
+}
+@media(max-width:710px){
+ #spellRoomTools{gap:5px}
+ #spellRoomTools button{font-size:clamp(11px,3.31vw,13px);padding:5px 8px}
+}
+@media(orientation:portrait) and (max-width:355px){
+ #spellRoomTools{gap:4px}
+ #spellRoomTools button{padding:5px 6px}
+}
+@media(prefers-reduced-motion:reduce){#spellRoom button{transition:none}}
+</style>
+<div id="spellRoom"><div id="spellRoomTitle"><div id="spellRoomHeader"><b>FARBOUND</b><span>花溪遺跡 · 試招場</span></div>
+<div id="spellRoomTools">
+<button id="tryBatch" aria-pressed="false" title="依次施放第二批六招（B）">第二批連播</button>
+<button id="tryAll" aria-pressed="false" title="依次施放十二招（A）">全部連播</button>
+<button id="trySlow" aria-pressed="false" title="切換速度（S）">速度 ×1</button>
+<button id="trySound" aria-pressed="false" title="切換音效（M）">音效 開</button>
+</div></div>
+<div id="spellRoomViewport"></div><div id="spellRoomMsg">正在準備花溪遺跡…</div>
+<div id="spellRoomNav" hidden role="group" aria-label="施放技能">
+<button data-id="G01" id="tryFire" title="施放火球（1）"><img alt="">火球 <kbd>1</kbd></button>
+<button data-id="G04" id="tryArc" title="施放雷弧（2）"><img alt="">雷弧 <kbd>2</kbd></button>
+<button data-id="G06" id="tryRock" title="施放隕石（3）"><img alt="">隕石 <kbd>3</kbd></button>
+<button data-id="G12" id="tryIce" title="施放霜環（4）"><img alt="">霜環 <kbd>4</kbd></button>
+<button data-id="G24" id="tryRain" title="施放疾風箭雨（5）"><img alt="">疾風箭雨 <kbd>5</kbd></button>
+<button data-id="G27" id="tryMirror" title="施放幻影鏡步（6）"><img alt="">幻影鏡步 <kbd>6</kbd></button>
+<button data-id="G02" id="tryHearth" title="施放熾焰地帶（7）"><img alt="">熾焰地帶 <kbd>7</kbd></button>
+<button data-id="G03" id="tryShard" title="施放冰晶箭（8）"><img alt="">冰晶箭 <kbd>8</kbd></button>
+<button data-id="G05" id="tryWhirl" title="施放旋風（9）"><img alt="">旋風 <kbd>9</kbd></button>
+<button data-id="G07" id="tryWard" title="施放護壁（0）"><img alt="">護壁 <kbd>0</kbd></button>
+<button data-id="G08" id="tryMend" title="施放回春（−）"><img alt="">回春 <kbd>−</kbd></button>
+<button data-id="G11" id="tryTide" title="施放潮汐（=）"><img alt="">潮汐 <kbd>=</kbd></button>
+</div></div>
+<script>
+'use strict'
+window.skillLab=(()=>{
+ let ready=false,slow=false,on=true,time=0,lastTime,origin,w,requested=null
+ const buttons=[...document.querySelectorAll('#spellRoomNav [data-id]')]
+ const lineUp=buttons.map(el=>el.dataset.id)
+ const places={
+  G02:[[5.23,-.91],[6.9,1.01],[9.17,-.32]],G03:[[6.68,0],[8.95,-1.62]],
+  G05:[[-1.22,.92],[1.22,-.86],[2.61,1.06]],G07:[[3.26,.51]],G08:[],
+  G11:[[-1.91,1.20],[1.64,-1.47],[1.87,1.37]],
+  G01:[[5,0]],G04:[[4.6,0],[6.6,-1.8],[8.5,1.45]],
+  G06:[[5.04,-.87],[7.04,.87]],G12:[[-2.22,1.17],[2.43,-1.14],[3.48,1.48]],
+  G24:[[4.8,-.68],[7.17,-1.26],[6.16,1.43]],G27:[[1.25,1.71],[5.78,-.93]]
+ }
+ let current='G02',cycle=false,batchOnly=false,age=-1,attacked=false
+ const durations={G02:5.06,G03:3.15,G05:3.86,G07:5.48,G08:2.45,G11:2.51,
+  G01:2.36,G04:2.32,G06:3.11,G12:6.87,G24:2.78,G27:2.73}
+ const role=id=>id==='G27'?'assassin':id==='G07'?'warrior':id==='G24'||id==='G08'?'ranger':'mage'
+ function autoplay(v){
+  cycle=v
+  for(const [el,active,title] of [[$('tryBatch'),v&&batchOnly,'第二批連播'],[$('tryAll'),v&&!batchOnly,'全部連播']]){
+   el.textContent=active?'停止連播':title
+   el.setAttribute('aria-pressed',active)
+  }
+ }
+ function playlist(second){
+  if(cycle&&batchOnly===second)return autoplay(false)
+  batchOnly=second
+  play(second?'G02':'G01',true)
+ }
+ function setScene(id){
+  current=id;requested=null;time=0;age=-1;job=role(id);attacked=false
+  for(const el of buttons)el.setAttribute('aria-current',el.dataset.id===id)
+  Object.assign(hero,origin,{hp:60,max:110,firstHeal:false,shield:0,shieldMax:0,shieldFrom:null,guard:0,paths:{},school:null,chargePips:0,glide:null,bloom:null,ray:null,river:false,flash:0,inv:0,dir:'E'})
+  run.stance=0;run.radiance=0;fx=[];tasks=[];bolts=[];landings=[];hazards=[];mobs=[];clearing=combo=cameraKick=hitPause=screenPulse=0
+  cursor=null;virtualAim=null;clearActions();Contact.reset()
+  const list=places[id]
+  mobs=list.map(([x,y])=>Object.assign(mob(2,hero.x+x*47,hero.y+y*47),{hp:1200,max:1200,walk:0,flash:0}))
+  const create=key=>{
+   const i=make(key)
+   return {...stats(i,[i]),zones:[],cd:0,casts:0,damage:0,healed:0,absorbed:0}
+  }
+  skills=[create(id)]
+  if(id==='G08'){
+   const sprouts=create('G09')
+   skills.push(sprouts)
+   magic(sprouts)
+   for(const pet of allies()){pet.hp=8;pet.a-=1.36;pet.born=elapsed-1}
+   tickZone(sprouts,0)
+  }
+  playMove('A01','SE')
+ }
+ function trigger(){
+  requested=null;age=0
+  action(0,{x:1,y:0,range:(current==='G27'?4:['G06','G24','G02','G03'].includes(current)?6:5)*METRE})
+ }
+ function step(dt){
+  elapsed+=dt;elapsedFight+=dt;time+=dt
+  for(const f of fx)f.t+=dt
+  fx=fx.filter(f=>f.t<f.life)
+  SpellStage.tick(dt)
+  for(const m of mobs){m.flash-=dt;m.slow=Math.max(0,(m.slow||0)-dt)}
+  if(requested&&time>=requested)trigger()
+  if(age>=0)age+=dt
+  const walk=current==='G12'&&age>=.8&&age<3.3,retreat=current==='G24'&&age>=.61&&age<1.06
+  const wind=current==='G05'&&age>=29/60&&age<129/60,back=current==='G02'&&age>=52/60&&age<107/60
+  if(walk||retreat||wind||back){
+   if(anim.id!=='A02')playMove('A02',back?'W':'E')
+   hero.x=origin.x+METRE*(walk?(age-.8)*.48:wind?(age-29/60)*.9:back?-(age-52/60)*.7*60/55:-(age-.61)*1.43)
+  }else if(anim.id==='A02')playMove('A01','SE')
+  advance(dt*(walk?.41:retreat?.78:wind||back?.62:1));updateSkills(dt)
+  if(current==='G03'&&mobs[0].slow>0){
+   const m=mobs[0]
+   m.x-=dt*METRE*.61*(1-m.rate);m.walk+=dt*(1-m.rate)*9
+  }
+  if(current==='G07'&&age>=0){
+   hero.flash=Math.max(0,hero.flash-dt);hero.inv=Math.max(0,hero.inv-dt)
+   hero.guard=Math.max(0,hero.guard-dt)
+   if(!hero.guard)expireShield(hero)
+   const m=mobs[0],runIn=bound((age-1.08)/.57,0,1),runOut=bound((age-1.68)/.49,0,1)
+   m.x=origin.x+METRE*(3.26-1.61*(runIn*runIn-runOut*(2-runOut)))
+   if(runIn>0&&runOut<1)m.walk+=dt*16
+   if(!attacked&&age>=1.65-1e-8){
+    attacked=true;m.cool=0;attackPlayer(m)
+    cameraKick=hitPause=screenPulse=0
+   }
+  }
+  if(anim.id==='A01')hero.dir=anim.dir='SE'
+  if(cycle&&age>=durations[current]){
+   const next=lineUp.indexOf(current)+1
+   if(next===lineUp.length)autoplay(false)
+   else play(lineUp[next],true)
+  }
+ }
+ function draw(){
+  w.snap=true;paintField()
+ }
+ function play(id,all=false){
+  if(!ready)return
+  autoplay(all)
+  prefs.audio=on
+  if(on)initSound()
+  const change=job!==role(id)
+  setScene(id)
+  requested=change?.41:.26
+  lastTime=performance.now()
+ }
+ function animate(now){
+  if(!document.hidden){
+   let dt=frameStep=Math.min(.075,Math.max(0,(now-lastTime)*.001))*(slow?.32:1)
+   while(dt>.000001){const delta=Math.min(dt,1/60);step(delta);dt-=delta}
+   draw()
+  }
+  lastTime=now;requestAnimationFrame(animate)
+ }
+ function init(){
+  try{
+   prefs.audio=false;prefs.minimal=true;prefs.music=prefs.ambience=0;prefs.numbers=false;prefs.effects=.8
+   profile.completed=31;profile.clears=25;prefs.selectedChapter=0;frameStep=.08
+   reset(false);start();Object.assign(hero,toGame(destination()));enterClearing();leg.scouted=true
+   hero.x-=2.4*47;origin=loc(hero);w=world3D
+   const base=w.frameAt.bind(w),anchor=toMetres(origin),level=terrain.height(anchor.x,anchor.z)+.82
+   w.frameAt=(state,dt)=>base({...state,span:20,zoom:1,panel:false,
+    offsetX:({G27:1.87,G05:.71,G07:1.1,G08:0,G11:0,G12:1.2}[current]??3)+anchor.x-state.x,offsetZ:anchor.z-.78-state.z,
+    aimHeight:level-terrain.height(state.x,state.z)},dt)
+   $('spellRoomViewport').append($('mountains'),$('field'))
+   $('field').setAttribute('aria-label','花溪遺跡試招場')
+   const initial=location.hash.slice(1).toUpperCase()
+   setScene(lineUp.includes(initial)?initial:'G02')
+   for(let i=0;i<15;i++){elapsed+=.08;draw()}
+   for(const el of buttons){el.querySelector('img').src=images[el.dataset.id].src;el.onclick=()=>play(el.dataset.id)}
+   $('tryAll').onclick=()=>playlist(false)
+   $('tryBatch').onclick=()=>playlist(true)
+   $('trySlow').onclick=e=>{
+    slow=!slow;e.currentTarget.textContent=slow?'速度 ×0.32':'速度 ×1';e.currentTarget.setAttribute('aria-pressed',slow)
+   }
+   $('trySound').onclick=e=>{
+    on=!on;prefs.audio=on;if(on)initSound();mixSound()
+    e.currentTarget.textContent=on?'音效 開':'音效 關';e.currentTarget.setAttribute('aria-pressed',!on)
+   }
+   onblur=()=>{lastTime=performance.now()}
+   $('spellRoomMsg').hidden=true;$('spellRoomNav').hidden=false;ready=true
+   lastTime=performance.now();requestAnimationFrame(animate)
+  }catch(e){$('spellRoomMsg').textContent='無法啟動試招場。'+e.message;console.error(e)}
+ }
+ addEventListener('keydown',e=>{
+  if(!ready||e.metaKey||e.ctrlKey||e.altKey)return
+  const el=({Digit1:buttons[0],Digit2:buttons[1],Digit3:buttons[2],Digit4:buttons[3],Digit5:buttons[4],Digit6:buttons[5],
+   Digit7:buttons[6],Digit8:buttons[7],Digit9:buttons[8],Digit0:buttons[9],Minus:buttons[10],Equal:buttons[11],KeyA:$('tryAll'),KeyB:$('tryBatch'),KeyS:$('trySlow'),KeyM:$('trySound')})[e.code]
+  if(el&&!e.repeat){e.preventDefault();el.focus({preventScroll:true});el.click()}
+  e.stopImmediatePropagation()
+ },true)
+ return {init,play,step,draw,setScene,trigger}
+})()
+</script>

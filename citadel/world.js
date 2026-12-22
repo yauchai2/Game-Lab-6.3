@@ -202,8 +202,9 @@ class HillWorld{
   u.uMotion.value=+motion;u.uTime.value=this.clock;u.uGrey.value=+!!state.grey
   this.cull();this.animateProps()
   this.foot.clearRect(0,0,320,320);u.uFeetOrigin.value.set(this.x,this.z);u.uFeetWidth.value=this.width*1.157
-  this.shadowFoot(x,z,.76,.51,.98)
   if(this.players)this.players.place(state)
+  // A blinking hero casts only the departing reflection's contact shadow.
+  if(!this.players||!state.hero||this.players.hero.visible)this.shadowFoot(x,z,.76,.51,.98)
   if(this.weather)this.weather.place(state)
   this.feet.needsUpdate=true
  }

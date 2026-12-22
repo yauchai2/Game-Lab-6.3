@@ -36,7 +36,13 @@ function grantShield(value,life,source=null,stack=false){
  hero.shieldFrom=source
  hero.shield=hero.shieldMax=value;hero.guard=life
  trackWard(from,source)
- sparkle(hero.x,hero.y-55,'#85eaff',14)
+ if(source?.i?.id==='G07')SpellStage.elements.wardStart()
+ else sparkle(hero.x,hero.y-55,'#85eaff',14)
+}
+function expireShield(h){
+ if(h.shield>0&&h.shieldFrom?.i?.id==='G07')SpellStage.elements.wardEnd()
+ h.shield=0;h.shieldFrom=null
+ if(h.wards15?.length)h.wards15=[]
 }
 function extendShield(amount,life){grantShield(hero.shield+amount,life,null,true)}
 function healPlayer(value,s){
@@ -63,8 +69,8 @@ function proc(s,pos){
 function inZone(p,s){
  return fieldCenters(s).some(z=>dist(p,z.center)<=z.r)
 }
-function burst(s,p,r,v,color){
- effect('burst',p.x,p.y,.42,{r,color})
+function burst(s,p,r,v,color,visual=true){
+ if(visual)effect('burst',p.x,p.y,.42,{r,color})
  for(const m of nearest(p))if(dist(p,m)<=r)hit(m,v,color,s.slow,s)
 }
 function fieldCenters(s){
@@ -103,7 +109,7 @@ function shot(s,m,scale,context){
   context.used=true;context.extra=1;proc(s,m)
  }
 }
-function pulse(s,center,scale=1,r=s.r){
+function pulse(s,center,scale=1,r=s.r,lane=0,beat=0){
  const id=s.i.id,mate=related(s),color=magicColors[id]
  elementAt(id,center,r,s)
  classPulse(s,center,r)
@@ -117,15 +123,18 @@ function pulse(s,center,scale=1,r=s.r){
   }
   if(caught){effect('pull',center.x,center.y,.46,{r:r+70});procPath('zephyr',center)}
  }
- if(s.t&&prefs.motion)effect('fieldPulse',center.x,center.y,.62,{r,color})
+ if(id==='G12')SpellStage.area.frost(center,r,scale,lane,beat)
+ else if(id==='G02'||id==='G05'||id==='G11')SpellStage.elements.pulse(id,center,r,scale,lane,beat)
+ else if(s.t&&prefs.motion)effect('fieldPulse',center.x,center.y,.62,{r,color})
  for(const m of nearest(center)){
   if(dist(m,center)>r)continue
   hit(m,s.v*scale,color,s.slow,s)
   if(id==='G11'){
    if(mate||hero.paths.tide)m.wet=3
    if(hero.paths.tide)hero.undertow=3
-   const d=dist(center,m)||1
+   const d=dist(center,m)||1,x=m.x,y=m.y
    m.x+=(m.x-center.x)*47/d;m.y+=(m.y-center.y)*47/d;constrain(m)
+   SpellStage.elements.push(m,x,y,d/r,scale)
   }
  }
  if(id==='G06'&&inZone(center,mate)){
@@ -154,14 +163,19 @@ function magic(s,scale=1,anchor,context={used:false},a=manualAim()){
  if(id==='G07'){grantShield(s.v,s.t,s);return}
  if(id==='G08'){
   const remainder=Math.max(0,hero.hp+s.v-hero.max)
-  healPlayer(s.v,s)
-  for(const pet of allies())if(dist(pet,hero)<=s.r)pet.hp=Math.min(pet.max,pet.hp+s.v)
+  const healed=[]
+  if(healPlayer(s.v,s)>0)healed.push(hero)
+  for(const pet of allies())if(dist(pet,hero)<=s.r){
+   const before=pet.hp
+   pet.hp=Math.min(pet.max,pet.hp+s.v)
+   if(pet.hp>before)healed.push(pet)
+  }
   if(mate&&remainder>0&&hero.guard>0&&hero.shield>0&&hero.shield<hero.shieldMax){
    const n=Math.min(remainder,20,hero.shieldMax-hero.shield)
    const from=hero.shield
    hero.shield+=n;trackWard(from,s);proc(s,hero)
   }
-  effect('burst',hero.x,hero.y,.4,{r:s.r,color});return
+  SpellStage.elements.mend(healed,s.r,scale);return
  }
  if(s.n){
   const giant=s.form==='T06',max=(id==='G10'?65:24)*(giant?s.n:1)
@@ -174,8 +188,13 @@ function magic(s,scale=1,anchor,context={used:false},a=manualAim()){
  }
  if(id==='G06'){
   const mark=anchor||targetAt(a)
-  effect('meteor',mark.x,mark.y,.55,{r:s.r,color})
-  later(.55,()=>{pulse(s,mark,scale);burstVisual(mark,s.r,color);sound('crash',mark.x);impact(1)})
+  const delay=.55
+  const flight=SpellStage.area.meteor(mark,s.r,delay,scale)
+  later(delay,()=>{
+   pulse(s,mark,scale)
+   SpellStage.area.crash(mark,s.r,scale,flight)
+   impact(1)
+  })
   return
  }
  if(s.r){
@@ -206,8 +225,8 @@ function areaSpell(s,center,scale,r,color,persistent,lane=0){
   s.zones=s.zones.filter(z=>z.lane!==lane||dist(z.center,center)>r+z.r)
   s.zones.push({life:s.t,tick:1,color,center,r,scale,lane})
  }
- else burstVisual(center,r,color)
- pulse(s,center,scale,r)
+ else if(!['G02','G05','G11','G12'].includes(s.i.id))burstVisual(center,r,color)
+ pulse(s,center,scale,r,lane)
 }
 function burstVisual(p,r,color){
  effect('burst',p.x,p.y,.45,{r,color});sparkle(p.x,p.y-20,color,15)
@@ -245,7 +264,7 @@ function unleash(s,center,a){
   effect('meteor',star.x,star.y,.46,{r:78,color:'#ffcf45'})
   later(.46,()=>burst(s,star,78,66,'#ffcf45'))
  }
- sound(s.i.id,hero.x)
+ SpellSound.release(s.i.id,hero.x)
  magic(s,1,center,context,a)
  if(s.echo)later(.4,()=>magic(s,.4,center,context,a))
 }
@@ -261,7 +280,11 @@ function tickZone(s,dt){
  if(s.mine&&(s.mine.life-=dt)<=0){sparkle(s.mine.center.x,s.mine.center.y,magicColors[s.i.id],5);s.mine=null}
  for(const z of s.zones){
   z.life-=dt;z.tick-=dt
-  if(z.life>.00001&&z.tick<=.00001){z.tick+=1;pulse(s,z.center,z.scale,z.r)}
+  if(!z.lane&&z.life<=.00001){
+   if(s.i.id==='G12')sound('iceClose',z.center.x)
+   if(s.i.id==='G02'||s.i.id==='G05')SpellStage.elements.fade(s.i.id,z.center,z.r)
+  }
+  if(z.life>.00001&&z.tick<=.00001){z.tick+=1;pulse(s,z.center,z.scale,z.r,z.lane,Math.round(s.t-z.life))}
  }
  s.zones=s.zones.filter(z=>z.life>.00001)
  const z=s.zone

@@ -446,10 +446,16 @@ Promise.all([...pending,window.farbound?.ready]).then(async()=>{
  loadRivals()
  bootWorld();readSettings();await Checkpoints.chooseLegacy()
  initialized=true;loadGame(true)
+ if(window.skillLab){window.skillLab.init();return}
  if(window.farbound){
   prefs.audio=window.farbound.audio;saveSettings();initSound();mixSound()
  }
  FieldTools.restore()
  $('status').dataset.arrived=atHome()?'歡迎來到風渡城':prep()?'回到第 '+wave+' 區營地':'繼續旅程'
  $('status').hidden=true;paintField();last=performance.now();requestAnimationFrame(loop)
-}).catch(e=>{$('status').hidden=false;$('status').textContent='3D 場景載入失敗。請使用支援 WebGL 2 的瀏覽器。'+e.message;console.error(e)})
+}).catch(e=>{
+ const status=$(window.skillLab?'spellRoomMsg':'status')
+ status.hidden=false
+ status.textContent='3D 場景載入失敗。請使用支援 WebGL 2 的瀏覽器。'+e.message
+ console.error(e)
+})

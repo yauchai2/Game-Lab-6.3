@@ -27,33 +27,41 @@ function specialCast(s,scale,anchor,context,a){
   for(const m of nearest(p))if(m.k!==3&&dist(m,p)<=s.r)shove(m,p,20,.8)
   if(scale===1)focusGain(2)
  }else if(id==='G24'){
-  arrowRain(s,destination,s.v*scale,s.r)
+  arrowRain(s,destination,s.v*scale,s.r,true)
  }else if(['G21','G27'].includes(id)){
   if(!context.jump)context.jump={start:from,end:blinkSpot(hero,a,bound(a.range||188,8,188))}
   const {start,end}=context.jump
   if(scale===1){
    hero.inv=Math.max(hero.inv,.31)
    Object.assign(hero,end)
-   effect('fold',start.x,start.y-43,.33,{tx:end.x,ty:end.y-43})
    if(id==='G27')focusGain()
+   else effect('fold',start.x,start.y-43,.33,{tx:end.x,ty:end.y-43})
   }
+  if(id==='G27')SpellStage.mirror.begin(start,end,a,scale)
   for(const [j,q] of [start,end].entries()){
    later(j*.18,()=>{
-    burst(s,q,s.r,s.v*scale,colour)
-    if(id==='G27')effect('spin',q.x,q.y-42,.28,{reach:s.r,color:colour,angle:Math.atan2(a.y,a.x)})
-    else effect('rune',q.x,q.y,.42,{r:s.r,color:colour})
+    if(id==='G27')SpellStage.mirror.cut(s,q,j,a,scale)
+    burst(s,q,s.r,s.v*scale,colour,id!=='G27')
+    if(id==='G21')effect('rune',q.x,q.y,.42,{r:s.r,color:colour})
    })
   }
  }else return false
  return true
 }
-function arrowRain(s,p,power,r){
- const target=loc(p),color=magicColors[s.i.id]
+function arrowRain(s,p,power,r,gale=false){
+ const target=loc(p),color=magicColors[s.i.id],flight=.29
+ if(gale)SpellStage.area.loose(target)
  for(let j=0;j<3;j++){
-  later(.148*j,()=>effect('rain',target.x,target.y,.36,{r,color,offset:j*PI*.48}))
-  later(.148*j+.29,()=>{
-   burst(s,target,r,power,color)
-   strikeScene(target,{x:1,y:0},r,PI);sound('release-shortbow',target.x)
+  let arrows
+  later(.148*j,()=>{
+   if(gale)arrows=SpellStage.area.rain(target,r,j,flight)
+   else effect('rain',target.x,target.y,.36,{r,color,offset:j*PI*.48})
+  })
+  later(.148*j+flight,()=>{
+   burst(s,target,r,power,color,!gale)
+   strikeScene(target,{x:1,y:0},r,PI)
+   if(gale)SpellStage.area.gust(target,r,j,arrows)
+   else sound('release-shortbow',target.x)
   })
  }
 }

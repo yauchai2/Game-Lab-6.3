@@ -305,7 +305,7 @@ function compassPath(){
 function updateBearing(){
  const p=toMetres(hero),path=compassPath()
  const via=path.steer(p.x,p.z,6.8),site=currentDetour()
- leg.guide={...via,site,meters:Math.max(1,Math.round(path.length(p.x,p.z)))}
+ leg.guide={...via,site,route:path.path,meters:Math.max(1,Math.round(path.length(p.x,p.z)))}
 }
 function journeyStep(dt){
  const p=toMetres(hero),zone=destination()
