@@ -41,6 +41,7 @@ def title_screen(page, publish=None):
         data=file.read_bytes()
         urls[file.stem]=publish('title_'+file.stem,'png',data) if publish else 'data:image/png;base64,'+base64.b64encode(data).decode()
     script=(folder/'screen.js').read_text().replace('/*TITLE_ASSETS*/{}',json.dumps(urls))
+    script=script.replace('/*SAVE_SLOT*/',(base/'save-slot.js').read_text())
     css=(folder/'screen.css').read_text()
     return page.replace('</head>','<style>'+css+'</style></head>').replace('</main>','</main><script>'+script+'</script>',1)
 
@@ -95,4 +96,3 @@ if __name__=='__main__':
         release('plan.html',opts.out/'Wanderers-Atlas.html',True)
     if (base/'guide/index.html').is_file():
         codex(opts.out/'Wanderers-Codex.html')
-

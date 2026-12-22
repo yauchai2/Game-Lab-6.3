@@ -101,12 +101,20 @@ const pw=require('playwright'),assert=require('node:assert/strict')
   await p.keyboard.down('Shift')
   await key('1')
   await p.waitForSelector('#gearHint:visible')
-  await check("!bought&&document.querySelector('#gearHint svg')&&document.activeElement.dataset.loot==='0'")
+  // The first starter drop can be footwear. Verify the selected piece,
+  // not a stray trajectory belonging to the spell under the pointer.
+  await check(`!bought&&document.activeElement.dataset.loot==='0'&&
+   $('gearHint').textContent.includes(nameOf(TrailUI.plan(0).i))&&
+   $('gearHint').textContent.includes(Pouch.detailsText(TrailUI.plan(0).i))`)
   await key('Enter')
   await check('bought&&flourishRank()===1&&!leg.active&&atCamp()')
   await key('z')
   await check('!bought&&flourishRank()===0')
   await key('2')
+  await p.waitForSelector('#gearHint:visible')
+  await check(`!bought&&document.activeElement.dataset.loot==='1'&&
+   skill(TrailUI.plan(1).i)&&$('gearHint').textContent.includes(nameOf(TrailUI.plan(1).i))&&
+   $('gearHint').querySelector('svg')`)
   await key('Enter')
   await check("bought===offers[1]&&flourishRank()===1&&Stride.held()")
   await key('b')

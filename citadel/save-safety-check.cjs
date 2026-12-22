@@ -29,8 +29,12 @@ const url=require('node:url').pathToFileURL(__dirname+'/index.html').href
   assert.ok(await evalGame("profile.wallet===44&&saveOK&&localStorage.getItem(storageKey+'.damaged')==='{lost'"),'restore checkpoint')
   const other=await ctx.newPage()
   await open(other)
-  await other.evaluate('profile.wallet=95;saveGame()')
-  assert.ok(await evalGame('profile.wallet=12;saveGame();!saveOK&&JSON.parse(localStorage.getItem(storageKey)).profile.wallet===95'),'stale tab')
+  assert.ok(await other.evaluate('profile.wallet=95;saveGame();saveOK&&JSON.parse(localStorage.getItem(storageKey)).profile.wallet===95'),'active tab save')
+  // Storage events cross renderer processes asynchronously. Verify that
+  // the other write is visible before making an explicitly stale save.
+  await p.waitForFunction(()=>JSON.parse(localStorage.getItem(storageKey)).profile.wallet===95,null,{polling:25,timeout:10000})
+  assert.ok(await evalGame('profile.wallet=12;saveGame();!saveOK&&Checkpoints.reason.includes("另一分頁")&&JSON.parse(localStorage.getItem(storageKey)).profile.wallet===95'),'stale tab')
+  assert.equal(await other.evaluate('JSON.parse(localStorage.getItem(storageKey)).profile.wallet'),95)
   await other.close()
   await open(p)
   assert.ok(await evalGame(`(()=>{

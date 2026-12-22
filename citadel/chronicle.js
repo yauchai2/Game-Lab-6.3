@@ -3,7 +3,7 @@
 // this log is evidence about the same hits, never a second damage source.
 const Chronicle=(()=>{
  const index=new Map([...gearPairs,...skillPairs,...supportPairs,...cutPairs].map(p=>[p.key,p]))
- const product=new Map([...index.values()].filter(p=>p.out).map(p=>[p.out,p.key]))
+ const product=new Map([...index.values()].filter(p=>p.out&&!p.stance).map(p=>[p.out,p.key]))
  const slot=()=>slotId(job,run.stance)
  const windowFor=rule=>guildBonds.some(b=>b.key===rule.key)
  const condition=rule=>windowFor(rule)?'4 秒內交替施放兩招':rule.effect
@@ -11,7 +11,7 @@ const Chronicle=(()=>{
   const entries=(o,n,ok)=>o==null||typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length<=n&&Object.entries(o).every(ok)
   return entries(p.targets15,15,([k,key])=>{
    const [role,n]=k.split('.')
-   return k===role+'.'+n&&Object.hasOwn(guild,role)&&/^[0-2]$/.test(n)&&index.has(key)&&usableRule(index.get(key),role)
+   return k===role+'.'+n&&Object.hasOwn(guild,role)&&/^[0-2]$/.test(n)&&index.has(key)&&usableRule(index.get(key),role,Number(n),true)
   })&&entries(p.discover15,index.size,([k,a])=>index.has(k)&&a&&[a.parts,a.made,a.used].every(v=>Number.isInteger(v)&&v>=0)&&a.parts<=3&&
     (a.first==null||a.used>0&&Number.isInteger(a.first.c)&&a.first.c>=0&&a.first.c<5&&Number.isInteger(a.first.w)&&a.first.w>0))
  }
@@ -35,7 +35,9 @@ const Chronicle=(()=>{
  function begin(){
   if(!Techniques.enabled()||lab||trial)return
   const t=stageStats.technique,art=hero.steps15.plan,id=handPiece()?.id
-  t.gear=id;t.hint=art.tip;t.rank=flourishRank()
+  t.gear=id
+  if(handPiece()?.recipe16)t.recipe16=handPiece().recipe16
+  t.hint=art.tip;t.rank=flourishRank()
   t.item=inventory.find(i=>i.uid===art.from)?.id
   t.matches={};t.brews=0;t.overallExcess=0
   hero.steps15.seen=[...new Set([...owned().flatMap(i=>[i.id,i.extra,i.cut]),...(wave>1?offers:[])].filter(Boolean))]
@@ -47,11 +49,11 @@ const Chronicle=(()=>{
    for(const it of inventory){
     if(it.extra&&supports(it,s.i))s.built15.push(pairKey(it.id,it.extra))
    }
-   for(const o of s.equipment)if(product.has(o.id))s.built15.push(product.get(o.id))
+   for(const o of s.equipment)if(product.has(o.id))s.built15.push(o.recipe16||product.get(o.id))
    if(product.has(s.i.cut))s.built15.push(product.get(s.i.cut))
    for(const k of s.built15)add(k)
   }
-  if(product.has(id))add(product.get(id))
+  if(product.has(id))add(t.recipe16||product.get(id))
  }
  function add(key){
   const t=stageStats.technique
@@ -72,7 +74,7 @@ const Chronicle=(()=>{
   t.overallExcess+=Math.max(0,over)
   if(s?.i){s.hits15=(s.hits15||0)+1;s.firstHit15??=elapsedFight}
   if(e?.main&&!e.copy&&!e.gear15&&product.has(t.gear)){
-   e.gear15=true;observe(product.get(t.gear))
+   e.gear15=true;observe(t.recipe16||product.get(t.gear))
   }
  }
  function record(){
@@ -154,6 +156,7 @@ const Chronicle=(()=>{
   const held=profile.targets15?.[slot()]
   const known=rows.filter(r=>all[r.key]?.parts)
   node('h3',page,discipline().name+' · 試過 '+known.filter(r=>all[r.key].used).length+' 組')
+  Retrace.show(page)
   textLine(page,'只追一組，同架式下趟生效。欠件能放入時，首次一半機會，再次必出。')
   if(!known.length)textLine(page,'帶一件武器或技能去冒險，回來翻開第一頁。')
   const get=r=>all[r.key]||{}
@@ -203,6 +206,10 @@ const Chronicle=(()=>{
    node('b',row,title);node('small',row,summary)
    textLine(q,detail)
   }
+  const chase=r.pursuit
+  if(chase?.go&&Object.hasOwn(Scout.patterns,chase.id))
+   evidence(chase.id,Pursuit.gearName(chase.id),Retrace.outcome(chase),
+    '先拿'+Pursuit.gearName(chase.taken)+' · '+(chase.shots?'飛射或施放 '+chase.shots+' 次 · 命中 '+chase.hits+' 次':'斥候未出招'))
   if(t.rank){
    const extra=t.form!=='base'&&t.form!=='moon'
    const n=extra?t.hits:t.standardHits,first=extra?t.first:t.firstStandard

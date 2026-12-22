@@ -10,7 +10,7 @@ const Adventure8=(()=>{
  const dice=lane=>rng(journey.seed,wave,lane)
  const choice=(arr,f)=>arr[Math.floor(f()*arr.length)]
  function routes(){
-  return !lab&&!trial&&journey.chapter>0&&wave>1&&wave<=Dungeons.size()&&!isBoss()&&wave%2===0
+  return !lab&&!trial&&journey.chapter>0&&wave>1&&wave<=Dungeons.size()&&!isBoss()&&wave%2===0&&!Pursuit.invite()
  }
  function select(n){
   if(!routes()||phase!=='shop'||drag||modal||![0,1].includes(n))return
@@ -47,7 +47,7 @@ const Adventure8=(()=>{
   }
   run.fork=0
   run.lastShelves=[...(run.lastShelves||[]),...(wave>1?[Techniques.enabled()?[...offers]:offers.filter(id=>id!==bought)]:[])].slice(-2)
-  delete run.lock
+  delete run.lock;delete run.return16
  }
  function enemy(){
   const a=state()
@@ -277,7 +277,7 @@ const Wilds=(()=>{
    const p=d.put(key,100,90)
    p.spin='gift';p.hidden=true;return p
   })
-  d.range15=Array.from({length:2},()=>{
+  d.range15=Array.from({length:3},()=>{
    const p=d.put('strawTarget',100,90)
    p.spin='gift';p.hidden=true
    return p

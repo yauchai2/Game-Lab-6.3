@@ -114,8 +114,9 @@ function spawnEnemy(boss=false,px,py,greeter=false,forcedType=null){
   if(!enemy.elite){enemy.elite=true;enemy.hp=enemy.max=Math.round(enemy.max*1.55)}
  }
  if(boss&&wave>=8)enemy.cast=run.oath11===2?.2:.65
+ if(stageStats.pursuit)Scout.enlist(enemy)
  const pause=Math.min(5,landings.filter(a=>a.age<=0).length)*.057
- landings.push({enemy,age:-pause,warning:boss?.68:.36,show:boss?.46:.297})
+ landings.push({enemy,age:-pause,warning:boss?.68:enemy.carrier?.21:.36,show:boss?.46:enemy.carrier?.447:.297})
  remaining--
 }
 // Entry clock belongs to the simulation, so pausing, reduced motion and a
@@ -124,6 +125,7 @@ function landEnemies(dt){
  for(let i=0;i<landings.length;){
   const a=landings[i],m=a.enemy
   a.age+=dt
+  if(a.enemy.carrier)Scout.landing(a,dt)
   if(a.age<a.warning+a.show){i++;continue}
   landings.splice(i,1)
   m.cool=Math.max(m.cool,.46)
@@ -243,6 +245,7 @@ function endless(){
 }
 function hit(m,value,color='#ffb32a',slow=0,s=null,source=profession().utility[anim?.id==='E07'?0:anim?.id==='D08'?1:2],event=null){
  if(m.hp<=0)return
+ if(m.carrier&&['smoke','ward'].includes(leg?.trap16?.kind)&&dist(m,leg.trap16)<leg.trap16.r)value*=.68
  if(event?.main&&hero.riposteUntil>elapsedFight){
   hero.riposteUntil=0;value*=1.32
   if(prefs.motion)hitPause=Math.max(hitPause,.055)
@@ -318,6 +321,11 @@ function hit(m,value,color='#ffb32a',slow=0,s=null,source=profession().utility[a
  effect('text',m.x+Math.random()*14-7+(closeHits%2?13:-7),y-16-(closeHits%3)*19,.66,{str:String(Math.round(value)),target:m.uid,color,emphasis})
  sparkle(m.x,y,color,emphasis?4:2)
  if(m.hp<=0){
+  if(m.carrier&&stageStats.pursuit){
+   const s=stageStats.pursuit
+   s.down=elapsedFight
+   if(!s.shots&&s.tell&&!s.counter)s.counter='出手前擊退'
+  }
   Crossing.finish(m)
   Schools.death(m)
   stageStats.kills++;run.kills++
@@ -506,6 +514,7 @@ function updateEnemy(m,dt){
   if(m.frozen>0){m.frozen=0;Crossing.posture(m,.5)}
   if(m.stun>0&&!(m.open15>elapsedFight||m.rest15>elapsedFight))m.stun=0
  }
+ if(m.carrier&&Scout.tick(m,dt))return
  if(m.preview&&!m.wind&&!m.charge&&m.stun<=0&&m.frozen<=0&&dist(m,h)<365&&clearShot(m,h)){
   m.preview=false
   Seasons.tell(m,true)
@@ -518,7 +527,11 @@ function updateEnemy(m,dt){
   }
   return
  }
- if(Crossing.guard(m,dt))return
+ if(Scout.foreground()&&!m.wind&&!m.charge&&!m.draw&&m.k!==3){
+  m.cool=Math.max(m.cool,.18)
+  m.cast=Math.max(m.cast,.26)
+ }
+ if(m.step16&&Vanguard.step(m,dt)||Crossing.guard(m,dt))return
  if(m.k===4){if(!leading(m,dt))hoverBee(m,dt);constrain(m);return}
  if(m.k===3&&!m.enraged&&m.hp<=m.max*.48){
   m.enraged=true;m.sprint=1;m.cast=Math.min(m.cast,wave>=8?.28:1.3)
@@ -617,6 +630,7 @@ function update(dt){
   }
  }
  updateSkills(dt)
+ if(stageStats.pursuit)Scout.ground(dt)
  if(!lab&&phase==='fight'){
   if(h.chill>0&&automatic('C04')&&active('C04'))activate('C04')
   if(automatic('C02')&&active('C02')&&elapsedFight>=(h.springUntil||0)&&skills.reduce((n,s)=>n+Math.max(0,s.cd),0)>=3){

@@ -214,10 +214,32 @@ window.Pouch=(()=>{
    return {C02:'按 Z · 所有技能冷卻縮短 1.5 秒',C03:'整備時食用 · 回復 30% 生命',C04:'按 X · 解除減速並免疫 3 秒'}[i.id].replace(/^按 [ZX]/,touchMode()||usingPad?'手動使用':'$&')
   return s
  }
+ // Field copy describes one visible action. Magnitudes, affixes, recipes and
+ // exact activation conditions stay on deliberate hover / hold and in the pack.
+ const actions={
+  G01:'向前擲出火球',G02:'在落點點起一圈火',G03:'冰箭命中，敵人減速',G04:'雷電躍向附近敵人',
+  G05:'旋風跟著你移動',G06:'瞄準落點，隕石稍後砸下',G07:'短暫護盾擋傷',G08:'回復附近友軍和自己的生命',
+  G09:'召喚芽靈助戰',G10:'召喚石衛助戰',G11:'水浪推開身旁敵人',G12:'冰霧跟身，緩住近敵',
+  G13:'飛盾彈向下一人，命中護身',G14:'站在聖印裡，擊中敵人獲得護盾',G15:'槍芒貫穿，推開小怪',
+  G16:'地裂交會處可連中',G17:'震暈身邊小怪，積聚怒火',G18:'飛輪折返，再穿一次敵陣',
+  G19:'寒晶緩敵，貼近可連中',G20:'把小怪拉向渦心',G21:'瞬移，兩端放電',G22:'穿過的敵人越多，箭越強',
+  G23:'網住踏入的小怪，打斷出招',G24:'在落點連下三陣箭雨',G25:'毒鏢命中後持續失血',
+  G26:'煙中減傷，拖慢追兵',G27:'瞬步穿敵，兩端斬擊',
+  C01:'危急時自動回復生命',C05:'擋一次致命傷',C06:'每區可多換一次戰利品',C07:'帶在身上，靠近寶箱開鎖',
+  T11:'換上月牙波，取代武器追擊'
+ }
+ function brief(i){
+  if(actions[i.id])return actions[i.id]
+  const first=detailsText(i).split('。')[0]
+  if(['C02','C03','C04'].includes(i.id))
+   return (automatic(i.id)?'自動':'手動')+({C02:'縮短技能冷卻',C03:'食用，回復生命',C04:'解除減速'})[i.id]
+  return first.length<=21?first:first.split('，')[0]
+ }
  function study(host,i,plan=null,showMix=true){
   const held=inside(i)
-  const piece=plan?.q?{...i,...plan.q}:i
-  const bag=held?inventory:plan?.q?[...inventory,piece]:[piece]
+  const q=plan?.q||plan?.edit?.q
+  const piece=q?{...i,...q}:i
+  const bag=held?inventory:q?[...(plan.edit?Packing.copyFor(plan.edit):inventory),piece]:[piece]
   const linked=plan?.link?.skillItem||support(i)&&held&&inventory.find(g=>skill(g)&&supports(i,g))
   const s=skill(piece)?stats(piece,bag):linked?stats(linked,bag):null
   const reward=!!plan
@@ -279,12 +301,15 @@ window.Pouch=(()=>{
    if(press){if(!press())return}
    else if(!b.matches(':hover')&&!inspecting(b))return
    source=b;b.setAttribute('aria-describedby',tip.id)
-   node('b',tip,nameOf(i)+' · '+where)
+   const grade=Weave.grades[i.rune11?.grade]
+   node('b',tip,[nameOf(i),grade,where].filter(Boolean).join(' · '))
    const desc=detailsText(i)
    if(desc)node('span',tip,desc)
    if(i.id==='C07')node('small',tip,'留在背包 · 走近上鎖寶箱時使用')
    else if(['C02','C03','C04'].includes(i.id))node('small',tip,automatic(i.id)?'已開啟自動使用':'手動使用')
-   if(!plan&&i.rune11)node('span',tip,Weave.desc(i.rune11))
+   if(i.rune11&&Weave.desc(i.rune11))node('small',tip,(i.rune11.grade===4?'刻印 · ':'')+Weave.desc(i.rune11))
+   if(plan?.edit)node('small',tip,Packing.describe(plan.edit))
+   if(plan&&Pursuit.other(i.id))node('small',tip,'追上斥候，下區四選一會有'+Pursuit.gearName(Pursuit.other(i.id)))
    if(i.mods||i.stamp)node('small',tip,i.mods?Foundry.lines(i):Relics.lines(i))
    study(tip,i,plan)
    tip.hidden=false
@@ -304,7 +329,7 @@ window.Pouch=(()=>{
    tip.style.top=bound(lateral?r.top-h-6:above?r.top-h-10:r.bottom+10,8,innerHeight-h-8)+'px'
    if(prefs.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
     tip.animate([{opacity:0,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:130})
-  },press?490:780)
+  },press?490:plan&&inspecting(b)&&!b.matches(':hover')?1400:780)
  }
  for(const event of ['blur','resize','scroll','pointerdown','keydown'])window.addEventListener(event,hideHint,true)
  function clearHover(){
@@ -373,6 +398,13 @@ window.Pouch=(()=>{
    const p=TrailUI.plan(offer)
    if(p.host)glow(p.host,'fitsHere')
    else if(p.q)glow(p.q,'fitsHere')
+   else if(p.edit){
+    glow({...p.i,...p.edit.q},'fitsHere')
+    for(const m of p.edit.move){
+     const o=byId(m.uid,inventory)
+     glow(o,'shiftFrom');glow({...o,...m},'shiftTo')
+    }
+   }
    if(p.link)glow(p.link.skillItem,'partner')
   }
   const op=button(cloth,'',toggle,'unfold')
@@ -426,12 +458,16 @@ window.Pouch=(()=>{
     if(q.quick)button(act,'當場用',()=>Finds.takeQuick(i),'accept')
     else if(q.host)button(act,'鑲入'+nameOf(q.host),()=>socketGem(i,q.host),'accept')
     else if(q.q)button(act,q.link?'拾取並連接':'拾取',()=>place(i,q.q),'accept')
-    else if(q.slot<0){
+    else if(q.edit){
+     textLine(host,Packing.describe(q.edit),'packProposal')
+     button(act,'整理並拾取',()=>Packing.commit(i,q.edit),'accept fitAndTake')
+     if(q.edit.other)button(act,(q.edit.other.move.length<q.edit.move.length?'少移一件':'另一排法')+' · '+Packing.describe(q.edit.other),()=>Packing.commit(i,q.edit.other))
+    }else if(q.slot<0){
      button(act,'改取'+db.M01.name+' ×1',()=>salvageReward(i),'accept salvageReward')
      textLine(host,'放不下 · 可整理背包，或把這件戰利品換成素材')
     }
     if(q.dual)button(act,'貼'+discipline().name,()=>place(i,q.alt.spot))
-    if(!marketRoll){
+    if(!marketRoll&&(!Pursuit.returned()||Pursuit.returned().slot===offer)){
      const keep=button(act,run.lock===offer?'取消保留':'保留這件',()=>Lodge.lock(offer))
      keep.ariaPressed=String(run.lock===offer);keep.className='pinLoot'
      keep.title='再搜尋時只留下這件'
@@ -445,7 +481,13 @@ window.Pouch=(()=>{
     }
     const hostGem=isCut(i)&&Adventure8.host(i.id)
     if(hostGem)button(act,'鑲入'+nameOf(hostGem),()=>socketGem(i,hostGem),'accept')
-    if(!inside(i)&&!hostGem)button(act,'放入背包',()=>autoPlace(i),'accept')
+    if(!inside(i)&&!hostGem){
+     const edit=!vacancy(i)&&Packing.plan(i)
+     if(edit){
+      textLine(host,Packing.describe(edit),'packProposal')
+      button(act,'整理並放入',()=>Packing.commit(i,edit),'accept fitAndTake')
+     }else button(act,'放入背包',()=>autoPlace(i),'accept')
+    }
     if(inside(i)&&Voyage.ready('craft')){
      const c=books.flatMap((_,k)=>findCrafts(k,i)).find(c=>!c.reason)
      if(c)button(act,'合成 '+craftName(c),()=>Paper.craft(c),'accept')
@@ -745,5 +787,5 @@ window.Pouch=(()=>{
  window.addEventListener('pointercancel',cancel)
  window.addEventListener('blur',cancel)
  window.addEventListener('resize',cancel)
- return {visible,owns,key,pad,sync,cancel,inspect,inspecting,detailsText,hideHint,sketch,get holdingPad(){return hold?.id===padMenu.id},note,highlight,dossier:()=>dossierBox?.isConnected&&visible()?dossierBox:null}
+ return {visible,owns,key,pad,sync,cancel,inspect,inspecting,detailsText,brief,hideHint,sketch,get holdingPad(){return hold?.id===padMenu.id},note,highlight,dossier:()=>dossierBox?.isConnected&&visible()?dossierBox:null}
 })()

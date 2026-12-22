@@ -4,6 +4,12 @@
 
 開發從 [協作入口](AGENTS.md) 開始，參閱 [目錄架構](docs/engineering/ARCHITECTURE.md)、[決定紀錄](docs/coordination/DECISIONS.md)、[介面契約](docs/coordination/INTERFACES.md)、[驗證](docs/testing/README.md) 與 [發布](docs/coordination/RELEASE-PLAN.md)。遊戲入口位於 citadel/index.html。尚未整合的遊戲修改不隨工程工具發布。
 
+## Beta 16 試玩
+
+[試玩橋頭](https://yauchai2.github.io/farbound/beta/?bridge=duel) · [玩法與驗收](docs/testing/BETA-16.md) · [整合交接](docs/handoffs/BETA-16.md)
+
+先選棘網，按 K 看它落在哪裏。拿起後可以直接出發，或循足印追那把短弓。遇上斥候時，往牠準備踏下的位置放網，再看下一批四件。重試時先拿弓，試把敵人引進網裏。橋頭練習用獨立存檔。
+
 ## Beta 15 試玩
 
 新旅程可試背包擺位。用遊俠長弓過第一區，拿分裂，點草靶試一次。把分裂從穿林箭移到只貼弓身的位置，再試一次。打到前排時，兩側箭會從敵人身上分開。舊 Beta 旅程可按原設定完成。

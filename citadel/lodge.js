@@ -2,6 +2,7 @@
 const Lodge=(()=>{
  function lock(j){
   if(bought||phase!=='shop'||modal||drag||marketRoll>=1)return
+  if(Pursuit.lock(j))return
   run.lock=j===run.lock?null:j
   for(const s of historyStack)s.run.lock=run.lock
   saveGame();sound('pick');renderUI()
@@ -157,7 +158,7 @@ const Lodge=(()=>{
   if(lab||trial)return
   const list=recent()
   FieldNotes.mark(win?"cleared":"defeat",{taken:stageStats.taken,choice:bought,cuts:inventory.map(o=>o.cut).filter(Boolean),offers:[...offers],movement:run.stance})
-  Road.record(win);Chronicle.record();score(win)
+  Road.record(win);Chronicle.record();score(win);Retrace.remember()
   const entry={v:9,school:Schools.at(),job,stance:run.stance,seed:journey.seed,c:journey.chapter,w:wave,win,
    played15:Chronicle.note(stageStats,true),total:Math.round(run.seconds+(win?0:elapsedFight)),seconds:Math.round(elapsedFight),taken:stageStats.taken,
    casts:skills.reduce((n,s)=>n+s.casts,0),cuts:inventory.map(i=>i.cut).filter(Boolean),
@@ -288,7 +289,9 @@ const Lodge=(()=>{
   Voyage.set(k,+s);prefs.selectedChapter=+c
   home=false;pausedJourney=null;nextSeed=+value;reset(false,+s)
   run.seed=Number(value)>>>0;run.challenge15=m[0]
-  syncWorld();start()
+  syncWorld()
+  if((bridge16||echo16)&&Retrace.resume())return
+  start()
   say('同路挑戰 · 基礎旅裝 · 獨立存檔')
  }
  // Same problem, separate scorecard. Stored only under the challenge
@@ -299,7 +302,7 @@ const Lodge=(()=>{
  function exitChallenge(){
   if(!challenge8)return
   const target=new URL(location.href)
-  target.searchParams.delete('challenge')
+  target.searchParams.delete('challenge');target.searchParams.delete('bridge');target.searchParams.delete('echo')
   location.assign(target.href)
  }
  function best(){

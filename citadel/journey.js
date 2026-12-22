@@ -159,8 +159,10 @@ function campAfterWave(won){
  journey.marks=[];journey.burns=[];journey.imprint=true
  leg.active=leg.danger=false;leg.focus=0
  if(won){
-  prefs.crowns|=1<<journey.chapter
-  saveSettings()
+  if(!Lodge.isolated()){
+   prefs.crowns|=1<<journey.chapter
+   saveSettings()
+  }
  }else{
   buildSites()
   if(phase==='shop')bagOpen=true
@@ -240,15 +242,19 @@ function spawnPoint(boss=false){
 function enterClearing(){
  if(leg.active)return
  leg.follow=false;leg.active=true;leg.closedAt=elapsedFight
+ Pursuit.enter()
  if(hero.resist15){hero.chill=0;hero.immune=Math.max(3,hero.immune);hero.resist15=false}
  for(const m of [...mobs,...landings.map(a=>a.enemy)])Dungeons.boundary(m)
  journey.pin=null
  if(!Crossing.gateway()){
   if(bossWave&&remaining>0)spawnEnemy(true)
   const front=Math.min(remaining,FirstSteps.opening()?2:4+Math.floor(Math.min(12,wave)/3))
+  const base=landings.length
   for(let i=0;i<front;i++)spawnEnemy()
+  if(!bossWave&&Pursuit.enabled())Vanguard.place(landings.slice(base))
   spawn=1.13
  }
+ if(stageStats.pursuit?.go)stageStats.pursuit.front=enemyIndex
  if(!lab){
   if(!journey.seen.includes(destination().i))journey.seen.push(destination().i)
   const name=destination().name
@@ -277,7 +283,7 @@ function beginLeg(){
  leg={active:false,danger:false,scouted:false,hold:0,interval:0,focus:0,track:0,start:toMetres(hero),isBoss:false,scoutDelay:FirstSteps.opening()?1.38:wave===1?.27:.04}
  journey.next=journey.walkTo=null
  walkmap.way.find(p.x,p.z)
- Crossroads.prepare();Hollows.prepare()
+ Crossroads.prepare();Hollows.prepare();TrailSigns.prepare()
  walkmap.hunt.find(hero.x/METRE,hero.y/METRE)
  if(lab||wave===Dungeons.size()+1){
   const start=walkmap.push(p.x-4.1,p.z+2.69)
@@ -304,6 +310,7 @@ function updateBearing(){
 function journeyStep(dt){
  const p=toMetres(hero),zone=destination()
  if(leg.options15)Crossroads.cross(p)
+ if(leg.print16)TrailSigns.step(p)
  if((leg.interval-=dt)<=0){
   leg.interval=.167
   walkmap.hunt.find(p.x,p.z)
@@ -421,7 +428,7 @@ const Dungeons=(()=>{
   if(won&&Village.has(3))report.gold+=12
   profile.wallet=(profile.wallet||0)+report.gold
   gold=profile.wallet
-  if(!won)return
+  if(!won||Lodge.isolated())return
   const c=journey.chapter,r=journey.route,first=!(profile.completed&1<<c)
   profile.completed=(profile.completed||0)|1<<c
   profile.medals??={}

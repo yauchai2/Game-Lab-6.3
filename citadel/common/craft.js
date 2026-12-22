@@ -7,6 +7,12 @@ const gearPairs=[
  ['W19','W26','W25'],['W07','W26','W31'],['W07','W19','W30'],
  ['W02','W13','W17'],['W13','W15','W32'],['W02','W15','W21']
 ].map(([a,b,out])=>({a,b,out,name:db[out].name,key:pairKey(a,b),effect:equipmentText({id:out,l:1})}))
+// Preserve the original key and output of every shared recipe. Only the
+// matching stance may use this second destination for the same two items.
+const direct16=[
+ ['fist','W11','W05','W33'],['orb','W01','W16','W23'],['shortbow','W26','W19','W30']
+].map(([stance,a,b,out])=>({a,b,out,stance,name:db[out].name,key:pairKey(a,b)+'@'+stance,effect:equipmentText({id:out,l:1})}))
+gearPairs.push(...direct16)
 const supportPairs=[
  ['S01','S02','散射連鎖'],['S03','S04','疾速增幅'],['S05','S06','永續領域'],
  ['S07','S11','霜之迴響'],['S08','S12','共生共鳴'],['S09','S10','守護滋養']
@@ -112,6 +118,7 @@ function performCraft(e){
  else if(e.tab===1||e.tab===4){
   inventory=inventory.filter(i=>i!==a&&i!==b)
   result=putCrafted({...make(e.rule.out),l:Math.max(a.l,b.l)},a)
+  if(e.rule.stance)result.recipe16=e.rule.key
  }else if(e.tab===2){
   inventory=inventory.filter(i=>i!==b)
   a.skin='';a.r=0;a.extra=b.id;a.combo=name

@@ -88,9 +88,14 @@ const Finds=(()=>{
    }
   }
   const id=discipline().id,gem=Techniques.book[id][0],lead=orderedSpells()[0]
+  const protect=[]
+  Pursuit.reserve(natural,out,protect)
   const wish=wishedId()
   let reserved=-1
-  if(natural&&wish&&free(wish)&&fits(wish)){
+  if(natural&&wish&&Pursuit.returned()?.item.id===wish){
+   run.wish15={id:wish,key:run.tracked,wave,miss:false}
+   reserved=run.lock
+  }else if(natural&&wish&&free(wish)&&fits(wish)){
    const prev=run.wish15
    if(prev?.wave!==wave||prev.id!==wish||prev.key!==run.tracked){
     const forced=prev?.key===run.tracked&&prev.id===wish&&prev.miss
@@ -98,6 +103,7 @@ const Finds=(()=>{
    }
    if(!run.wish15.miss){
     reserved='WAR'.includes(wish[0])?0:wish[0]==='G'?1:2
+    if(out[reserved])reserved=out.indexOf(null)
     out[reserved]=wish
    }else pool.splice(pool.indexOf(wish),1)
   }
@@ -109,9 +115,8 @@ const Finds=(()=>{
   const signature=fresh(profession().signature)
   const [, ,cut,aux]=Schools.info()
   const direction=run.encounter?.path?kind('W'):kind('GS')
-  const protect=[]
   if(natural&&run.hunt9){
-   const j=out[0]?3:0
+   const j=[0,3,1,2].find(k=>!out[k])
    fill(j,kind(run.hunt9))
    if(out[j]?.[0]===run.hunt9)protect.push(j)
    delete run.hunt9
@@ -148,12 +153,15 @@ const Finds=(()=>{
    fill(j,pool)
    if(!out[j])out[j]=choose(pool.filter(free))
   }
+  if(reserved>=0)protect.push(reserved)
+  Pursuit.offerPair(out,protect,pool)
   // A completely full bag still has two distinct actions. These one-shot
   // supplies are consumed explicitly on the field. Never discard an owner.
-  const actions=()=>new Set(out.filter(v=>v&&fits(v)).map(purpose))
+  const useful=v=>fits(v)||Pursuit.invite()?.pair.includes(v)
+  const actions=()=>new Set(out.filter(v=>v&&useful(v)).map(purpose))
   for(const item of Object.keys(quick)){
    if(actions().size>=2||out.includes(item))continue
-   const slot=out.findIndex((v,j)=>j!==pinned&&j!==reserved&&!protect.includes(j)&&(!fits(v)||out.some((w,k)=>k!==j&&purpose(w)===purpose(v))))
+   const slot=out.findIndex((v,j)=>j!==pinned&&j!==reserved&&!protect.includes(j)&&(!useful(v)||out.some((w,k)=>k!==j&&purpose(w)===purpose(v))))
    if(slot>=0)out[slot]=item
   }
   offers=out;run.shelf=[...out]

@@ -65,25 +65,33 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   console.log('PASS spread, finisher, charge, pierce, return and tempo')
   const result=await ev(`(()=>{
    const results=[]
-   prefs.audio=false;profile.completed=31;profile.clears=30
+   prefs.audio=false;prefs.motion=false
+   const key=code=>TrailUI.key(new KeyboardEvent("keydown",{code}))
    for(let chapter=0;chapter<5;chapter++){
-    home=true;prefs.selectedChapter=chapter;reset(false);start()
+    // On seed 4 the first weapon after clearing area 6 needs a safe shift.
+    // Use the player's pickup path, including the review for lossy edits.
+    profile=blankSky();profile.completed=31;profile.clears=30
+    home=false;prefs.selectedChapter=chapter;reset(false);journey.seed=chapter+1;start()
     for(let j=1;j<Dungeons.size();j++){
      const q=destination()
      Object.assign(hero,toGame(walkmap.push(q.x,q.z)))
      finishWave()
      if(phase==='blessing')chooseBoon(run.choices[0])
-     chooseShop(0);autoPlace(storeItem);bagOpen=false;resetChoice()
-     if(flourishRank()!==j)throw Error('Unexpected reward rank at '+chapter+'/'+j)
-     start();leg.follow=true
+     const first=offers[0],edit=TrailUI.plan(0).edit
+     key('Digit1');key('Enter')
+     if(edit&&!edit.kept)document.querySelector('.fitAndTake')?.click()
+     if(bought!==first||flourishRank()!==j)throw Error('Unexpected reward '+first+' at '+chapter+'/'+j)
+     if(chapter===3&&j===6&&(!edit?.kept||!inventory.some(i=>i.id===first)))throw Error('Expected safe repack at 3/6')
+     key('Enter')
+     if(phase!=='fight'||!leg.follow)throw Error('Could not follow the road at '+chapter+'/'+j)
      let ticks=0
      while(!leg.active&&ticks++<1350){advance(1/30);moveHero(1/30);journeyStep(1/30)}
-     results.push([chapter,j,ticks,leg.active])
+     results.push([chapter,j,ticks,leg.active,edit?.move.length||0])
     }
    }
    return results
   })()`)
-  console.log('paths',result.length,'failed',result.filter(a=>!a[3]))
+  console.log('paths',result.length,'failed',result.filter(a=>!a[3]),'repacked',result.filter(a=>a[4]))
   assert.ok(result.length===31&&result.every(a=>a[3]))
   assert.deepEqual(errors,[])
  }finally{await browser.close()}

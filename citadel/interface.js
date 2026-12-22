@@ -487,7 +487,8 @@ function renderFinish(){
   }else node('b',row,report?.converted?'已換成 '+report.converted+' 琥珀':'下次取得收藏的機率提升')
  }else if(Retry.valid(run.fellTo?.drill))node('small',content,run.fellTo.drill.hint)
  else if(back)node('small',content,'可回到本區開戰前，每趟一次。')
- if(win&&Chronicle.note(report,true))node('small',content,Chronicle.note(report,true),'playResult')
+ const highlight=win&&(Retrace.invitation()||Chronicle.note(report,true))
+ if(highlight)node('small',content,highlight,'playResult')
  const ft=node('footer',content)
  button(ft,'戰報',()=>openModal('stats'),'teal')
  if(Lodge.isolated()){

@@ -287,7 +287,7 @@ function roll(){
 function resetBag(n=Voyage.stance(),resumeJourney=true){
  nextId=1
  materials={M01:0,M02:1,M03:0,M04:0}
- perks=[];run={rules15:1,radiance:0,kills:0,seconds:0,revived:false,crafts:0,damage:0,record:[],choices:[],cleared:0}
+ perks=[];run={rules15:1,...(typeof classic16!=='undefined'&&classic16?{}:{rules16:1}),radiance:0,kills:0,seconds:0,revived:false,crafts:0,damage:0,record:[],choices:[],cleared:0}
  historyStack=[];marketRoll=0;report=null;bought=null;originalDeals=false
  selected=offer=storeItem=drag=null;Voyage.plant(n)
  if(resumeJourney)Chronicle.resume()

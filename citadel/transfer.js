@@ -125,6 +125,7 @@ function checkPreparation(s,p){
    r.radiance>5||r.wounds!=null&&!num(r.wounds)||!list(r.record,20,log)||!list(r.choices,0,()=>false)||
    s.report!==null&&!log(s.report)||r.order!=null&&!list(r.order,56,nat)||
    r.tracked!=null&&!(typeof r.tracked==='string'&&(/^[GSWAR]\d\d\+[GSWAR]\d\d$/.test(r.tracked)||
+    r.rules16===1&&direct16.some(recipe=>recipe.key===r.tracked&&usableRule(recipe,s.job,r.stance,true))||
     r.tracked.startsWith('path/')&&own(paths,r.tracked.slice(5)))))return null
   return validate({...s,profile:p})
 }
