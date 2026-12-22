@@ -1,17 +1,38 @@
 'use strict'
-// Keep navigation inside the scene. The livery of the bell court carries
-// through the landscape as wind-blown leaves, never as a follower or HUD pin.
+// A continuous stream of ground lights follows the route.
 const Waywind=(()=>{
- const T=THREE
- let spray,target=null,fade=0,hot=false,time=0
- const dots=[]
+ const T=THREE,capacity=96,dots=[]
+ let spray,target,trail,hot=false
  function scatter(w){
-  const b=new Sculpt.Form(420)
-  // A dark underside keeps the leaf readable on pale sand and snow.
-  b.leaf(0,-.028,-.34,0,.73,.219,.13,.05,'aa5418',0,.27,6)
-  b.leaf(0,0,-.33,0,.71,.202,.134,.065,(t,j)=>j===0?'fff7b4':j<0?'f79c10':'ffdd31',0,.27,6)
-  b.rod([0,-.016,-.42],[0,.13,.07],.023,'914611',5,.009)
-  const mesh=batch(w,b,'flowersFall',12)
+  const g=new T.BufferGeometry()
+  for(const key of ['position','glint'])g.setAttribute(key,new T.BufferAttribute(new Float32Array(capacity*3),3).setUsage(T.DynamicDrawUsage))
+  const material=new T.ShaderMaterial({
+   transparent:true,depthWrite:false,
+   uniforms:{diameter:{value:1}},
+   vertexShader:`
+    attribute vec3 glint;
+    uniform float diameter;
+    varying vec2 light;
+    void main(){
+     light=glint.yz;
+     gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+     gl_PointSize=diameter*glint.x;
+    }`,
+   fragmentShader:`
+    varying vec2 light;
+    void main(){
+     vec2 p=abs(gl_PointCoord*2.-1.);
+     float r=dot(p,p);
+     float core=exp(-46.*r);
+     float rays=light.y*exp(-6.*r-125.*p.x*p.y);
+     float glow=exp(-5.*r);
+     vec3 tint=mix(vec3(1.,.73,.24),vec3(1.,1.,.86),min(1.,core*2.5+glow*.42+rays));
+     gl_FragColor=vec4(tint,light.x*min(1.,core*1.35+.44*glow+.58*rays));
+    }`
+  })
+  const mesh=new T.Points(g,material)
+  mesh.name='waylights';mesh.frustumCulled=false;mesh.renderOrder=4
+  w.scene.add(mesh)
   return mesh
  }
  function batch(w,b,id,n){
@@ -25,43 +46,104 @@ const Waywind=(()=>{
   w.scene.add(m)
   return m
  }
- function paint(w,q,dt){
-  if(!w?.data)return
-  dots.length=0
-  if(spray?.parent!==w.scene){spray=target=null;fade=0;hot=false}
-  if(!spray&&!q)return
-  spray??=scatter(w)
-  if(!modal)time+=dt
-  const moving=prefs.motion&&!modal
-  if(q&&q.mode!=='gate')target=q
-  else q=null
-  fade=moving?bound(fade+dt*(q?5:-6),0,1):Number(!!q)
-  spray.visible=!!(fade&&target)
-  if(!spray.visible){hot=false;target=null;return}
-  const p=target.origin,next=target.point
-  const dx=next.x-p.x,dz=next.z-p.z,span=Math.hypot(dx,dz)||.01
-  const x=dx/span,z=dz/span,angle=Math.atan2(x,z),len=Math.min(span,6.7)
-  const quiet=!target.waiting&&!hot&&target.mode==='road'
-  const n=Math.min(11,Math.max(3,Math.ceil(len*1.52)))
-  const colors=spray.geometry.getAttribute('variety')
-  const letter=target.mode==='letter'||target.site
-  const start=Math.min(.95,len*.35)
-  spray.count=0
-  for(let i=0;i<n;i++){
-   const u=(i/n+(moving?time*.49:.5/n))%1
-   const crest=Math.sin(u*PI),r=start+(len-start)*u
-   const t=moving?time*4:0
-   const sideways=(.09+.12*crest)*Math.sin(r*3.5+t*.56+i)
-   const xx=p.x+r*x+sideways*z,zz=p.z+r*z-sideways*x
-   const h=.19+crest*(.45+.23*Math.sin(t+i*2.4))
-   const size=fade*(.34+.66*crest)*(hot?1.43:quiet?.9:1.16)*Math.min(1,span)
-   const m=Sculpt.transform(xx,w.data.height(xx,zz)+h,zz,angle+.22*Math.sin(i+t),-.07,.61*Math.sin(t+i),size)
-   spray.setMatrixAt(i,m)
-   colors.setXYZ(i,letter?.42:1.18,hot?1.43:1.12,letter?2.1:hot?1.48:1)
-   spray.count++
-   if(q&&fade>.22)dots.push(w.project(xx,zz,h))
+ function smooth(t){
+  t=bound(t,0,1)
+  return t*t*(3-2*t)
+ }
+ // Capture the walkable route once. Camera and hero motion can change which
+ // stretch is lit, but never the coordinates of an individual drifting light.
+ function trace(q){
+  const p=q.origin,raw=q.route?.(p.x,p.z)
+  const nodes=raw?.length>1?raw:[p,q.point],segments=[]
+  let len=0,x=nodes[0].x,z=nodes[0].z
+  for(let i=1;i<nodes.length;i++){
+   const b=nodes[i],c=nodes[i+1]||b
+   // Round the half-metre grid corners without cutting across river banks.
+   const bx=i===nodes.length-1?b.x:(nodes[i-1].x+2*b.x+c.x)/4
+   const bz=i===nodes.length-1?b.z:(nodes[i-1].z+2*b.z+c.z)/4
+   const d=Math.hypot(bx-x,bz-z)
+   if(d<.001)continue
+   segments.push({x,z,dx:(bx-x)/d,dz:(bz-z)/d,start:len,d})
+   len+=d;x=bx;z=bz
   }
-  spray.instanceMatrix.needsUpdate=colors.needsUpdate=true
+  return {segments,len,age:0,fade:1,focus:0}
+ }
+ function locate(a,p){
+  let nearest=Infinity,along=0
+  for(const s of a.segments){
+   const x=p.x-s.x,z=p.z-s.z,u=bound(x*s.dx+z*s.dz,0,s.d)
+   const dist=(x-u*s.dx)**2+(z-u*s.dz)**2
+   if(dist<nearest){nearest=dist;along=s.start+u}
+  }
+  a.focus=along
+  return nearest
+ }
+ function paint(w,q,dt){
+  dots.length=0
+  if(spray?.parent!==w?.scene){spray=trail=null;hot=false}
+  if(!w?.data)return
+  const active=q&&q.mode!=='gate',moving=prefs.motion
+  if(!active){
+   hot=false
+   if(!trail)return
+   trail.fade-=dt/.55
+   if(!moving||modal||trail.fade<=0){
+    spray.visible=false
+    target=trail=null
+    return
+   }
+  }else{
+   spray??=scatter(w)
+   // Reroute only for a changed objective or a substantial departure.
+   if(!trail||target.mode!==q.mode||target.route!==q.route||target.site!==q.site||
+      target.goal!==q.goal||!trail.len||locate(trail,q.origin)>36){
+    hot=false
+    trail=trace(q)
+   }
+   target=q
+   trail.fade=Math.min(1,trail.fade+dt/.32)
+  }
+  const a=trail
+  if(!a.len){spray.visible=false;return}
+  if(!modal&&moving)a.age+=dt
+  const g=spray.geometry,pos=g.attributes.position,light=g.attributes.glint
+  spray.material.uniforms.diameter.value=bound(w.units*.55,26,39)*w.gl.domElement.width/1200
+  const low=Math.max(0,a.focus-2.8),high=Math.min(a.len,a.focus+8.6)
+  const spacing=Math.min(.16,a.len/12),drift=Math.min(2.1,a.len*.42)
+  let count=0,j=0
+  // Each patch of ground emits on its own clock. Overlapping lifetimes give
+  // a continuous current while the leading edge of the light travels faster.
+  const first=spacing?Math.floor((low-drift)/spacing):0
+  for(let i=first;i*spacing<high&&count<capacity;i++){
+   const seed=i*13.71+7
+   const cycle=a.age/(3.45+.52*Math.sin(seed))+i*.618034
+   const u=moving?cycle-Math.floor(cycle):.5
+   const r=(i+.5+.44*Math.sin(seed*4.3))*spacing+drift*u
+   if(r<=low||r>=high)continue
+   const life=moving?smooth(u/.25)*smooth((1-u)/.39):1
+   const onset=moving?smooth((a.age+.28-.16*r-.13*Math.sin(seed))/.54):1
+   const edges=smooth(r/Math.min(1.9,a.len*.42))*smooth((a.len-r)/Math.min(1.7,a.len*.36))
+   const windowFade=smooth((r-a.focus+2.8)/2.2)*smooth((a.focus+8.6-r)/2.35)
+   const twinkle=Math.sin(seed+a.age*3.1)
+   const envelope=life*edges*windowFade*onset
+   const alpha=envelope*smooth(a.fade)*(hot?1:moving?.88+.12*twinkle:.82)
+   if(alpha<.008)continue
+   // Independent animation phases can move the next light back across a bend.
+   while(j>0&&r<a.segments[j].start)j--
+   while(j+1<a.segments.length&&r>a.segments[j].start+a.segments[j].d)j++
+   const s=a.segments[j],v=r-s.start
+   const side=Math.min(1,a.len*.44)*(.14*Math.sin(r*1.3)+.19*Math.sin(seed+u*2)+.09*Math.cos(seed*3))
+   const xx=s.x+v*s.dx+side*s.dz,zz=s.z+v*s.dz-side*s.dx
+   const h=.1+.05*Math.cos(seed*2)+.15*u+(moving?.038*twinkle:0)
+   pos.setXYZ(count,xx,w.data.height(xx,zz)+h,zz)
+   const size=(.94+.22*Math.cos(seed)+(moving?.07*twinkle:0))*(.63+.37*envelope)
+   light.setXYZ(count,size,alpha,i%7===3?1:0)
+   count++
+   if(active&&alpha>.14)dots.push(w.project(xx,zz,h))
+  }
+  g.setDrawRange(0,count)
+  spray.visible=count>0
+  pos.needsUpdate=light.needsUpdate=true
  }
  function hit(p){
   return !!p&&!!dots.length&&dots.some(a=>Math.hypot(a.x-p.x,a.y-p.y)<Math.max(20,world3D.units*.53))

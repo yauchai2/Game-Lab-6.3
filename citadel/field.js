@@ -9,6 +9,7 @@ function enemyModel(m,death=0){
  const k=actorId(m),wind=m.wind||m.draw||m.charge||(ScoutArt.charging(m)&&m.carrier)
  const d=wind?.aim||{x:hero.x-m.x,y:hero.y-m.y}
  const v=toMetres(m),t=m.stun>0?.08:0
+ SpellStage.elements.slide(m,v)
  const modifiers=[
   [1.014,1.016,.98],[1.04,1.1,1.04],[.95,1,1.12],[.96,1.035,1.13],[1.08,1,1.042]
  ][terrain.chapter]
@@ -16,7 +17,7 @@ function enemyModel(m,death=0){
  const brace=m.charge?.lesson&&!m.flow&&prefs.motion&&!death?Math.min(1,m.charge.t/.53):0
  const reaction=brace?{x:(response?.x||0)-d.x*.21*brace,z:(response?.z||0)-d.y*.21*brace,squash:.09*brace}:response
  return {...v,k,reaction,yaw:lean(d)+death*1.9,walk:m.walk||0,ready:!!wind||m.chant>0,
-  frozen:m.frozen>0,flash:m.flash>0,wet:m.wet>0||m.slow>0,ghost:death?1-death:0,
+  frozen:m.frozen>0,flash:m.flash>0,glint:m.response?.elemental,wet:m.wet>0||m.slow>0,ghost:death?1-death:0,
   danger:m.enraged?.41:wind?.28:0,hue:modifiers,
   scale:Players3D.size(terrain.chapter,k)*(m.elite?1.16:1)*(1-death*death*.77),flying:t+.58*Math.sin(PI*death)}
 }
@@ -45,6 +46,7 @@ function makeFrame(signals){
  for(let j=fx.length-1;j>=0;j--){
   const f=fx[j]
   if(f.type==='vanish')actors.push(enemyModel(f.body,f.t/f.life))
+  else if(f.type==='spark'&&SpellStage.spark(f.color))continue
   else if(!lit&&prefs.motion&&['contact','burst','thrust','slash','spark','spin','heavy','reverse','finisher'].includes(f.type)){
    lit=true
    const p=toMetres(f),col=typeof f.color==='string'&&/^#[a-f0-9]{6}$/i.test(f.color)?f.color:'#ffc066'
@@ -286,8 +288,10 @@ function paintField(){
  GroundMarks.render(world3D)
  FirstSteps.frame(world3D)
  LivingRim.frame(world3D)
+ SpellStage.prepare(world3D)
  world3D.render()
  ItemStage.render(world3D)
+ SpellStage.render(world3D)
  syncSites()
  Wilds.draw();Schools.draw();Crossroads.draw();Hollows.draw();Practice.draw();TrailSigns.paint()
  if(ended())return
@@ -339,7 +343,7 @@ function paintField(){
   shine(ctx,-8,-7,5+4*Math.sin(u*2),'#ffcc00')
  })
  for(const s of skills){
-  for(const z of s.zones)atObject(z.center,p=>paintZone(s,p,z.color,z.r))
+  if(!['G02','G05','G12'].includes(s.i.id))for(const z of s.zones)atObject(z.center,p=>paintZone(s,p,z.color,z.r))
   if(s.mine)atObject(s.mine.center,()=>paintSigil(s))
   if(s.zone?.center)atObject(s.zone.center,p=>paintZone(s,p,s.zone.color))
  }
@@ -349,9 +353,25 @@ function paintField(){
   shine(ctx,p.x+13,p.y-28,6+hero.bloom.life,'#a7ff47')
  })
  if(goal)atObject(goal,p=>dot(ctx,p.x,p.y,13,7,'#fffacd',2))
- atObject(hero,()=>paintPlayer(signals))
+ atObject(hero,()=>{
+  // The 3D release already includes the charge, so skip the stock sword glint.
+  const ward=SpellStage.elements.guarded(),casting=SpellStage.owns(anim?.spell)
+  if(!casting&&!ward)return paintPlayer(signals)
+  if(!casting&&signals?.swing)paintBladePath()
+  const points=actorPoints()
+  if(signals)paintCombatSignals(signals,points)
+  if(!casting){
+   poseGlints(anim.id,anim.index,points,1)
+   SpellStage.elements.gesture(points)
+  }
+  if(hero.shield>0&&!ward){
+   dot(ctx,hero.x,hero.y-54,66,67,'#70eeff24')
+   dot(ctx,hero.x,hero.y-54,66,67,'#ceffffbd',2)
+   shine(ctx,points[2].x,points[2].y,14,'#25edff')
+  }
+ })
  for(const o of mobs)if(o.hp>0&&!o.crystal)paintState(o)
- for(const p of bolts)atObject(p,paintBolt)
+ for(const p of bolts)if(!SpellStage.projectile(p))atObject(p,paintBolt)
  if(droplets.length)paintDrops()
  paintFX()
  for(const f of fx)if(f.type==='fetch')flyRelic(f)

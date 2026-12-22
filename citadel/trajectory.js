@@ -24,7 +24,8 @@ function relay(s,m,scale,context,passed){
  while(m&&n<s.b+context.extra){
   const next=nearest(m).find(o=>o!==m&&!chain.has(o.uid)&&dist(o,m)<245&&clearShot(m,o,.1))
   if(!next)return
-  effect('bolt',m.x,m.y-37,.23,{tx:next.x,ty:next.y-37,color})
+  if(s.i.id==='G04')SpellStage.link(m,next,n+1,scale)
+  else effect('bolt',m.x,m.y-37,.23,{tx:next.x,ty:next.y-37,color})
   shot(s,next,scale,context);chain.add(next.uid);m=next;n++
  }
 }
@@ -40,11 +41,14 @@ function shoot(s,scale,context,a){
    const end={x:x+vx*563,y:y+vy*563}
    stopAtWall(hero,end,.12)
    const hitList=nearest().filter(m=>along(m,hero,end)<(m.k===3?62:39)&&clearShot(hero,m,.1))
-   const first=hitList[0],from=socket(0),to=first||end
+   const first=hitList[0],to=first||end
    elementLine(id,hero,to,s)
-   effect('bolt',from.x,from.y,.26,{tx:to.x,ty:to.y-37,color})
+   SpellStage.link(hero,to,0,scale,!!first)
    if(first){shot(s,first,scale,context);relay(s,first,scale,context,[first.uid])}
-  }else bolts.push(p)
+  }else{
+   if(SpellStage.projectile(p))SpellStage.launch(p,j)
+   bolts.push(p)
+  }
  }
 }
 function updateBolts(dt){
@@ -73,6 +77,7 @@ function updateBolts(dt){
     else p.done=true
    }
   }
+  if(SpellStage.projectile(p))SpellStage.track(p)
   p.trail.push(prev);if(p.trail.length>8)p.trail.shift()
   if(p.arm){if(!Techniques.move(p,prev))moveDart(p,prev);continue}
   if(p.moon){sweepMoon(p,prev);continue}
@@ -85,6 +90,7 @@ function updateBolts(dt){
     p.golden=true;p.color='#ffd66b';run.returns=(run.returns||0)+1
     if(!p.context.chimed){p.context.chimed=true;sound('focus',p.x)}
    }
+   if(SpellStage.projectile(p))SpellStage.strike(p,m)
    const power=p.scale*(p.orbit?.78:p.back?.85:1)
    shot(p.s,m,power*(p.id==='G22'?1+Math.min(3,p.passed.size-1)*.15:1),p.context);relay(p.s,m,power,p.context,p.passed)
    if(p.orbit)later(.72,()=>p.passed.delete(m.uid))
@@ -94,6 +100,7 @@ function updateBolts(dt){
    p.back=true;p.turn=false;p.passed.clear()
    sparkle(p.x,p.y-38,p.color,6);sound('turn',p.x)
   }
+  if(p.done&&SpellStage.projectile(p))SpellStage.finish(p)
   if(p.done&&!p.orbit)sparkle(p.x,p.y-38,p.color,4)
  }
  bolts=bolts.filter(p=>!p.done)

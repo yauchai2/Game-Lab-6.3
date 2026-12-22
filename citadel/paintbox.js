@@ -31,7 +31,26 @@ const Paintbox=(()=>{
    return h/9.;
  }
 `
+ // The four strongest local spell lights share the same palette on actors and terrain.
+ const spellLight=`
+ uniform vec4 uSpells[4];
+ uniform vec3 uSpellHue[4];
+ uniform int uSpellCount;
+ vec3 spellLight(vec3 pos,vec3 n){
+   vec3 sum=vec3(0.);
+   for(int i=0;i<4;i++){
+     if(i>=uSpellCount)break;
+     vec4 src=uSpells[i];
+     vec3 d=src.xyz-pos;
+     float r=dot(d,d);
+     float f=max(0.,1.-r*.085);
+     float facing=max(0.,dot(n,d)*inversesqrt(.05+r));
+     sum+=uSpellHue[i]*src.w*f*f*(.20+.64*facing)/(.87+.28*r);
+   }
+   return min(sum,vec3(.65));
+ }`
  const light=`
+${spellLight}
  varying vec3 vW,vN,vPigment;
  varying vec4 vShade;
  varying float vK;
@@ -83,6 +102,7 @@ ${shadowKernel}
    vec3 d=vW-uHit;
    float factor=1.-smoothstep(.05,20.,dot(d,d));
    lit+=uFlare*factor*factor*(.26+.44*max(0.,dot(n,normalize(-d+.01))));
+   if(uSpellCount>0)lit+=spellLight(vW,n);
    vec2 player=vW.xz-uHero.xz;
    float fog=smoothstep(10.,23.,length(player));
    lit=mix(lit,uMist,fog*.157);
@@ -424,6 +444,7 @@ ${shadowKernel}
   const data={City:+!!s.city,SceneAge:1,Time:0,Grey:0,Pass:0,Chapter:area,Motion:1,Glow:0,Night:area===2?1:0,ShadowPixel:1/1536,Depth:null,Feet:null,FeetWidth:36,
    Court:Courts.create(s),Arenas:[4,8,12,7,11].map((j,k)=>{const a=s.zones[j];return new T.Vector4(a.x,a.z,a.r*.64,Math.min(3,k))}),
    Warnings:null,Inlay:new T.Vector3(),FeetOrigin:new T.Vector2(),Light:new T.Matrix4(),Sun:new T.Vector3(.57,1,-.53).normalize(),
+   SpellCount:0,Spells:Array.from({length:4},()=>new T.Vector4()),SpellHue:Array.from({length:4},()=>new T.Vector3()),
    Hero:new T.Vector3(),Flare:new T.Vector3(),Hit:new T.Vector3(),Noise:baseNoise,Contact:tex(landscape.dapple,N,H),Fields:tex(fields,N,H),Alter:tex(imprint,N,H)}
   for(const [k,v] of Object.entries(data))add(k,v)
   return u
@@ -517,5 +538,5 @@ ${shadowKernel}
   }
   return tiles
  }
- return {vs,light,shadowKernel,tex,paintNoise,pigment,form,terrain,tones}
+ return {vs,light,spellLight,shadowKernel,tex,paintNoise,pigment,form,terrain,tones}
 })()

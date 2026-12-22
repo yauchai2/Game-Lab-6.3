@@ -89,7 +89,7 @@ const Tailor=(()=>{
   }
   return vec().fromArray(hull,at).applyQuaternion(rot)
  }
- function fit(src,id,dir,time,role,name){
+ function fit(src,id,dir,time,role,name,tipOut,spellId){
 
   const a=new Float32Array(196);a.set(src)
   const p=j=>vec().fromArray(a,j*8)
@@ -117,8 +117,26 @@ const Tailor=(()=>{
     put(j,shoulder,q(j));put(j-4,shoulder,q(j-4),a[(j-4)*8+3])
    }
   }
+  const yaw=-yawTable.indexOf(dir)*PI/4
+  const mirror=spellId==='G27'&&id==='E02'&&role==='assassin'
+  const coil=mirror?soft(t/5)*soft((m.n-1-t)/4):0
+  const first=mirror?soft((t-5.5)/3.07):0,second=mirror?soft((t-10.03)/2.76):0
+  if(coil){
+   // Compress over the lead leg, keeping the soles on the source animation.
+   // Both the live figure and the mirrored follow-through use these sockets.
+   const lean=turn(0,0,yaw),twist=(-.33+.58*first-.5*second)*coil
+   const dip=coil*(.236-.103*first+.079*second)
+   const shift=vec((.119+.133*first)*coil,0,-dip).applyQuaternion(lean)
+   const rotation=lean.clone().multiply(turn(0,.275*coil,twist)).multiply(lean.clone().invert())
+   const hip=p(5).lerp(p(13),.5)
+   for(const j of [0,1,5,11,13,19]){
+    const v=p(j).sub(hip).applyQuaternion(rotation).add(hip).add(shift)
+    put(j,v,q(j).premultiply(rotation),a[j*8+3])
+   }
+   for(const j of [6,14])put(j,p(j).addScaledVector(shift,.45),q(j))
+   a[168]+=coil*7.3;a[169]+=twist*14
+  }
   const actual=p(11).add(p(19)).multiplyScalar(.5),chest=q(1)
-  let yaw=-yawTable.indexOf(dir)*PI/4
   const facing=vec(1,0,0).applyQuaternion(chest)
   const spin=id==='D08',azimuth=Math.atan2(facing.y,facing.x)
   const twist=Math.atan2(Math.sin(yaw-azimuth),Math.cos(yaw-azimuth))
@@ -198,21 +216,25 @@ const Tailor=(()=>{
   }else if(role==='ranger'){
    const small=name==='shortbow',cross=name==='crossbow'
    const power=clamp(Math.max(hold,soft((t+1)/Math.max(1,hit||3))*soft((.84-f)/.96)*h))
-   const pull=cross?.18*power:(small?.398:.61)*power
+   const mend=spellId==='G08'&&id==='E03'
+   const pull=mend?0:cross?.18*power:(small?.398:.61)*power
    const recoil=hit===undefined?0:Math.exp(-2*(f-.714)*(f-.714))
-   const lift=.137*focus+.056*breath+.044*step-.083*recoil
-   const aim=Math.max(focus,hold),restAngle=1-aim
-   const r=orient(cross?.157:+.054*restAngle-.025+.023*breath, (cross?.274:.821)*restAngle-.143*recoil-.487*cheer,(cross?.618:1.365)*restAngle-.02*focus)
+   // Elevate the bow and nock together during the one skyward draw.
+   const loft=spellId==='G24'&&id==='E02'?focus:0
+   const lift=.137*focus+.056*breath+.044*step-.083*recoil+.246*loft
+   const aim=mend?.22*focus:Math.max(focus,hold),restAngle=1-aim
+   const r=orient(cross?.157:+.054*restAngle-.025+.023*breath, (cross?.274:.821)*restAngle-.143*recoil-.487*cheer-.68*loft,(cross?.618:1.365)*restAngle-.02*focus)
    const hand=pos(.767+.14*aim-.091*recoil-.105*guard,(cross?.38:.569)+.272*restAngle-(cross?.293:.418)*aim-.19*guard,-.144+lift-.121*restAngle+.117*guard+.261*cheer)
    hand.lerp(left,down)
    let tail=cross?offset(hand,r,-.407,0,.151):small?offset(hand,r,-.455-pull,-.079,.081):offset(hand,r,-.211-pull,-.249,.075)
    const palm=cross?offset(hand,r,-.448,-.121,-.043):offset(tail,r,0,-.147-.11*recoil)
    if(!cross)palm.lerp(pos(.376,-.622,-.31+.163*step),1-aim)
+   if(mend)palm.lerp(pos(.661,-.24,.174+.058*seq),focus)
    palm.lerp(right,down)
    arm(true,hand,r);arm(false,palm,r,-.364)
    put(2,hand,r);put(3,tail,r)
    a[194]=cross?.424+pull:pull
-   a[195]=clamp(Math.max(hold,h&&f<.05?soft((t+.271)/1.823):0)-down)
+   a[195]=mend?0:clamp(Math.max(hold,h&&f<.05?soft((t+.271)/1.823):0)-down)
    tip=1.224;near=.48
   }else if(role==='warrior'&&name==='maul'){
    const heave=clamp(wind+hold+.748*cheer)
@@ -234,10 +256,13 @@ const Tailor=(()=>{
   }else if(role==='mage'){
    const book=name==='codex',orb=name==='orb',float=.046*Math.sin(clock+.74)
    const gesture=focus*seq,swish=soft((f+1.65)/2.2)*focus
-   const high=Math.max(hold,wind,cheer)
-   const r=book?orient(.078,.439-.232*gesture,.32+.064*breath):orb?orient(.31+clock,-1.33+.992*gesture-.163*high,-.05):orient(-.184*(1-focus),-1.111+1.026*swish-.307*high+.07*step,-1.759+1.732*focus)
+   const summon=id==='E02'&&spellId==='G06'?focus:0
+   const pointDown=spellId==='G02'?.68:spellId==='G11'?.92:spellId==='G12'?1:0
+   const lower=id==='E02'?pointDown*focus*seq:0
+   const high=Math.max(hold,wind,cheer,summon*.68)
+   const r=book?orient(.078,.439-.232*gesture,.32+.064*breath):orb?orient(.31+clock,-1.33+.992*gesture-.163*high,-.05):orient(-.184*(1-focus),-1.111+1.026*swish-.307*high+.07*step-.708*summon+.58*lower,-1.759+1.732*focus)
    const hand=book?pos(.693+.16*gesture,-.233,-.202+float+.236*high):
-    pos(.418+.49*gesture-.156*high,-.951+.55*gesture,-.258+.454*high+.331*gesture+float+.088*step)
+    pos(.418+.49*gesture-.156*high+.297*summon,-.951+.55*gesture-.21*summon,-.258+.454*high+.331*gesture+float+.088*step-.228*lower)
    const other=book?offset(hand,r,.153,.387,-.043):pos(.387+.35*gesture+.179*guard,.557-.115*gesture,-.381+.41*gesture+.439*guard+.063*breath+.633*cheer)
    hand.lerp(right,down);other.lerp(left,down)
    arm(true,other,r);arm(false,hand,r);put(3,hand,r)
@@ -251,11 +276,26 @@ const Tailor=(()=>{
    const hand=pos(.39-.17*step,-.761,-.298+.101*step+.032*breath).lerp(right,clamp(action))
    const r=orient(.064,-lift+.049*breath+.073*step,name==='axe'?-1.478:-1.818).slerp(sword,clamp(action))
    if(name==='axe')r.multiply(turn(-1.334+1.528*focus+.88*hold+.74*down))
+   if(spellId==='G07'&&id==='E03'&&role==='warrior'){
+    // Draw the weapon against the back shoulder to brace inside the ward.
+    hand.lerp(pos(.027,-.79,.09),focus)
+    r.slerp(orient(-.33,-1.28,-2.58),focus)
+   }
    if(name==='daggers')r.multiply(turn(-.215))
+   if(mirror){
+    const lead=first-.83*second
+    hand.lerp(pos(-.35+1.084*lead,-.71+.41*lead,.095-.26*lead),coil)
+    r.slerp(orient(-.37,.33-.51*first,-2.46+3.15*lead),coil)
+   }
    arm(false,hand,r);put(3,hand,r)
    const back=two?soft((f+1.33)/2.781)*focus:0
    const hand2=pos(.446+.424*back+.177*guard+.139*step,.609-.56*back-.19*guard,-.31+.248*back+.308*guard+.121*wind-.092*step).lerp(left,down)
    const nr=orient(-.16,-.399+.69*back,1.38-2.159*back)
+   if(spellId==='G07'&&id==='E03'&&role==='warrior')hand2.lerp(pos(.818,.44,.041),focus)
+   if(mirror){
+    hand2.lerp(pos(.47-.93*first+1.18*second,.55+.09*first-.39*second,.25*first-.24-.19*second),coil)
+    nr.slerp(orient(.22,-.26+.44*second,.68+1.86*first-3.29*second),coil)
+   }
    arm(true,hand2,nr);put(2,hand2,nr)
    tip=name==='stars'?.384:two?.736:name==='axe'?1.33:1.48
   }
@@ -364,7 +404,9 @@ const Tailor=(()=>{
    a[j]=256+pt.x*256/3.43
    a[j+1]=352-(pt.y*.57735027+pt.z*.81649658)*256/3.43
   }
-  project(177,offset(p(socket),q(socket),tip))
+  const endpoint=offset(p(socket),q(socket),tip)
+  if(tipOut)tipOut.set(endpoint.x,endpoint.z,-endpoint.y)
+  project(177,endpoint)
   project(179,offset(p(socket),q(socket),near))
   project(181,offset(p(2),q(2),.15))
   project(183,p(1).add(contacts[role].badge.clone().applyQuaternion(q(1))))

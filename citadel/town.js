@@ -78,7 +78,7 @@ const Town=(()=>{
   if(!track)return null
   map.walk.hunt.find(track.x,track.z)
   const q=map.walk.hunt.steer(where.x,where.z,2.74)
-  return {...q,h:.25,mode:'letter',point:q,origin:where,waiting:true}
+  return {...q,h:.25,mode:'letter',goal:track,route:map.walk.hunt.path,point:q,origin:where,waiting:true}
  }
  function toggleMail(){
   if(track){track=null;say('已停止帶路');return}
@@ -117,7 +117,7 @@ const Town=(()=>{
   map.walk.hunt.find(exit.x,exit.z)
   const next=map.walk.hunt.steer(where.x,where.z,2.65)
   const d=distance(next,where)||1,k=Math.min(d,2.38)/d
-  return {x:where.x+(next.x-where.x)*k,z:where.z+(next.z-where.z)*k,h:.26,mode:'town',point:next,origin:where,waiting:!to&&idle>4}
+  return {x:where.x+(next.x-where.x)*k,z:where.z+(next.z-where.z)*k,h:.26,mode:'town',route:map.walk.hunt.path,point:next,origin:where,waiting:!to&&idle>4}
  }
  let hoverId=null
  function unhover(){hoverId=null}
@@ -139,7 +139,7 @@ const Town=(()=>{
   }
   if(Waywind.hit(p)&&!hitAt(where,.84,.88)){
    if(Waywind.atForge&&Spring.ready())return command('廣場噴泉',()=>interact('font'),'強化裝備')
-   return track?command('信件小徑',()=>aim(track),'找信件'):command('金葉小徑',lead,'前往城門')
+   return track?command('信件小徑',()=>aim(track),'找信件'):command('光點小徑',lead,'前往城門')
   }
   const person=roles.find(q=>hitAt(q,.88,.9))
   if(person)return command(guild[person.role].name,()=>{

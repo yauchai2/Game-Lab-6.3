@@ -63,6 +63,26 @@ const {pathToFileURL}=require('node:url')
   await tick(60)
   assert(await s('$("lesson").hidden&&!Waywind.visible'))
   assert.deepEqual(errors,[])
+  // A right angle becomes two smoothed segments meeting at (3,1).
+  // Independent phases may put a later light on the earlier segment.
+  const drift=await page.evaluate(()=>{
+   prefs.motion=true;modal=''
+   const q={mode:'road',origin:{x:0,z:0},route:()=>[{x:0,z:0},{x:4,z:0},{x:4,z:4}]}
+   const w={scene:new THREE.Scene(),data:{height:()=>0},gl:world3D.gl,units:32,project:(x,z)=>({x,y:z})}
+   let worst=0,seen=0
+   for(let frame=0;frame<240;frame++){
+    Waywind.paint(w,q,1/60)
+    const g=w.scene.getObjectByName('waylights').geometry
+    for(let k=0;k<g.drawRange.count;k++){
+     const x=g.attributes.position.getX(k),z=g.attributes.position.getZ(k)
+     const a=bound((3*x+z)/10,0,1),b=bound((x-3+3*(z-1))/10,0,1)
+     worst=Math.max(worst,Math.min(Math.hypot(x-3*a,z-a),Math.hypot(x-3-b,z-1-3*b)))
+     seen++
+    }
+   }
+   return {worst,seen}
+  })
+  assert(drift.seen>100&&drift.worst<.421,JSON.stringify(drift))
   console.log('New game, menu, idle scout, manual hits, route, roll, run and disabling tips OK')
   assert.deepEqual(errors,[])
  }finally{await browser.close()}

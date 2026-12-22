@@ -80,7 +80,7 @@ const FirstSteps=(()=>{
   const p=toMetres(hero),q=leg.guide
   const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz)
   if(d<.82)return null
-  return {mode:'road',origin:p,point:q,site:q.site,waiting:elapsed-quiet>2.3||elapsed-progress>5}
+  return {mode:'road',origin:p,point:q,route:q.route,site:q.site,waiting:elapsed-quiet>2.3||elapsed-progress>5}
  }
  function city(p){
   if(!cityAt)cityAt=elapsed||.001
@@ -105,7 +105,7 @@ const FirstSteps=(()=>{
     const since=elapsed-discovery
     if(!profile.knowsBag&&since<2.2)show('discover',controls('B','','Y'),touchMode()&&!usingPad?'點自己開背包':'背包')
     else if(since>2.6&&since<4.9)show('discover',controls('Esc','','☰'),touchMode()&&!usingPad?'長按自己開選單':'選單')
-    else if(wait&&since>5.5&&(since-5.5)%17<2.6)show('discover',controls('Enter','','RB'),touchMode()&&!usingPad?'點金葉帶路':'啟程')
+    else if(wait&&since>5.5&&(since-5.5)%17<2.6)show('discover',controls('Enter','','RB'),touchMode()&&!usingPad?'輕觸光點帶路':'啟程')
     else show()
    }else show()
    gate.waiting=wait
@@ -127,7 +127,7 @@ const FirstSteps=(()=>{
   if(profile.clears!==0){show();return null}
   const atGate=t>6.2||done('walk')
   if(Math.hypot(p.x-CityMap.spawn.x,p.z-CityMap.spawn.z)>.55)mark('walk')
-  if(!atGate)show('walk',controls('WASD','點地面','左搖桿'),'循著金葉走')
+  if(!atGate)show('walk',controls('WASD','點地面','左搖桿'),'循著光點走')
   else if(t<12||!done('walk')&&(t-12)%15>10)show('depart',controls('Enter','啟程','RB'),'前往'+terrain.book.name)
   else show()
   if(!atGate)return Town.guide()
@@ -152,16 +152,16 @@ const FirstSteps=(()=>{
    // Wait for an actual pause before offering help. Retain the destination
    // until the player moves or an enemy appears. No timeout or forced travel.
    const lost=stuck>8&&elapsed-quiet>5
-   const command=lost?controls('按住 '+go,'沿金葉滑動','沿金葉前進'):go
+   const command=lost?controls('按住 '+go,'沿光點滑動','沿光點前進'):go
    if(prefs.minimal){
     if(lost&&(stuck-8)%17<2.6){
-     if(TrailUI.safeRoad()&&!usingPad)show('discover',controls('Enter','',''),touchMode()?'輕觸金葉帶路':'沿路走')
-     else show('discover',go,'沿金葉走')
+     if(TrailUI.safeRoad()&&!usingPad)show('discover',controls('Enter','',''),touchMode()?'輕觸光點帶路':'沿路走')
+     else show('discover',go,'沿光點走')
     }
     else show()
     return
    }
-   show('road',command,lost?'往'+name+'　'+q.meters+' m':'沿金葉前往'+name)
+   show('road',command,lost?'往'+name+'　'+q.meters+' m':'沿光點前往'+name)
   }else if(!done('sprint')&&step>1.1&&profile.clears<2)show('run',controls('按住 Shift','搖桿推到底','按住 A'),controls('奔跑','加速','翻滾後接續奔跑'))
   else show()
  }
@@ -258,7 +258,7 @@ const FirstSteps=(()=>{
    if(place&&!target&&!Town.tracking)target=Town.guide()
    else if(!place&&phase==='fight'&&!target)target=route()
   }
-  if(!place&&atCamp()&&!modal&&!lab&&!trial&&bought)target=TrailUI.onward()
+  if(!place&&atCamp()&&!modal&&!lab&&!trial&&bought){target=TrailUI.onward();if(target)target.route=walkmap.way.path}
   Waywind.paint(w,target,frameStep)
  }
  // A preview never allocates an item or spends coins. The same placement
