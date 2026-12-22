@@ -128,6 +128,8 @@ const Waywind=(()=>{
    const envelope=life*edges*windowFade*onset
    const alpha=envelope*smooth(a.fade)*(hot?1:moving?.88+.12*twinkle:.82)
    if(alpha<.008)continue
+   // Independent animation phases can move the next light back across a bend.
+   while(j>0&&r<a.segments[j].start)j--
    while(j+1<a.segments.length&&r>a.segments[j].start+a.segments[j].d)j++
    const s=a.segments[j],v=r-s.start
    const side=Math.min(1,a.len*.44)*(.14*Math.sin(r*1.3)+.19*Math.sin(seed+u*2)+.09*Math.cos(seed*3))
