@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SUITES = {
     'story': 'hold-run duet seat postroad courtyard riverside miniature overlook turnaround chart framing clearview resonance harmony borrow-school shared-route guide/routes',
     'core': 'city voyage expedition route pointer menu adventure8 migration8 journeys9 journey11',
-    'field': 'contact desktop-flow flow traversal evolution field-ui passage field pad rotation arena-motion',
+    'field': 'contact desktop-flow flow traversal evolution field-ui passage field pad controller-journey rotation arena-motion',
     'history': 'relic pace first intro adventure',
     'opening': 'ten-minute pilot',
     'pursuit': 'pursuit pursuit-resume pursuit-combat pursuit-forge pursuit-bridge pursuit-echo pursuit-input pursuit-rehearsal',
@@ -55,7 +55,7 @@ def checks(args,env,url):
             with log_path.open('w') as log:
                 try:
                     status = subprocess.run(['node',case+'-check.cjs'],cwd=ROOT/'citadel',
-                        env=dict(env,URL=url) if case in ('passage','practice','pursuit-bridge','pursuit-echo','pursuit-resume','pursuit-input') else env,stdout=log,stderr=subprocess.STDOUT,timeout=args.timeout).returncode
+                        env=dict(env,URL=url) if case in ('controller-journey','passage','practice','pursuit-bridge','pursuit-echo','pursuit-resume','pursuit-input') else env,stdout=log,stderr=subprocess.STDOUT,timeout=args.timeout).returncode
                 except subprocess.TimeoutExpired:
                     status = 'timeout'
             results[case] = dict(status=status,seconds=round(time.monotonic()-start,2))

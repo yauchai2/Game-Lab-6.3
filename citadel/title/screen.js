@@ -151,11 +151,34 @@ window.farbound=(()=>{
   e.stopImmediatePropagation()
   if(!e.repeat&&(e.key==='Enter'||e.key===' ')){e.preventDefault();(document.activeElement===volume?volume:start).click()}
  }
+ // Don't carry a held button through a reload, a tab switch or the
+ // curtain. Access can be disabled in embedded or non-secure browsers.
+ let held=-1
+ const resetPad=()=>{held=-1}
+ document.addEventListener('visibilitychange',resetPad)
+ function titlePad(){
+  if(started)return
+  if(document.hidden)held=-1
+  else try{
+   const pad=Array.from(navigator.getGamepads()).find(p=>p?.connected&&p.mapping==='standard')
+   const down=i=>Number(!!pad?.buttons[i]?.pressed)
+   const mask=down(0)|down(9)<<1|down(12)<<2|down(13)<<3|down(1)<<4
+   const hit=mask&~held
+   held=mask
+   if(hit&2)start.click()
+   else if(hit&1)(document.activeElement===volume?volume:start).click()
+   else if(hit&4)volume.focus({preventScroll:true})
+   else if(hit&24)start.focus({preventScroll:true})
+  }catch{return}
+  if(!started)requestAnimationFrame(titlePad)
+ }
+ requestAnimationFrame(titlePad)
  window.addEventListener('keydown',key,true)
  root.oncontextmenu=e=>e.preventDefault()
  start.onclick=()=>{
   if(started)return
   started=true;tone();root.inert=true;root.classList.add('depart')
+  document.removeEventListener('visibilitychange',resetPad)
   resize.disconnect();window.removeEventListener('keydown',key,true)
   stage.inert=!!document.getElementById('arrival')
   setTimeout(()=>{root.replaceChildren();root.remove()},350)

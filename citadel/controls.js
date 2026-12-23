@@ -430,10 +430,15 @@ function loop(now){
  const dt=Math.max(0,Math.min(.08,(now-last)/1000));last=now
  if(document.hidden){simulation.reset();requestAnimationFrame(loop);return}
  if(Homecoming.active){simulation.reset();Homecoming.tick(dt);Ferry.paint(now);requestAnimationFrame(loop);return}
- if(document.querySelector("dialog.road9[open]")){FieldNotes.frame(now);requestAnimationFrame(loop);return}
- if(StarStudio.active){requestAnimationFrame(loop);return}
+ if(StarStudio.active||document.querySelector("dialog.road9[open]")){
+  // Pause the world, not the controller. Modal buttons live above the
+  // canvas, so Paper must still see D-pad and back/confirm transitions.
+  simulation.reset();pollGamepad(dt)
+  if(!StarStudio.active)FieldNotes.frame(now)
+  requestAnimationFrame(loop);return
+ }
  TravelMenu.frame()
- if(!Pairing.pad(dt)&&modal!=='recover')pollGamepad(dt)
+ if(!Pairing.pad(dt))pollGamepad(dt)
  if(Pairing.guest){simulation.reset();requestAnimationFrame(loop);return}
  FieldTools.tick(dt,now)
  FieldNotes.frame(now)
