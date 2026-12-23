@@ -90,7 +90,7 @@ const Homecoming=(()=>{
   })
   if(profile.completed&16){
    const best=(profile.durations18||[]).map(Longway.stamp)
-   const log=profile.rounds18?'歸航 '+profile.rounds18+' 次 · 最多送達 '+(profile.marks18||0)+' / 12':'在旅圖打開「章節」，選五境大航路。帶著同一個背包走遍五境。'
+   const log=profile.rounds18?'歸航 '+profile.rounds18+' 次 · 最多送達 '+(profile.marks18||0)+' / 12':'在旅圖按「冒險」，選五境大航路。帶著同一個背包走遍五境。'
    if(profile.returnBest18)textLine(book,'無盡回程 · 最遠 '+profile.returnBest18+' 區')
    node('b',book,'五境大航路')
    textLine(book,log)
