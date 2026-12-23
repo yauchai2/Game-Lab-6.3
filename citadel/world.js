@@ -39,18 +39,31 @@ class HillWorld{
   }
   this.gl.setSize(Math.round(f*1200),Math.round(f*676),false)
  }
+ retireScene(){
+  if(!this.data)return
+  const resources=new Set()
+  this.scene.traverse(m=>{
+   if(m.geometry)resources.add(m.geometry)
+   if(m.material)resources.add(m.material)
+   if(m.isInstancedMesh)resources.add(m)
+  })
+  for(const resource of resources)resource.dispose()
+  for(const k of ['uContact','uFields','uAlter','uCourt'])this.uniform[k].value.dispose()
+ }
+ lost(){
+  // Remove the old renderer's dispose listeners while the context is lost.
+  // The CPU geometry and maps stay attached and re-upload on the next draw.
+  this.retireScene()
+  this.depth.dispose();this.feet.dispose();this.noise.dispose()
+  Tailor.retire();ItemModels.retire();GroundMarks.retire();SpellStage.retire()
+  window.TownGuide?.lost()
+ }
  load(s,d){
   if(this.data===s)return
   if(this.data?.city)window.TownGuide?.release()
   const T=THREE
-  if(this.data){
-   const materials=new Set(),resources=new Set()
-   this.scene.traverse(m=>{if(m.geometry)resources.add(m.geometry);if(m.material)materials.add(m.material);if(m.isInstancedMesh)m.dispose()})
-   for(let m of materials)m.dispose()
-   for(let g of resources)g.dispose()
-   for(let k of ['uContact','uFields','uAlter','uCourt'])this.uniform[k].value.dispose()
-   this.scene.clear()
-  }
+  this.retireScene()
+  this.scene.clear()
   this.data=s;this.islands=d;this.foundAt=null
   const u=this.uniform=Paintbox.pigment(s,d,this.noise)
   u.uFeet.value=this.feet;u.uShadowPixel.value=1/this.shadowSize

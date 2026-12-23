@@ -17,11 +17,15 @@ function bootWorld(){
  world3D=new HillWorld($('mountains'))
  $('mountains').addEventListener('webglcontextlost',e=>{
   e.preventDefault()
+  world3D.lost()
   if(phase==='fight'&&!modal)openModal('guide')
   $('status').hidden=false;$('status').textContent='正在恢復 3D 畫面…'
  })
  $('mountains').addEventListener('webglcontextrestored',()=>{
-  $('status').hidden=true;world3D.dirty=true;world3D.snap=true;paintField()
+  $('status').hidden=true;world3D.dirty=true;world3D.snap=true
+  // A motionless map has no continuous redraw to recover the lost frame.
+  if(window.TownGuide?.active)TownGuide.resize()
+  else paintField()
  })
 }
 function classicPosition(w){

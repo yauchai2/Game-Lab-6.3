@@ -633,5 +633,5 @@ const ItemModels=(()=>{
   }
   return scene
  }
- return {create,geometry,studio}
+ return {create,geometry,studio,retire(){for(const g of cache.values())g.dispose();clay.dispose()}}
 })()

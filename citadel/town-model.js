@@ -155,11 +155,13 @@ const TownModel=(()=>{
   }
   function dispose(){
    // Body geometry belongs to Tailor. The miniature owns only its shader.
-   takeOff(body);takeOff(buddy)
+   body?.material.dispose();buddy?.material.dispose()
    const set=new Set()
-   for(const root of [scene,markers])root.traverse(m=>{if(m.geometry)set.add(m.geometry)})
+   for(const root of [scene,markers])root.traverse(m=>{
+    if(m.geometry&&m!==body&&m!==buddy)set.add(m.geometry)
+   })
    for(const g of set)g.dispose()
-   lamp.dispose();studio.dispose()
+   lamp.dispose();studio.dispose();studio.invalidate()
   }
   return {draw,compose,plot,position,project,ground,dispose,invalidate:studio.invalidate,get span(){return [width,height]}}
  }

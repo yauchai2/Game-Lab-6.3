@@ -169,7 +169,7 @@ const TownGuide=window.TownGuide=(()=>{
   function draw(t){
    if(!live||modal!=='atlas'){detach();return}
    frame=requestAnimationFrame(draw)
-   if(document.hidden)return
+   if(document.hidden||gl.getContext().isContextLost())return
    if(mate!==Duet.actor()){
     mate=Duet.actor();model.position(plan.origin,mate);dirty=true
    }
@@ -290,5 +290,5 @@ const TownGuide=window.TownGuide=(()=>{
   live={gl,box,canvas,old,host,key,pad,layout,get target(){return points[index].name},get pin(){return pinOnGlass}}
   hold=0;reset();layout();arrived=performance.now();draw(arrived)
  }
- return {show,open,detach,release,get active(){return !!live},get target(){return live?.target},get pin(){return live?.pin},resize:()=>live?.layout(),key:e=>live?.key(e),pad:(first,axes)=>live?.pad(first,axes)}
+ return {show,open,detach,release,lost:()=>cached?.dispose(),get active(){return !!live},get target(){return live?.target},get pin(){return live?.pin},resize:()=>live?.layout(),key:e=>live?.key(e),pad:(first,axes)=>live?.pad(first,axes)}
 })()
