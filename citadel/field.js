@@ -58,7 +58,7 @@ function makeFrame(signals){
  const panel=showingPanel()&&!window.Pouch?.owns()
  const framing=narrow&&!panel?1.68:1
  return {...toMetres(hero),mode,time:elapsed,motion:prefs.motion,grey:phase==='lose',zoom:bound(prefs.zoom,.7,1.59)*framing,
-  panel,paused:!!modal,hero:anim&&{...anim,lights:signals?.lights,flash:hero.flash>0},
+  panel,slice:fieldSlice(panel),paused:!!modal,hero:anim&&{...anim,lights:signals?.lights,flash:hero.flash>0},
   sites:null,actors,marketFocus:panel||campHover===2,goods:offers,paid:bought}
 }
 function syncSites(){

@@ -4,7 +4,7 @@ const C=id=>{const c=$(id).getContext('2d');c.scale(2,2);c.imageSmoothingQuality
 const ctx=C('field'),ui=C('ui'),PI=Math.PI,TAU=2*PI
 const bound=(v,l,r)=>Math.min(r,Math.max(l,v)),pick=a=>a[Math.floor(Math.random()*a.length)]
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
-let sceneFit=1,scale,narrow=false,initialized=false
+let sceneFit=1,scale,narrow=false,initialized=false,portraitSlice=1
 const meter=C('meters')
 onresize=()=>{
  const w=document.documentElement.clientWidth,h=document.documentElement.clientHeight
@@ -34,6 +34,9 @@ onresize=()=>{
   ctx.scale(factor,factor);ctx.imageSmoothingQuality='high'
  }
  narrow=portrait
+ // wander.css keeps the middle 676 px high. Leave room outside the
+ // visible image for screen shake, shadow filtering and safe-area rounding.
+ portraitSlice=portrait?Math.min(1,w/h*676/1200+.09):1
  main.classList.toggle('narrow',narrow)
  if(changed){
   $('meters').width=narrow?1280:2400
@@ -44,6 +47,11 @@ onresize=()=>{
  if(initialized&&world3D){world3D.resize(renderDensity());paintField()}
 }
 onresize()
+function fieldSlice(panel){
+ // A co-op host must draw the whole landscape feed for the other device.
+ if(!narrow||panel||modal||lab||trial||window.Ferry?.online)return 1
+ return main.matches('.narrow:is(.camping,.fighting):not(.cinema,.settingScene)')?portraitSlice:1
+}
 function scenePosition(p){
  return sceneFit===1?p:{x:600+(p.x-600)*sceneFit,y:338+(p.y-338)*sceneFit}
 }

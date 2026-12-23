@@ -288,7 +288,7 @@ const Town=(()=>{
   const w=world3D
   if(!map||w.data!==map.s)ensure()
   Practice.models(map.d)
-  const state={...where,mode:'camp',time:elapsed,motion:prefs.motion,panel,paused:!!modal,zoom,span:panel?17.67:24,
+  const state={...where,mode:'camp',time:elapsed,motion:prefs.motion,panel,slice:fieldSlice(panel),paused:!!modal,zoom,span:panel?17.67:24,
    offsetZ:panel?0:-1.138,hero:anim,marketFocus:focus==='shop'||hoverId==='shop',city:{van:map.d.van,people:roles}}
   if(!panel)TownLife.frame(state)
   w.frameAt(state,frameStep)
