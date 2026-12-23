@@ -191,6 +191,30 @@ async function check(browser,phone){
   const [x,z]=i===4?[0,2.57]:await ev('TownSurvey.districts['+i+'].spot')
   assert(Math.hypot(q.x-100-x,q.z-90-z)<.19,'district '+i+' stopped at '+JSON.stringify(q))
  }
+ // The same ink outlines as the printed plan. Only an explicit walk
+ // moves the party, and arriving must not make a purchase or depart.
+ const lens=async()=>phone?p.locator('.lookCloser18').tap():p.locator('.lookCloser18').click()
+ await map();await lens()
+ assert.equal(await p.locator('.walkList18 button').count(),7)
+ await lens()
+ assert.equal(await p.locator('.walkList18 button').count(),4)
+ await p.keyboard.press('Escape')
+ const all=await ev('Windcross.sights')
+ for(const [i,v] of all.entries()){
+  await map();await lens()
+  const view=await p.locator('#townPlan').boundingBox()
+  const x=view.x+v.x*view.width/1600,y=view.y+v.y*view.height/1440
+  if(phone)await p.touchscreen.tap(x,y)
+  else await p.mouse.click(x,y)
+  assert.equal(await p.locator('.walkList18 button').nth(i).getAttribute('aria-pressed'),'true','building '+v.name)
+  const start=p.locator('.walks18 .green')
+  if(phone)await start.tap()
+  else await start.click()
+  const q=await ev('bayQA.draw(590);Town.where')
+  assert(await ev('bayQA.end().intact&&atHome()&&!modal'))
+  assert(Math.hypot(q.x-v.spot[0]-100,q.z-v.spot[1]-90)<.2,'reached '+v.name)
+ }
+ await p.keyboard.press('p')
  // Departures and walks have different destinations. A held direction
  // cancels only the walk, leaving the campaign on its existing route.
  await walkTo(2)

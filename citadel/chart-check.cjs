@@ -18,6 +18,31 @@ const {pathToFileURL}=require('node:url')
   if(await p.locator('#venture').count())await p.click('#venture')
   await p.waitForFunction('typeof initialized!=="undefined"&&initialized&&!!hero&&!document.querySelector("#arrival")')
   const choose=(label,value)=>p.getByLabel(label,{exact:true}).selectOption(String(value))
+  const sizes=[[1440,900],[1280,720],[1024,768],[768,1024],[320,568],[390,844],[844,390],[568,320],[1920,1080]]
+  const layout=[]
+  await ev('prefs.audio=false;prefs.motion=false;openModal("atlas",0)')
+  for(const [width,height] of [...sizes,[375,667],[393,695],[1024,1366],[360,780],[1366,768]]){
+   await p.setViewportSize({width,height})
+   await ev('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r())))')
+   for(const close of [false,true]){
+    const issue=await ev(()=>{
+     const targets='#townPlan,.walks18 button'
+     return [...document.querySelectorAll(targets)].flatMap(el=>{
+      const {x,y,width:w,height:h,right,bottom}=el.getBoundingClientRect()
+      const other=document.elementFromPoint(x+w*.5,y+h*.5)
+      if(x<-.5||y<-.5||right>innerWidth+.5||bottom>innerHeight+.5||h<24||w<24||!el.contains(other)){
+       return [[el.ariaLabel||el.textContent,...[x,y,w,h].map(Math.round)]]
+      }
+      return []
+     })
+    })
+    if(issue.length)layout.push({width,height,close,issue})
+    await p.locator('.lookCloser18').click()
+   }
+  }
+  assert.deepEqual(layout,[])
+  await p.setViewportSize({width:1440,height:900})
+  await p.keyboard.press('Escape')
   await ev('prefs.audio=false;prefs.motion=false;openModal("atlas");foldChart(true)')
   assert.equal(await p.locator('[data-realm]:disabled').count(),4)
   assert.equal(await p.locator('.routeMenu option[value="3"]').count(),0)
@@ -33,7 +58,7 @@ const {pathToFileURL}=require('node:url')
   await choose('路線',3)
   const map=p.locator('#journeyMap')
   const issues=[]
-  for(const [width,height] of [[1440,900],[1280,720],[1024,768],[768,1024],[320,568],[390,844],[844,390],[568,320],[1920,1080]]){
+  for(const [width,height] of sizes){
    await p.setViewportSize({width,height})
    await p.evaluate(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok())))))
    const broken=await ev(()=>{
@@ -101,6 +126,6 @@ const {pathToFileURL}=require('node:url')
   assert.ok(await ev('!!document.getElementById("journeyMap").frame'))
   await p.waitForFunction('scrolls.get(chart.chapter)?.ready')
   assert.deepEqual(errors,[])
-  console.log('PASS: departure, 9 viewports, 15 previews, 4 modes, touch, mouse, keyboard, route fidelity, live toggle')
+  console.log('PASS: 14 city layouts, departure, 9 viewports, 15 previews, 4 modes, touch, mouse, keyboard, route fidelity, live toggle')
  }finally{await b.close()}
 })().catch(err=>{console.error(err);process.exitCode=1})

@@ -22,7 +22,8 @@ for(let n=1;n<=5;n++){
   '踏上雪嶺，走進背風處。把爐火帶上山，再穿過冰宮。',
   '沿著懸空石橋逐島登高，敲響晨鐘，送完最後一封家書。'
  ]
- const pages=new Map()
+ const detail=find('#detail'),pages=new Map()
+ let close=false
  let region=0,bitmap=null,selected=-1,targets=[],s=null,paper=null
  function button(parent,label,click){
   const b=document.createElement('button')
@@ -36,6 +37,7 @@ for(let n=1;n<=5;n++){
    const detail=document.createElement('span')
    detail.textContent=subtitle;label.append(detail)
   }
+  if(!region&&close)Windcross.symbol(n,icon)
   b.append(icon,label)
  }
  function draw(){
@@ -50,7 +52,7 @@ for(let n=1;n<=5;n++){
    targets=s.zones.slice(1).map(v=>({x:(v.x/Atlas.W-left)*sheet.width/scale,y:(v.z/Atlas.D-top)*sheet.height/scale}))
    return
   }
-  Windcross.draw(ctx,bitmap,selected)
+  Windcross.draw(ctx,bitmap,selected,[],null,close)
  }
  function focus(i){
   selected=i
@@ -61,11 +63,19 @@ for(let n=1;n<=5;n++){
   }else if(region){
    const v=i<0?null:s.zones[i+1]
    hint.textContent=v?(v.boss?'首領戰　':'第 '+(i+1)+' 區　')+v.name+'　·　'+(i===s.zones.length-2?'清場後回城':'下一站 '+s.zones[i+2].name):'旗幟是起點。紅色標記為首領戰，細虛線通往支路。'
+  }else if(close){
+   const place=Windcross.sights[i]
+   hint.textContent=place?place.name+'　·　'+place.caption:'靠近後按 F 互動。桌面也可直接點建築。'
   }else hint.textContent=i<0?'以噴泉為中心。公會在左，旅裝店在右，向北穿過城門便能出發。':TownSurvey.districts[i].name+'　·　'+(i<2?'向北經風車，從果園繞回工坊。':'向東過碼頭，從花園繞回廣場。')
   draw()
  }
  function load(n){
   region=n
+  if(n)close=false
+  detail.hidden=!!n
+  detail.textContent=close?'全城':'廣場'
+  detail.ariaLabel=close?'回到全城地圖':'放大中央廣場'
+  detail.setAttribute('aria-pressed',String(close))
   if(!n||n===sea){paper=null;PaperRoute.cancel()}
   buttons.replaceChildren()
   buttons.className=''
@@ -78,9 +88,18 @@ for(let n=1;n<=5;n++){
   if(!n){
    find('#number').textContent='主城　／　散步路線'
    find('#summary').textContent='四座短橋連接廣場和四個街區。沿水走一圈，會從另一邊回到熟悉的城門。'
-   bitmap=Windcross.art()
-   targets=Windcross.stops
-   TownSurvey.districts.forEach(({name,color,caption},i)=>item(i,name,caption,color))
+   bitmap=Windcross.art(null,image=>{if(!region){bitmap=image;draw()}})
+   if(close){
+    find('h1').textContent='中央廣場'
+    find('#number').textContent='風渡城　／　街市'
+    find('#summary').textContent='廣場的小路都通往噴泉。出發前，先到公會選同行的夥伴。'
+    targets=Windcross.sights
+    buttons.className='grid'
+    targets.forEach(({name,color},i)=>item(i,name,'',color))
+   }else{
+    targets=Windcross.stops
+    TownSurvey.districts.forEach(({name,color,caption},i)=>item(i,name,caption,color))
+   }
   }else if(n===sea){
    find('h1').textContent='五境大航路'
    find('#number').textContent='終章後　／　12 個戰區'
@@ -125,6 +144,7 @@ for(let n=1;n<=5;n++){
  }
  sheet.onpointermove=e=>{sheet.style.cursor=closest(e)<0?'':'pointer'}
  sheet.onclick=e=>focus(closest(e))
+ detail.onclick=()=>{close=!close;load(0)}
  trip.onchange=bend.onchange=()=>load(region)
  origin.onchange=()=>{passage.value='';load(region)}
  passage.oninput=()=>load(region)

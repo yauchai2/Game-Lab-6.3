@@ -52,6 +52,11 @@ const url=pathToFileURL(resolve(process.argv[2]||__dirname+'/routes.html')).href
    }
    await check(0,4)
    for(const [j,{x,y}] of (await ev('Windcross.stops')).entries())await point(x,y,j)
+   await tap(p.locator('#detail'))
+   await check(0,7)
+   for(const [j,{x,y}] of (await ev('Windcross.sights')).entries())await point(x,y,j)
+   await tap(p.locator('#detail'))
+   await check(0,4)
    const nav=p.locator('nav button')
    for(let i=1;i<=5;i++){
     await tap(nav.nth(i))

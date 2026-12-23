@@ -374,6 +374,6 @@ const Town=(()=>{
    }
   }
  }
- return {setup,sync,step,paint,aim,arrive,halt(){to=null},lead,guide,tap,hit,unhover,visit,back,ensure,hint,toggleMail,postRoute,get tracking(){return !!track},get where(){return where},get map(){return map},get people(){return roles}}
+ return {setup,sync,step,paint,aim,arrive,halt(){to=null},lead,guide,tap,hit,unhover,visit,back,ensure,hint,toggleMail,postRoute,get atCounter(){const id=hoverId||map&&nearest()?.id;return !!id&&id!=='gate'&&(id!=='font'||Spring.ready())},get tracking(){return !!track},get where(){return where},get map(){return map},get people(){return roles}}
 })()
 Town.setup()
