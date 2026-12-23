@@ -103,7 +103,32 @@ async function streetGames(host,guest){
   if(await hit.isVisible())await hit.tap()
   else await guest.keyboard.press('j')
   await guest.waitForFunction(noise=>heard18.includes(noise),noise)
+   .catch(()=>assert.fail('Guest missed '+noise+' after '+button))
  }
+ // Exercise two interactions on the same tick. LAN carries images and
+ // short commands on one socket, so also simulate a JPEG in the queue.
+ // Restore the native getter synchronously, then use an ordered end cue.
+ await guest.evaluate(()=>{heard18.length=0})
+ await host.evaluate(lan=>{
+  for(let i=0;i<200;i++)Ferry.cue('impact-string')
+  TownLife.touch(TownLife.toys.find(o=>o.kind==='wind'&&o.n===3))
+  TownLife.touch(TownLife.toys.find(o=>o.kind==='baker'),1)
+  if(lan){
+   const proto=WebSocket.prototype,desc=Object.getOwnPropertyDescriptor(proto,'bufferedAmount')
+   try{
+    Object.defineProperty(proto,'bufferedAmount',{get:()=>96*1024,configurable:true})
+    Ferry.cue('pond2')
+    Object.defineProperty(proto,'bufferedAmount',{get:()=>512*1024,configurable:true})
+    Ferry.cue('pond3')
+   }finally{Object.defineProperty(proto,'bufferedAmount',desc)}
+  }
+  Ferry.cue('pond4!')
+ },lan)
+ await guest.waitForFunction(()=>heard18.includes('pond4!'))
+ assert.equal(await guest.evaluate(()=>heard18.filter(k=>k==='impact-string').length),1)
+ const notes=await guest.evaluate(()=>heard18.filter(k=>['pinwheel','oven','pond2','pond3','pond4!'].includes(k)))
+ console.log('Overlapping windmill sounds'+(lan?' with LAN frame queued':'')+' • '+notes.join(', '))
+ assert.deepEqual(notes,lan?['pinwheel','oven','pond2','pond4!']:['pinwheel','oven','pond4!'])
  await host.evaluate(([a,b])=>{Town.arrive(a);Object.assign(Duet.actor(),toGame(b))},home)
  await guest.waitForFunction(()=>document.querySelector('.guestKey:last-child').hidden)
 }
@@ -163,18 +188,7 @@ async function waitCode(p){
  return r
 }
 ;(async()=>{
- // The local kit copies the two runtime packages, not all of node_modules.
- // When checking an extracted kit, resolve its own server and dependencies.
- const launcher=built&&process.env.KIT==='1'?path.resolve(process.argv[3],'../lan.cjs'):path.join(__dirname,'lan.cjs')
- if(built&&process.env.KIT==='1'){
-  assert(fs.readFileSync(launcher).equals(fs.readFileSync(path.join(__dirname,'lan.cjs'))))
-  const local=require('node:module').createRequire(launcher)
-  for(const dep of ['qrcode-generator','ws']){
-   const from=path.dirname(launcher)
-   assert(local.resolve(dep).startsWith(path.join(from,'node_modules',dep)+path.sep))
-  }
- }
- const server=built&&require(launcher).makeServer(process.argv[3],{rooms:lan})
+ const server=built&&require('./kit-fixture.cjs')(process.argv[3],{rooms:lan})
  if(server){
   url=(await server.listen(0))[0]
   for(const name of ['README.md','package.json','assets/private.bin'])assert.equal((await fetch(url+name)).status,404)

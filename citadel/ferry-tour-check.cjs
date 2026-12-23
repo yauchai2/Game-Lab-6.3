@@ -5,7 +5,7 @@
 const assert=require('node:assert/strict')
 const pw=require('playwright')
 const path=require('node:path')
-const server=require('./lan.cjs').makeServer(path.resolve(process.argv[2]))
+const server=require('./kit-fixture.cjs')(path.resolve(process.argv[2]))
 const webkit=()=>pw.webkit.launch(),chrome=()=>pw.chromium.launch({channel:'chrome'})
 const count=Number(process.env.CHAPTERS||6)
 assert(Number.isInteger(count)&&count>=1&&count<=6)

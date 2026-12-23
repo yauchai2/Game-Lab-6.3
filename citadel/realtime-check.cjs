@@ -1,7 +1,7 @@
 'use strict'
 // Unmodified browser frame loop. Use an isolated local build and a fresh profile.
 const pw=require('playwright'),assert=require('node:assert/strict')
-const server=process.argv[2]?require('./lan.cjs').makeServer(process.argv[2],{rooms:false}):null
+const server=process.argv[2]?require('./kit-fixture.cjs')(process.argv[2],{rooms:false}):null
 const length=Number(process.env.SECONDS_TO_TEST||7200)
 if(!Number.isInteger(length)||length<15)throw Error('Set a run time of at least 15 seconds')
 ;(async()=>{

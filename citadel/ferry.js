@@ -16,8 +16,15 @@ const Ferry=window.Ferry=(()=>{
  function cue(name){
   if(!session?.host||!open(session)||modal&&modal!=='homecoming')return
   const i=effects.indexOf(name)
-  if(i===-1||!name.startsWith('pond')&&now()-(session.effectAt||0)<65)return
-  session.effectAt=now();send(session,['effect',i])
+  if(i===-1)return
+  // A volley can produce dozens of hits. Limit that burst without muting
+  // another player's town interaction, a rescue, or a victory on this tick.
+  if(name.startsWith('impact-')||name==='coin'||name==='plip'||name==='snap'){
+   const t=now()
+   if(t-(session.effectAt??-Infinity)<65)return
+   session.effectAt=t
+  }
+  send(session,['effect',i])
  }
  const supported=()=>typeof RTCPeerConnection==='function'&&typeof view.captureStream==='function'
  const open=s=>s===session&&!!s&&(s.lan?s.joined&&s.pipe.readyState===1:s.pipe?.readyState==='open')
@@ -44,7 +51,11 @@ const Ferry=window.Ferry=(()=>{
   s.hooks.ended(msg)
  }
  function send(s,data){
-  if(!open(s)||s.pipe.bufferedAmount>8192)return
+  // LAN images and control messages share one socket. A single in-flight
+  // JPEG (up to 256 KiB above the 64 KiB frame threshold) must not drop
+  // a one-shot cue. Bound the backlog like the relay. Other pipes carry
+  // commands only and keep the smaller limit.
+  if(!open(s)||s.pipe.bufferedAmount>=(s.lan&&s.host?384*1024:8192))return
   try{s.pipe.send(JSON.stringify(data))}catch{fail(s,'連線中斷')}
  }
  function mapActive(){
