@@ -45,7 +45,7 @@ const Schools=(()=>{
   longbow:[0,3],shortbow:[4,1],crossbow:[2,0],
   daggers:[0,3],stars:[4,2],crescent:[1,3]
  }
- const fit=()=>matches[discipline().id]
+ const fit=(id=discipline().id)=>matches[id]
  function pick(n){
   if(!Number.isInteger(n)||!list[job]?.[n]||!prep()||drag||lab||trial||modal)return
   if(atHome()){profile.schools9??={};profile.schools9[job]=n}

@@ -35,13 +35,15 @@ const handbook = file(process.argv[3]||'Wanderers-Codex.html')
     }
     return rows
   })
+  const chords=await g.evaluate(()=>jobs.flatMap(role=>Schools.list[role].map((spec,n)=>
+    [role+'-'+n,...spec,...Resonance.book[role][n],guild[role].kit.filter(b=>Schools.fit(b.id).includes(n)).map(b=>b.name)])))
   await g.close()
   await p.goto(handbook,{timeout:120000})
   assert.equal(await p.locator('.play').evaluate(a=>a.href),game,'relative game link')
   const count=await p.evaluate(()=>sections.path[1].length)
   assert.equal(count,34)
   const audit=await p.evaluate(()=>{
-   const kits=[],issues=[]
+   const kits=[],issues=[],chords=[]
    let alter=0,selections=0,entries=0
    for(const [section,[label,ids]] of Object.entries(sections)){
     for(const id of ids){
@@ -73,6 +75,24 @@ const handbook = file(process.argv[3]||'Wanderers-Codex.html')
         }
       }
      }
+     if(section==='school'){
+      const s=schools[id],host=el('socketHost'),result=root.querySelector('.chordResult')
+      chords.push([id,...s.spec,s.chord,s.beat,s.starters.map(b=>b.name)])
+      if(!s.starters.length||!host.options.length||result.dataset.ready!=='true'||!root.textContent.includes(s.beat))issues.push([id,'chord'])
+      for(const o of host.options){
+       host.value=o.value;host.dispatchEvent(new Event('change'))
+       if(!accepts(s.cut,{id:o.value})||!canWear(o.value,s.role)||result.dataset.ready!=='true'||
+        root.querySelector('.socketArt').src!==guideIcons[o.value].src)issues.push([id,o.value,'bad socket'])
+      }
+      for(const part of ['cut','support']){
+       const b=root.querySelector('[data-chord='+part+']')
+       b.click()
+       if(result.dataset.ready!=='false'||!result.textContent.includes(titleFor(s[part])))issues.push([id,part,'missing part'])
+       b.click()
+       if(result.dataset.ready!=='true'||!result.textContent.includes(s.beat))issues.push([id,part,'lost chord'])
+      }
+      if(!root.querySelector('[href^="#recipe/cut-"]'))issues.push([id,'no recipe'])
+     }
      if(section==='item'){
       if(gear(make(id))){
        el('entry').querySelector('[data-level="3"]').click()
@@ -89,12 +109,20 @@ const handbook = file(process.argv[3]||'Wanderers-Codex.html')
      if(section==='sky'&&detail.querySelectorAll('.lit').length!==5)issues.push([id,'region'])
     }
    }
-   return {kits,issues:issues.slice(0,6),selections,alter,entries}
+   return {kits,chords,issues:issues.slice(0,6),selections,alter,entries}
   })
   console.log('checked',audit.selections,audit.alter,audit.entries,JSON.stringify(audit.issues).slice(0,420))
+  assert.deepEqual(audit.chords,chords,'The illustrated schools must match the game')
   assert.deepEqual(audit.kits,kits,'Guide layouts must match the game')
   assert.equal(audit.issues.length,0)
-  assert.equal(audit.entries,34+115+59+4,'34 layouts, 115 items, 59 recipes and 4 expansion trials')
+  assert.equal(audit.entries,34+25+115+59+4,'34 layouts, 25 schools, 115 items, 59 recipes and 4 expansion trials')
+  await p.evaluate(()=>{location.hash='school/ranger-1';go()})
+  await p.locator('#query').fill('遊俠 滿弓')
+  assert.equal(await p.locator('#list .choice').count(),1)
+  await p.locator('#entry a[href="#item/T02"]').first().click()
+  await p.waitForFunction(()=>page==='item'&&current==='T02')
+  await p.locator('#entry a[href="#school/ranger-1"]').first().click()
+  await p.waitForFunction(()=>page==='school'&&current==='ranger-1')
   await p.evaluate(()=>{location.hash='item/G01';go()})
   await p.locator('#query').fill('分裂')
   await p.locator('#list .choice strong',{hasText:'分裂'}).click()
