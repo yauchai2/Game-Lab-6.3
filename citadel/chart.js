@@ -92,7 +92,7 @@ function chartMap(){
  const mini=a.mini
  const v=mini.zones[chart.section]||mini.zones[0]
  const options={
-  current:active?stageNumber():other?.wave,selected:chart.section,cleared:active?run.cleared:other?.run.cleared||0,
+  cropped:true,current:active?stageNumber():other?.wave,selected:chart.section,cleared:active?run.cleared:other?.run.cleared||0,
   used:active?journey.used:other?.journey.used||[],player,
   view:active&&!atHome()?{x:world3D.x,z:world3D.z,w:size,d:size*.5633/world3D.sn}:null
  }

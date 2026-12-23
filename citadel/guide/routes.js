@@ -43,7 +43,7 @@ for(let n=1;n<=5;n++){
    return
   }
   if(region){
-   Cartographer.map(sheet,s,bitmap,{cleared:-1,selected:selected<0?-1:selected+1})
+   Cartographer.map(sheet,s,bitmap,{cropped:true,cleared:-1,selected:selected<0?-1:selected+1})
    const {left,top,scale}=Cartographer.focus(sheet,s)
    targets=s.zones.slice(1).map(v=>({x:(v.x/Atlas.W-left)*sheet.width/scale,y:(v.z/Atlas.D-top)*sheet.height/scale}))
    return
