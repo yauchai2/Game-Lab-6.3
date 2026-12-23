@@ -24,11 +24,12 @@ function routeMenu(side,n){
    if(prop==='mode')chart.sail18=+sel.value===3
    chart.selection={...r,[prop]:prop==='mode'&&chart.sail18?2:+sel.value}
    chart.side=null;chart.section=0;renderChart()
+   Array.from($('atlas').querySelectorAll('.routeMenu select')).find(s=>s.ariaLabel===label)?.focus({preventScroll:true})
   }
  }
  const choices=[[0,'主線']]
  if(cleared&&n)choices.push([1,'短途'])
- if(profile.completed&16)choices.push([2,'遠征'],[3,'五境大航路'])
+ if(profile.completed&16){choices.push([2,'遠征']);if(!pausedJourney)choices.push([3,'五境大航路'])}
  if(choices.length>1)option('路線',choices,'mode')
  Lodge.chart(bar,n,r.size)
  if(cleared){
@@ -84,7 +85,7 @@ function markSide(p){
 function chartMap(){
  const target=$('journeyMap'),n=chart.chapter,active=n===journey.chapter
  const a=scrolls.get(n)
- if(!a||!target)return
+ if(!target||chart.sail18||chart.ocean18||!a)return
  const face=vector(hero.dir)
  const player=active?{...toMetres(hero),a:Math.atan2(face.y,face.x)}:null
  const size=world3D.width,other=null
@@ -133,12 +134,6 @@ function chartMap(){
   const title=node('strong',focus,waymarks[shrine.kind]+suffix)
   title.style.color=pin?'#047f79':'#715028'
   node('small',focus,'第 '+shrine.from+' 區後　·　'+waypointText[shrine.kind])
-  return
- }
- if(atHome()&&chart.sail18&&!v.i){
-  node('strong',focus,'12 區 · 3 位首領 · 每送達 3 次得 1 琥珀')
-  const best=Longway.stamp(profile.durations18?.[chartRoute(n).level])
-  node('small',focus,best?'最快 '+best+' · 最多送達 '+(profile.marks18||0)+' / 12':'沿途完成場景互動，通關後結算')
   return
  }
  const name=node('strong',focus,(v.i?'第 '+v.i+' 區　':'營地　')+v.name)
@@ -205,14 +200,28 @@ function renderChart(){
  }
  const side=node('div',grid,null,'destinations')
  const h=node('header',side)
- node('h2',h,map.name)
+ const sea=chart.ocean18||chart.sail18
+ node('h2',h,sea?'五境大航路':map.name)
  const more=button(h,'章節',()=>foldChart(!chart.expanded),'turnRealm')
  more.title='其他章節與難度'
+ if(Longway.active()){
+  more.title=chart.ocean18?'查看本島地圖':'查看六段航程'
+  more.onclick=()=>{chart.ocean18=!chart.ocean18;renderChart();sound('leaf')}
+ }
  closeIcon(h,leave)
  const links=node('nav',side)
  for(const [i,book] of Atlas.chapters.entries()){
-  const it=button(links,'',()=>{if(chart.chapter!==i){chartStart(i);renderChart();sound('leaf')}})
-  it.dataset.realm=i
+  const it=button(links,'',()=>{
+   if(chart.chapter===i)return
+   const wasSailing=chart.sail18
+   chartStart(i)
+   if(wasSailing){
+    chart.selection={...chartRoute(i),mode:2}
+    chart.sail18=true;chart.expanded=true;chart.section=0
+   }
+   renderChart();sound('leaf')
+  })
+  it.dataset.realm=i;it.dataset.short=Longway.names[i];it.ariaLabel=chapterNames[i]+' '+book.name
   it.disabled=!!(atHome()&&i&&!profile.legacyAccess&&!(profile.completed&1<<(i-1)))
   it.title=it.disabled?'完成上一章後開放':book.name+' · 主線 '+Dungeons.sizes[i]+' 區'
   it.classList.toggle('picked',i===n)
@@ -220,18 +229,19 @@ function renderChart(){
   node('em',it,chapterNames[i])
   node('span',it,book.name)
   if(i===journey.chapter)node('small',it,'所在')
-  if((prefs.crowns>>i)&1)Seals.badge(it,i,true)
+  const earned=!!((prefs.crowns>>i)&1)
+  const seal=Seals.badge(it,i,earned||!it.disabled);seal.classList.toggle('smallMapOnly',!earned)
  }
  node('div',side,null,'mapFocus').id='chartFocus'
  if(atHome())routeMenu(side,n)
  const legend=node('div',side,null,'mapKey')
- if(atHome())legend.style.display='none'
+ if(atHome()||sea)legend.style.display='none'
  for(const [kind,name] of Object.entries(waymarks))node('span',legend,name,kind)
  const helper=node('p',side,active?'藍點是角色　·　金冠是首領':map.land,'mapInfo')
  helper.id='routeHint'
  const current=atHome()?'啟程':'返回'
  const go=button(side,active?current:'前往'+map.name,active&&!atHome()?leave:()=>{
-  if(atHome()&&!pausedJourney&&chart.sail18)return Longway.embark(n,route)
+  if(atHome()&&!pausedJourney&&chart.sail18)return Longway.embark(n,route,Longway.previewRoute(n,route).seed)
   if(atHome()&&!pausedJourney)(profile.routes??={})[n]=route
   beginChapter(n)
  },active&&!atHome()?'teal':'green')
@@ -240,7 +250,9 @@ function renderChart(){
  if(!active&&!atHome()){go.disabled=true;go.textContent='回到風渡城後可前往'}
  else if(!active){helper.textContent=commissionText(n)}
  foldChart(!!chart.expanded)
+ if(Longway.active())more.textContent=chart.ocean18?'本島':'航線'
  const serial=++chartRequest
+ if(sea){SailingChart.show(view);return}
  if(scrolls.has(n))chartMap()
  else{
   const l=node('span',figure,'展開旅圖…')

@@ -29,9 +29,13 @@ const Longway=(()=>{
   return arr('durations18',4,1e9)&&arr('post18',5,1024)&&(!a.post18||a.post18.every((m,i)=>!(m&~Postroad.masks[i])))&&
    ['visits18','rounds18','marks18'].every(k=>a[k]===undefined||nat(a[k]))&&!(a.visits18>31||a.marks18>12)
  }
- function embark(origin,route){
+ function previewRoute(origin,route){
+  const seed=(journey.seed^Math.imul(route.variant,0x074c4675))>>>0
+  return {seed,stops:order(origin,seed)}
+ }
+ function embark(origin,route,seed){
   if(!(profile.completed&16)||pausedJourney||!atHome()||route.mode!==2)return
-  boarding={origin,route}
+  boarding={origin,route,seed}
   try{beginChapter(origin)}finally{boarding=null}
  }
  function prepare(){
@@ -40,6 +44,7 @@ const Longway=(()=>{
   if(boarding&&wave===1){
    const {origin}=boarding
    route=boarding.route
+   if(Number.isSafeInteger(boarding.seed))journey.seed=boarding.seed
    run.tour18={origin,stops:order(origin,journey.seed),memories:Array(5).fill(null),leg:-1}
   }
   if(!active())return
@@ -63,7 +68,7 @@ const Longway=(()=>{
  }
  function preview(n,r){
   if(!chart.sail18||r.mode!==2)return ''
-  return '每兩區換島，回到'+names[n]+'迎戰逆風郵鯨'
+  return '從'+names[n]+'出發，回航迎戰逆風郵鯨'
  }
  function message(){
   if(!active()||wave%2===0)return
@@ -98,5 +103,5 @@ const Longway=(()=>{
   if(!a)return null
   return [report.fast18?'最快的回航':'五境歸航',stamp(a.time)+'　·　送達 '+a.n+' / 12'+(a.gift?'　·　琥珀 +'+a.gift:'')]
  }
- return {names,order,valid,inspect,embark,prepare,active,message,current,preview,settle,retry,stamp,victory}
+ return {names,order,previewRoute,valid,inspect,embark,prepare,active,message,current,preview,settle,retry,stamp,victory}
 })()
