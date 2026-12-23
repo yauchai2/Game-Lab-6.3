@@ -218,7 +218,7 @@ main[data-reading] #finish.cream{
 main[data-reading] #finish #finale{width:485px;height:auto;aspect-ratio:540/291;margin-bottom:0;flex-shrink:0}
 main[data-reading] #finish h2{font-size:38px;color:var(--page);text-shadow:none;margin:8px auto 14px;line-height:1.4;letter-spacing:.065em}
 main[data-reading] #finish .endText{width:100%;max-height:100%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:3px 8px 8px;scrollbar-color:#dbebcc80 transparent}
-main[data-reading] #finish .endText>small{font-size:18px;color:#dcebc8;letter-spacing:.06em}
+main[data-reading] #finish .endText>small{display:block;font-size:18px;color:#dcebc8;letter-spacing:.06em}
 main[data-reading] #finish .lastingPrize{display:flex;flex-direction:column;align-items:center;gap:8px;background:none;border:0;box-shadow:none;padding:0;color:var(--gold);font-size:23px;margin:0}
 main[data-reading] #finish .lastingPrize>small{color:var(--page);font-size:17px;line-height:1.48}
 main[data-reading] #finish footer{gap:10px;flex-wrap:wrap;margin:24px auto 0}

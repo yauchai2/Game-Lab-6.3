@@ -10,7 +10,7 @@ for(let n=1;n<=5;n++){
  const sheet=find('#sheet'),ctx=sheet.getContext('2d'),buttons=find('#stops')
  const tab=find('nav'),fig=find('figure'),hint=find('#guide')
  const trip=find('#trip'),bend=find('#bend'),{hypot}=Math
- const origin=find('#origin')
+ const origin=find('#origin'),passage=find('#passage')
  const titles=['風渡城',...Atlas.chapters.map(b=>b.name),'大航路']
  const sea=titles.length-1
  for(const {name} of Atlas.chapters)origin.add(new Option(name))
@@ -81,8 +81,13 @@ for(let n=1;n<=5;n++){
   }else if(n===sea){
    find('h1').textContent='五境大航路'
    find('#number').textContent='終章後　／　12 個戰區'
-   find('#summary').textContent='示例航線。每兩區換島，背包一路隨行。繞過五境，回程面對逆風郵鯨。'
-   s=Longway.order(origin.selectedIndex,20261223)
+   const q=passage.value.trim(),m=q.startsWith('F18-')&&voyageCode(q)
+   const problem=q&&!m
+   passage.setAttribute('aria-invalid',String(!!problem))
+   if(m)origin.selectedIndex=+m[1]
+   find('#summary').textContent=problem?'請貼上大航路的 F18 旅程碼。目前顯示示例航線。':
+    (m?'同路挑戰。':'示例航線。')+'每兩區換島，背包一路隨行。繞過五境，回程面對逆風郵鯨。'
+   s=Longway.order(origin.selectedIndex,m?+m[4]:20261223)
    targets=SailingChart.ports.map(([x,y],i)=>{
     item(i,(2*i+1)+'–'+(2*i+2)+'　'+titles[s[i]+1]+(i===5?' · 回航':''),'',i%2?'#ae402b':'#1e5d51')
     return {x:x*1600/660,y:y*1440/594}
@@ -112,7 +117,10 @@ for(let n=1;n<=5;n++){
  }
  sheet.onpointermove=e=>{sheet.style.cursor=closest(e)<0?'':'pointer'}
  sheet.onclick=e=>focus(closest(e))
- origin.onchange=trip.onchange=bend.onchange=()=>load(region)
- document.fonts.ready.then(()=>load(0))
+ trip.onchange=bend.onchange=()=>load(region)
+ origin.onchange=()=>{passage.value='';load(region)}
+ passage.oninput=()=>load(region)
+ load(0)
+ document.fonts.ready.then(draw)
  for(const tile of Object.values(images))tile.onload=()=>{if(region===sea)draw()}
 })()

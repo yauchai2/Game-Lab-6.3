@@ -29,7 +29,7 @@ const Postroad=(()=>{
   const bend=(q.bend||0)*Math.sin(f*PI)/Math.max(1,Math.hypot(x,y))
   return {x:a.x+x*f-y*bend,y:a.y+y*f+x*bend}
  }
- const live=()=>!lab&&!trial&&Techniques.enabled()&&!Lodge.isolated()&&wave<=Dungeons.size()
+ const live=()=>!lab&&!trial&&Techniques.enabled()&&(!Lodge.isolated()||Longway.shared())&&wave<=Dungeons.size()
  const masks=layouts.map(row=>row.reduce((m,[kind],i)=>kind<5?m|(1<<i):m,0))
  const chapterPost=(c,r,w)=>r.mode===0?w-1:r.mode===1?[0,1,layouts[c].length-2,layouts[c].length-1][w-1]:-1
  const collected=(c,r,w)=>chapterPost(c,r,w)>=0&&!!((profile.post18?.[c]||0)&(1<<chapterPost(c,r,w)))
@@ -327,6 +327,7 @@ const Postroad=(()=>{
   if(!q||!live())return
   if(q.done){
    run.postCount18=(run.postCount18||0)+1
+   if(Lodge.isolated())return
    profile.visits18=(profile.visits18||0)|1<<q.kind
    const i=chapterPost(q.c,journey.route,wave)
    if(i>=0){

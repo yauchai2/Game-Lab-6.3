@@ -18,8 +18,9 @@
 <div class="mode" hidden>
 <label><span>行程</span><select id="trip"><option>主線</option><option>短途</option><option>遠征</option></select></label>
 <label><span>路線</span><select id="bend"><option>原路</option><option>東徑</option><option>西徑</option></select></label></div>
-<div id="voyage" hidden><label><span>起點</span><select id="origin"></select></label></div>
-<p id="summary"></p>
+<div id="voyage" hidden><label><span>起點</span><select id="origin"></select></label>
+<label><span>旅程碼</span><input id="passage" autocomplete="off" autocapitalize="none" maxlength="64" spellcheck="false" placeholder="F18-…" aria-describedby="summary"></label></div>
+<p id="summary" aria-live="polite"></p>
 <div id="stops"></div>
 <p id="guide" aria-live="polite"></p>
 </article>
@@ -28,7 +29,7 @@
 <script src="../paths.js"></script><script src="../miniatlas.js"></script>
 <script src="../town-survey.js"></script><script src="../city-map.js"></script>
 <script src="../windcross.js"></script>
-<script src="../adventure8.js"></script><script src="../longway.js"></script>
+<script src="../save-slot.js"></script><script src="../adventure8.js"></script><script src="../longway.js"></script>
 <script src="../sailing-chart.js"></script>
 <script src="routes.js"></script>
 </body>

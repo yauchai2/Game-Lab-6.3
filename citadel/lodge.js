@@ -187,7 +187,7 @@ const Lodge=(()=>{
   FieldNotes.mark(win?"cleared":"defeat",{taken:stageStats.taken,choice:bought,cuts:inventory.map(o=>o.cut).filter(Boolean),offers:[...offers],movement:run.stance})
   Road.record(win);Chronicle.record();score(win);Retrace.remember()
   const entry={v:9,school:Schools.at(),job,stance:run.stance,seed:journey.seed,c:journey.chapter,w:wave,win,
-   ...(run.tour18?{tour18:true}:{}),played15:Chronicle.note(stageStats,true),total:Math.round(run.seconds+(win?0:elapsedFight)),seconds:Math.round(elapsedFight),taken:stageStats.taken,
+   ...(run.tour18?{tour18:true,origin18:run.tour18.origin}:{}),played15:Chronicle.note(stageStats,true),total:Math.round(run.seconds+(win?0:elapsedFight)),seconds:Math.round(elapsedFight),taken:stageStats.taken,
    casts:skills.reduce((n,s)=>n+s.casts,0),cuts:inventory.map(i=>i.cut).filter(Boolean),
    parries:stageStats.parries,combos:stageStats.combos,kills:stageStats.kills,
    chosen:bought,crafts:run.crafts,returns:run.returns||0,route:journey.route}
@@ -195,6 +195,75 @@ const Lodge=(()=>{
   try{localStorage.setItem(storageKey+'.journal',JSON.stringify([entry,...list].slice(0,80)))}catch{}
  }
  const tales=['花田又有蜜蜂了。蜂農把新蜜送來旅館。','採珠船剛剛靠岸，船長正在碼頭等你。','蕈農帶來了會發光的菌傘，替旅館照亮夜路。','驛站的雪鴞飛回城了，腳上綁著遠方的信。','五座鐘聲在海風中交會，新的遠征航道已經開通。']
+ function travelCode(i){
+  if(!i?.route||i.tour18&&!Number.isInteger(i.origin18))return null
+  const {mode,level,variant}=i.route
+  const value=[i.tour18?'F18':'W9',i.tour18?i.origin18:i.c,i.job,i.stance,i.seed,mode,level,variant,i.school??i.stance].join('-')
+  return voyageCode(value)?.[0]
+ }
+ function invitation(page,list){
+  const code=node('input',page)
+  code.placeholder=code.ariaLabel='旅程碼'
+  code.autocapitalize='none';code.autocomplete='off';code.spellcheck=false;code.maxLength=64
+  code.value=list.map(travelCode).find(Boolean)||''
+  code.onclick=()=>code.select()
+  const summary=node('p',page,null,'road18')
+  const msg=node('small',page)
+  msg.setAttribute('role','status')
+  const fallback=node('input',page)
+  fallback.readOnly=true;fallback.hidden=true;fallback.ariaLabel='挑戰連結'
+  const read=()=>voyageCode(code.value.trim())
+  function refresh(){
+   msg.textContent=summary.textContent=''
+   fallback.hidden=true
+   const m=read()
+   if(!m)return
+   const [,c,k,s,seed,mode,level,v,school]=m
+   const tour=m[0].startsWith('F18-')
+   const path=tour?Longway.order(+c,+seed).map(i=>Longway.names[i]).join(' → '):
+    Atlas.chapters[c].name+' · '+Dungeons.modes[mode]
+   node('b',summary,path)
+   node('small',summary,(tour?'大航路 · ':'')+Dungeons.levels[level]+' · '+guild[k].name+' · '+Schools.list[k][school??s][0])
+  }
+  code.oninput=refresh;refresh()
+  function address(m){
+   const share=new URL(location.href)
+   share.search='';share.hash='';share.username='';share.password=''
+   share.searchParams.set('challenge',m[0])
+   return share
+  }
+  const invalid=()=>{msg.textContent='請檢查旅程碼，從 W9 或 F18 開始。';code.focus()}
+  async function copy(link){
+   const m=read()
+   if(!m)return invalid()
+   const value=link?address(m).href:m[0]
+   fallback.hidden=true
+   try{
+    await navigator.clipboard.writeText(value)
+    msg.textContent='已複製'+(link?'挑戰連結':'旅程碼')
+   }catch{
+    const field=link?fallback:code
+    field.hidden=false;field.value=value;field.focus();field.select()
+    msg.textContent='請用系統複製選取的'+(link?'連結':'旅程碼')
+   }
+  }
+  button(page,'複製旅程碼',()=>copy(false),'soft')
+  if(['http:','https:'].includes(location.protocol))button(page,'複製挑戰連結',()=>copy(true),'teal')
+  const go=button(page,'用此路線啟程',()=>{
+   const m=read()
+   if(!m)return invalid()
+   const [,c,,,,mode,level]=m,done=profile.completed,medal=profile.medals?.[c]||0
+   // Going to a challenge is navigation. Keep the current camp intact first.
+   if(!saveOK){msg.textContent='請先備份旅程，避免丟失目前的進度。';return}
+   if(+c&&!(done&1<<(+c-1))||(+mode===1||+level)&&!(done&1<<c)||+mode===2&&!(done&16)||+level>medal||+level>1&&!(done&16)||+level===3&&!profile.expedition){
+    msg.textContent='尚未解鎖這條路線或難度。';return
+   }
+   const link=address(m)
+   if(rookieSlot)link.searchParams.set('slot','rookie')
+   location.assign(link.href)
+  },'green')
+  code.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)go.click()}
+ }
  function open(){
   if(!atHome()||modal||document.querySelector('dialog.inn8'))return
   const d=node('dialog',document.body,null,'inn8')
@@ -268,41 +337,7 @@ const Lodge=(()=>{
     })
    }else{
     textLine(page,'固定路線、武器與流派。挑戰獨立存檔，使用基礎旅裝。')
-    const last=list.find(i=>i.route&&!i.tour18)
-    const code=node('input',page)
-    code.placeholder='貼上旅程碼';code.ariaLabel='旅程碼'
-    if(last)code.value=['W9',last.c,last.job,last.stance,last.seed,last.route.mode,last.route.level,last.route.variant,last.school??last.stance].join('-')
-    code.onclick=()=>code.select()
-    const msg=node('p',page)
-    button(page,'複製旅程碼',async()=>{
-     code.select()
-     try{await navigator.clipboard.writeText(code.value);msg.textContent='已複製'}catch{msg.textContent='請用系統複製已選取的旅程碼'}
-    },'soft')
-    if(last){
-     const share=new URL(location.href)
-     share.search='';share.hash=''
-     share.searchParams.set('challenge',code.value)
-     if(share.protocol==='https:'||share.protocol==='http:'){
-      button(page,'複製公平挑戰連結',async()=>{
-       try{await navigator.clipboard.writeText(share.href);msg.textContent='已複製挑戰連結，首次開啟使用基礎旅裝及獨立存檔。'}
-       catch{code.value=share.href;code.select();msg.textContent='請用系統複製連結'}
-      },'teal')
-     }
-    }
-    button(page,'用此路線啟程',()=>{
-     const m=/^W9-([0-4])-(knight|mage|warrior|ranger|assassin)-([0-2])-(\d{1,10})-([012])-([0-3])-([012])(?:-([0-4]))?$/.exec(code.value.trim())
-     if(!m||+m[4]>=2147483647){msg.textContent='旅程碼格式不符';return}
-     const [,c,k,s,seed,mode,level,variant]=m
-     const done=profile.completed,medal=profile.medals?.[c]||0
-     if(pausedJourney||+c&&!(done&1<<(+c-1))||(+mode===1||+level)&&!(done&1<<c)||+mode===2&&!(done&16)||+level>medal||+level>1&&!(done&16)||+level===3&&!profile.expedition){
-      msg.textContent='請先完成暫存旅程，並解鎖對應章節和難度。';return
-     }
-     const link=new URL(location.href)
-     link.search='';link.hash=''
-     if(rookieSlot)link.searchParams.set('slot','rookie')
-     link.searchParams.set('challenge',m[0])
-     location.assign(link.href)
-    },'green')
+    invitation(page,list)
    }
   }
   ;['收藏','戰記','同路挑戰',...(Techniques.enabled()?['配方']:[])].forEach((t,j)=>button(tab,t,()=>show(j)))
@@ -337,22 +372,25 @@ const Lodge=(()=>{
   if(!isolated())return null
   try{
    const q=JSON.parse(localStorage.getItem(storageKey+'.score15'))
-   if(q&&Number.isInteger(q.zone)&&q.zone>=0&&q.zone<=Dungeons.size()&&Number.isFinite(q.seconds)&&q.seconds>=0)return q
+   if(q&&Number.isInteger(q.zone)&&q.zone>=0&&q.zone<=Dungeons.size()&&Number.isFinite(q.seconds)&&q.seconds>=0&&
+      (!Longway.shared()||Number.isInteger(q.marks)&&q.marks>=0&&q.marks<=q.zone))return q
   }catch{}
   return null
  }
  function score(win){
   if(!isolated())return
   const old=best(),zone=win?wave:wave-1,seconds=Math.round(run.seconds+(win?0:elapsedFight))
-  if(!zone||old&&(old.zone>zone||old.zone===zone&&old.seconds<=seconds))return
-  try{localStorage.setItem(storageKey+'.score15',JSON.stringify({zone,seconds}))}catch{}
+  const marks=Longway.shared()?Math.min(zone,run.postCount18||0):0
+  const previous=Longway.shared()?old?.marks:0
+  if(!zone||old&&(old.zone>zone||old.zone===zone&&(previous>marks||previous===marks&&old.seconds<=seconds)))return
+  try{localStorage.setItem(storageKey+'.score15',JSON.stringify({zone,seconds,...(Longway.shared()?{marks}:{})}))}catch{}
  }
  let nextSeed=null
  function seed(){
   const s=nextSeed;nextSeed=null
   return s??Math.floor(Math.random()*2147483647)
  }
- return {challenge,isolated,exitChallenge,best,seed,open,lock,cards,inspect,chart,recap,revisit,practiceUI,practiceSupport,rehearse,record}
+ return {challenge,travelCode,isolated,exitChallenge,best,seed,open,lock,cards,inspect,chart,recap,revisit,practiceUI,practiceSupport,rehearse,record}
 })()
 
 // A route choice changes the guide's waypoint, never the walkable mesh.

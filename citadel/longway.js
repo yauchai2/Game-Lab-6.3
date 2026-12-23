@@ -12,6 +12,7 @@ const Longway=(()=>{
   return list
  }
  const slice=w=>Math.min(5,Math.max(0,Math.floor((w-1)/2)))
+ function shared(){return !!challenge8?.[0].startsWith('F18-')&&Lodge.isolated()}
  function active(){return !lab&&!trial&&!home&&wave<=12&&run?.tour18?.stops?.length===6}
  function valid(s){
   const a=s.run?.tour18,r=s.journey
@@ -39,12 +40,14 @@ const Longway=(()=>{
   try{beginChapter(origin)}finally{boarding=null}
  }
  function prepare(){
-  if(lab||trial||home||Lodge.isolated())return
+  if(lab||trial||home||Lodge.isolated()&&!shared())return
   let route=journey.route
-  if(boarding&&wave===1){
-   const {origin}=boarding
-   route=boarding.route
-   if(Number.isSafeInteger(boarding.seed))journey.seed=boarding.seed
+  if(wave===1&&(boarding||shared()&&!run.tour18)){
+   const origin=boarding?.origin??journey.chapter
+   if(boarding){
+    route=boarding.route
+    if(Number.isSafeInteger(boarding.seed))journey.seed=boarding.seed
+   }
    run.tour18={origin,stops:order(origin,journey.seed),memories:Array(5).fill(null),leg:-1}
   }
   if(!active())return
@@ -103,5 +106,5 @@ const Longway=(()=>{
   if(!a)return null
   return [report.fast18?'最快的回航':'五境歸航',stamp(a.time)+'　·　送達 '+a.n+' / 12'+(a.gift?'　·　琥珀 +'+a.gift:'')]
  }
- return {names,order,previewRoute,valid,inspect,embark,prepare,active,message,current,preview,settle,retry,stamp,victory}
+ return {names,order,previewRoute,valid,inspect,embark,prepare,shared,active,message,current,preview,settle,retry,stamp,victory}
 })()

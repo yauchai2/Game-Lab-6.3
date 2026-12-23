@@ -136,7 +136,7 @@ function loadGame(settingsReady=false){
  pausedJourney=state?.home?state.paused||null:null
  if(state){job=state.job;prefs.selectedChapter=state.journey.chapter;home=state.home!==false&&['ready','shop'].includes(state.phase)}
  reset(false)
- if(!state&&challenge8&&+challenge8[4]<2147483647){
+ if(!state&&challenge8){
   Lodge.challenge(challenge8)
   return
  }

@@ -472,13 +472,19 @@ function renderFinish(){
  const scene=node('canvas',box);scene.id='finale';scene.width=1080;scene.height=582
  finaleStart=elapsed;paintFinale()
  const content=node('div',box,null,'endText')
- node('small',content,win?terrain.book.name:terrain.book.name+'　·　第 '+wave+' 區')
+ const region=Longway.shared()?'五境大航路':terrain.book.name
+ node('small',content,win?region:region+'　·　第 '+wave+' 區')
  const chapter=win&&Number.isInteger(report?.home18)?Postroad.stops[report.home18]:null
  const tale=win&&(Longway.victory()||chapter)
- node('h2',content,win?tale?.[0]||((prefs.crowns&31)===31?'踏遍五境':'旅程完成'):lastBlow())
+ node('h2',content,win?tale?.[0]||(Longway.shared()?'五境歸航':(prefs.crowns&31)===31?'踏遍五境':'旅程完成'):lastBlow())
  if(Lodge.isolated()){
   const score=Lodge.best()
-  node('small',content,score?'同路最佳　'+score.zone+' / '+Dungeons.size()+' 區 · '+score.seconds+' 秒':'同路挑戰 · 基礎旅裝')
+  if(Longway.shared()){
+   const count=run.postCount18||0,seconds=Math.round(run.seconds+(win?0:elapsedFight))
+   const best=score&&score.zone===(win?wave:wave-1)&&score.seconds===seconds&&score.marks===count
+   node('small',content,(best?'同路最佳　':'這趟')+'送達 '+count+' / 12 封　·　'+(Longway.stamp(seconds)||'0 秒'))
+   if(score&&!best)node('small',content,'最佳　'+score.zone+' 區 · '+score.marks+' 封 · '+(Longway.stamp(score.seconds)||'0 秒'),'playResult')
+  }else node('small',content,score?'同路最佳　'+score.zone+' / '+Dungeons.size()+' 區 · '+score.seconds+' 秒':'同路挑戰 · 基礎旅裝')
   if(!win&&Retry.valid(run.fellTo?.drill))node('small',content,run.fellTo.drill.hint)
  }else if(win){
   const q=report?.prize,row=node('div',content,null,'lastingPrize')
