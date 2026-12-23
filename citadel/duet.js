@@ -420,7 +420,8 @@ const Duet=window.Duet=(()=>{
   state.offsetZ=(state.offsetZ||0)+delta.z*.5
   state.zoom=Math.max(state.zoom||1,1.02+Math.min(.25,Math.hypot(delta.x,delta.z)*.026))
  }
- function hud(){
+ const hud=(target=ctx)=>drawRings(target)
+ function drawRings(ctx){
   if(!active()||!mate||!world3D?.state?.partner||modal)return
   ctx.save()
   for(const n of [1,2]){

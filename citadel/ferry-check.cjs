@@ -41,6 +41,90 @@ async function invitation(host){
  }
  await host.setViewportSize(old)
 }
+async function touchFit(guest,count){
+ const list=guest.locator('.pairStick,.guestKey:not([hidden])')
+ if(!await list.first().isVisible())return
+ const boxes=await list.evaluateAll(fields=>fields.map(n=>n.getBoundingClientRect().toJSON()))
+ assert.equal(boxes.length,count)
+ assert(boxes.every((r,i)=>r.bottom<=height+1&&r.left>=0&&r.right<=width+1&&r.width>=42&&(!i||r.left>=boxes[i-1].right)),'Touch buttons must fit and be separated')
+}
+async function keepInFrame(host,guest){
+ const need=await host.evaluate(()=>{
+  const w=world3D,{x,partner}=w.state
+  if(!partner)return Infinity
+  return 2*w.units*(Math.max(Math.abs(x-w.x),Math.abs(partner.x-w.x))+1.16)
+ })
+ const have=await guest.evaluate(()=>{
+  const b=Ferry.display.getBoundingClientRect()
+  return Math.min(1200,676*b.width/b.height)
+ })
+ assert(have>=need,'Shared camera lost a player at '+Math.round(need)+' of '+Math.round(have))
+}
+async function streetGames(host,guest){
+ const home=await host.evaluate(()=>[Town.where,toMetres(Duet.actor())])
+ await guest.evaluate(()=>{
+  const normal=sound;window.heard18=[]
+  window.sound=id=>{heard18.push(id);return normal(id)}
+ })
+ if(await guest.locator('.pairStick').isVisible())await touchFit(guest,2)
+ await host.evaluate(()=>{
+  const v=Town.map.walk
+  for(let j=0;j<v.packed.length;j++){
+   if(!v.packed[j])continue
+   const a=Footpaths.node(j),b={x:a.x+9.1,z:a.z}
+   if(!v.canWalk(a.x,a.z,.46)||!v.canWalk(b.x,b.z,.46))continue
+   Town.arrive(a);Object.assign(Duet.actor(),toGame(b));return
+  }
+  throw Error('No split view')
+ })
+ await guest.waitForTimeout(740)
+ assert(await host.evaluate(()=>dist(toGame(Town.where),Duet.actor())>9*METRE))
+ await keepInFrame(host,guest);await show(guest,'split')
+ for(const [kind,button,noise] of [['wind','吹風','pinwheel'],['baker','拍手','oven'],['tree','搖樹','orange'],['bell','搖鈴','wake18'],['pad','奏樂','pond0']]){
+  await host.evaluate(kind=>{
+   const o=TownLife.toys.find(v=>v.kind===kind),v=Town.map.walk
+   for(let j=0;j<v.packed.length;j++){
+    if(!v.packed[j])continue
+    const a=Footpaths.node(j)
+    if(Math.hypot(a.x-o.x,a.z-o.z)>o.reach||!v.canWalk(a.x,a.z,.45)||TownLife.closest(a)!==o)continue
+    Town.arrive(a)
+    Object.assign(Duet.actor(),toGame(a))
+    return
+   }
+   throw Error(kind+' not reachable')
+  },kind)
+  await guest.waitForFunction(button=>[...document.querySelectorAll('.guestKey')].some(b=>!b.hidden&&b.textContent===button),button)
+  await touchFit(guest,3)
+  if(kind==='bell'){
+   await guest.waitForTimeout(380)
+   await show(guest,'bell')
+  }
+  const hit=guest.locator('.guestKey').last()
+  if(await hit.isVisible())await hit.tap()
+  else await guest.keyboard.press('j')
+  await guest.waitForFunction(noise=>heard18.includes(noise),noise)
+ }
+ await host.evaluate(([a,b])=>{Town.arrive(a);Object.assign(Duet.actor(),toGame(b))},home)
+ await guest.waitForFunction(()=>document.querySelector('.guestKey:last-child').hidden)
+}
+async function pullTogether(host,guest){
+ await host.evaluate(()=>{
+  const p=Duet.actor()
+  hero.inv=12
+  Object.assign(p,{x:hero.x+56,y:hero.y,hp:1,inv:0,ward:0,roll:0})
+  Duet.hurt(mobs[0]||{x:hero.x,y:hero.y},40)
+ })
+ await host.waitForFunction(()=>Duet.actor().hp<=0&&Duet.rescue>.17)
+ await keepInFrame(host,guest);await show(guest,'down')
+ await host.waitForFunction('Duet.actor().hp>0')
+ await host.evaluate(()=>{
+  Object.assign(Duet.actor(),{x:hero.x+56,y:hero.y,inv:9,roll:0})
+  Duet.down(mobs[0],100,false,null,'S')
+ })
+ await host.waitForFunction(()=>Duet.leadDown()&&Duet.rescue>.17)
+ await keepInFrame(host,guest)
+ await host.waitForFunction('!Duet.leadDown()&&hero.hp>1')
+}
 async function boot(p,viewer=false){
  p.setDefaultTimeout(18000)
  if(loopback||process.env.DEBUG_PAIR)await p.addInitScript(local=>{
@@ -223,11 +307,9 @@ async function waitCode(p){
    await guest.evaluate(()=>{sound('postmark');sound('alert')})
    await click(guest,'voice')
    assert(await guest.evaluate(()=>!prefs.audio&&typeof profile==='undefined'))
-   if(await guest.locator('.guestKey').first().isVisible()){
-    assert(await guest.evaluate(()=>{
-     const list=Array.from(document.querySelectorAll('.pairStick,.guestKey'),n=>n.getBoundingClientRect())
-     return list.every((r,i)=>r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth&&r.width>=42&&(!i||r.left>=list[i-1].right))
-    }),'Touch regions must fit and be separated')
+   if(process.env.ROTATE)await streetGames(host,guest)
+   if(await guest.locator('.pairStick').isVisible()){
+    await touchFit(guest,2)
     const box=await guest.locator('.pairStick').boundingBox()
     const old=await host.evaluate(()=>Duet.actor().x)
     await guest.mouse.move(box.x+box.width*.89,box.y+box.height/2);await guest.mouse.down()
@@ -249,6 +331,9 @@ async function waitCode(p){
   await guest.waitForFunction(()=>document.querySelector('.guestNotice').hidden)
   await guest.waitForTimeout(850)
   await show(guest,'fight')
+  await touchFit(guest,4)
+  await keepInFrame(host,guest)
+  if(process.env.ROTATE)await pullTogether(host,guest)
   await host.evaluate(()=>{mobs=[];landings=[];finishWave()})
   await guest.locator('.suggestions button').nth(2).click()
   await host.waitForFunction('Duet.agreed===2')
@@ -291,6 +376,38 @@ async function waitCode(p){
    await host.waitForFunction('Duet.actor()?.hold>.52&&Duet.actor()?.roll<=0&&!!Duet.actor()?.forward')
    await guest.keyboard.up('Space')
    await host.waitForFunction('Duet.actor()?.hold===0&&!Duet.actor()?.forward')
+  }
+  if(light&&process.env.NEXT_ROOM){
+   // Drop a connection during an actual fight. Issue a new invitation
+   // without reloading the host and re-enter the same seat while injured.
+   const before=await host.evaluate(()=>{
+    const p=Duet.actor()
+    p.inv=hero.inv=7
+    p.hp=Math.round(p.max*.43)
+    return [wave,Duet.role,p.hp,run.borrow18[0]]
+   })
+   await click(guest,'hangup')
+   await host.waitForFunction('!Duet.mode&&modal==="pair"')
+   await click(host,'retry')
+   await click(host,'connect')
+   if(lan){
+    await click(host,'roomNew')
+    const room=await host.locator('.pairRoom').innerText()
+    await guest.getByLabel('輸入 6 位房號').fill(room)
+    await click(guest,'roomJoin')
+   }else{
+    await click(host,'host');await click(guest,'join')
+    await fill(guest,await waitCode(host));await click(guest,'send')
+    await fill(host,await waitCode(guest));await click(host,'send')
+   }
+   await guest.waitForFunction('Pairing.guest&&Ferry.online')
+   await host.waitForFunction('Duet.actor()?.inv>1')
+   assert.deepEqual(await host.evaluate(()=>[wave,Duet.role,Duet.actor().hp,run.borrow18[0]]),before)
+   assert(await guest.evaluate(()=>Object.keys(localStorage).length===0&&!document.querySelector('#mountains')))
+   await guest.keyboard.down('a')
+   await host.waitForFunction('Duet.actor()?.dir==="W"')
+   await guest.keyboard.up('a')
+   console.log('Reconnected on the same leg with the same injuries, role and borrowed move')
   }
   await click(guest,'hangup')
   if(light)await guest.waitForFunction('!Pairing.guest&&document.getElementById("together").open&&!Ferry.online')

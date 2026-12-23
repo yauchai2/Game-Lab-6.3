@@ -33,15 +33,18 @@ function mixSound(){
 function sound(id){
  if(!prefs.audio||!ctx||ctx.state!=='running'||document.hidden)return
  const t=ctx.currentTime
- if(t<latest+.04)return
+ if(t<latest+.04&&!id.startsWith('pond'))return
  latest=t
  const down=id==='lose'||id==='hurt'||id==='alert'||id==='pulseAlert'
  const bell=id==='coin'||id==='keepsake'||id==='gateBell'||id==='socket'
  const triumph=id==='win'||id==='rescue18'||id==='postmark'||id==='lettersHome'
  const hit=id.startsWith('impact')||id==='crash'||id==='topple'
  const melody=[392,440,523.25,587.33,659.26]
- const notes=triumph?[392,523.25,659.26]:down?[196,146.83]:bell?[659.26,880]:
-  id.startsWith('letter18')?[melody[Number(id.at(-1))]||523.25]:hit?[260]:[392]
+ const garden=[261.63,329.63,392,440,523.25],note=garden[+id[4]]
+ const town={pinwheel:[369.99,440,493.88,587.33,659.26],oven:[329.63,392,523.25],orange:[440,277.18,392],wake18:[311.13,415.30,261.63,329.63]}
+ const notes=id.startsWith('pond')&&note?[note,...(id.endsWith('!')?garden.map(f=>f*1.5):[])]:
+  town[id]|| (triumph?[392,523.25,659.26]:down?[196,146.83]:bell?[659.26,880]:
+  id.startsWith('letter18')?[melody[Number(id.at(-1))]||523.25]:hit?[260]:[392])
  for(const [i,f] of notes.entries()){
   const at=t+i*.085,osc=ctx.createOscillator(),vol=ctx.createGain()
   osc.type=hit||down?'triangle':'sine'

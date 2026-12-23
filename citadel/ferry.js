@@ -10,11 +10,13 @@ const Ferry=window.Ferry=(()=>{
  const view=document.createElement('canvas')
  view.width=1280;view.height=720
  let brush=null,session=null,song=null
- const effects=['coin','win','forge','alert','snap','impact-crystal','impact-edge','impact-string','impact-guard','impact-weight','hurt','dash','guard','stagger','crash','topple','lose','socket','gateBell','plip','keepsake','postmark','rescue18','letter180','letter181','letter182','letter183','letter184','lettersHome','pulseAlert']
+ const effects=['coin','win','forge','alert','snap','impact-crystal','impact-edge','impact-string','impact-guard','impact-weight','hurt','dash','guard','stagger','crash','topple','lose','socket','gateBell','plip','keepsake','postmark','rescue18','letter180','letter181','letter182','letter183','letter184','lettersHome','pulseAlert',
+  'pinwheel','oven','orange','wake18',...[0,1,2,3,4].flatMap(i=>['pond'+i,'pond'+i+'!'])]
+ const games=['wind','baker','tree','bell','pad']
  function cue(name){
   if(!session?.host||!open(session)||modal&&modal!=='homecoming')return
   const i=effects.indexOf(name)
-  if(i===-1||now()-(session.effectAt||0)<65)return
+  if(i===-1||!name.startsWith('pond')&&now()-(session.effectAt||0)<65)return
   session.effectAt=now();send(session,['effect',i])
  }
  const supported=()=>typeof RTCPeerConnection==='function'&&typeof view.captureStream==='function'
@@ -49,8 +51,23 @@ const Ferry=window.Ferry=(()=>{
   return modal==='atlas'&&window.TownGuide?.active&&atHome()&&!document.hidden&&
    !trial&&!lab&&!StarStudio.active&&!document.querySelector('dialog[open]')
  }
+ // Keep both actors inside a portrait viewport. Only a framing value
+ // crosses the wire, never world coordinates. Pull back quickly when the
+ // pair splits up and wait before tightening the view after they regroup.
+ function fieldWidth(s){
+  const w=world3D,state=w?.state,p=state?.partner
+  if(!p||s.aspect>=1780||!(w.units>0))return 1778
+  const edge=Math.max(Math.abs(state.x-w.x),Math.abs(p.x-w.x))
+  const required=(edge+1.62)*w.units*2000/676
+  const steps=atHome()?[448,641,826,1056,1380]:[585,778,1024,1310,1560]
+  const size=steps.find(n=>n>=required)||1778
+  if(!s.fit||size>s.fit){s.fit=size;s.until=now()+980}
+  else if(size===s.fit)s.until=now()+980
+  else if(now()>=s.until&&required<size*.93){s.fit=size;s.until=now()+980}
+  return s.fit
+ }
  function snapshot(s){
-  if(modal==='homecoming')return ['town']
+  if(modal==='homecoming')return s.aspect?['film']:['town']
   if(s.map&&mapActive())return s.chart||['pause']
   s.chart=null
   if(modal||lab||trial||StarStudio.active||document.querySelector('dialog[open]'))return ['pause']
@@ -61,7 +78,15 @@ const Ferry=window.Ferry=(()=>{
    return choice
   }
   if(showingPanel()||phase==='blessing')return ['pack']
-  return [atHome()?'town':'play']
+  const frame=[atHome()?'town':'play']
+  if(s.aspect){
+   frame.push(fieldWidth(s))
+   if(atHome()){
+    const actor=Duet.actor()
+    frame.push(actor?games.indexOf(TownLife.closest(toMetres(actor))?.kind):-1)
+   }
+  }
+  return frame
  }
  function pulse(s){
   if(!open(s))return
@@ -108,7 +133,9 @@ const Ferry=window.Ferry=(()=>{
     mixSound()
    }
   }else if(kind==='scene'){
-   if(!['town','play','victory','lose','pack','pause','pick','map'].includes(a))return
+   if(!['town','play','victory','lose','pack','pause','pick','map','film'].includes(a))return
+   if((a==='town'||a==='play')&&b!==undefined&&(!Number.isInteger(b)||b<400||b>1778))return
+   if(a==='town'&&c!==undefined&&(!Number.isInteger(c)||c< -1||c>=games.length))return
    if(a==='map'&&(typeof b!=='string'||!/^[\u3400-\u9fff]{1,12}$/.test(b)||!Number.isInteger(c)||Math.abs(c)<100||Math.abs(c)>12000||
     ![d,e].every(n=>Number.isInteger(n)&&n>=0&&n<=1000)))return
    if(a==='pick'&&(!Array.isArray(b)||b.length!==4||b.some(id=>typeof id!=='string'||!Object.hasOwn(db,id))||
@@ -285,6 +312,7 @@ const Ferry=window.Ferry=(()=>{
   // available encoder resolution. Old guest builds get an unturned copy.
   const turn=s.aspect&&ratio<935
   s.chart=['map',TownGuide.target,turn?-ratio:ratio,...(pin||[500,500])]
+  brush.imageSmoothingQuality='high'
   if(turn){
    brush.save()
    brush.translate(0,view.height)
@@ -292,6 +320,7 @@ const Ferry=window.Ferry=(()=>{
    brush.drawImage(canvas,0,0,view.height,view.width)
    brush.restore()
   }else brush.drawImage(canvas,0,0,view.width,view.height)
+  brush.imageSmoothingQuality='low'
   transmit(s)
   return true
  }
@@ -302,7 +331,18 @@ const Ferry=window.Ferry=(()=>{
   // The meters canvas follows the leader's portrait layout. Their private
   // touch controls would be distorted on a landscape viewer; both 3D rigs
   // and the partner's status are already on the undistorted field layer.
-  for(const id of modal==='homecoming'||narrow?['mountains','field']:['mountains','field','meters'])brush.drawImage($(id),0,0,view.width,view.height)
+  brush.drawImage($('mountains'),0,0,view.width,view.height)
+  if(atHome()&&modal!=='homecoming'){
+   // Local signs, keyboard hints and character menus belong to 1P. The
+   // guest gets the two rings and the action beside their own traveller.
+   brush.save()
+   brush.scale(view.width/1200,view.height/676)
+   Duet.hud(brush)
+   brush.restore()
+  }else{
+   brush.drawImage($('field'),0,0,view.width,view.height)
+   if(modal!=='homecoming'&&!narrow)brush.drawImage($('meters'),0,0,view.width,view.height)
+  }
   transmit(s)
  }
  function transmit(s){

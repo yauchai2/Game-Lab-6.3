@@ -9,7 +9,7 @@ const Pairing=(()=>{
  const local={ArrowLeft:1,ArrowRight:2,ArrowUp:4,ArrowDown:8,Comma:16,Period:32,Slash:64,Numpad1:16,Numpad2:32,Numpad3:64}
  const remote={...local,KeyA:1,KeyD:2,KeyW:4,KeyS:8,KeyJ:16,Space:32,KeyK:64,KeyE:64}
  const held=new Set(),pointers=new Map()
- let guest=false,choice=null,stage=0,stick=0,mouse=0,gamepad=0,wasPad=false
+ let fieldTone,guest=false,choice=null,stage=0,stick=0,mouse=0,gamepad=0,wasPad=false
  const guestMode=()=>guest&&page.open
  const padList=()=>{
   try{return Array.from(navigator.getGamepads?.()||[]).filter(p=>p?.connected&&p.mapping==='standard')}
@@ -33,7 +33,7 @@ const Pairing=(()=>{
  }
  function pad(dt){
   if(receiver&&!guest)return false
-  if(guest&&page.classList.contains('seeingMap'))return true
+  if(guest&&guestHUD.hidden&&options.hidden)return true
   if(!guest&&(!Duet.active()||Duet.mode!=='couch'||modal)){
    if(wasPad){gamepad=0;wasPad=false;flush()}
    return false
@@ -58,7 +58,7 @@ const Pairing=(()=>{
   if(!receiver&&!initialized||e.isComposing)return false
   const k=e.code
   if(guest){
-   if(page.classList.contains('seeingMap')){
+   if(guestHUD.hidden&&options.hidden){
     if(remote[k])e.preventDefault()
     return true
    }
@@ -84,7 +84,9 @@ const Pairing=(()=>{
  }
  function clear(){
   stage++;release()
-  page.classList.remove('watching','seeingMap','tallFeed')
+  clearInterval(fieldTone);fieldTone=null
+  page.classList.remove('watching','seeingMap','tallFeed','watchingEnd')
+  page.style.removeProperty('--field-width')
   page.style.removeProperty('--map-ratio')
   page.replaceChildren()
   guest=false
@@ -351,7 +353,9 @@ const Pairing=(()=>{
  let notice,options,guestHUD
  function scene(name,offers,index,yes,last=-1){
   if(!guest)return
-  const pick=name==='pick',map=name==='map'
+  const pick=name==='pick',map=name==='map',film=name==='film'
+  page.classList.toggle('watchingEnd',film)
+  if(name==='town'||name==='play')page.style.setProperty('--field-width',String((offers||836)/1000))
   page.classList.toggle('seeingMap',map)
   page.classList.toggle('tallFeed',map&&index<0)
   if(map){
@@ -360,11 +364,18 @@ const Pairing=(()=>{
    notice.style.setProperty('--above',String(last/1000-.5))
    notice.classList.toggle('nearCorner',yes<220||yes>790)
   }
+  const town=name==='town',game=town&&['吹風','拍手','搖樹','搖鈴','奏樂'][index]
+  const [cast,roll,hit]=guestHUD.querySelectorAll('.guestKey')
+  cast.hidden=town
+  roll.textContent=town?'跑':'閃'
+  hit.hidden=town&&!game
+  hit.textContent=game||'擊'
   const text={map:map?offers:'',pause:'隊長暫停中',pack:'隊長正在整備',victory:'旅途完成',lose:'這趟旅程結束',pick:'2P 借招　·　選一件，不佔背包'}
-  notice.textContent=text[name]||''
-  notice.hidden=!text[name];options.hidden=!pick
-  guestHUD.hidden=!!text[name]
-  if(text[name]&&!pick)release()
+  const cue=game&&!matchMedia('(any-pointer: coarse)').matches
+  notice.textContent=cue?(wasPad?'X':'J')+'　'+game:text[name]||''
+  notice.hidden=!text[name]&&!cue;options.hidden=!pick
+  guestHUD.hidden=film||!!text[name]
+  if(guestHUD.hidden&&!pick)release()
   if(!pick){options.replaceChildren();return}
   function hint(i){
    notice.textContent=i<0?text.pick:(yes===i?'✓ ':'')+Borrow.describe(offers[i],last)
@@ -387,6 +398,16 @@ const Pairing=(()=>{
  function watch(role){
   clear();guest=true;page.classList.add('watching')
   const video=Ferry.display
+  // Continue the local colours under the controls when the actors need
+  // a wider shot. A tiny, transient wash avoids a second video decoder.
+  const ground=node('canvas',page,null,'fieldTone')
+  ground.width=18;ground.height=12;ground.ariaHidden='true'
+  const sky=ground.getContext('2d',{alpha:false})
+  function tint(){
+   if(!sky||document.hidden||page.classList.contains('seeingMap')||!(video.naturalWidth||video.readyState>=2))return
+   sky.drawImage(video,0,0,18,12)
+  }
+  fieldTone=setInterval(tint,208)
   page.append(video)
   video.play?.().catch(()=>{})
   const back=btn(page,'hangup','離開',close,'guestExit')
@@ -420,11 +441,12 @@ const Pairing=(()=>{
   }
   for(const [n,t] of [[64,'招'],[32,'閃'],[16,'擊']]){
    const b=button(guestHUD,t,null,'guestKey')
+   b.type='button'
    b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);pointers.set(e.pointerId,n);flush()}
    b.onlostpointercapture=e=>{pointers.delete(e.pointerId);flush()}
   }
   video.onpointerdown=e=>{
-   if(e.pointerType==='touch'||page.classList.contains('seeingMap'))return
+   if(e.pointerType==='touch'||guestHUD.hidden)return
    e.preventDefault();video.play?.().catch(()=>{});video.setPointerCapture(e.pointerId);mouse=e.button===2?64:16;flush()
   }
   video.onlostpointercapture=()=>{mouse=0;flush()}
