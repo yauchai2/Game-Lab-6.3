@@ -136,14 +136,9 @@ const Finds=(()=>{
    if(id==='longbow'&&active('S01'))fill(0,['W26'])
    fill(1,id==='longbow'?fresh(['G23']):[],fresh(bonds),signature)
   }
-  if(natural&&!turn){
-   const focus=Resonance.seek(pool)
-   const j=[3,2].find(k=>!out[k])
-   if(j!==undefined&&focus.length&&!focus.some(v=>out.includes(v))){
-    fill(j,focus)
-    if(out[j])protect.push(j)
-   }
-  }
+  // Reserve only a genuinely free bonus slot. Draw the baseline hand first
+  // so the school hint cannot consume the equipment or recipe dice.
+  const hint=natural&&!turn?[3,2].find(k=>!out[k]):undefined
   if(natural&&wave===3)fill(3,['T01','T02','T09'].filter(id=>lead&&accepts(id,lead)),kind('T'))
   if(natural&&wave===4)fill(3,['T09'])
   // Different solutions to the next encounter. Existing school and route
@@ -162,6 +157,18 @@ const Finds=(()=>{
   for(let j=0;j<4;j++)if(!out[j]){
    fill(j,pool)
    if(!out[j])out[j]=choose(pool.filter(free))
+  }
+  if(hint!==undefined){
+   const focus=Resonance.seek(pool)
+   const existing=out.findIndex(id=>focus.includes(id))
+   if(existing>=0)protect.push(existing)
+   else{
+    const options=focus.filter(id=>free(id)&&fits(id))
+    if(options.length){
+     out[hint]=Adventure8.choice(options,Adventure8.dice(1814))
+     protect.push(hint)
+    }
+   }
   }
   if(reserved>=0)protect.push(reserved)
   Pursuit.offerPair(out,protect,pool)
