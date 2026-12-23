@@ -17,6 +17,26 @@ docs/              ── 設計、工程、測試、交接、協作
 
 本機歷代原型及美術原稿中有未受 Git 管理的內容。不要從工作目錄打包整棵樹。程式庫的來源以 Git 追蹤檔案為準。私人原稿留在本機。
 
+## Beta 18 的資料流
+
+### 風渡城與旅圖
+
+- `city-map.js`、`town-survey.js` 與 `town.js` 定義可走區、服務入口及橋。`city-life.js` 處理近距離互動，`riverside.js` 和 `parcels.js` 在世界場景繪製實體。`windcross.js` 給平面圖和離線旅圖使用。
+- `town-guide.js` 管理輸入、目的地、廣場切換和地名。`town-model.js` 用同一 WebGL 渲染器和獨立的正交相機繪製縮景。`town-coast.js`、`town-lagoon.js`、`town-gardens.js`、`town-facades.js` 與 `town-tide.js` 負責景物和水岸。座標通過 `town-projection.js` 映射，沿 `town-course.js` 的實際過橋次序放置路點。
+- 移動地標要確認四個位置，包括步行終點、可操作範圍、縮景模型和標記。更動道路時同時跑 `riverside-check.cjs`、`miniature-check.cjs --full` 與 `chart-check.cjs`。測方向切換和第二台裝置時，讓隊長和隊友使用不同長寬比。
+
+### 旅程與流派
+
+- `postroad.js` 記錄事件與投遞，`keepsakes.js` 決定章節收藏，`homecoming.js` 在原有廣場播放結尾。重播不重發獎勵。
+- `longway.js` 從起點及種子算出六站，旅程按章保留地景狀態。`sailing-chart.js` 預覽同一路線。終戰由 `postwhale.js` 控制出招，`whale-sculpt.js` 建立模型。
+- `schools.js` 與 `resonance.js` 定義配搭、觸發及預覽。調整共鳴後要核對戰鬥、借裝試招及 `guide/` 匯出的圖鑑。更改首趟或回城流程時一併檢查[存檔](SAVE-SYSTEM.md)。
+
+### 隊伍與封裝
+
+- `duet.js` 控制 2P 角色、救援與合擊。`borrow.js` 管理借招。`pairing.js` 把同屏鍵盤、手掣及隊友端的觸控輸入轉成操作。隊長只跑一份遊戲模擬。
+- `ferry.js` 在直連時送出遊戲影像和控制訊息，區網模式則經 `lan.cjs` 傳送獨立畫格及小訊息。高頻命中會合併。區網的影像與音效共用通道，改動水位限制時要測一張圖在傳送時同時響起兩種音效。
+- `web.py` 匯出主頁與輕量 `join.html`。隊友端使用 `web/receiver.js`，不讀隊長的存檔。`tools/director/portable.py` 負責離線及區網包，`kit-fixture.cjs` 讓封裝測試使用解壓後的伺服器和套件。
+
 ## 分階段遷移
 
 | 階段 | 來源 → 目標 | 退出條件 |
