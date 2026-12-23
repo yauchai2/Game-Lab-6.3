@@ -136,8 +136,19 @@ const Road=(()=>{
    const power=Object.keys(Relics.gifts).find(tag=>inventory.some(i=>i.mods?.includes(tag)||i.socketBonus?.mods?.includes(tag)))
    if(power)textLine(body,'傳奇 · '+Relics.gifts[power][0]+'　每三次命中'+({sun:'落下隕石',rime:'釋放冰環',leaf:'恢復生命',tide:'反擊回潮',moon:'縮短冷卻'})[power]+'，間隔四秒。')
    const tip=node('details',body,null,'bond9')
-   node('summary',tip,'共鳴 · '+db[cut].name+' ＋ '+db[support].name)
-   textLine(tip,'鑲上質變寶石並帶上對應輔助，每三次主攻命中追加隕石。相容裝備不足時，可先使用基本流派。')
+   const [name,move]=Resonance.current(),[set,carried]=Resonance.parts()
+   node('summary',tip,(set&&carried?'已共鳴':'共鳴')+' · '+name+'　'+db[cut].name+' ＋ '+db[support].name)
+   textLine(tip,'每三次主攻命中，'+move)
+   if(!set){
+    const holder=Adventure8.host(cut)
+    textLine(tip,'把'+db[cut].name+'鑲在'+(holder?nameOf(holder):cutDescription(cut,job))+(carried?'。':'，再帶上'+db[support].name+'。'))
+   }else if(!carried)textLine(tip,'在背包放入'+db[support].name+'。')
+   if(atHome()&&Voyage.ready('cuts')&&!Duet.active()){
+    const practice=button(tip,'借裝試招',()=>{
+     d.close();d.remove();Lodge.rehearse({rehearsal18:true})
+    },'teal')
+    practice.id='tryResonance'
+   }
   }
   render();button(d,'確定',()=>d.close(),'green');d.showModal()
  }

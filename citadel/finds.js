@@ -35,6 +35,8 @@ const Finds=(()=>{
   if(isCut(i))return !!Adventure8.host(id)
   if(!vacancy(i))return !!quick[id]
   if(!support(i))return true
+  const [,,cut,aux]=Schools.info()
+  if(id===aux&&equippedCut(cut)&&!active(id))return true
   for(const g of inventory){
    if(!skill(g)||id!=='S12'&&!compatible(id,null,g,inventory))continue
    for(const [u,v] of cells(g))for(const [x,y] of [[u+1,v],[u-1,v],[u,v+1],[u,v-1]]){
@@ -133,6 +135,14 @@ const Finds=(()=>{
   if(turn){
    if(id==='longbow'&&active('S01'))fill(0,['W26'])
    fill(1,id==='longbow'?fresh(['G23']):[],fresh(bonds),signature)
+  }
+  if(natural&&!turn){
+   const focus=Resonance.seek(pool)
+   const j=[3,2].find(k=>!out[k])
+   if(j!==undefined&&focus.length&&!focus.some(v=>out.includes(v))){
+    fill(j,focus)
+    if(out[j])protect.push(j)
+   }
   }
   if(natural&&wave===3)fill(3,['T01','T02','T09'].filter(id=>lead&&accepts(id,lead)),kind('T'))
   if(natural&&wave===4)fill(3,['T09'])

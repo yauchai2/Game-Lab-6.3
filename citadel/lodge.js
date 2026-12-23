@@ -69,7 +69,8 @@ const Lodge=(()=>{
  }
  function rehearse(proposal=null){
   const trialKit=atHome()&&proposal?.trialBag
-  if(!prep()||lab||trial||modal||drag||home&&!trialKit)return
+  const rehearsal=atHome()&&proposal?.rehearsal18&&Voyage.ready('cuts')&&!Duet.active()
+  if(!prep()||lab||trial||modal||drag||home&&!trialKit&&!rehearsal)return
   lab={practice:true,bagOpen,real:snapshot(),history:historyStack,bench:{},tab:'G',sample:-1,held:null,summary:null,original:hero.hp}
   resetField();historyStack=[];run=structuredClone(run);delete run.encounter
   wave=1;hero.hp=hero.max;run.wounds=0;stash=Array(slots).fill(null)
@@ -80,15 +81,20 @@ const Lodge=(()=>{
    nextId=Math.max(nextId,...inventory.map(q=>q.uid+1))
    hero.hp=hero.max=maxLife()
   }
+  if(rehearsal){
+   lab.rehearsal18=true;Resonance.borrow()
+   hero.hp=hero.max=maxLife()
+  }
   start();remaining=0;mobs=[];landings=[];hazards=[];coins=[]
   const near=skills.some(s=>s.i.id==='G05')?[1.4,-.59]:[2,-1]
-  for(const [dx,dy] of [near,[3,-2],[4,-3]]){
+  const group=rehearsal?[[1.35,-.64],[3,-1.55],[.3,2.5],[-1.8,.6],[.5,-2.75]]:[near,[3,-2],[4,-3]]
+  for(const [dx,dy] of group){
    const p=walkmap.push(hero.x/METRE+dx,hero.y/METRE+dy)
    const m=mob(2,p.x*METRE,p.z*METRE)
    m.stun=1e6;m.hp=m.max=1e8;m.practice=true;mobs.push(m)
   }
   practiceSupport()
-  say(trialKit?'試裝 · 首區後的招式 · 不耗補給':skills.some(s=>s.i.id==='G08')?'自由試招 · 保留可治療的生命，返回後還原':'自由試招 · 不耗補給，返回後還原')
+  say(rehearsal?'主攻命中三次 · '+Resonance.current()[0]:trialKit?'試裝 · 首區後的招式 · 不耗補給':skills.some(s=>s.i.id==='G08')?'自由試招 · 保留可治療的生命，返回後還原':'自由試招 · 不耗補給，返回後還原')
  }
  // Only in the disposable rehearsal. Wounded allies and shield contacts
  // still go through the normal skill and damage checks.
@@ -113,7 +119,7 @@ const Lodge=(()=>{
   let b=$('endPractice')
   if(!b){b=button(main,'結束試招',exitLab,'green');b.id='endPractice'}
   b.hidden=!lab?.practice||!!modal
-  b.textContent=lab?.fitting?'返回收藏':'結束試招'
+  b.textContent=lab?.fitting?'返回收藏':lab?.rehearsal18?'返回流派':'結束試招'
  }
  function revisit(row){
   if(!bought||lab||trial||modal||home)return

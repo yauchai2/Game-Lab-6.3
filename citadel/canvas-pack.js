@@ -257,7 +257,9 @@ window.Pouch=(()=>{
    node('span',copy,form.tip)
    node('small',copy,'取代'+evolution[form.id][0]+' · 移開即還原')
   }
-  if(support(i)&&!s&&!form){
+  const harmony=Resonance.describe(i,plan)
+  if(harmony)node('small',host,harmony)
+  if(!harmony&&support(i)&&!s&&!form){
    const partner=inventory.find(g=>skill(g)&&compatible(i.id,null,g,inventory))
    node('small',host,i.id==='S12'?'同時緊貼兩枚技能':partner?'緊貼「'+nameOf(partner)+'」生效':'靠著相容技能才生效')
   }
@@ -275,7 +277,7 @@ window.Pouch=(()=>{
    }
   }
   if(i.cut)node('small',host,db[i.cut].name+' · '+db[i.cut].effect)
-  if(isCut(i))node('small',host,'可鑲入 '+cutDescription(i.id))
+  if(isCut(i))node('small',host,'可鑲入 '+cutDescription(i.id,job))
   if(showMix){
    const mix=recipe(i)
    if(mix)node('small',host,mix)

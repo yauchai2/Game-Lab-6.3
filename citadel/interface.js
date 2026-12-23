@@ -96,7 +96,7 @@ function details(){
   else if(on&&(weaponRules[i.id]||['R01','R02'].includes(i.id)))lines.push('移到相容技能旁，可啟動額外效果。')
  }else textLine(box,db[i.id].effect)
  if(isCut(i)){
-  textLine(box,'可鑲嵌　'+cutDescription(i.id),'subtle')
+  textLine(box,'可鑲嵌　'+cutDescription(i.id,job),'subtle')
   if(!modal){
    openDemo(box,i.id)
    const targets=cutHosts(i)

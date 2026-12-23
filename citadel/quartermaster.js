@@ -151,7 +151,8 @@ const Quartermaster=(()=>{
    let value=score(id,j)
    if(!fit)value-=plan.slot<0?820:390
    if(Weave.roll(j)?.grade)value+=Weave.roll(j).grade*6
-   if(id===cut&&plan.host||id===resonance&&plan.link)
+   if(Resonance.completes(plan))value+=low?125:242
+   else if(id===cut&&plan.host||id===resonance&&plan.link)
     value+=focus==='resonance'?190:72
    if(plan.alt&&id===form.gem&&form.form!=='edge')value+=focus==='weapon'?222:47
    if(wave===2&&profile.clears===1&&plan.link&&focus!=='recipe'&&focus!=='survival')value+=94

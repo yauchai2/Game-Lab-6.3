@@ -181,9 +181,7 @@ const Schools=(()=>{
    case 'assassin3':if(a.anchor){ray(a.anchor,p,2,60);a.anchor=null}break
    case 'assassin4':m.toxic=(m.toxic||0)+1;if(m.toxic>=3){m.toxic=0;later(.13,()=>pulse(p,112,1.54))}break
   }
-  if(third&&hero.school&&equippedCut(info()[2])&&inventory.some(i=>i.id===info()[3])){
-   sound('resonance');zone(p,'fall',.32,.31);effect('gift',p.x,p.y-78,.62,{str:'共鳴',color:a.c})
-  }
+  if(third&&hero.school===a)Resonance.start(a,h,p,d,m.uid)
  }
  function roll(){
   const a=hero.school
@@ -216,6 +214,7 @@ const Schools=(()=>{
   const a=hero.school
   if(!a)return
   const now=elapsedFight
+  Resonance.tick(a)
   if(a.kit.has(6)&&now>=(a.nextFrame||0)){
    a.nextFrame=now+.1;a.past=(a.past||[]).filter(p=>now-p.t<3.15)
    a.past.push({...loc(hero),hp:hero.hp,t:now})

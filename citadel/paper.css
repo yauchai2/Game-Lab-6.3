@@ -500,6 +500,8 @@ main[data-reading] #finish .endText>small.playResult{font-size:16px;letter-spaci
  display:flex;align-items:center;justify-content:space-between;list-style:none;
  min-height:44px;gap:8px;cursor:pointer
 }
-.road9 article>details>summary::after{content:'›';font-size:20px}
+.road9 article>details>summary::after{content:'›';font-size:20px;flex:0 0 24px;line-height:24px;text-align:center}
+.road9 .bond9 p{line-height:1.5;text-wrap:pretty}
+.road9 .bond9 #tryResonance{margin-block:6px}
 .road9 article>details[open]>summary::after{transform:rotate(90deg)}
 .road9 article>details>summary:is(:focus-visible,:hover){color:#087159;text-decoration:underline;text-underline-offset:.18em}

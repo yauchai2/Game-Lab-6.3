@@ -286,7 +286,7 @@ function previewDrag(){
  }else if(d.board){
   const bag=[...inventory.filter(i=>i!==d.i),d.q]
   const matches=bag.filter(i=>skill(i)&&(i===d.q||supports(d.q,i,bag)||gearLink(d.q,i,bag)))
-  if(!d.valid)msg=d.i===storeItem&&!buyAllowed()?'本區已選取':d.host?d.host.cut===d.i.id?'已鑲上同款寶石':'適用於'+cutDescription(d.i.id):pocketMessage(cells(d.q))||'重疊或越界　·　按 R 旋轉'
+  if(!d.valid)msg=d.i===storeItem&&!buyAllowed()?'本區已選取':d.host?d.host.cut===d.i.id?'已鑲上同款寶石':'適用於'+cutDescription(d.i.id,job):pocketMessage(cells(d.q))||'重疊或越界　·　按 R 旋轉'
   else if(d.host)msg=(d.host.cut?'換入':'鑲嵌')+nameOf(d.i)+'　→　'+nameOf(d.host)
   else if(isCut(d.i))msg='放下暫存，或直接疊到亮框的物品上鑲嵌'
   else if(matches.length)msg=matches.map(i=>{

@@ -2,12 +2,12 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm')
 const realm=vm.createContext({})
 const source=name=>fs.readFileSync(path.join(__dirname,['rules','gems','stars','craft'].includes(name)?'common':'',name+'.js'),'utf8')
-const definitions=['../items','rules','gems','guild','vocations','relics','voyage','stars','trail','craft','patterns','workshop','schools']
+const definitions=['../items','rules','gems','guild','vocations','relics','voyage','stars','trail','craft','patterns','workshop','resonance','schools']
 const init='const db=Object.fromEntries(catalog.items.map(i=>[i.id,i]));'
 const script=[source(definitions.shift()),init,...definitions.map(source),
  `resetBag(undefined,false)
- ;({Schools,db,books,cuts,paths,workshopCatalogue,jobs,guild,ownerOf,usableRule,sky,trails,boons,cutDescription,statLine,stats,equipmentText,make,mask,costOf,costRules})`].join('\n;\n')
-const {Schools,db,books,cuts,paths,workshopCatalogue,jobs,guild,ownerOf,usableRule,sky,trails,boons,cutDescription,statLine,stats,equipmentText,make,mask,costOf,costRules}=vm.runInContext(script,realm)
+ ;({Schools,Resonance,db,books,cuts,paths,workshopCatalogue,jobs,guild,ownerOf,usableRule,sky,trails,boons,cutDescription,statLine,stats,equipmentText,make,mask,costOf,costRules})`].join('\n;\n')
+const {Schools,Resonance,db,books,cuts,paths,workshopCatalogue,jobs,guild,ownerOf,usableRule,sky,trails,boons,cutDescription,statLine,stats,equipmentText,make,mask,costOf,costRules}=vm.runInContext(script,realm)
 const lines=[]
 function table(head,rows){
  const row=values=>'| '+values.map(value=>String(value).replaceAll('|','／')).join(' | ')+' |'
@@ -33,7 +33,8 @@ add('## 五境旅程','',
  '主線依次有 4、6、8、8、10 區。清場後取走一件戰利品，留到當趟冒險結束。首次通關可把永久收藏與信物帶回城。第二章起可以重走已完成章節的四區短途。第五章後可在旅圖選十二區遠征或五境大航路。','',
  '城內按 J 可讀家書及查看未完成的郵戳，按 M 開旅圖。每件信物佔一個飾品名額，帶進背包再靠近武器或技能。')
 add('## 職業路線','', '每個職業有五條路線。表中列出與招式相配的寶石，效果依手上的武器與實際配置而定。')
-table(['職業','路線','觸發與變化','質變','輔助'],jobs.flatMap(k=>Schools.list[k].map(([n,e,t,s])=>[guild[k].name,n,e,title(t),title(s)])))
+add('指定的質變寶石要鑲好，輔助寶石則放進背包。兩者齊備後，每三次主攻命中觸發一次共鳴。','')
+table(['職業','路線','觸發與變化','質變','輔助','共鳴'],jobs.flatMap(k=>Schools.list[k].map(([n,e,t,s],i)=>[guild[k].name,n,e,title(t),title(s),Resonance.book[k][i].join(' · ')])))
 add('## 質變寶石與配方（'+Object.keys(cuts).length+'）','',
  '兩顆單效輔助寶石共邊，再消耗 2 份魔晶砂。完成後將成品拖到合適的技能、武器、防具或飾物上。散放的質變寶石佔一格，鑲入後不另佔格。')
 table(['質變','兩件原料','可鑲嵌位置','改變的動作'],Object.entries(cuts).map(([id,c])=>[title(id),name(c[6])+' ＋ '+name(c[7]),cutDescription(id),c[2]]))

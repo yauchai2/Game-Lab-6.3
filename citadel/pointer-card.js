@@ -82,7 +82,7 @@
   if(q.shop!=null){
    const id=offers[q.shop],p=Adventure8.pair(id)
    if(p&&Voyage.ready('cuts'))node('small',pop,'可合成「'+p.name+'」 · '+cuts[p.out][2])
-   if(cuts[id])node('small',pop,'可鑲嵌 · '+cutDescription(id))
+   if(cuts[id])node('small',pop,'可鑲嵌 · '+cutDescription(id,job))
   }
   if(q.shop!=null&&pinned===false&&!storeItem&&!selected){
    const id=offers[q.shop],form=cuts[id]?id:Voyage.ready('cuts')&&Adventure8.pair(id)?.out
