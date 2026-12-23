@@ -385,48 +385,35 @@ function paintField(){
 }
 
 
-// A soft star-shaped iris masks the cut between two distinct 3D worlds.
-// Use the scene clock shared by the props and the cast. Zooming, showing
-// the satchel or turning around should never replay this transition.
+// The edge of a travelling lens clears around the player. Carry the
+// dotted trail from the cover across a cut, then leave the world alone.
 function openLandscape(){
- const u=world3D.uniform.uSceneAge.value
- if(!prefs.motion||u>=.59||modal||trial)return
- const t=bound(u/.59,0,1),dawn=atHome()?'#69c9a0':Seals.heraldry[journey.chapter][1]
- const x=showingPanel()?344:600,y=331
- const ease=t*t*(3-2*t)
- const r=52+ease*(showingPanel()?1210:935)
+ const age=world3D.uniform.uSceneAge.value
+ if(!prefs.motion||age>=.55||modal||trial)return
+ const t=bound(age/.55,0,1),ease=t*t*(3-2*t)
+ const panel=showingPanel(),r=40+ease*(panel?1010:734)
+ const [,sky,water]=Seals.heraldry[atHome()?0:journey.chapter]
  ctx.save()
- ctx.translate(x,y)
- const grad=ctx.createRadialGradient(0,0,15,0,0,685)
- grad.addColorStop(0,'#fff1bf');grad.addColorStop(.46,dawn);grad.addColorStop(1,'#22504b')
- function aperture(radius,rect){
-  ctx.beginPath()
-  if(rect)ctx.rect(-1210,-760,2420,1520)
-  // Ten quadratic arcs keep the points soft, including on small displays.
-  const point=i=>{
-   const a=i*PI/5+(1-ease)*.21,k=i%2?.64:1.18
-   return [Math.sin(a)*radius*k,-Math.cos(a)*radius*k]
-  }
-  let a=point(0),b=point(1)
-  ctx.moveTo((a[0]+b[0])*.5,(a[1]+b[1])*.5)
-  for(let i=1;i<=10;i++){
-   a=b;b=point(i+1)
-   ctx.quadraticCurveTo(a[0],a[1],(a[0]+b[0])*.5,(a[1]+b[1])*.5)
-  }
-  ctx.closePath()
+ ctx.translate(panel?344:600,331)
+ const veil=ctx.createRadialGradient(0,0,r-12,0,0,r+597)
+ veil.addColorStop(0,'#fff5d500')
+ veil.addColorStop(.022,'#ffe5ab')
+ veil.addColorStop(.15,'#fff2d2')
+ veil.addColorStop(.59,sky)
+ veil.addColorStop(1,water)
+ ctx.globalAlpha=1-ease*ease
+ ctx.fillStyle=veil;ctx.fillRect(-620,-353,1520,706)
+ const ring=(size,width,color)=>{
+  ctx.beginPath();ctx.arc(0,0,size,0,PI*2)
+  ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke()
  }
- ctx.globalAlpha=.965*(1-t*t)
- aperture(r,true);ctx.fillStyle=grad;ctx.fill('evenodd')
- ctx.strokeStyle='#fff4b4';ctx.lineWidth=11*(1-t)+1;ctx.stroke()
- ctx.globalAlpha=.6*(1-ease)
- aperture(r+26,false);ctx.lineWidth=3;ctx.stroke()
- for(let i=0;i<17;i++){
-  const a=i*2.4-.24*t,orbit=(.76+(i%5)*.07)*r
-  shine(ctx,Math.cos(a)*orbit,Math.sin(a)*orbit,9+9*Math.cos(i+t*8),'#ffe194')
- }
+ ctx.globalAlpha=1-ease
+ ring(r,5,'#fff9e7')
+ ctx.lineCap='round'
+ ctx.setLineDash([8,13]);ctx.lineDashOffset=-54*t
+ ring(r+16,3.6,'#ba7430')
  ctx.restore()
 }
-
 
 // A short bell-shaped rise marks each drop. The arc ends on the hero even if
 // they sprint or change direction while the last pickup is still in flight.
