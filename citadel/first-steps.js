@@ -65,7 +65,7 @@ const FirstSteps=(()=>{
  function start(){
   resumedUntil=0
   chapter=journey
-  seen=0;quiet=0;cityAt=0;roadAt=null;progress=elapsed;bestDistance=Infinity;lastSite=-1;lessonEnd=0
+  seen=0;quiet=0;cityAt=0;discovery=gateCue=0;roadAt=null;progress=elapsed;bestDistance=Infinity;lastSite=-1;lessonEnd=0
   hide()
  }
  // The opening scout stops within reach. The player can take a first swing
@@ -88,7 +88,7 @@ const FirstSteps=(()=>{
   const t=elapsed-cityAt
   if(prefs.minimal){
    const gate=Town.guide()
-   const wait=gate.waiting&&t>4
+   const wait=gate.waiting&&t>2.12
    if(pausedJourney&&t<3.4)show('return',controls('Enter','敲鐘','RB'),'繼續旅程')
    else if(!pausedJourney&&t<6.5&&profile.completed&&Spring.ready()&&profile.vault?.length===1&&!profile.vault[0].plus&&
     Math.hypot(p.x-CityMap.spawn.x,p.z-CityMap.spawn.z)<1.45){
@@ -104,12 +104,16 @@ const FirstSteps=(()=>{
     gateCue||=elapsed
     if(elapsed-gateCue<2.2)show('bell',controls('Enter','','RB'),touchMode()?'輕觸鐘鈴':'啟程')
     else show()
-   }else if(!profile.clears&&gate.mode==='town'&&(wait||discovery)){
+   }else if(!profile.clears&&gate.mode==='town'&&wait&&!Town.tracking&&!Practice.playing){
     discovery||=elapsed
     const since=elapsed-discovery
-    if(!profile.knowsBag&&since<2.2)show('discover',controls('B','','Y'),touchMode()&&!usingPad?'點自己開背包':'背包')
-    else if(since>2.6&&since<4.9)show('discover',controls('Esc','','☰'),touchMode()&&!usingPad?'長按自己開選單':'選單')
-    else if(wait&&since>5.5&&(since-5.5)%17<2.6)show('discover',controls('Enter','','RB'),touchMode()&&!usingPad?'輕觸光點帶路':'啟程')
+    const depart='前往'+terrain.book.name
+    // Show one action at a time. Give the player a destination before
+    // describing menus, and leave the plaza quiet while they explore.
+    if(since<3.68||since>18&&since<21)
+     show('discover',controls('Enter','','RB'),controls(depart,'輕觸光點帶路',depart))
+    else if(!profile.knowsBag&&since>5.1&&since<7.55)show('discover',controls('B','','Y'),controls('背包','點自己開背包','背包'))
+    else if(since>9&&since<11.55)show('discover',controls('Esc','','☰'),controls('選單','長按自己開選單','選單'))
     else show()
    }else show()
    gate.waiting=wait

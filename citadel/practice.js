@@ -289,7 +289,8 @@ const Practice=(()=>{
   if(shot&&age>(shot.preview?Math.max(1.7,shot.end+.25):3.4)){endPreview();shot=null;flip.hidden=true}
   if(!shot){
    if(choosing())return
-   if(hover>=0||prefs.tips&&!Pursuit.ticket()&&elapsed-changedAt<4.7&&dist(p,toGame(a))<216)
+   const firstBell=prefs.minimal&&atHome()&&!profile.clears&&!pausedJourney
+   if(hover>=0||prefs.tips&&!Pursuit.ticket()&&elapsed-changedAt<4.7&&dist(p,toGame(a))<(firstBell?93:216))
     label(ctx,(usingPad?'↑  ':touchMode()?'':'K  ')+'試招',q.x,q.y,18,'#fffdd4','#563219',4)
    return
   }

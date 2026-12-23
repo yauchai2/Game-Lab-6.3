@@ -131,7 +131,7 @@ const Town=(()=>{
   map.walk.hunt.find(exit.x,exit.z)
   const next=map.walk.hunt.steer(where.x,where.z,2.65)
   const d=distance(next,where)||1,k=Math.min(d,2.38)/d
-  return {x:where.x+(next.x-where.x)*k,z:where.z+(next.z-where.z)*k,h:.26,mode:'town',route:map.walk.hunt.path,point:next,origin:where,waiting:!to&&idle>4}
+  return {x:where.x+(next.x-where.x)*k,z:where.z+(next.z-where.z)*k,h:.26,mode:'town',route:map.walk.hunt.path,point:next,origin:where,waiting:!to&&idle>2.12}
  }
  let hoverId=null
  function unhover(){hoverId=null}
@@ -241,7 +241,10 @@ const Town=(()=>{
    Stride.gait(dir)
   }else{
    if(['A02','C02','C01'].includes(anim.id))playMove('C03')
-   if(anim.id==='A01'&&prefs.motion&&(idle+=dt)>6){playMove(wander++%2?'H02':'H03');idle=0}
+   // A reduced-motion visit needs the same time to read the bell as a
+   // moving one. Playing an idle pose must not restart the street hints.
+   idle+=dt
+   if(anim.id==='A01'&&prefs.motion&&idle%6<dt)playMove(wander++%2?'H02':'H03')
   }
   TownLife.step()
   companyStep(dt)
@@ -256,7 +259,7 @@ const Town=(()=>{
    const p=w.project(CityMap.source.x,CityMap.source.z,2.26)
    shine(ctx,p.x,p.y,prefs.motion?14+4*Math.sin(t*3):14,'#ffe393')
   }
-  if(prefs.minimal&&distance(where,CityMap.gate)<4){
+  if(prefs.minimal&&(distance(where,CityMap.gate)<4||!profile.clears&&prefs.tips&&idle>2.12&&idle<6.1&&distance(where,CityMap.spawn)<1.8)){
    const bell=w.project(CityMap.gate.x,CityMap.gate.z+.8,3.18)
    const n=prefs.motion?(t%2.7)/2.7:0
    ctx.save()
