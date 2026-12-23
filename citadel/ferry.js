@@ -51,10 +51,8 @@ const Ferry=window.Ferry=(()=>{
  }
  function snapshot(s){
   if(modal==='homecoming')return ['town']
-  if(s.map&&mapActive()){
-   const canvas=$('mountains')
-   return ['map',TownGuide.target,Math.round(1000*canvas.width/canvas.height),...(TownGuide.pin||[500,500])]
-  }
+  if(s.map&&mapActive())return s.chart||['pause']
+  s.chart=null
   if(modal||lab||trial||StarStudio.active||document.querySelector('dialog[open]'))return ['pause']
   if(phase==='lose'||phase==='victory')return [phase]
   if(Duet.offering()){
@@ -81,7 +79,7 @@ const Ferry=window.Ferry=(()=>{
    }
    const music=scene[0]==='pause'?-1:atHome()?4:phase==='victory'?3:phase==='fight'&&leg.danger?(leg.isBoss?2:1):0
    send(s,['track',terrain.chapter,music])
-  }else send(s,['keys',s.bits,1])
+  }else send(s,['keys',s.bits,1,Math.round(1000*innerWidth/Math.max(1,innerHeight))])
  }
  function receive(s,text){
   if(!open(s)||typeof text!=='string'||text.length>256)return
@@ -92,7 +90,12 @@ const Ferry=window.Ferry=(()=>{
   if(s.host){
    if(kind==='keys'&&Number.isInteger(a)&&a>=0&&a<128){
     s.heard=now()
-    if(b===1)s.map=true;else if(s.map==null)s.map=false
+    if(b===1){
+     s.map=true
+     // The receiver only supplies a bounded aspect ratio. It never
+     // controls the host camera, render target dimensions or destination.
+     if(Number.isInteger(c)&&c>0)s.aspect=Math.max(320,Math.min(3400,c))
+    }else if(s.map==null)s.map=false
     if(!modal&&Duet.mode==='host'&&Duet.active()&&!document.hidden)Duet.read(a)
     else Duet.resetKeys()
    }
@@ -106,7 +109,7 @@ const Ferry=window.Ferry=(()=>{
    }
   }else if(kind==='scene'){
    if(!['town','play','victory','lose','pack','pause','pick','map'].includes(a))return
-   if(a==='map'&&(typeof b!=='string'||!/^[\u3400-\u9fff]{1,12}$/.test(b)||!Number.isInteger(c)||c<100||c>12000||
+   if(a==='map'&&(typeof b!=='string'||!/^[\u3400-\u9fff]{1,12}$/.test(b)||!Number.isInteger(c)||Math.abs(c)<100||Math.abs(c)>12000||
     ![d,e].every(n=>Number.isInteger(n)&&n>=0&&n<=1000)))return
    if(a==='pick'&&(!Array.isArray(b)||b.length!==4||b.some(id=>typeof id!=='string'||!Object.hasOwn(db,id))||
     ![c,d,e===undefined?-1:e].every(k=>Number.isInteger(k)&&k>=-1&&k<4)))return
@@ -270,13 +273,25 @@ const Ferry=window.Ferry=(()=>{
   if(s.lan&&view.width!==960){view.width=960;view.height=540}
   return true
  }
- function paintMap(t,canvas){
+ function paintMap(t,canvas,renderGuest){
   const s=session
   if(!s?.host||!open(s)||!mapActive()||canvas!==$('mountains')||canvas!==world3D.gl.domElement)return true
   if(s.map===false)return true
   if(!s.map||!prepare(s,t,true))return false
   s.revisit=s.lan?0:4
-  brush.drawImage(canvas,0,0,view.width,view.height)
+  const pin=renderGuest?.()||TownGuide.pin
+  const ratio=renderGuest?s.aspect:Math.round(1000*canvas.width/canvas.height)
+  // Transport a tall view on its side. Its longer axis keeps the
+  // available encoder resolution. Old guest builds get an unturned copy.
+  const turn=s.aspect&&ratio<935
+  s.chart=['map',TownGuide.target,turn?-ratio:ratio,...(pin||[500,500])]
+  if(turn){
+   brush.save()
+   brush.translate(0,view.height)
+   brush.rotate(-Math.PI/2)
+   brush.drawImage(canvas,0,0,view.height,view.width)
+   brush.restore()
+  }else brush.drawImage(canvas,0,0,view.width,view.height)
   transmit(s)
   return true
  }
@@ -305,5 +320,5 @@ const Ferry=window.Ferry=(()=>{
   s.bits=bits;send(s,['keys',bits])
  }
  function choose(j){if(session&&!session.host)send(session,['mark',j])}
- return {supported,video,room,lanURL,cue,get music(){return song},get display(){return session?.lan?still:video},invite,answer,accept,close,input,choose,paint,paintMap,get online(){return open(session)}}
+ return {supported,video,room,lanURL,cue,get music(){return song},get display(){return session?.lan?still:video},invite,answer,accept,close,input,choose,paint,paintMap,get mapAspect(){return session?.host&&session.aspect||0},get online(){return open(session)}}
 })()

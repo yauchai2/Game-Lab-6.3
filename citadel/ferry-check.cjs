@@ -135,23 +135,33 @@ async function waitCode(p){
   // also arrive, including if the encoder was still sending the town.
   await host.evaluate(()=>{
    const original=Ferry.paintMap
-   Ferry.paintMap=function(t,canvas){
+   Ferry.paintMap=function(t,canvas,lens){
+    const sent=original(t,canvas,lens)
+    if(!sent)return sent
     const c=document.createElement('canvas'),g=c.getContext('2d')
+    const r=Ferry.mapAspect
+    c.width=r&&r<935?36:64;c.height=c.width===36?64:36
     g.imageSmoothingQuality='high'
-    g.drawImage(canvas,0,0,64,36)
-    window.area18={name:TownGuide.target,rgb:[...g.getImageData(0,0,64,36).data]}
-    return original(t,canvas)
+    g.drawImage(canvas,0,0,c.width,c.height)
+    window.area18={name:TownGuide.target,ratio:r,rgb:[...g.getImageData(0,0,c.width,c.height).data]}
+    return sent
    }
   })
   async function compare(name){
-   await host.waitForFunction(n=>window.area18?.name===n,name)
+   const size=guest.viewportSize(),ratio=Math.round(1000*size.width/size.height)
+   await host.waitForFunction(([n,r])=>window.area18?.name===n&&window.area18?.ratio===r,[name,ratio])
    const rgb=await host.evaluate(()=>area18.rgb)
    await guest.waitForFunction(expected=>{
     const c=document.createElement('canvas'),g=c.getContext('2d')
     if(!Ferry.display.naturalWidth&&!Ferry.display.videoWidth)return false
     g.imageSmoothingQuality='high'
+    if(document.querySelector('.tallFeed')){
+     c.width=36;c.height=64
+     g.translate(36,0);g.rotate(Math.PI/2)
+     g.imageSmoothingQuality='high'
+    }
     g.drawImage(Ferry.display,0,0,64,36)
-    const got=g.getImageData(0,0,64,36).data
+    const got=g.getImageData(0,0,c.width===36?36:64,c.width===36?64:36).data
     let difference=0
     for(let i=0;i<got.length;i++)difference+=Math.abs(got[i]-expected[i])
     window.delta18=difference/(64*36*3)
@@ -177,7 +187,7 @@ async function waitCode(p){
    const r=Ferry.display.getBoundingClientRect()
    const a=document.querySelector('.guestNotice').getBoundingClientRect()
    return r.width>140&&r.height>96&&a.top>=0&&a.bottom<innerHeight&&a.left>0&&a.right<innerWidth&&r.left>=-1&&r.right<=innerWidth+1&&
-    Math.abs(r.width/r.height-16/9)<.02&&Math.max(r.width/innerWidth,r.height/innerHeight)>.98&&document.querySelector('.guestHUD').hidden
+    Math.abs(r.width/r.height-innerWidth/innerHeight)<.02&&Math.min(r.width/innerWidth,r.height/innerHeight)>.98&&document.querySelector('.guestHUD').hidden
   }),'Both shores must fit, including a narrow phone')
   await host.keyboard.press('z')
   await guest.waitForFunction(()=>document.querySelector('.guestNotice').textContent.includes('冒險公會'))
@@ -185,13 +195,22 @@ async function waitCode(p){
   await show(guest,'plaza')
   if(process.env.ROTATE){
    await host.setViewportSize({width:390,height:844})
-   await guest.waitForFunction(()=>Ferry.display.getBoundingClientRect().width/Ferry.display.getBoundingClientRect().height<.47)
+   await host.waitForFunction(()=>$('mountains').width/$('mountains').height<.47)
    await host.locator('[data-place=smith]').click()
    await guest.waitForFunction(()=>document.querySelector('.guestNotice').textContent.includes('試裝工坊'))
    await compare('試裝工坊')
    await show(guest,'portrait')
    await host.setViewportSize({width:1280,height:720})
-   await guest.waitForFunction(()=>Ferry.display.getBoundingClientRect().width/Ferry.display.getBoundingClientRect().height>1.76)
+   await host.waitForFunction(()=>$('mountains').width/$('mountains').height>1.76)
+   for(const [w,h] of [[height,width],[width,height]]){
+    await guest.setViewportSize({width:w,height:h})
+    await guest.waitForFunction(()=>{
+     const {width:w,height:h}=Ferry.display.getBoundingClientRect()
+     return Math.min(w/innerWidth,h/innerHeight)>.98
+    })
+    await compare('試裝工坊')
+    assert(await host.evaluate(()=>TownGuide.target==='試裝工坊'&&$('mountains').width/$('mountains').height>1.76),'The viewer cannot steer or resize the host')
+   }
   }
   await host.keyboard.press('c')
   await guest.waitForFunction(()=>document.querySelector('.guestNotice').textContent.includes('隊長暫停'))

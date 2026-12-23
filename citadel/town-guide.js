@@ -34,7 +34,7 @@ const TownGuide=window.TownGuide=(()=>{
   box.replaceChildren()
   const model=cached??=TownModel.compile(world3D)
   const plan=TownCourse.plan(Town.map,{...Town.where})
-  let mate=Duet.actor(),resend=false
+  let mate=Duet.actor(),resend=false,guestAspect=0
   model.position(plan.origin,mate)
   const gl=world3D.gl,canvas=gl.domElement,old=document.createComment('street'),host=document.createComment('map')
   const motion=prefs.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -143,6 +143,11 @@ const TownGuide=window.TownGuide=(()=>{
    if(canvas.width!==x||canvas.height!==y)gl.setSize(x,y,false)
    plotted=null;dirty=true
   }
+  function anchor(){
+   const [x,z,r]=anchors[index]
+   return model.project([x,z,r])
+  }
+  const fixedPin=xy=>xy.map(n=>max(0,min(1000,round(n*1000))))
   function mark(){
    const w=layoutW,h=layoutH
    const px=w/model.span[0],unit=min(w,h)
@@ -153,9 +158,8 @@ const TownGuide=window.TownGuide=(()=>{
     el.style.cssText='left:'+cx+'px;top:'+cy+'px;width:'+hit+'px;height:'+hit+'px'
     return [cx,cy]
    })
-   const [x,z,r]=anchors[index]
-   const [a,b]=model.project([x,z,r])
-   pinOnGlass=[a,b].map(n=>max(0,min(1000,round(n*1000))))
+   const [a,b]=anchor()
+   pinOnGlass=fixedPin([a,b])
    const rw=label.offsetWidth/2,rh=label.offsetHeight
    const X=max(rw+9,min(w-rw-9,a*w))
    let Y=max(rh+max(9,.024*h),b*h-max(.93*px,unit*.027))
@@ -174,6 +178,8 @@ const TownGuide=window.TownGuide=(()=>{
     mate=Duet.actor();model.position(plan.origin,mate);dirty=true
    }
    if(layoutW!==box.clientWidth||layoutH!==box.clientHeight)layout()
+   const aspect=mate&&window.Ferry?.mapAspect||0
+   if(guestAspect!==aspect){guestAspect=aspect;dirty=true}
    const before=near
    if(near!==+close){
     const k=min(1,max(0,(t-switched)/414))
@@ -190,10 +196,26 @@ const TownGuide=window.TownGuide=(()=>{
     mark()
    }
    if(motion&&lastTime)age+=min(.069,(t-lastTime)/1000)
+   const ratio=layoutW/layoutH,guest=guestAspect/1000
+   const different=guest>0&&((guest<.935)!==tall||Math.abs(guest/ratio-1)>.015)
+   // Reuse the scene, route, lamp and one WebGL canvas. Render a different
+   // viewing angle only when the guest encoder is ready. Present the local
+   // view last, so hit testing and the displayed camera always agree.
+   if(different){
+    let changed=false
+    try{
+     resend=Ferry.paintMap(t,canvas,()=>{
+      changed=true
+      model.compose(guest,near,guest<.935,zoom)
+      model.draw(gl,motion?age:0)
+      return fixedPin(anchor())
+     })===false
+    }finally{
+     if(changed)model.compose(ratio,near,tall,zoom)
+    }
+   }
    model.draw(gl,motion?age:0)
-   // The drawing buffer is transient. Copy it here, including on the
-   // final still frame for reduced motion, never from the UI or page.
-   resend=!!mate&&window.Ferry?.paintMap(t,canvas)===false
+   if(!different)resend=!!mate&&window.Ferry?.paintMap(t,canvas)===false
    lastTime=t;dirty=false
   }
   function steer(dx,dy){

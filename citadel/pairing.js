@@ -84,7 +84,7 @@ const Pairing=(()=>{
  }
  function clear(){
   stage++;release()
-  page.classList.remove('watching','seeingMap')
+  page.classList.remove('watching','seeingMap','tallFeed')
   page.style.removeProperty('--map-ratio')
   page.replaceChildren()
   guest=false
@@ -353,8 +353,9 @@ const Pairing=(()=>{
   if(!guest)return
   const pick=name==='pick',map=name==='map'
   page.classList.toggle('seeingMap',map)
+  page.classList.toggle('tallFeed',map&&index<0)
   if(map){
-   page.style.setProperty('--map-ratio',String(index/1000))
+   page.style.setProperty('--map-ratio',String(Math.abs(index)/1000))
    notice.style.setProperty('--towards',String(yes/1000-.5))
    notice.style.setProperty('--above',String(last/1000-.5))
    notice.classList.toggle('nearCorner',yes<220||yes>790)

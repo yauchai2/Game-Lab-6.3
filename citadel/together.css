@@ -106,6 +106,9 @@ dialog.pair18.watching{
  position:absolute;inset:50% auto auto 50%;width:var(--chartW);height:var(--chartH);
  transform:translate(-50%,-50%);object-fit:fill;pointer-events:none
 }
+.pair18.watching.seeingMap.tallFeed :is(video,img){
+ width:var(--chartH);height:var(--chartW);transform:translate(-50%,-50%) rotate(90deg)
+}
 .pair18.seeingMap .guestNotice{
  --pinX:calc(50% + var(--chartW)*var(--towards));--pinY:calc(50% + var(--chartH)*var(--above));
  --clearance:2.46em;
