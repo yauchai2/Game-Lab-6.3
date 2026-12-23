@@ -119,6 +119,9 @@ const Duet=window.Duet=(()=>{
   if(alone())return hero
   if(saveLead)return mate
   if(m.wind)return m.wind.pair?mate:hero
+  // The opening lesson faces P1. Stopping at P2's shoulder makes its
+  // first target unreachable for a stationary bow or spear thrust.
+  if(FirstSteps.inviting(m))return hero
   const hd=dist(m,hero),pd=dist(m,mate)
   if(pd<hd*.91&&clearShot(m,mate,.13))return mate
   return hero

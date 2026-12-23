@@ -45,7 +45,7 @@ const FirstSteps=(()=>{
    last=''
    return
   }
-  if(!el.hidden&&last&&elapsed-since<1.42&&cue!=='roll'&&cue!=='rush15'&&cue!=='break15'&&cue!=='burst'&&cue!=='spring'&&cue!=='chain'&&cue!=='escape')return
+  if(!el.hidden&&last&&elapsed-since<1.42&&el.dataset.cue!=='approach'&&cue!=='roll'&&cue!=='rush15'&&cue!=='break15'&&cue!=='burst'&&cue!=='spring'&&cue!=='chain'&&cue!=='escape')return
   guideButton(cue)
   last=all;since=elapsed;el.hidden=false;el.dataset.cue=cue
   for(const animation of el.getAnimations())animation.cancel()
@@ -70,9 +70,9 @@ const FirstSteps=(()=>{
  }
  // The opening scout stops within reach. The player can take a first swing
  // without reading under attack, or simply run past to meet the full patrol.
- function waiting(m,r){
+ function inviting(m){
   return m.greeter&&opening()&&!leg.active&&!stageStats.damage&&!done('attack')&&
-   r<=86&&Math.hypot(hero.x/METRE-leg.start.x,hero.y/METRE-leg.start.z)<6.3
+   Math.hypot(hero.x/METRE-leg.start.x,hero.y/METRE-leg.start.z)<6.3
  }
  function route(){
   if(!leg.guide||leg.active&&!leg.guide.site||leg.danger||clearing||landings.length||
@@ -205,8 +205,14 @@ const FirstSteps=(()=>{
   if(profile.clears>=5){show();return}
   if(!done('attack')&&closest<332){
    const far=closest>133&&!['mage','ranger'].includes(job)&&!['buckler','stars'].includes(discipline().id)
-   const k=elapsed-seen>5.8?'按住 J':'左鍵'
-   show('attack',controls(k,discipline().name,'按住 X'),far?controls('走近一點，再按住連擊','靠近敵人再出招','右搖桿瞄準，靠近再攻擊'):controls(k==='左鍵'?'瞄準敵人，按住連擊':'面向敵人連擊','輕點瞄準近敵，按住連擊','右搖桿瞄準連擊'))
+   if(far&&prefs.minimal){
+    // Give the scout time to come to us before asking for movement.
+    if(!leg.active&&elapsed-seen<2.6&&foes.some(inviting))show()
+    else show('approach',controls('WASD','左側滑動','左搖桿'),'靠近敵人')
+    return
+   }
+   const k=elapsed-seen>5.8?(prefs.minimal?'J':'按住 J'):'左鍵'
+   show('attack',controls(k,discipline().name,prefs.minimal?'X':'按住 X'),far?controls('走近一點，再按住連擊','靠近敵人再出招','右搖桿瞄準，靠近再攻擊'):controls(k==='左鍵'?'瞄準敵人，按住連擊':'面向敵人連擊','輕點瞄準近敵，按住連擊','右搖桿瞄準連擊'))
    return
   }
   const inRed=foes.some(m=>m.wind&&dist(m,h)<120||m.charge&&dist(m,h)<262)||hazards.some(a=>exposed(h,a))
@@ -426,7 +432,7 @@ const FirstSteps=(()=>{
   if(modal||!prefs.tips||showingPanel())hide()
   hintShelf()
  }
- return {mark,resume,start,needRemedy,opening,waiting,frame,sync,recap,enabled,socket,suggestion,echo,hintShelf}
+ return {mark,resume,start,needRemedy,opening,inviting,frame,sync,recap,enabled,socket,suggestion,echo,hintShelf}
 })()
 
 

@@ -85,6 +85,7 @@ window.Wander=(()=>{
   if(!prefs.minimal||trial||lab||!cue)return [cue,key,copy]
   if(['discover','bell','run','mastery','prize','rush15','break15'].includes(cue))return [cue,key,copy]
   if(['walk','depart','resume','sprint','route','go'].includes(cue))return []
+  if(cue==='approach')return [cue,key,copy]
   if(cue==='attack'&&elapsedFight<1.65)return []
   const labels={attack:'按住連擊',spell:'施法',roll:'翻滾',escape:'離開紅圈',guard:'格擋',chain:'連招',spring:(profile.wallet||0)>=50?'強化裝備':'查看收藏',return:'繼續旅程',burst:'奧義'}
   if(!labels[cue])return []

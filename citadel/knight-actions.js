@@ -186,6 +186,12 @@ function manualAim(keyboard=false){
   if(aim)return aim
  }
  if(padAim)return {...padAim}
+ // A stationary keyboard strike has no pointer or stick distance. Pick a
+ // visible foe, so a ground-targeted strike cannot fly past a nearby scout.
+ if(keyboard&&keys.KeyJ&&!x&&!y){
+  const aim=nearbyAim()
+  if(aim)return aim
+ }
  if(!keyboard&&cursor){
   if(cursor.screen)return viewAim(cursor)
   const dx=cursor.x-hero.x,dy=cursor.y+39-hero.y,r=Math.hypot(dx,dy)

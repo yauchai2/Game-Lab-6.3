@@ -583,7 +583,7 @@ function updateEnemy(m,dt){
  const r=dist(m,h)||1
  // Ease bodies apart while walking. Rolls, leaps and thrusts can cross the front line.
  const body=m.k===3?55:33
- if(FirstSteps.waiting(m,r)){m.cool=.8;return}
+ if(r<=86&&FirstSteps.inviting(m)){m.cool=.8;return}
  if(r<body&&!h.glide&&!(h.roll>0)&&!['E07','C08','A03'].includes(anim.id)){
   const dx=(m.x-h.x)/r||0,dy=(m.y-h.y)/r||0
   const gap=body-r

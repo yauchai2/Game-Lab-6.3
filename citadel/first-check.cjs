@@ -94,6 +94,28 @@ const {pathToFileURL}=require('node:url')
    return {worst,seen}
   })
   assert(drift.seen>100&&drift.worst<.421,JSON.stringify(drift))
+  // P2 starts to the right of P1. If the first practice enemy stops by P2
+  // instead, a new player following the J prompt can miss every single shot.
+  await s('prefs.tips=true;home=true;reset(false);Duet.start("couch","ranger")')
+  const checkScout=await page.evaluate(()=>{
+   const tick=n=>{for(let j=0;j<n;j++){frameStep=1/60;update(frameStep);if(j%10===0)FirstSteps.frame(world3D)}}
+   const result=[]
+   for(const name of Object.keys(guild))for(let i=0;i<guild[name].kit.length;i++){
+    home=true;reset(false);moveToRole(name,i);profile.lessonBits=0;start();tick(500)
+    const target=mobs[0],kit=discipline().id
+    const waiting=!!Duet.actor()&&target?.greeter&&dist(hero,target)<=86&&Duet.aim(target)===hero
+    const cue=$('lesson').textContent
+    keys.KeyJ=keys.KeyA=true
+    const left=manualAim(true).x<-.9
+    keys.KeyA=false
+    action('KeyJ');tick(59);keys.KeyJ=false
+    result.push({kit,waiting,left,cue,hit:stageStats.damage>0})
+   }
+   return result
+  })
+  assert.equal(checkScout.length,15)
+  for(const item of checkScout)assert(item.waiting&&item.left&&item.cue==='J按住連擊'&&item.hit,JSON.stringify(item))
+  console.log('15/15 stationary first attacks connected with a second player present. Manual facing preserved.')
   console.log('New game, menu, idle scout, manual hits, route, roll, run and disabling tips OK')
   assert.deepEqual(errors,[])
  }finally{await browser.close()}
