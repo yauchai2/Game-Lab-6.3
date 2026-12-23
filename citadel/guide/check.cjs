@@ -20,9 +20,10 @@ const handbook = file(process.argv[3]||'Wanderers-Codex.html')
   p.setDefaultTimeout(15000)
   if(wk)await p.context().route(/^https?:/,r=>r.abort());else await p.context().setOffline(true)
   await g.goto(game,{timeout:90000})
-  await g.waitForFunction(()=>typeof initialized!=='undefined'&&initialized)
+  if(await g.locator('#venture').count())await g.click('#venture')
+  await g.waitForFunction(()=>typeof initialized!=='undefined'&&initialized&&!document.querySelector('#arrival'))
   const kits=await g.evaluate(()=>{
-    profile.clears=5
+    profile.clears=5;profile.completed=31
     const rows=[]
     for(const [id,plan] of Object.entries(workshopCatalogue())){
      moveToRole(plan.role,plan.stance)
@@ -93,7 +94,7 @@ const handbook = file(process.argv[3]||'Wanderers-Codex.html')
   console.log('checked',audit.selections,audit.alter,audit.entries,JSON.stringify(audit.issues).slice(0,420))
   assert.deepEqual(audit.kits,kits,'Guide layouts must match the game')
   assert.equal(audit.issues.length,0)
-  assert.equal(audit.entries,204)
+  assert.equal(audit.entries,34+115+59+4,'34 layouts, 115 items, 59 recipes and 4 expansion trials')
   await p.evaluate(()=>{location.hash='item/G01';go()})
   await p.locator('#query').fill('分裂')
   await p.locator('#list .choice strong',{hasText:'分裂'}).click()
