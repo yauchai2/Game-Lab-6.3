@@ -17,8 +17,8 @@
     "test:pilot": "node pilot-check.cjs",
     "test:journey": "node playtest.cjs",
     "test:opening": "node ten-minute-check.cjs",
-    "lan": "node lan.cjs ../dist/beta18 --lan",
-    "test:duo": "node duet-check.cjs && node ferry-check.cjs --lan ../dist/beta18"
+    "lan": "python3 -B ../tools/director/portable.py --lan",
+    "test:duo": "node duet-check.cjs && python3 -B ../tools/director/portable.py --test"
   },
   "devDependencies": {
     "playwright": "1.58.2",

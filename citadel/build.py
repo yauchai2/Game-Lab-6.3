@@ -45,7 +45,7 @@ def title_screen(page, publish=None):
     css=(folder/'screen.css').read_text()
     return page.replace('</head>','<style>'+css+'</style></head>').replace('</main>','</main><script>'+script+'</script>',1)
 
-def release(src,out,plan=False,skill_lab=False):
+def release(src,out,plan=False,skill_lab=False,*,beta=False):
     template=(base/src).read_text()
     if skill_lab:
         # Use the exact game scripts, including the real skill and audio clocks.
@@ -70,6 +70,13 @@ def release(src,out,plan=False,skill_lab=False):
     assert '<script src=' not in page and 'stylesheet" href=' not in page
     page=page.replace('</body>','<!--\n'+licenses().replace('--','- -')+'\n-->\n</body>')
     if src=='index.html' and not skill_lab:page=title_screen(arrival(page))
+    if beta:
+        assert src=='index.html' and not (skill_lab or plan)
+        release_id=json.loads((base/'package.json').read_text())['version']
+        adapter=(base/'web'/'beta-storage.js').read_text()
+        meta=f'<meta name="application-version" content="{release_id}"><meta name="farbound-channel" content="beta">'
+        assert page.count('<head>')==1
+        page=page.replace('<head>','<head>'+meta+'<script>'+adapter+'</script>',1)
     out.write_text(page)
     print(out.name, out.stat().st_size)
 
