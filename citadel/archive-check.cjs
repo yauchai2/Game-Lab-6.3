@@ -10,12 +10,20 @@ async function main(){
  try{
   const context=await browser.newContext({acceptDownloads:true,reducedMotion:'reduce',viewport:wk?{width:320,height:568}:{width:1280,height:720}})
   context.setDefaultTimeout(25000)
+  context.setDefaultNavigationTimeout(90000)
+  // Keep the initial town render and the real picker. As in save-safety-check,
+  // avoid repainting the idle world behind the dialog on software GPUs.
+  await context.addInitScript(()=>{
+   const raf=requestAnimationFrame
+   window.requestAnimationFrame=fn=>fn.name==='loop'?0:raf(fn)
+  })
   const errors=[]
   context.on('page',tab=>tab.on('pageerror',e=>errors.push(e.message)))
   let p=await context.newPage()
   const ready=async()=>{
    if(await p.locator('#venture').count())await p.click('#venture')
-   await p.waitForFunction(()=>typeof initialized!=='undefined'&&initialized&&!!hero&&!document.querySelector('#arrival')&&!modal&&atHome())
+   await p.waitForFunction(()=>typeof initialized!=='undefined'&&initialized&&!!hero&&!document.querySelector('#arrival')&&!modal&&atHome(),
+    null,{polling:100,timeout:90000})
   }
   const options=async()=>{
    await p.keyboard.press('h')
