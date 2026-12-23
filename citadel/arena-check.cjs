@@ -16,11 +16,14 @@ async function check(){
   await p.waitForFunction('typeof initialized!=="undefined"&&initialized')
   const vals=await p.evaluate(()=>{
    prefs.audio=false;profile.clears=5
+   if(Voyage.ready('lab'))throw Error('unlocked rehearsal before first chapter')
+   profile.completed=1
    const data=[],bonds=[]
    for(const j of jobs){
     home=true;moveToRole(j,0)
     const guildStart=JSON.stringify(snapshot())
     enterLab()
+    if(!lab)throw Error('missing rehearsal after first chapter')
     const practice=(branch)=>{
      run.stance=branch;wave=2
      start()

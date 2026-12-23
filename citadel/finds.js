@@ -150,6 +150,15 @@ const Finds=(()=>{
   }
   if(!starter&&natural&&wave===2&&random()<.5)fill(3,['C07'])
   fill(2,fresh([gem]),fresh(compatibleIds),compatibleIds,kind('S'))
+  // The lead's bond used to win every time, even after deliberately
+  // passing it. Once the first chapter is clear, let a second look or
+  // two recent passes surface another usable skill. Reserved picks,
+  // route rewards and the starter lesson have already taken their slot.
+  if(profile.completed&&!out[1]&&(!natural||wave>3&&recent.size)){
+   const alternate=fresh(kind('G')).filter(id=>!recent.has(id))
+   const partners=fresh(bonds).filter(id=>!recent.has(id))
+   fill(1,...(natural?[partners]:[]),alternate)
+  }
   fill(1,fresh(bonds),signature,fresh(kind('G')),kind('G'))
   if(natural&&wave>=3&&random()<.48)fill(3,fresh([cut,aux]))
   fill(0,run.encounter?.path?discipline().items:[],fresh(kind('AR')),kind('AR'),kind('C'))
