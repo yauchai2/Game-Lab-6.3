@@ -116,7 +116,7 @@ const Pairing=(()=>{
   b.dataset.pair=id
   return b
  }
- function open(){
+ function open(partner){
   if(receiver){
    if(!page.open){connect();page.showModal()}
    return
@@ -124,7 +124,7 @@ const Pairing=(()=>{
   if(modal||page.open||!Duet.canInvite()||document.querySelector('dialog[open]'))return
   FieldTools.save()
   modal='pair';freeHand();simulation.reset()
-  choice=Duet.mode?Duet.role:job==='ranger'?'mage':'ranger'
+  choice=Duet.mode?Duet.role:jobs.includes(partner)?partner:job==='ranger'?'mage':'ranger'
   sheet();page.showModal()
   page.querySelector('.green')?.focus()
  }

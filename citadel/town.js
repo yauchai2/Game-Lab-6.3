@@ -136,7 +136,7 @@ const Town=(()=>{
  let hoverId=null
  function unhover(){hoverId=null}
  function hit(p,preview=false,describe=false){
-  const command=(title,run,label)=>describe?{title,run,label}:run
+  const command=(title,run,label,role)=>describe?{title,run,label,role}:run
   if(preview)unhover()
   const hitAt=(q,h,r)=>{
    const o=world3D.project(q.x,q.z,h)
@@ -166,7 +166,7 @@ const Town=(()=>{
     moveToRole(person.role,Voyage.stance(person.role))
     if(prefs.motion)playMove('H04','S')
    }
-  },'同行')
+  },pausedJourney||!prefs.minimal?'查看職業':'換人',person.role)
   if(hitAt(where,.84,.88))return command('出發旅裝',()=>showBag(true),'打開背包')
   const sign=sites.find(q=>hitAt(q.obj,q.h+.35,q.id==='guild'?1.956:q.id==='gate'?1.724:1.319))
   if(preview&&sign)hoverId=sign.id
