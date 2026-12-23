@@ -8,7 +8,7 @@ const server=require('node:http').createServer((req,res)=>{
  const u=new URL(req.url,'http://localhost')
  if(!/^\/(play|beta)\/(assets\/[\w.-]+)?$/.test(u.pathname))return res.writeHead(404).end()
  const file=path.join(base,u.pathname+(u.pathname.endsWith('/')?'index.html':''))
- const type={js:'text/javascript',html:'text/html; charset=utf-8',png:'image/png',jpg:'image/jpeg',mp4:'video/mp4',mp3:'audio/mpeg'}
+ const type={js:'text/javascript',html:'text/html; charset=utf-8',png:'image/png',webp:'image/webp',jpg:'image/jpeg',mp4:'video/mp4',mp3:'audio/mpeg'}
  if(!fs.existsSync(file))return res.writeHead(404).end()
  res.writeHead(200,{'Content-Type':type[file.split('.').pop()]||'application/octet-stream'})
  fs.createReadStream(file).pipe(res)

@@ -31,8 +31,10 @@ const recipeFor=k=>recipeList.find(r=>r.id===k)
 const titleFor=id=>db[id].name
 const sources={}
 for(const [id,src] of Object.entries(illustrations)){
- const bytes=Uint8Array.from(atob(src.split(',')[1]),c=>c.charCodeAt(0))
- sources[id]=URL.createObjectURL(new Blob([bytes],{type:'image/png'}))
+ const [format,payload]=src.split(',')
+ if(format!=='data:image/png;base64'&&format!=='data:image/webp;base64')throw Error('Invalid illustration '+id)
+ const bytes=Uint8Array.from(atob(payload),c=>c.charCodeAt(0))
+ sources[id]=URL.createObjectURL(new Blob([bytes],{type:format.slice(5,-7)}))
 }
 const guideIcons={}
 preloadItems((id,url)=>{

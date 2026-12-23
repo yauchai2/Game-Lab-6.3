@@ -21,7 +21,7 @@ START = """FARBOUND  ·  {version}
 五境郵路
 
 開始冒險
-打開 FARBOUND-Atlas.html 查看城鎮和五章地圖。城內按 M 選「城鎮」可散步，P 回廣場。
+打開 FARBOUND-Atlas.html 查看城鎮和五章地圖。城內按 M 俯瞰群島，Z 放大廣場。\n選好目的地按 Enter 跟隨金色光點，按方向鍵接手。P 回廣場，Shift + M 直接打開冒險地圖。
 在城內按 Enter 出發。城門旁的史萊姆看守地圖。
 按住空白鍵向前跑，移動鍵改方向。戰鬥中輕按一次翻滾。
 WASD 移動，左鍵或 J 連擊，右鍵施法。K 蓄力，L 格擋。B 背包，Esc 選單。
@@ -66,9 +66,10 @@ LAN = """區網版只供信任的私人網絡使用。無需上傳存檔或註�
 
 def manual(root):
     """Bundle only files from the current source tree and installed locked dependencies."""
-    build.release('index.html',root/'FARBOUND.html',beta=True)
-    build.codex(root/'FARBOUND-Codex.html')
-    build.atlas(root/'FARBOUND-Atlas.html')
+    packed=build.lossless(build.artwork().values())
+    build.release('index.html',root/'FARBOUND.html',beta=True,packed=packed)
+    build.codex(root/'FARBOUND-Codex.html',packed=packed)
+    build.atlas(root/'FARBOUND-Atlas.html',packed=packed)
     out=root/'FARBOUND-Recipes.md'
     subprocess.run(['node',str(APP/'reference.cjs'),str(out)],cwd=APP,check=True)
     text=out.read_text().replace('[返回玩法手冊](Wanderers.md)','[玩法手冊](Readme.txt)')

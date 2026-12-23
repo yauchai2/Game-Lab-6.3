@@ -1,5 +1,5 @@
 """Offline build. Keep artist source outside the single-file browser release."""
-import argparse, base64, re, json, sys
+import argparse, base64, re, json, sys, subprocess
 from pathlib import Path
 
 base = Path(__file__).resolve().parent
@@ -33,19 +33,35 @@ def arrival(page, manifest='null', publish=None):
     page=page.replace('</head>','<style>'+(folder/'arrival.css').read_text()+'</style></head>')
     return page.replace('</main>','</main>'+markup+'<script>'+startup+'</script>',1)
 
-def title_screen(page, publish=None):
+def lossless(paths):
+    # Preserve the dependency-free PNG path for the normal offline build.
+    # Web and portable builds already have Node and locked sharp installed.
+    items={str(i):p for i,p in enumerate(paths)}
+    content=subprocess.run(['node',str(base/'web'/'textures.cjs'),'--lossless'],
+        input=json.dumps({i:str(p) for i,p in items.items()}).encode(),stdout=subprocess.PIPE,check=True).stdout
+    index,body=content.split(b'\n',1)
+    spans=json.loads(index)
+    if set(spans)!=set(items) or max(b for a,b in spans.values())!=len(body):
+        raise ValueError('Incomplete lossless image bank')
+    return {items[i]:body[a:b] for i,(a,b) in spans.items()}
+
+def pictures(files,packed=None):
+    return {key:('data:image/webp;base64,'+base64.b64encode(packed[f]).decode() if packed is not None
+                 else 'data:image/png;base64,'+base64.b64encode(f.read_bytes()).decode())
+            for key,f in files.items()}
+
+def title_screen(page, publish=None,*,compact=False):
     folder=base/'title'
-    urls={}
-    for file in sorted(folder.glob('*.png')):
-        if file.name=='zh.png':continue  # Retired localized logo sheet
-        data=file.read_bytes()
-        urls[file.stem]=publish('title_'+file.stem,'png',data) if publish else 'data:image/png;base64,'+base64.b64encode(data).decode()
+    files={p.stem:p for p in sorted(folder.glob('*.png')) if p.name!='zh.png'}
+    packed=lossless(files.values()) if publish or compact else None
+    urls=({k:publish('title_'+k,'webp',packed[p]) for k,p in files.items()} if publish
+          else pictures(files,packed))
     script=(folder/'screen.js').read_text().replace('/*TITLE_ASSETS*/{}',json.dumps(urls))
     script=script.replace('/*SAVE_SLOT*/',(base/'save-slot.js').read_text())
     css=(folder/'screen.css').read_text()
     return page.replace('</head>','<style>'+css+'</style></head>').replace('</main>','</main><script>'+script+'</script>',1)
 
-def release(src,out,plan=False,skill_lab=False,*,beta=False):
+def release(src,out,plan=False,skill_lab=False,*,beta=False,packed=None):
     template=(base/src).read_text()
     if skill_lab:
         # Use the exact game scripts, including the real skill and audio clocks.
@@ -64,12 +80,12 @@ def release(src,out,plan=False,skill_lab=False,*,beta=False):
         return '<script>\n'+code+'\n</script>'
     page=re.sub(r'<link rel="stylesheet" href="([^"]+)">',lambda m:'<style>\n'+(base/m[1]).read_text()+'\n</style>',template)
     if not plan:
-        files={p:'data:image/png;base64,'+base64.b64encode(f.read_bytes()).decode() for p,f in artwork().items()}
+        files=pictures(artwork(),packed)
         page=page.replace('</head>','<script>window.embedded='+json.dumps(files,separators=(',',':'))+';</script>\n</head>')
     page=re.sub(r'<script src="([^"]+)"></script>',script,page)
     assert '<script src=' not in page and 'stylesheet" href=' not in page
     page=page.replace('</body>','<!--\n'+licenses().replace('--','- -')+'\n-->\n</body>')
-    if src=='index.html' and not skill_lab:page=title_screen(arrival(page))
+    if src=='index.html' and not skill_lab:page=title_screen(arrival(page),compact=packed is not None)
     if beta:
         assert src=='index.html' and not (skill_lab or plan)
         release_id=json.loads((base/'package.json').read_text())['version']
@@ -80,7 +96,7 @@ def release(src,out,plan=False,skill_lab=False,*,beta=False):
     out.write_text(page)
     print(out.name, out.stat().st_size)
 
-def atlas(out):
+def atlas(out,*,packed=None):
     """A pocket atlas. No storage, fetch or WebGL required."""
     root=base/'guide'
     page=(root/'routes.html').read_text()
@@ -92,8 +108,7 @@ def atlas(out):
         return '<script>\n'+text+'\n</script>'
     page=re.sub(r'<link rel="stylesheet" href="([^"]+)">',css,page)
     page=re.sub(r'<script src="([^"]+)"></script>',script,page)
-    art={p.stem:'data:image/png;base64,'+base64.b64encode(p.read_bytes()).decode('ascii')
-         for p in sorted((base/'singles').glob('H0[1-5].png'))}
+    art=pictures({p.stem:p for p in sorted((base/'singles').glob('H0[1-5].png'))},packed)
     if len(art)!=5 or page.count('portTiles={}')!=1:
         raise ValueError('Missing map illustrations')
     page=page.replace('portTiles={}','portTiles='+json.dumps(art,separators=(',',':')))
@@ -102,7 +117,7 @@ def atlas(out):
     out.write_text(page)
     print(out.name,out.stat().st_size)
 
-def codex(out):
+def codex(out,*,packed=None):
     root=base/'guide'
     page=(root/'index.html').read_text()
     page=page.replace('<link rel="stylesheet" href="../vendor/interface.css">','<style>'+(base/'vendor/interface.css').read_text()+'</style>')
@@ -117,7 +132,7 @@ def codex(out):
         assert '</script' not in text.lower()
         return '<script>\n'+text+'\n</script>'
     page=re.sub(r'<script src="([^"]+)"></script>',include,page)
-    art={p.stem:data(p) for key,p in artwork().items() if 'scene/' not in key}
+    art=pictures({p.stem:p for key,p in artwork().items() if 'scene/' not in key},packed)
     assert len(art)==115
     page=page.replace('const illustrations={}', 'const illustrations='+json.dumps(art,separators=(',',':')))
     page=page.replace('href="../index.html"', 'href="'+out.name.removesuffix('-Codex.html')+'.html"')
