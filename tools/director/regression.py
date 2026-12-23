@@ -10,10 +10,17 @@ import subprocess
 import time
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+class TestServer(ThreadingHTTPServer):
+    # Chromium may open six sockets per origin. Older Python defaults to five.
+    request_queue_size = 32
+
+
 SUITES = {
     'story': 'hold-run duet couch-pad camp-pair seat meet postroad courtyard riverside miniature overlook turnaround chart framing clearview resonance harmony borrow-school shared-route guide/routes',
     'core': 'city voyage expedition route pointer menu adventure8 migration8 journeys9 journey11',
-    'field': 'contact desktop-flow flow traversal evolution field-ui passage field pad controller-journey rotation arena-motion',
+    'field': 'title chase online contact desktop-flow flow traversal evolution field-ui passage field pad controller-journey rotation arena-motion',
     'history': 'relic pace first intro adventure',
     'opening': 'ten-minute pilot',
     'pursuit': 'pursuit pursuit-resume pursuit-combat pursuit-forge pursuit-bridge pursuit-echo pursuit-input pursuit-rehearsal',
@@ -37,7 +44,7 @@ def main():
         with ExitStack() as stack:
             site=Path(stack.enter_context(TemporaryDirectory()))/'play'
             subprocess.run(['python3','-B','citadel/web.py','--out',site],cwd=ROOT,check=True)
-            http=stack.enter_context(ThreadingHTTPServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=str(site))))
+            http=stack.enter_context(TestServer(('127.0.0.1',0),partial(SimpleHTTPRequestHandler,directory=str(site))))
             Thread(target=http.serve_forever,daemon=True).start()
             stack.callback(http.shutdown)
             return checks(args,env,'http://127.0.0.1:%s/'%http.server_port)
@@ -55,7 +62,7 @@ def checks(args,env,url):
             with log_path.open('w') as log:
                 try:
                     status = subprocess.run(['node',case+'-check.cjs'],cwd=ROOT/'citadel',
-                        env=dict(env,URL=url) if case in ('controller-journey','passage','practice','pursuit-bridge','pursuit-echo','pursuit-resume','pursuit-input') else env,stdout=log,stderr=subprocess.STDOUT,timeout=args.timeout).returncode
+                        env=dict(env,URL=url) if case in ('title','chase','online','controller-journey','passage','practice','pursuit-bridge','pursuit-echo','pursuit-resume','pursuit-input') else env,stdout=log,stderr=subprocess.STDOUT,timeout=args.timeout).returncode
                 except subprocess.TimeoutExpired:
                     status = 'timeout'
             results[case] = dict(status=status,seconds=round(time.monotonic()-start,2))

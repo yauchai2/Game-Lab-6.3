@@ -108,7 +108,8 @@ def write_site(dest, channel="play"):
             bank[name]=publish(name,'mp3',base64.b64decode(value,validate=True))
 
     # Preserve the same source order and classic global bindings as index.html.
-    skip={'knight.js','wardrobe.js','figures.js','visitors.js','music.js','realm-music.js','town-music.js'}
+    # The title module already owns the one shared Three.js instance.
+    skip={'three.js','knight.js','wardrobe.js','figures.js','visitors.js','music.js','realm-music.js','town-music.js'}
     code=[f'window.{key}={compact(value)}' for key,value in banks.items()]
     code+=['const {model,Gallery,Wardrobe,figures3D,realmFigures}=window.travelModels\ndelete window.travelModels']
     for entry in build.list_sources('index.html'):
@@ -125,7 +126,6 @@ def write_site(dest, channel="play"):
     subprocess.run(['node',str(web/'crew.cjs'),str(dest)],check=True)
     meta+='<meta name="farbound-guest" content="join.html">\n'
     meta+='<meta name="description" content="和五位冒險者一起出發。自由移動、閃避和戰鬥，在背包拼出專屬招式，探索五個國度。">\n'
-    meta+=f'<link rel="preload" href="{path}" as="script">\n'
     page=page.replace('</head>',meta+'</head>')
     params=compact({'blocks':blocks,'url':path,'version':release})
     page=build.title_screen(build.arrival(page,params,publish),publish)

@@ -146,14 +146,32 @@
   if(!('DecompressionStream' in window))return fail('請使用新版 Safari、Chrome、Edge 或 Firefox 開啟遊戲。')
   if(!document.createElement('canvas').getContext('webgl2'))return fail('請開啟瀏覽器的圖形加速，或改用支援 WebGL 2 的瀏覽器。')
   timeout()
+  // Visiting the cover alone should not fetch the game. Queue the
+  // script alongside the models after the player commits to departure.
+  const code=document.createElement('link')
+  code.rel='preload';code.as='script';code.href=release.url
+  document.head.append(code)
   window.travelModels={}
   await Promise.all(Object.entries(release.blocks).map(open))
   if(done)return
   meter(96)
-  const script=document.createElement('script')
-  script.src=release.url
-  script.onerror=()=>fail('未能讀取遊戲，請稍後再試。')
-  document.body.appendChild(script)
+  // A failed preload can be cached. Retry only a transport error, never
+  // a script which has started running or a game that already timed out.
+  function startCity(retry=false){
+   if(done)return
+   const script=document.createElement('script')
+   const target=new URL(release.url,document.baseURI)
+   if(retry)target.searchParams.set('retry','1')
+   script.src=target.href
+   script.onerror=()=>{
+    script.remove()
+    if(retry)return fail('未能讀取遊戲，請稍後再試。')
+    code.remove()
+    startCity(true)
+   }
+   document.body.appendChild(script)
+  }
+  startCity()
  }
  window.farbound.ready.then(arrive).catch(()=>fail('載入中斷，請檢查網絡再試。'))
 })()

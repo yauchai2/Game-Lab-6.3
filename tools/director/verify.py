@@ -25,6 +25,8 @@ def source():
     tracked = set(subprocess.check_output(['git', 'ls-files', '-z'], cwd=ROOT).decode().split('\0'))
     refs = re.findall(r'(?:script src|rel="stylesheet" href)="([^"]+)"', (APP / 'index.html').read_text())
     require(len(refs) > 0 and len(refs) == len(set(refs)), 'missing or duplicate script or stylesheet')
+    # These dependencies are inserted at packaging time, outside index.html.
+    refs.extend(['title/screen.css','title/screen.js','title/chase.js','title/chase-shapes.json'])
     for name in refs:
         f = (APP / name).resolve()
         require(f.is_file() and f.relative_to(ROOT).as_posix() in tracked, 'untracked dependency '+name)

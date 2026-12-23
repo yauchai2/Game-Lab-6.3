@@ -58,6 +58,26 @@ def title_screen(page, publish=None,*,compact=False):
           else pictures(files,packed))
     script=(folder/'screen.js').read_text().replace('/*TITLE_ASSETS*/{}',json.dumps(urls))
     script=script.replace('/*SAVE_SLOT*/',(base/'save-slot.js').read_text())
+    # The renderer is needed at the title, before the main game wakes up.
+    # In either distribution include the vendored copy exactly once.
+    three=(base/'vendor'/'three.js').read_text()
+    if not publish:
+        vendor='<script>\n'+three+'\n</script>'
+        if page.count(vendor)!=1:
+            raise ValueError('Expected exactly one copy of Three.js')
+        page=page.replace(vendor,'',1)
+    shapes=json.loads((folder/'chase-shapes.json').read_text())
+    if len(shapes['letters'])!=8 or any(len(shapes[k])!=96 or
+            any(len(row)!=37 for row in shapes[k]) for k in ('landscape','portrait')):
+        raise ValueError('Incomplete chase geometry or animation keys')
+    chase=(folder/'chase.js').read_text()
+    marker='/*COVER_KEYS*/null'
+    if chase.count(marker)!=1:
+        raise ValueError('Missing cover key binding')
+    chase=chase.replace(marker,json.dumps(shapes,separators=(',',':')))
+    script=three+'\n;\n'+chase+'\n;\n'+script
+    if '</script' in script.lower():
+        raise ValueError('Title code cannot contain an HTML script terminator')
     css=(folder/'screen.css').read_text()
     return page.replace('</head>','<style>'+css+'</style></head>').replace('</main>','</main><script>'+script+'</script>',1)
 
