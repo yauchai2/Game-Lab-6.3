@@ -244,7 +244,8 @@ const FirstSteps=(()=>{
   if(Stride.effort>=.91)mark('sprint')
   let target=null
   if(valid){
-   if(place)target=city(place)
+   if(place&&!Town.destination)target=city(place)
+   else if(place)hide()
    else if(atCamp()&&!home&&elapsed<resumedUntil){
     if(phase==='shop'&&!bought)show('resume',controls('B','戰利品','Y'),'先整備，再挑戰第 '+wave+' 區')
     else show('resume',controls('Enter','啟程','RB'),'從營地繼續第 '+wave+' 區')
@@ -253,7 +254,7 @@ const FirstSteps=(()=>{
     if(prefs.minimal||profile.clears<=3||currentDetour())target=route()
    }else show()
   }else if(!el.hidden)hide()
-  if(place&&Town.tracking&&!modal&&!showingPanel()){
+  if(place&&(Town.tracking||Town.destination)&&!modal&&!showingPanel()){
    if(!el.hidden)hide()
    target=Town.postRoute()
   }

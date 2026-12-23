@@ -58,7 +58,7 @@ const Town=(()=>{
   to=focus=track=null;stuck=idle=0;gleams=[]
   world3D.snap=true
  }
- function aim(p){
+ function aim(p,landmark=null){
   const v=map.walk
   // A click behind a house or on a small strip of beach may select a
   // disconnected cell. Walk to the near bank of the reachable path.
@@ -66,6 +66,7 @@ const Town=(()=>{
   to=v.way.landing(p.x,p.z)
   if(v.way.length(to.x,to.z)<0){to=null;return}
   v.way.find(to.x,to.z);stuck=0
+  if(landmark)to.landmark=landmark
  }
  function interact(id){
   if(!atHome()||!atCamp()||modal||drag)return
@@ -84,12 +85,16 @@ const Town=(()=>{
  }
  // Walking directions are an opt-in errand, independent of tutorial flags.
  function postRoute(){
+  // A deliberate trip gets the same light path as the aerial model. It
+  // temporarily takes precedence over an errand and the first-visit bell.
+  if(to?.landmark)return {mode:'stroll',goal:to,route:map.walk.way.path,point:to,origin:where}
   if(!track)return null
   map.walk.hunt.find(track.x,track.z)
   const q=map.walk.hunt.steer(where.x,where.z,2.74)
   return {...q,h:.25,mode:'letter',goal:track,route:map.walk.hunt.path,point:q,origin:where,waiting:true}
  }
  function toggleMail(){
+  if(to?.landmark)to=null
   if(track){track=null;say('已停止帶路');return}
   if(count()===5){say('信件已全部找回');return}
   hint()
@@ -147,6 +152,10 @@ const Town=(()=>{
    return command('城門鐘',()=>interact('gate'),'啟程')
   }
   if(Waywind.hit(p)&&!hitAt(where,.84,.88)){
+   if(to?.landmark){
+    const trip=to
+    return command(trip.landmark.name,()=>aim(trip,trip.landmark),'繼續前往')
+   }
    if(Waywind.atForge&&Spring.ready())return command('廣場噴泉',()=>interact('font'),'強化裝備')
    return track?command('信件小徑',()=>aim(track),'找信件'):command('光點小徑',lead,'前往城門')
   }
@@ -265,7 +274,7 @@ const Town=(()=>{
    dot(ctx,p.x,p.y,w.units*.372,w.units*.225,'#fff9b6',2)
    dot(ctx,p.x,p.y,6,4,'#ffe432')
   }
-  if(track&&!prefs.minimal){
+  if(track&&!to?.landmark&&!prefs.minimal){
    const p=w.project(where.x,where.z,.125)
    const via=postRoute()
    const q=w.project(via.x,via.z,.125)
@@ -374,6 +383,6 @@ const Town=(()=>{
    }
   }
  }
- return {setup,sync,step,paint,aim,arrive,halt(){to=null},lead,guide,tap,hit,unhover,visit,back,ensure,hint,toggleMail,postRoute,get atCounter(){const id=hoverId||map&&nearest()?.id;return !!id&&id!=='gate'&&(id!=='font'||Spring.ready())},get tracking(){return !!track},get where(){return where},get map(){return map},get people(){return roles}}
+ return {setup,sync,step,paint,aim,arrive,halt(){to=null},lead,guide,tap,hit,unhover,visit,back,ensure,hint,toggleMail,postRoute,get atCounter(){const id=hoverId||map&&nearest()?.id;return !!id&&id!=='gate'&&(id!=='font'||Spring.ready())},get tracking(){return !!track},get destination(){return to?.landmark},get where(){return where},get map(){return map},get people(){return roles}}
 })()
 Town.setup()

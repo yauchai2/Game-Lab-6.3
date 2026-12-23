@@ -5,7 +5,11 @@ const TownGuide=window.TownGuide=(()=>{
  let live=null,cached=null,frame=0,age=0,hold=0,wheelTime=0
  const {districtPins,buildings}=TownProjection
  const {min,max,round,hypot}=Math
- function open(){openModal('atlas',atHome()?0:undefined)}
+ function open(){
+  const goal=atHome()&&Town.destination
+  const district=TownCourse.points.indexOf(goal)
+  openModal('atlas',atHome()?max(0,district):undefined)
+ }
  function detach(){
   if(!live)return
   cancelAnimationFrame(frame)
@@ -46,6 +50,8 @@ const TownGuide=window.TownGuide=(()=>{
   const menu=node('div',box,null,'flightKeys18')
   const hints=[]
   let ids=[],display=[],chosen=-1,index=-1,goal,points,anchors,tall,layoutW,layoutH,dirty=true
+  const counter=TownCourse.doors.indexOf(Town.destination)
+  if(counter>=0&&chart.square==null&&chart.street===0){chart.square=true;chart.shopPin=counter}
   let close=!!chart.square,near=+close,start=near,switched=0,arrived=0,lastTime=0
   let input=usingPad?'pad':touchMode()?'touch':'keyboard'
   let plotted,focus='street'
@@ -77,8 +83,8 @@ const TownGuide=window.TownGuide=(()=>{
    if(!live||!goal||!atHome())return
    if(!close&&index===4&&goal.length<.95){zoom();return}
    if(goal.length<.95)return
-   const target=goal.target
-   leave();Town.aim(target);sound('leaf')
+   const {target,goal:place}=goal
+   leave();Town.aim(target,place);sound('leaf')
   }
   function zoom(){
    start=near;switched=performance.now()
@@ -107,7 +113,7 @@ const TownGuide=window.TownGuide=(()=>{
    plotted=null;dirty=true
   }
   function pin(i){
-   if(!close&&i===4&&chosen===i&&goal?.length<.95){zoom();return}
+   if(!close&&i===4&&chosen===i&&goal?.length>=0&&goal.length<.95){zoom();return}
    showPlace(i,true);sound('tap')
   }
   function reset(){
@@ -121,10 +127,8 @@ const TownGuide=window.TownGuide=(()=>{
    ids=points.map(({name},i)=>{
     const el=button(places,'',()=>pin(i),'point18')
     el.ariaLabel=name;el.dataset.place=points[i].key
-    el.onpointerenter=e=>{if(e.pointerType!=='touch'&&el.matches(':hover'))showPlace(i)}
-    el.onpointerleave=()=>showPlace(chosen)
     el.onfocus=()=>showPlace(i)
-    el.onblur=()=>showPlace(chosen)
+    el.onblur=()=>{if(el.isConnected)showPlace(chosen)}
     el.ondblclick=()=>{if(i===index&&(close||i!==4))goThere()}
     return el
    })
@@ -175,7 +179,7 @@ const TownGuide=window.TownGuide=(()=>{
    const zoom=motion?1-.161*max(0,1-(t-arrived)/419)**3:1
    if(flying||dirty){
     model.compose(layoutW/layoutH,near,tall,zoom)
-    if(plotted!==goal){
+    if(plotted!==goal||near!==before&&near===+close){
      model.plot(goal);plotted=goal
     }
     mark()
@@ -243,10 +247,38 @@ const TownGuide=window.TownGuide=(()=>{
    if(e.deltaY<0&&!close||e.deltaY>0&&close){wheelTime=performance.now()+430;zoom()}
   }
   map.oncontextmenu=e=>{e.preventDefault();back()}
-  map.onpointermove=e=>{
-   if(e.pointerType==='mouse'&&input!=='keyboard')scheme('keyboard')
+  function pick(e){
+   const hit=ids.indexOf(e.target)
+   if(hit>=0)return hit
+   const p=model.ground(e.clientX/layoutW,e.clientY/layoutH)
+   if(!close)return points.findIndex(place=>TownCourse.inside(p,place.region))
+   // Under the magnifying glass leave lanes between the actual counters.
+   if(!TownCourse.inside(p,4))return -1
+   let best=-1,dist=3.25
+   for(const [i,[x,z]] of buildings.entries()){
+    const d=hypot(p[0]-x,p[1]-z)
+    if(d<dist){dist=d;best=i}
+   }
+   return best
   }
+  map.onpointermove=e=>{
+   // A stationary cursor must not move the selection as a roof slides
+   // underneath it on entry, zoom or device rotation.
+   if(e.pointerType==='touch'||e.buttons)return
+   scheme('keyboard')
+   const i=pick(e)
+   map.style.cursor=i<0?'':'pointer'
+   showPlace(i<0?chosen:i)
+  }
+  map.onpointerleave=()=>showPlace(chosen)
   map.onpointerdown=e=>scheme(e.pointerType==='touch'?'touch':'keyboard')
+  map.onclick=e=>{
+   if(ids.includes(e.target)||!live||!map.contains(e.target))return
+   const i=pick(e)
+   if(i<0)return
+   if(e.detail===2&&chosen===i&&(close||i!==4))goThere()
+   else pin(i)
+  }
   live={gl,box,canvas,old,host,key,pad,layout}
   hold=0;reset();layout();arrived=performance.now();draw(arrived)
  }

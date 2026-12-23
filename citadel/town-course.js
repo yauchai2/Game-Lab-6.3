@@ -3,7 +3,7 @@
 // which bridges we take and in which order. On dry land simplify the half-metre
 // steps into the paths carved on the miniature, including both sides of the pool.
 const TownCourse=(()=>{
- const {stops,counters,trails,decks,bridges,rise,deck,shores}=TownProjection
+ const {stops,counters,trails,decks,bridges,rise,deck,shores,clear}=TownProjection
  const {hypot,min,max,PI,cos,sin}=Math
  const bounds=[[4,0],[4,1],[4,2],[4,3],[0,1],[3,2]]
  const inMetres=p=>({x:100+p[0],z:90+p[1]})
@@ -23,7 +23,7 @@ const TownCourse=(()=>{
   coords[part].push([...TownSurvey.links[i].nodes.at(-k),...decks[i].at(-k)])
  })
  // Fit the local affine transform to the neighbouring survey marks. Exact
- // control points include all eleven destinations, spawn and every bridgehead.
+ // control points include all twelve destinations, spawn and every bridgehead.
  function place(x,z,i){
   let w=0,u=0,v=0,s=0,t=0,xx=0,xz=0,zz=0,ux=0,uz=0,vx=0,vz=0
   for(const [a,b,X,Y] of coords[i]){
@@ -68,7 +68,7 @@ const TownCourse=(()=>{
     a.all.push([b,d]);b.all.push([a,d])
    }
    for(let j=0;j<list.length;j++)for(let k=0;k<j;k++){
-    if(gap(list[j].at,list[k].at)<.75)join(list[j],list[k])
+    if(gap(list[j].at,list[k].at)<.75&&clear(list[j].at,list[k].at))join(list[j],list[k])
    }
    return list
   })
@@ -89,7 +89,7 @@ const TownCourse=(()=>{
   const region=d&&d.d<1.66?bounds[d.i][+(d.t>=.5)]:shore<-.092?part:4
   let at=place(x,z,region)
   const road=near(at,region).at
-  if(!inside(at,region))at=road
+  if(!inside(at,region)||!clear(at,road))at=road
   if(region===3&&hypot((at[0]-44.28)/3.82,(at[1]-37.63)/2.217)<1)at=road
   const h=level(at,region)
   return {at,h,region}
@@ -113,7 +113,7 @@ const TownCourse=(()=>{
    }
   }
   const line=[a]
-  if(gap(a,b)>1.52)for(let q=n;q;q=q.parent)line.push(q.at)
+  if(gap(a,b)>1.52||!clear(a,b))for(let q=n;q;q=q.parent)line.push(q.at)
   line.push(b)
   return line.map(a=>[...a,level(a,i)])
  }

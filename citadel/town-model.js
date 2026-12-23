@@ -43,6 +43,15 @@ const TownModel=(()=>{
    const p=new T.Vector3(x,y,Z(v)).project(view)
    return [(p.x+1)*.5,(1-p.y)*.5]
   }
+  // Intersect the grass plane in this frame's camera, including during
+  // the flyover. A tap anywhere on a district works in either orientation.
+  const ray=new T.Vector3(),v=new T.Vector3()
+  function ground(u,w){
+   v.set(u*2-1,1-w*2,0).unproject(view)
+   ray.set(0,0,-1).transformDirection(view.matrixWorld)
+   v.addScaledVector(ray,-v.y/ray.y)
+   return [v.x,v.z*S]
+  }
   let body,path,heading=1.1,camAngle=0,isTall=false,pawnSize=1,width=W,height=H
   function position(point){
    if(body){markers.remove(body);body.material.dispose()}
@@ -86,7 +95,7 @@ const TownModel=(()=>{
    camAngle=tall?PI/2:0
    if(isTall!==tall){isTall=tall;orient(camAngle);studio.invalidate()}
    const k=tall?.911:S,c=tall?Math.sqrt(1-k*k):C
-   const full=tall?max(56.3,84.33*ratio):max(83.91,47.25*ratio)
+   const full=tall?max(56.3,93.58*ratio):max(83.91,47.25*ratio)
    const close=tall?max(33.01,40.01*ratio):max(38.24,28.27*ratio)
    width=(full+(close-full)*square)*zoom
    height=width/ratio
@@ -122,7 +131,7 @@ const TownModel=(()=>{
    for(const g of set)g.dispose()
    lamp.dispose();studio.dispose()
   }
-  return {draw,compose,plot,position,project,dispose,invalidate:studio.invalidate,get span(){return [width,height]}}
+  return {draw,compose,plot,position,project,ground,dispose,invalidate:studio.invalidate,get span(){return [width,height]}}
  }
  return {compile}
 })()
