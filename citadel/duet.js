@@ -22,7 +22,7 @@ const Duet=window.Duet=(()=>{
  const alone=()=>!active()||!mate||mate.hp<=0
  const body=n=>n===1?hero:mate
  const accent=['#ffd15f','#72f4e5']
- function resetKeys(){mask=queued=oldMask=0}
+ function resetKeys(){mask=queued=oldMask=0;if(mate){mate.hold=0;mate.forward=null}}
  function read(bits){
   // Latch the rising edge for a tap between two simulation frames.
   queued|=bits&~mask;mask=bits
@@ -253,12 +253,15 @@ const Duet=window.Duet=(()=>{
   }
  }
  function move(p,dt,bits,press){
-  const x=+!!(bits&2)-!!(bits&1),y=+!!(bits&8)-!!(bits&4),moving=!!(x||y)
+  const x=+!!(bits&2)-!!(bits&1),y=+!!(bits&8)-!!(bits&4),steering=!!(x||y)
   const field=phase==='fight',inTown=atHome()
   const k=guild[role]
-  p.hold=bits&32?p.hold+dt:0
-  const run=p.hold>.19
-  const v=moving?direction(x,y):vector(p.dir)
+  if(press&32)p.forward=vector(p.dir)
+  if(p.forward&&steering)p.forward=direction(x,y)
+  if(!(bits&32))p.forward=null
+  p.hold=p.forward?p.hold+dt:0
+  const run=p.hold>=.16,moving=steering||run
+  const v=steering?direction(x,y):p.forward||vector(p.dir)
   let speed=(inTown?265:240*k.speed)*(run?1.55:1)*(p.chill>0?.6:1)
   if(field&&moving&&!p.roll)speed*=Landplay.stride(v.x,v.y,dt,p)
   if(press&32&&field&&p.dash<=0){
@@ -271,7 +274,7 @@ const Duet=window.Duet=(()=>{
    speed=550+363*Math.sin(t*PI)
    pose(p,'C08',dt,model.moves.C08.n/7.45)
   }else{
-   if(moving&&!p.cast)p.dir=facing(x,y)
+   if(moving&&!p.cast)p.dir=facing(v.x,v.y)
    if(field&&p.cd<=0&&!p.cast){
     if((bits|press)&64&&p.ability<=0)cast(p,true)
     else if((bits|press)&16)cast(p,false)
@@ -336,6 +339,7 @@ const Duet=window.Duet=(()=>{
   const press=queued|(mask&~oldMask);oldMask=mask;queued=0
   const offer=offering()
   if(offer){
+   p.hold=0;p.forward=null
    offerKey()
    if(press&15)choose(pick===-1?(press&5?3:0):(4+pick+(press&5?-1:1))%4)
    if(press&16)choose(Math.max(0,pick),true)

@@ -164,7 +164,7 @@ function clearActions(keepWalk=false){
 }
 function axis(){
  const x=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),y=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)
- return x||y?{x,y}:stick||padMove||autoStride||{x:0,y:0}
+ return Stride.steer(x||y?{x,y}:stick||padMove||autoStride||{x:0,y:0})
 }
 function direction(dx,dy,range=300){
  const r=Math.hypot(dx,dy)
