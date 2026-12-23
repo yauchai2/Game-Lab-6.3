@@ -57,6 +57,13 @@ const assert=require('node:assert/strict'),pw=require('playwright')
    press(3,0,true);frame()
    check(hero.dash>0&&!Duet.actor().dash,'new higher index fills seat 1')
    press(3,0,false);frame()
+   // Result, homecoming and the next outing keep the same active party,
+   // even though the result view temporarily hides the companion actor.
+   phase='victory';Pairing.pad();phase='fight';frame(3)
+   hero.dash=Duet.actor().dash=0
+   press(3,0,true);frame()
+   check(hero.dash>0&&!Duet.actor().dash,'seat assignments survive results')
+   press(3,0,false);frame()
    unplug(2);check(modal==='guide','2P left again')
    unplug(3);leave();frame(2)
    connect(0);frame(3)

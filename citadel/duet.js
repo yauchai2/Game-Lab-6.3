@@ -103,6 +103,7 @@ const Duet=window.Duet=(()=>{
  function stop(){
   remember()
   if(saveLead&&phase==='fight')fallback()
+  if(mode==='couch')CouchPads.clear()
   mode='';saveLead=null;mate=anchor=observed=null;help=0;agreed=pick=-1
   resetKeys();freeHand();retune();marks()
  }

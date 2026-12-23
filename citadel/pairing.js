@@ -34,7 +34,7 @@ const Pairing=(()=>{
  function pad(dt){
   if(receiver&&!guest)return false
   if(guest&&guestHUD.hidden&&options.hidden)return true
-  if(!guest&&(!Duet.active()||Duet.mode!=='couch')){
+  if(!guest&&Duet.mode!=='couch'){
    CouchPads.clear();pausedButtons=0
    if(wasPad){gamepad=0;wasPad=false;flush()}
    return false
@@ -51,7 +51,11 @@ const Pairing=(()=>{
    (on(2)?16:0)|(on(0)?32:0)|(on(3)||on(7)?64:0)
   if(!guest){
    // A held strike, roll or ability cannot carry through a pause as a new press.
-   if(modal){pausedButtons=v&112;return false}
+   if(modal||!Duet.active()){
+    pausedButtons=v&112
+    if(gamepad){gamepad=0;flush()}
+    return false
+   }
    pausedButtons&=v;v&=~pausedButtons
   }
   if(v!==gamepad){gamepad=v;flush()}

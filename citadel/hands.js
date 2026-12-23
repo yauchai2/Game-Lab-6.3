@@ -288,7 +288,7 @@ const CouchPads=(()=>{
 function pollGamepad(dt){
  if(padApiBlocked||!navigator.getGamepads)return
  let p
- try{p=Duet.mode==='couch'&&Duet.active()?CouchPads.primary:
+ try{p=Duet.mode==='couch'?CouchPads.primary:
   Array.from(navigator.getGamepads()).find(g=>g?.connected&&g.mapping==='standard')}
  catch{padApiBlocked=true}
  if(!p){
