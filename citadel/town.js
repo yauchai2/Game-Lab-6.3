@@ -329,7 +329,7 @@ const Town=(()=>{
    b.ariaLabel=away?'回到中央廣場':'回到風渡城';b.title=b.ariaLabel+'（P）'
   }
   if(!active||!map)return
-  const q=prefs.minimal&&(TownLife.over||TownLife.closest())?null:nearest()
+  const q=prefs.minimal&&(TownLife.over||TownLife.action())?null:nearest()
   const w=world3D,unit=w.units,group=[]
   for(const p of sites){
    const {el,key,word}=labels[p.id],lit=q===p,sub=p.id==='smith'||p.id==='harbor',small=p.id==='font'

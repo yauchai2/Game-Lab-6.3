@@ -59,6 +59,15 @@ const {pathToFileURL}=require('node:url')
     await page.keyboard.press('f')
     assert.equal(await ev('$("toast").textContent'),await ev('Courtyard.places['+i+'].line'),'listen '+i)
    }
+   // The returned mail whale shares the harbour lamp with a waymarker.
+   // At the mast F plays the song. One step farther out F should still
+   // read the sign. Both cases are tested with a fully completed profile.
+   assert(await ev('TownLife.action()?.i===5&&!modal'))
+   await ev('Town.aim({x:110.45,z:96.76});tickGift(120)')
+   assert.equal(await ev('TownLife.action()?.kind'),'sign')
+   await page.keyboard.press('f')
+   assert.deepEqual(await ev('[modal,chart.street]'),['atlas',2])
+   await page.keyboard.press('Escape')
    assert(await ev(`Object.assign(Town.where,CityMap.spawn);tickGift()
     const bell=CityMap.sites.find(o=>o.id==='gate').obj,site=world3D.project(bell.x,bell.z+.8,3.12)
     !Courtyard.hit(site)&&Town.hit(site,false,true)?.title==='城門鐘'&&

@@ -107,11 +107,22 @@ const TownLife=(()=>{
   if(o.kind==='bell')sound('wake18')
   if(!prefs.motion&&o.kind!=='pad')say(o.title+'　·　'+o.label)
  }
+ // The post by the east pier carries the returning whale, too. Use
+ // its short reach first and leave the wider approach for the street sign.
+ // The prompt and the actual F / A action must agree, even after a tour.
+ function action(){
+  if(!atHome()||!atCamp()||modal||lab||trial||drag||showingPanel()||Homecoming.near())return
+  if(!(Waywind.atForge&&Spring.ready())){
+   const gift=Courtyard.nearby()
+   if(gift)return gift
+  }
+  return closest()
+ }
  function hint(){
   if(!prefs.tips||!atHome()||modal||drag||showingPanel()||elapsed-at<(played?.kind==='bell'?5.05:1.41))return
   if(hot)return // The pointer tooltip already names this object.
-  const o=closest()
-  if(!o)return
+  const o=action()
+  if(!o||o.kind==='gift'&&Courtyard.busy)return
   const a=world3D.project(o.x,o.z,o.h)
   const key=touchMode()&&!usingPad?'':(usingPad?'A':'F')+'  '
   const point=world3D.project(Town.where.x,Town.where.z,1.84)
@@ -368,6 +379,6 @@ const TownLife=(()=>{
   if(x+r>123&&z+r>84&&z-r<103)port(draw,t,motion)
   if(z+r>109&&x+r>89&&x-r<115)garden(draw,t,motion)
  }
- const exploring=()=>away()||!!hot||!!closest()
- return {hit,closest,touch,hint,place,toys,frame,step,away,exploring,get over(){return hot},unhover(){hot=null}}
+ const exploring=()=>away()||!!hot||!!action()
+ return {hit,closest,action,touch,hint,place,toys,frame,step,away,exploring,get over(){return hot},unhover(){hot=null}}
 })()

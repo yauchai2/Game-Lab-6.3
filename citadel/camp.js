@@ -32,10 +32,10 @@ function campIdle(moving,dt){
 function visitSite(j){
  if(!atCamp()||modal)return
  if(atHome()){
-  const toy=Courtyard.nearby(),local=TownLife.closest()
+  const local=TownLife.action()
   if(Homecoming.near())Homecoming.visit()
+  else if(local?.kind==='gift')Courtyard.play(local)
   else if(local)TownLife.touch(local)
-  else if(toy&&!(Waywind.atForge&&Spring.ready()))Courtyard.play(toy)
   else Town.visit()
   return
  }

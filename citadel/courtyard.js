@@ -10,7 +10,7 @@ const Courtyard=(()=>{
   [101.548,84.263,.93,'雪嶺熱茶','兩個杯子。總有人等你歇一會。'],
   [104.107,87.033,3.33,'捎信的風','晨鐘長了翅膀。聲音能傳到很遠的地方。'],
   [108.937,95.966,4.04,'郵鯨風標','風穿過五個地方，唱起了同一首歌。']
- ].map(([x,z,h,title,line],i)=>({x,z,h,title,line,i}))
+ ].map(([x,z,h,title,line],i)=>({x,z,h,title,line,i,kind:'gift',label:'聽聽'}))
  const rightPier={...places[4],x:places[4].x+4.136,z:places[4].z+.407}
  const triggers=[...places,rightPier]
  const visible=i=>i===5?!!profile.rounds18:!!(profile.completed&1<<i)
@@ -118,5 +118,5 @@ const Courtyard=(()=>{
    if(f>0)draw('tune18',b=>b.ring(0,0,0,.42,.036,honey,21,5),x,z,h+.56+.41*f,.36+.86*f)
   }
  }
- return {place,hit,nearby,play,places}
+ return {place,hit,nearby,play,places,get busy(){return !!warm||elapsed-then>=0&&elapsed-then<1.86}}
 })()
