@@ -68,6 +68,16 @@ variants.book[0]='R07'
 for(const id of ['T01','T02','T09'])cuts[id][1]+=' G13 G15 G18 G19 G22 G25'
 cuts.T03[1]+=' G14 G16 G17 G20 G23 G24 G26'
 cuts.T04[1]+=' G14 G20 G23 G26'
+// One non-tradable keepsake per chapter. These use the accessory allowance
+// and real bag cells. Never include them in a drop, craft or prize pool.
+const letters18=[
+ ['蜜蠟花','1','翻滾時留下蜜花，引爆附近敵人。貼武器擴大範圍，貼技能會震暈。'],
+ ['迴潮珠','11','施法命中後，下一次主攻在兩處之間捲起潮水。貼武器擴闊水路，貼技能減速。'],
+ ['螢燈籠','1/1','擊倒敵人收集螢火，下次主攻放出追光。貼武器可多儲一枚，貼技能追光會跳躍。'],
+ ['暖心郵封','11','翻滾穿過危險區，或挨打後，釋放冰環。貼武器凍結小怪，貼技能為隊伍補盾。'],
+ ['歸航鐘','01/11','主攻和施法交替命中三次，敲出環形音波。貼武器再響一聲，貼技能縮短冷卻。']
+]
+letters18.forEach(([name,layout,effect],j)=>newEntry('H0'+(j+1),name,layout,'旅途 信物',{},effect,'信物'))
 const guildBonds=[
  ['G13','G14','守望光輪','盾擊與聖印交替，在身邊展開光環，補 22 護盾並震開敵群。','ring'],
  ['G13','G15','銀河營壘','飛盾銜接槍陣，從左右再射出兩道穿透槍芒。','fork'],

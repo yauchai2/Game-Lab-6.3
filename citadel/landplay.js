@@ -17,6 +17,10 @@ const Landplay=(()=>{
   return c?[c]:[]
  }
  function upcoming(w=wave){
+  if(typeof Longway!=='undefined'&&Longway.active()&&w<=12){
+   const c=Longway.current(w),prev=Longway.current(w-2)
+   return [...new Set([c,w>=9?prev:0])].filter(Boolean)
+  }
   return Techniques.enabled()&&!trial&&!lab?themes(journey.chapter,Dungeons.size(),w,journey.seed):[]
  }
  const forecast=(w=wave)=>upcoming(w).map(j=>places[j]).join('、')
@@ -45,7 +49,7 @@ const Landplay=(()=>{
    g.kind=c
    a.nodes=(c===3||c===2)?g.fixtures.map((p,i)=>({...p,slot:i,r:c===2?83:40,cool:0,gone:g.rubble.includes(c*10+i)})):[]
   }
-  g.swept=false;g.shivers=0
+  g.swept=g.mateSweep=false;g.shivers=g.mateIce=0
   stageStats.land.turns++
  }
  function axis(g,p){
@@ -91,13 +95,13 @@ const Landplay=(()=>{
   const sign=second?1:-1
   return Math.sign(v)===sign?sign:0
  }
- function stride(x,y,dt){
+ function stride(x,y,dt,p=hero){
   const g=read()
-  if(!g||g.kind!==4||!walking.includes(anim.id))return 1
-  const sign=wind(g,hero)
+  if(!g||g.kind!==4||p===hero&&!walking.includes(anim.id))return 1
+  const sign=wind(g,p)
   if(!sign)return 1
   const tail=sign*(g.dx*x+g.dy*y)/(Math.hypot(x,y)||1)
-  if(tail>.4)stageStats.land.wind+=dt
+  if(tail>.4&&p===hero)stageStats.land.wind+=dt
   return 1+(tail>0?.39:.19)*tail
  }
  function pace(g,p){
@@ -112,8 +116,14 @@ const Landplay=(()=>{
   hero.chill=Math.max(t,hero.chill)
   if(prefs.motion)sparkle(hero.x,hero.y,'#adf3ff',5)
  }
+ function partner(){
+  const p=window.Duet?.actor()
+  return p?.hp>0&&!p.roll&&!p.inv&&!(p.warm18>elapsedFight)?p:null
+ }
  function tide(g){
   if(g.phase<1.35||g.phase>=5.91)return
+  const p=partner()
+  if(p&&!g.mateSweep&&wet(g,p)){g.mateSweep=true;p.chill=Math.max(p.chill,.38)}
   if(!g.swept&&wet(g,hero)&&!guarded()){
    g.swept=true;stageStats.land.tide++;chill(.38)
   }
@@ -145,6 +155,10 @@ const Landplay=(()=>{
    p.cool=Math.max(0,p.cool-dt)
    const d=dist(p,hero),state=cap(g,p)
    if(mobs.some(m=>m.fire>0&&dist(m,p)<p.r)){breakNode(g,p);continue}
+   const peer=partner()
+   if(peer&&state.ready&&!peer.ward&&dist(peer,p)<p.r&&p.wardAt18!==g.cycle){
+    peer.ward=2.5;p.wardAt18=g.cycle
+   }
    if(state.ready&&!p.cool&&d<p.r&&!hero.shield){
     grantShield(12,2.5);p.cool=period;stageStats.land.shelter++
    }
@@ -152,6 +166,7 @@ const Landplay=(()=>{
    if(p.burst)continue
    p.burst=true
    if(prefs.motion)burstVisual(p,132,'#e794fe')
+   if(peer&&dist(peer,p)<=132&&!peer.ward)peer.chill=Math.max(peer.chill,.52)
    if(d<=132&&!guarded()&&!hero.shield){stageStats.land.burst++;chill(.52)}
    for(const m of mobs)if(m.k!==3&&dist(m,p)<=132)m.stun=Math.max(.57,m.stun)
   }
@@ -168,9 +183,14 @@ const Landplay=(()=>{
  }
  function frost(g,nodes){
   const row=ice(g)
-  if(!row||row.f<.77||g.shivers&(1<<row.i))return
+  if(!row||row.f<.77)return
   const inside=p=>Math.abs(axis(g,p).v-row.v)<=row.half
-  if(inside(hero)&&!guarded()){
+  const peer=partner()
+  if(peer&&inside(peer)&&!(g.mateIce&1<<row.i)){
+   g.mateIce|=1<<row.i
+   if(!shade(g,peer,nodes))peer.chill=Math.max(peer.chill,.55)
+  }
+  if(inside(hero)&&!guarded()&&!(g.shivers&1<<row.i)){
    g.shivers|=1<<row.i
    if(shade(g,hero,nodes))stageStats.land.cover++
    else{stageStats.land.cold++;chill(.55)}

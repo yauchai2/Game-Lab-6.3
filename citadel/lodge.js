@@ -181,7 +181,7 @@ const Lodge=(()=>{
   FieldNotes.mark(win?"cleared":"defeat",{taken:stageStats.taken,choice:bought,cuts:inventory.map(o=>o.cut).filter(Boolean),offers:[...offers],movement:run.stance})
   Road.record(win);Chronicle.record();score(win);Retrace.remember()
   const entry={v:9,school:Schools.at(),job,stance:run.stance,seed:journey.seed,c:journey.chapter,w:wave,win,
-   played15:Chronicle.note(stageStats,true),total:Math.round(run.seconds+(win?0:elapsedFight)),seconds:Math.round(elapsedFight),taken:stageStats.taken,
+   ...(run.tour18?{tour18:true}:{}),played15:Chronicle.note(stageStats,true),total:Math.round(run.seconds+(win?0:elapsedFight)),seconds:Math.round(elapsedFight),taken:stageStats.taken,
    casts:skills.reduce((n,s)=>n+s.casts,0),cuts:inventory.map(i=>i.cut).filter(Boolean),
    parries:stageStats.parries,combos:stageStats.combos,kills:stageStats.kills,
    chosen:bought,crafts:run.crafts,returns:run.returns||0,route:journey.route}
@@ -261,7 +261,7 @@ const Lodge=(()=>{
     })
    }else{
     textLine(page,'固定路線、武器與流派。挑戰獨立存檔，使用基礎旅裝。')
-    const last=list.find(i=>i.route)
+    const last=list.find(i=>i.route&&!i.tour18)
     const code=node('input',page)
     code.placeholder='貼上旅程碼';code.ariaLabel='旅程碼'
     if(last)code.value=['W9',last.c,last.job,last.stance,last.seed,last.route.mode,last.route.level,last.route.variant,last.school??last.stance].join('-')

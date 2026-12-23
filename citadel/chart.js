@@ -10,6 +10,7 @@ function routeSummary(n){
  const r=chartRoute(n)
  const t=r.mode===1?'6–8':r.mode===2?'25–30':Dungeons.times[n]
  const boss=Atlas.chapters[n].boss[r.mode||n!==0?2:0]
+ if(Longway.preview(n,r))return Longway.preview(n,r)
  return r.size+' 區 · '+t+' 分鐘 · '+boss
 }
 function routeMenu(side,n){
@@ -17,15 +18,17 @@ function routeMenu(side,n){
  const bar=node('div',side,null,'routeMenu')
  const option=(label,items,prop)=>{
   const sel=node('select',bar);sel.ariaLabel=label
-  for(const [v,name] of items)sel.add(new Option(name,v,false,r[prop]===v))
+  const current=prop==='mode'&&chart.sail18?3:r[prop]
+  for(const [v,name] of items)sel.add(new Option(name,v,false,current===v))
   sel.onchange=()=>{
-   chart.selection={...r,[prop]:+sel.value}
+   if(prop==='mode')chart.sail18=+sel.value===3
+   chart.selection={...r,[prop]:prop==='mode'&&chart.sail18?2:+sel.value}
    chart.side=null;chart.section=0;renderChart()
   }
  }
  const choices=[[0,'主線']]
  if(cleared&&n)choices.push([1,'短途'])
- if(profile.completed&16)choices.push([2,'遠征'])
+ if(profile.completed&16)choices.push([2,'遠征'],[3,'五境大航路'])
  if(choices.length>1)option('路線',choices,'mode')
  Lodge.chart(bar,n,r.size)
  if(cleared){
@@ -118,10 +121,21 @@ function chartMap(){
   node('small',focus,'第 '+shrine.from+' 區後　·　'+waypointText[shrine.kind])
   return
  }
+ if(atHome()&&chart.sail18&&!v.i){
+  node('strong',focus,'12 區 · 3 位首領 · 每送達 3 次得 1 琥珀')
+  const best=Longway.stamp(profile.durations18?.[chartRoute(n).level])
+  node('small',focus,best?'最快 '+best+' · 最多送達 '+(profile.marks18||0)+' / 12':'沿途完成場景互動，通關後結算')
+  return
+ }
  const name=node('strong',focus,(v.i?'第 '+v.i+' 區　':'營地　')+v.name)
  const site=v.boss?mini.book.boss[v.i===chartRoute(n).size?(n===0&&!chartRoute(n).mode?0:2):chartRoute(n).mode!==2&&(n===1||n===3)?1:Math.max(0,chartRoute(n).bosses.indexOf(v.i))]:v.i===0?'起點':v.icon
  const extra=active&&!currentDetour()&&phase==='fight'&&chart.section===stageNumber()&&!leg.active&&leg.guide?'　約 '+leg.guide.meters+' m':''
- node('small',focus,site+'　·　海拔 '+v.h.toFixed(1)+' m'+extra)
+ const r=chartRoute(n),event=v.i&&Postroad.plan(n,r,v.i)
+ if(event){
+  const done=r.mode===0&&profile.post18?.[n]&(1<<(v.i-1))
+  const action=event[0]<5?Postroad.gestures[event[0]]:''
+  node('small',focus,(done?'✓ ':'')+(v.boss?site:event[3])+(action?' · '+action:'')+extra)
+ }else node('small',focus,(!v.i&&n===chart.chapter?commissionText(n):site+'　·　海拔 '+v.h.toFixed(1)+' m')+extra)
  name.style.color=v.boss?'#ad4224':'#126956'
 }
 function foldChart(open){
@@ -201,9 +215,11 @@ function renderChart(){
  helper.id='routeHint'
  const current=atHome()?'啟程':'返回'
  const go=button(side,active?current:'前往'+map.name,active&&!atHome()?leave:()=>{
+  if(atHome()&&!pausedJourney&&chart.sail18)return Longway.embark(n,route)
   if(atHome()&&!pausedJourney)(profile.routes??={})[n]=route
   beginChapter(n)
  },active&&!atHome()?'teal':'green')
+ if(atHome()&&chart.sail18)go.textContent='啟航 · 12 區'
  if(atHome()&&pausedJourney)go.textContent='繼續 '+Atlas.chapters[pausedJourney.journey.chapter].name+' · 第 '+pausedJourney.wave+' 區'
  if(!active&&!atHome()){go.disabled=true;go.textContent='回到風渡城後可前往'}
  else if(!active){helper.textContent=commissionText(n)}

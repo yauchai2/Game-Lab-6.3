@@ -46,6 +46,7 @@ function start(){
   home=false;reset(false);journey.pin=pin;syncWorld()
  }
  if(lab){lab.summary=null;lab.seed=10007+wave*211;lab.test=snapshot();lab.historyBeforeTest=historyStack}
+ Longway.prepare()
  if(!lab&&!trial)Relics.prepare()
  WayCamp.pack()
  // Save the unopened encounter. A power loss before the first live frame
@@ -76,13 +77,13 @@ function start(){
  skills=orderedSpells().map(i=>({...stats(i),zones:[],cd:0,casts:0,damage:0,healed:0,absorbed:0}))
  mobs=[];landings=[];fx=[];coins=[];hazards=[];tasks=[];enemyIndex=0
  stageStats={talents:0,kills:0,coins:0,taken:0,damage:0,combos:0,bursts:0,reflects:0,parries:0,guards:0,paths:0,healed:0,absorbed:0,sources:{}}
- Techniques.begin();Chronicle.begin()
+ Techniques.begin();Chronicle.begin();Keepsakes.begin()
  waveSize=remaining=mobCount();bossWave=isBoss()
  hero.riposteUntil=0;hero.lastKO=-10;hero.streak=0;hero.school=null;Schools.begin()
  Relics.begin()
  FirstSteps.start()
  if(trial)setTrailStage()
- else beginLeg()
+ else{beginLeg();Postroad.prepare();Longway.message()}
  if(leaving&&walkingTo)leg.follow=true
  playMove('A01','NE')
  sound('start')
@@ -223,7 +224,11 @@ function finishWave(){
  if(journey.totems){profile.stars+=journey.totems*2;report.stars+=journey.totems*2;journey.totems=0}
  prefs.best=Math.max(wave,prefs.best);saveSettings()
  const won=wave===Dungeons.size()
- Dungeons.settle(won);Lodge.record(true)
+ Postroad.settle(won)
+ const crossingRecord=won&&Longway.active()?{...(profile.best11||{})}:null
+ Dungeons.settle(won)
+ if(crossingRecord){profile.best11=crossingRecord;Longway.settle()}
+ Lodge.record(true)
  if(!won){wave++;marketRoll=0;roll();FieldNotes.mark("offer",{next:wave,offers:[...offers]})}
  const choices=shuffled(Object.keys(boons).filter(k=>!bonus(k))).slice(0,3)
  run.choices=bossWave&&!won?choices:[]
@@ -248,6 +253,8 @@ function hit(m,value,color='#ffb32a',slow=0,s=null,source=profession().utility[a
  if(m.hp<=0)return
  if(m.carrier&&['smoke','ward'].includes(leg?.trap16?.kind)&&dist(m,leg.trap16)<leg.trap16.r)value*=.68
  value=Duet.strike(m,value,event)
+ Postroad.strike(m,event)
+ if(m.cover18>elapsedFight&&!event?.heavy)value*=.76
  if(event?.main&&hero.riposteUntil>elapsedFight){
   hero.riposteUntil=0;value*=1.32
   if(prefs.motion)hitPause=Math.max(hitPause,.055)
@@ -312,6 +319,7 @@ function hit(m,value,color='#ffb32a',slow=0,s=null,source=profession().utility[a
  }
  if(hero.paths.cinder&&s?.i&&tagged(s.i,'火焰'))m.fire=4
  m.hp-=value;m.flash=.105
+ Keepsakes.note(m,s,event)
  if(slow){
   m.rates??=new Map()
   m.rates.set(slow,elapsedFight+2)
@@ -426,6 +434,7 @@ function attackPlayer(m,areaHit=0,ice=false,ram=false,zone=null){
  const ward=absorbed>0&&h.shieldFrom?.i?.id==='G07'
  if(ward)SpellStage.elements.wardImpact(m)
  h.hp=Math.max(0,h.hp-lost);h.flash=.12;stageStats.taken+=lost
+ if(lost>0)Keepsakes.cold(h)
  if(lost&&stageStats.technique?.matches){
   const t=stageStats.technique
   t.last={at:elapsedFight,interval:t.last?elapsedFight-t.last.at:null,lost,absorbed,
@@ -660,7 +669,7 @@ function update(dt){
  }
  if(lab?.ex)Retry.tick(dt)
  tickDrops(dt)
- Dungeons.tick(dt);Wilds.tick(dt);Schools.tick()
+ Dungeons.tick(dt);Wilds.tick(dt);Postroad.step(dt);Keepsakes.tick();Schools.tick()
  if(phase!=='fight')return
  for(const a of hazards){
   if(a.m.hp<=0)continue

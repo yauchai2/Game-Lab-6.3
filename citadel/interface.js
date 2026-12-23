@@ -473,7 +473,9 @@ function renderFinish(){
  finaleStart=elapsed;paintFinale()
  const content=node('div',box,null,'endText')
  node('small',content,win?terrain.book.name:terrain.book.name+'　·　第 '+wave+' 區')
- node('h2',content,win?((prefs.crowns&31)===31?'踏遍五境':'旅程完成'):lastBlow())
+ const chapter=win&&Number.isInteger(report?.home18)?Postroad.stops[report.home18]:null
+ const tale=win&&(Longway.victory()||chapter)
+ node('h2',content,win?tale?.[0]||((prefs.crowns&31)===31?'踏遍五境':'旅程完成'):lastBlow())
  if(Lodge.isolated()){
   const score=Lodge.best()
   node('small',content,score?'同路最佳　'+score.zone+' / '+Dungeons.size()+' 區 · '+score.seconds+' 秒':'同路挑戰 · 基礎旅裝')
@@ -487,7 +489,7 @@ function renderFinish(){
   }else node('b',row,report?.converted?'已換成 '+report.converted+' 琥珀':'下次取得收藏的機率提升')
  }else if(Retry.valid(run.fellTo?.drill))node('small',content,run.fellTo.drill.hint)
  else if(back)node('small',content,'可回到本區開戰前，每趟一次。')
- const highlight=win&&(Retrace.invitation()||Chronicle.note(report,true))
+ const highlight=win&&(tale?.[1]||Retrace.invitation()||Chronicle.note(report,true))
  if(highlight)node('small',content,highlight,'playResult')
  const ft=node('footer',content)
  button(ft,'戰報',()=>openModal('stats'),'teal')
@@ -501,7 +503,7 @@ function renderFinish(){
  if(!win){
   if(Retry.valid(run.fellTo?.drill))button(ft,'練這招',Retry.open,'soft').id='drill15'
   if(back)button(ft,'重試本區',WayCamp.restore,'green').id='returnToCamp'
-  else button(ft,'再試一次',()=>{home=true;reset(false);start()},'green')
+  else button(ft,'再試一次',()=>{if(Longway.retry())return;home=true;reset(false);start()},'green')
  }else{
   if(profile.completed&16)button(ft,'無盡模式',endless,'soft')
   const next=[1,2,3,4].map(k=>(journey.chapter+k)%5).find(k=>!(prefs.crowns>>k&1))??(journey.chapter+1)%5

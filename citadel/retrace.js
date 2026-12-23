@@ -6,6 +6,7 @@ const Retrace=(()=>{
  const key=()=>job+'.'+run.stance
  const sample=code=>'Farbound'+(saveChannel||'local')+'.Sketch16.'+code
  function sketch(taken,other){
+  if(run.tour18)return
   const previous=historyStack.at(-1)
   if(!previous||previous.bought||previous.wave!==wave)return
   const {mode,level,variant}=journey.route

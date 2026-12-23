@@ -1,0 +1,141 @@
+'use strict'
+// Clear only the enemies in fixtures so every stage, checkpoint and
+// optional object is tested on real terrain without a lengthy balance run.
+const pw=require('playwright'),assert=require('node:assert/strict'),path=require('node:path')
+const {pathToFileURL}=require('node:url')
+;(async()=>{
+ const b=await(process.env.WK?pw.webkit.launch():pw.chromium.launch({channel:'chrome'}))
+ try{
+  const p=await b.newPage({viewport:{width:1366,height:768}})
+  const errors=[];p.on('pageerror',e=>{console.error(e.message);errors.push(e.message)})
+  await p.addInitScript(()=>{
+   const raf=requestAnimationFrame
+   window.requestAnimationFrame=fn=>fn.name==='loop'?0:raf(fn)
+   let seed=9876
+   Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
+  })
+  const url=process.env.URL||pathToFileURL(path.join(__dirname,'index.html')).href
+  const ev=t=>p.evaluate(t)
+  async function open(){
+   await p.goto(url)
+   if(await p.locator('#venture').count())await p.click('#venture')
+   await p.waitForFunction('typeof initialized!=="undefined"&&initialized&&!!hero&&!document.querySelector("#arrival")')
+   await ev(`prefs.audio=false;prefs.motion=false
+   window.fr=n=>{for(let j=0;j<n&&!modal;j++)update(1/60);frameStep=.09;paintField()}
+   window.visit=()=>{
+    if(phase!=='fight'||modal)throw Error('Expected journey '+phase+' '+modal)
+    const t=destination(),map=journey.chapter,save=validate(JSON.parse(JSON.stringify({...snapshot(),phase:'ready'})))
+    if(!walkmap.way.landing(t.x,t.z)||!Number.isFinite(walkmap.way.length(hero.x/METRE,hero.y/METRE)))throw Error('route')
+    hero.inv=59;Object.assign(hero,toGame(t));fr(72)
+    const q=leg.post18
+    if(!q?.laid||q.c!==map)throw Error('No route event '+[map,wave])
+    if(q.kind<5&&(!q.spots.length||!q.spots.every(p=>walkmap.canWalk(p.x/METRE,p.y/METRE,.7)&&!Dungeons.out(p.x,p.y))))throw Error('Site placement '+[map,wave])
+    const peer=Duet.actor()
+    if(q.kind===1){
+     for(let j=0;j<300&&!q.done;j++){
+      Object.assign(hero,q.boat)
+      if(peer)Object.assign(peer,q.boat)
+      update(1/60)
+     }
+    }else for(const pos of q.spots){
+     Object.assign(hero,loc(pos))
+     if(q.kind===4)playMove('C08','SE')
+     Postroad.step(1/60)
+     if(q.kind===0)fr(50)
+    }
+    if(q.kind<5&&!q.done)throw Error('Site not completed '+[map,wave,q.kind])
+    const data=[map,wave,q.kind,q.done,stageStats.site18?.helpers,bossWave,q.given,save]
+    mobs=[];landings=[];hazards=[];droplets=[];remaining=0;finishWave()
+    if(phase==='blessing')chooseBoon(run.choices[0])
+    if(!saveOK||!(ended()?validate({...snapshot(),profile}):checkPreparation(snapshot(),profile)))throw Error('Invalid save at '+[map,wave])
+    fr(2)
+    return data
+   }
+   window.take=()=>{
+    bagOpen=true
+    chooseShop(0)
+    if(storeItem)autoPlace(storeItem)
+    if(!bought&&storeItem){const index=stash.indexOf(null);if(index>=0)commitPlacement(storeItem,null,index)}
+    bagOpen=false;modal='';resetChoice();start()
+   }`)
+  }
+  await open()
+  const count=await ev('Dungeons.sizes')
+  assert.deepEqual(count,[4,6,8,8,10])
+  const tally=[]
+  for(let c=0;c<5;c++){
+   await ev('beginChapter('+c+')')
+   for(let w=1;w<=count[c];w++){
+    if(w>1)await ev('take()')
+    const entry=await ev('visit()')
+    assert.deepEqual(entry.slice(0,2),[c,w])
+    tally.push(entry)
+   }
+   assert(await ev('phase==="victory"&&report.home18==='+c+'&&report.first18&&!!(profile.completed&1<<'+c+')'))
+   assert(await ev('document.querySelector("#finish h2").innerText===Postroad.stops[journey.chapter][0]'))
+   await ev('Town.back(true);fr(3)')
+  }
+  assert.equal(tally.length,36)
+  assert.equal(tally.filter(a=>a[5]).length,10)
+  assert.deepEqual([...new Set(tally.filter(a=>a[3]).map(a=>a[2]))].sort(),[0,1,2,3,4])
+  console.log('Campaign 5 chapters, 36 zones, '+tally.filter(t=>t[3]).length+' deliveries, '+tally.filter(t=>t[6]).length+' keepers')
+  assert(await ev('profile.completed===31&&profile.visits18===31&&Voyage.validProfile(profile)'))
+  await ev('saveGame()')
+  const check=await ev(`(()=>{
+   const events=[]
+   for(const id of ['H01','H02','H03','H04','H05']){
+    if(!Voyage.stock().includes(id))throw Error('Missing '+id)
+    Outfit.open(id);Outfit.quick();leave()
+    const picks=inventory.filter(i=>i.id[0]==='H')
+    if(picks.length!==1||picks[0].id!==id||!validate({...snapshot(),profile}))throw Error('slot '+id)
+    start();Object.assign(hero,toGame(destination()));enterClearing()
+    landings=[];mobs=[];remaining=3
+    const a=hero.reply18,t=mob(2,hero.x+24,hero.y)
+    t.hp=t.max=30000;mobs.push(t)
+    const hitMain=()=>hit(t,1,'#eeddcc',0,null,'試招',{main:true})
+    const hitSpell=()=>hit(t,1,'#eeddcc',0,skills[0],db[skills[0].i.id].name)
+    if(id==='H01')action('Space',{x:1,y:0})
+    if(id==='H02'){hitSpell();hitMain()}
+    if(id==='H03'){
+     const m=mob(2,hero.x+24,hero.y+20)
+     mobs.push(m);hit(m,9999);hitMain()
+    }
+    if(id==='H04')Keepsakes.dodge(hero,true)
+    if(id==='H05'){hitMain();hitSpell();hitMain()}
+    elapsedFight+=.8;Keepsakes.tick()
+    const credit=stageStats.sources[db[id].name]
+    if(!Number.isFinite(credit)||credit<=0||a.queue.length)throw Error(id+' effect '+JSON.stringify([a,credit]))
+    events.push([id,stageStats.keepsake18,Math.round(credit)])
+    phase='victory';Town.back(true)
+   }
+   return events
+  })()`)
+  assert.equal(check.length,5)
+  console.log('Keepsake fixtures (id, procs, damage)',check)
+  await ev('saveGame()')
+  await open()
+  await ev('Duet.start("couch","warrior");openModal("atlas");foldChart(true)')
+  await p.locator('select[aria-label="路線"]').selectOption('3')
+  await p.getByText('啟航 · 12 區',{exact:true}).click()
+  const itinerary=await ev('run.tour18.stops')
+  assert.equal(itinerary[0],itinerary.at(-1));assert.equal(new Set(itinerary).size,5)
+  const ids=[]
+  for(let w=1;w<=12;w++){
+   if(w!==1)await ev('take()')
+   const entry=await ev('visit()')
+   assert.deepEqual(entry.slice(0,2),[itinerary[Math.floor((w-1)/2)],w])
+   if(entry[2]===1)assert.equal(entry[4],3)
+   ids.push(entry[0])
+   if(w===4){
+    assert(await ev('(()=>{const x=snapshot();x.run.tour18.stops[2]=77;return !Longway.valid(x)&&!validate(x)})()'))
+    await open()
+    assert(await ev('phase==="shop"&&wave===5&&Longway.active()&&Longway.valid(snapshot())'))
+    await ev('Duet.start("couch","warrior")')
+   }
+  }
+  assert.deepEqual(await ev('[phase,profile.rounds18,profile.marks18,report.tour18.n,report.tour18.gift,Longway.valid(snapshot())]'),['victory',1,12,12,4,true])
+  assert(await ev('saveOK&&validate({...snapshot(),profile})'))
+  assert.deepEqual(errors,[])
+  console.log('PASS: interactive route board, five realms, 12 sends, 3 bosses, checkpoint, malformed route rejection, complete return',ids.join(''))
+ }finally{await b.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

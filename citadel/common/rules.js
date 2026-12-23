@@ -225,7 +225,7 @@ const boons={
  harvest:['滿載而歸','R04','每區多得 5 金幣，清場額外回復 20 生命。'],
  dawn:['破曉之光','W24','每區首 8 秒獲得 50 護盾。']
 }
-const pricesByType={G:8,S:6,T:9,W:12,A:10,R:7,M:4,C:5}
+const pricesByType={G:8,S:6,T:9,W:12,A:10,R:7,M:4,C:5,H:0}
 const costOf=id=>pricesByType[id[0]]+(['C05','R04','C06'].includes(id)?2:0)
 const discount=()=>0
 const payable=j=>0

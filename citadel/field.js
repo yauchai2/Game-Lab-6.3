@@ -293,7 +293,7 @@ function paintField(){
  ItemStage.render(world3D)
  SpellStage.render(world3D)
  syncSites()
- Wilds.draw();Schools.draw();Crossroads.draw();Hollows.draw();Practice.draw();TrailSigns.paint();Duet.hud()
+ Wilds.draw();Postroad.draw();Keepsakes.draw();Schools.draw();Crossroads.draw();Hollows.draw();Practice.draw();TrailSigns.paint();Duet.hud()
  if(ended())return
  if(atCamp()&&lab)paintDeparture()
  if(!lab&&!trial)window.TrailUI?.frame()

@@ -31,6 +31,7 @@ function validate(s){
  if(!Number.isSafeInteger(s.nextId)||s.nextId<1||!Number.isFinite(s.hp)||!Number.isFinite(s.max))return false
  if(!(s.wave>=1&&Number.isInteger(s.wave)&&s.gold>=0&&Number.isInteger(s.gold)&&s.hp>=0&&s.max>0))return false
  if(!s.run||!Relics.validRun(s.run,s.job)||!Number.isInteger(s.run.stance)||!guild[s.job].kit[s.run.stance]||!Array.isArray(s.run.choices)||!s.run.choices.every(id=>boons[id])||!s.perks.every(id=>boons[id]))return false
+ if(s.run.tour18!==undefined&&!Longway.valid(s))return false
  if(s.stash.length!==slots||s.offers.length!==4||new Set(s.offers).size!==4||!s.offers.every(id=>canWear(id,s.job)&&'GWARTSC'.includes(id[0]))||s.costs.length!==4||s.costs.some(v=>!Number.isInteger(v)||v<=0))return false
  if(s.bought&&!s.offers.includes(s.bought))return false
  const all=[...s.inventory,...s.stash.filter(Boolean)],uids=new Set()

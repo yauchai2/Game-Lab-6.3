@@ -127,7 +127,7 @@ const Duet=window.Duet=(()=>{
   p.hp=Math.max(0,p.hp-loss);p.flash=.14
   if(ice)p.chill=2
   effect('text',p.x,p.y-98,.65,{str:'−'+loss,color:'#ff855f'})
-  sound('hurt',p.x)
+  Keepsakes.cold(p);sound('hurt',p.x)
   if(!p.hp){
    p.cast=null;p.roll=p.t=help=0;p.id='A07'
    if(saveLead)defeated()
@@ -192,6 +192,7 @@ const Duet=window.Duet=(()=>{
    hit(m,Math.max(1,Math.round(power*k)),color,chill,null,'同行・'+guild[role].name,
     {duet:true,from:loc(p),type:p.branch,contact:true,heavy:s})
   }
+  Landplay.attack(p,c.a,c.range,1.05,s,role==='mage'&&s)
   if(s){
    sound('forge',p.x)
    if(role==='knight'||role==='warrior'){
@@ -255,9 +256,10 @@ const Duet=window.Duet=(()=>{
   const run=p.hold>.19
   const v=moving?direction(x,y):vector(p.dir)
   let speed=(inTown?265:240*k.speed)*(run?1.55:1)*(p.chill>0?.6:1)
+  if(field&&moving&&!p.roll)speed*=Landplay.stride(v.x,v.y,dt,p)
   if(press&32&&field&&p.dash<=0){
    p.cast=null;p.dash=k.dash;p.inv=.39;p.roll=.37;p.vec=v;p.dir=facing(v.x,v.y)
-   p.t=0;sound('dash',p.x)
+   p.t=0;sound('dash',p.x);Keepsakes.dodge(p,hazards.some(a=>exposed(p,a)))
   }
   if(p.roll>0){
    const t=1-p.roll/.37
@@ -308,7 +310,7 @@ const Duet=window.Duet=(()=>{
    if(field){
     const life=guild[role].life+Math.round(Math.max(0,hero.max-guild[job].life)*.65)
     p.hp=bound(life-(p.max-p.hp),1,life);p.max=life
-    p.cd=p.dash=p.ability=p.roll=0;p.cast=null;p.inv=.95
+    p.cd=p.dash=p.ability=p.roll=p.warm18=0;p.cast=null;p.inv=.95
    }else{
     if(saveLead)revive(1)
     p.hp=Math.round(Math.min(p.max,Math.max(.61*p.max,p.hp+32)));p.cast=null;p.roll=0

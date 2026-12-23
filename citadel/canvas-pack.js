@@ -204,6 +204,7 @@ window.Pouch=(()=>{
  }
  function ownership(i,kind){
   if(kind==='reserve'||stash.includes(i))return '暫存 · 未生效'
+  if(i.id[0]==='H')return homeKit()?'永久信物':'隨身信物'
   if(i.origin||homeKit()&&profile.vault?.some(v=>v.id===i.id))return homeKit()?'永久收藏':'本趟使用 · 原件留城'
   if(kind==='stock'||homeKit())return '出發旅裝'
   return '本趟有效'
@@ -305,6 +306,7 @@ window.Pouch=(()=>{
    node('b',tip,[nameOf(i),grade,where].filter(Boolean).join(' · '))
    const desc=detailsText(i)
    if(desc)node('span',tip,desc)
+   if(i.id[0]==='H')node('small',tip,Keepsakes.caption(i))
    if(i.id==='C07')node('small',tip,'留在背包 · 走近上鎖寶箱時使用')
    else if(['C02','C03','C04'].includes(i.id))node('small',tip,automatic(i.id)?'已開啟自動使用':'手動使用')
    if(i.rune11&&Weave.desc(i.rune11))node('small',tip,(i.rune11.grade===4?'刻印 · ':'')+Weave.desc(i.rune11))
@@ -527,6 +529,7 @@ window.Pouch=(()=>{
    const link=!homeKit()&&!view()&&i===storeItem?TrailUI.plan(offer).link:null
    textLine(area,link?nameOf(link.skillItem)+'　'+link.description:detailsText(i))
    if(i.rune11)textLine(area,Weave.desc(i.rune11),'engraved')
+   if(i.id[0]==='H')textLine(area,Keepsakes.caption(i),'engraved')
   }
   const mix=recipe(i)
   if(!openInfo&&mix)textLine(area,mix,'recipeLine')

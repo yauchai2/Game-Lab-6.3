@@ -85,6 +85,7 @@ class HillWorld{
   }
   if(typeof Players3D!=='undefined')this.players=Players3D.mount(this)
   if(typeof Weather!=='undefined')this.weather=Weather.mount(this)
+  if(typeof Parcels!=='undefined')this.parcels=Parcels.mount(this)
   this.snap=this.dirty=true;this.checkX=this.checkZ=-100;this.stepSun=-1
  }
  cull(){
@@ -207,6 +208,7 @@ class HillWorld{
   // A blinking hero casts only the departing reflection's contact shadow.
   if(!this.players||!state.hero||this.players.hero.visible)this.shadowFoot(x,z,.76,.51,.98)
   if(this.weather)this.weather.place(state)
+  if(this.parcels)this.parcels.place(state)
   this.feet.needsUpdate=true
  }
  project(x,z,h=0,y){

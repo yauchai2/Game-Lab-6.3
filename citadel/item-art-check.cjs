@@ -86,7 +86,7 @@ const local=name=>pathToFileURL(path.resolve(__dirname,name)).href
    button.remove()
    return {ids,count,unique:sources.size,skins:Object.keys(variants).length}
   })
-  assert.equal(result.ids.length,110);assert.equal(result.unique,110)
+  assert.equal(result.ids.length,115);assert.equal(result.unique,115)
   assert.deepEqual(result.ids,fs.readdirSync(path.join(__dirname,'singles')).filter(s=>s.endsWith('.png')).map(s=>s.slice(0,-4)).sort())
   console.log('PASS sprites',result.unique,'rotations',result.count,'legacy skins',result.skins)
   await p.goto(local(process.env.GUIDE||'guide/index.html')+'#item/W24')

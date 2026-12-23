@@ -12,10 +12,10 @@ def list_sources(html_name):
 
 def artwork():
     items=sorted((base/'singles').glob('*.png'))
-    expected={f'{k}{n:02}' for k,count in dict(W=33,A=8,R=7,G=27,S=12,T=12,C=7,M=4).items()
+    expected={f'{k}{n:02}' for k,count in dict(W=33,A=8,R=7,G=27,S=12,T=12,C=7,M=4,H=5).items()
               for n in range(1,count+1)}
     if {f.stem for f in items} != expected:
-        raise ValueError('Expected the complete 110-item Singles set')
+        raise ValueError('Expected the complete 115-item set including five chapter keepsakes')
     files={'singles/'+f.name:f for f in items}
     for f in sorted((base/'../scene/layers').glob('_7__layer_[23]*.png')):
         files['../scene/layers/'+f.name]=f
@@ -89,7 +89,7 @@ def codex(out):
         return '<script>\n'+text+'\n</script>'
     page=re.sub(r'<script src="([^"]+)"></script>',include,page)
     art={p.stem:data(p) for key,p in artwork().items() if 'scene/' not in key}
-    assert len(art)==110
+    assert len(art)==115
     page=page.replace('const illustrations={}', 'const illustrations='+json.dumps(art,separators=(',',':')))
     page=page.replace('href="../index.html"', 'href="'+out.name.removesuffix('-Codex.html')+'.html"')
     assert '<script src=' not in page and 'const illustrations={}' not in page

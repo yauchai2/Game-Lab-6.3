@@ -1,0 +1,279 @@
+'use strict'
+// A lost map and five letters home. Everything needed to resume a scene is
+// plain encounter data. No art, DOM nodes, timers or ambient random numbers.
+const Postroad=(()=>{
+ const stops=[
+  ['花溪的蜂蜜','在空蜂箱裡，找到一封沾著海鹽的信。','海邊的船還在等花田的蜜。','溪蜜學徒','掩護身旁的同伴。重擊可打斷。'],
+  ['最後一艘船','採珠人撈起一盞濕答答的菇燈。','燈上的名字，來自沒有月亮的森林。','捲浪舵手','浪環向外炸開。貼近浪心或退到外圈。'],
+  ['借來的微光','燈芯裡藏著一張雪山郵票。','郵戳還很新。有人在山上等著回信。','織夢蛾','替同伴療傷。趁綠光亮起時打斷。'],
+  ['風雪中的信','最後一封信，收件人是頭上長芽的小傢伙。','信封上只有一行字。「聽見晨鐘就回家。」','吹雪哨兵','冰線穿過原來的位置。看準方向橫移。'],
+  ['回家的路','小傢伙把地圖攤在鐘下。紅叉，正是風渡城。','五封回信，一張回家的地圖。從今，五境相通。','引雷使','三顆雷種沿前路依序落下。側移避開。']
+ ]
+ // Each entry describes a piece of terrain, its form, its keeper, and the
+ // little story on the paper map. Breathing spaces have no extra encounter.
+ // 0 pollen trap, 1 escort, 2 lantern relay, 3 furnace, 4 bell, 5 quiet.
+ const layouts=[
+  [[5,0,0,'被咬了一角的地圖'],[0,0,0,'第一朵花'],[0,1,1,'蜂巢伏兵'],[5,0,0,'守衛與石柱']],
+  [[1,0,0,'離岸的小艇'],[1,1,1,'順著潮水'],[5,0,0,'鯊影逼近'],[2,0,0,'燈塔重新亮起'],[1,2,1,'送船過淺灘'],[1,0,0,'龍王與最後的船']],
+  [[2,0,0,'點一盞菇燈'],[2,1,1,'螢火相接'],[0,1,0,'藥師的誘餌'],[2,0,0,'毒傘下的燈'],[5,0,1,'藏在露水裡'],[2,2,0,'三燈同明'],[0,2,1,'枯木又開花'],[2,1,0,'黑夜裡的出口']],
+  [[3,0,0,'驛站的火種'],[3,1,1,'跨過冰湖'],[2,1,0,'提燈過谷'],[3,0,0,'冰牆的另一邊'],[5,0,1,'風口伏擊'],[3,2,0,'給村莊送暖'],[0,2,1,'雪地裡的春天'],[3,1,0,'北關信使']],
+  [[4,0,0,'初次試鐘'],[4,1,1,'雲澗回聲'],[0,2,0,'故鄉的花'],[4,0,0,'晨曦的第一聲'],[1,2,1,'浮舟送信'],[2,2,0,'天上的螢火'],[4,1,0,'雷鳴間歇'],[3,2,1,'雷雨後的火種'],[4,2,1,'破曉三響'],[4,2,0,'為你而敲的鐘']]
+ ]
+ const objects=['蜜花','採珠船','菇燈','驛火','風鐘']
+ const colours=['#ffe37a','#96f6ff','#acff9f','#ffbe72','#fff4ad']
+ const gestures=['靠近引爆花粉','伴船同行','走近點亮菇燈','帶火到另一座爐','翻滾撞鐘']
+ const results=['花粉迸發','平安抵達','林道亮了','爐火相傳','鐘聲破陣']
+ const point=(a,b,f)=>({x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f})
+ const live=()=>!lab&&!trial&&Techniques.enabled()&&!Lodge.isolated()&&wave<=Dungeons.size()
+ function plan(c,r,w){
+  if(!w||w>r.size)return null
+  if(r.mode===0)return layouts[c][w-1]
+  if(r.mode===1)return layouts[c][[0,1,layouts[c].length-2,layouts[c].length-1][w-1]]
+  return [c,w<=2?0:w<=6?1:2,+!r.bosses.includes(w),objects[c]+'之路']
+ }
+ function prepare(){
+  if(!live())return
+  const c=journey.chapter,a=plan(c,journey.route,wave)
+  if(!a)return
+  const [kind,level,warden,name]=a
+  leg.post18={c,kind,level,warden:!!warden,name,spots:[],age:0,done:false,stage:0,lit:0}
+  if(wave===1&&!FirstSteps.opening())announce(terrain.book.name,commissions[c][0])
+ }
+ function lay(q){
+  const z=destination(),o=toGame(z),a=Adventure8.state(),start=leg.start
+  const angle=Math.atan2(start.z-z.z,start.x-z.x)+(Adventure8.dice(1173)()-.5)*.76
+  const n=q.kind===5?0:q.kind===1?2:q.kind===3?2+(q.level===2):q.kind===0?1:1+q.level
+  let best=[],quality=-Infinity
+  for(let k=0;k<18&&n;k++){
+   const r=(k<12?.31:.22)*z.r*METRE*(.87+.135*q.level)
+   const arc=angle+(k%2?1:-1)*Math.floor((k+1)/2)*.39,group=[]
+   for(let i=0;i<n;i++){
+    const b=arc+i*TAU/n,p={x:o.x+r*Math.cos(b),y:o.y+r*Math.sin(b)}
+    if(!walkmap.canWalk(p.x/METRE,p.y/METRE,.71))break
+    group.push(p)
+   }
+   if(group.length!==n||q.kind===1&&!clearShot(group[0],group[1],.58))continue
+   let gap=320
+   for(const p of group)for(const v of a?.nodes||[])gap=Math.min(gap,dist(p,v)-v.r)
+   const score=Math.min(gap,120)-k*4
+   if(score>quality){best=group;quality=score}
+   if(gap>102&&k<2)break
+  }
+  q.spots=best
+  q.laid=true
+  if(!best.length)return
+  if(q.kind===1)q.boat=loc(best[0])
+  if(q.kind===3){best[0].on=true;q.coal=0}
+  stageStats.site18={name:q.name,kind:q.kind,done:false,helpers:0}
+ }
+ const within=(p,t,r)=>dist(p,t)<=r&&clearShot(p,t,.14)
+ const team=()=>[!Duet.leadDown()&&hero,Duet.actor()].filter(p=>p&&p.hp>0)
+ function pulse(q,p,r,coef){
+  const color=colours[q.kind]
+  effect('nova',p.x,p.y,.48,{r,inner:r*.64,color})
+  sparkle(p.x,p.y-27,color,10)
+  for(const m of mobs.slice()){
+   if(m.hp<=0||dist(m,p)>r||!clearShot(p,m,.1))continue
+   m.wet=q.kind===1?2.6:m.wet
+   if(m.k!==3){m.stun=Math.max(m.stun,.86);m.wind=m.charge=m.flow=null}
+   if(m.post18)interrupt(m)
+   hit(m,Math.round((14+wave*4)*coef),color,.15,null,objects[q.kind],{post18:true,from:loc(p)})
+  }
+ }
+ function light(q,p,s){
+  p.on=true;p.at=q.age;q.stage++
+  stageStats.site18.helpers|=s===hero?1:2
+  const color=colours[q.kind]
+  sparkle(p.x,p.y-42,color,9);sound('pick',p.x)
+  effect('nova',p.x,p.y,.29,{r:72,inner:54,color})
+ }
+ function deliver(q,p){
+  if(q.done)return
+  q.done=true;q.finish=q.age
+  const s=stageStats.site18
+  s.done=true;s.seconds=+q.age.toFixed(2)
+  if(q.kind===0)pulse(q,p,212+q.level*32,1.24+q.level*.25)
+  if(q.kind===1||q.kind===3){
+   grantShield(Math.max(hero.shield,18+wave),Math.max(hero.guard,5))
+   const ally=Duet.actor()
+   if(ally?.hp>0)ally.ward=Math.max(ally.ward,5)
+   if(q.kind===3){
+    for(const a of team()){a.chill=0;a.inv=Math.max(.35,a.inv)}
+    hero.immune=Math.max(hero.immune,3.6)
+    if(ally)ally.warm18=elapsedFight+3.6
+   }
+  }
+  if(q.kind===2||q.kind===4){
+   for(const skill of skills)skill.cd=Math.max(0,skill.cd-(q.kind===4?2.15:3.4))
+   const other=Duet.actor()
+   if(other)other.ability=Math.max(0,other.ability-3)
+  }
+  if(q.kind===4){
+   for(const m of mobs)if(m.hp>0&&m.k===3)m.breakUntil=elapsedFight+2.85
+  }
+  effect('combo',p.x,p.y-82,.98,{str:results[q.kind],color:colours[q.kind]})
+  sound(q.kind===3?'forge':'resonance',p.x)
+ }
+ function work(q,dt){
+  const pts=q.spots,players=team()
+  if(!pts.length||q.done)return
+  const use=(p,d)=>players.find(a=>within(a,p,d))
+  if(q.kind===0){
+   const p=pts[0],a=use(p,83)
+   if(!p.on&&a)light(q,p,a)
+   if(p.on&&q.age-p.at>.62)deliver(q,p)
+  }else if(q.kind===1){
+   const a=players.filter(p=>within(p,q.boat,138))
+   if(!a.length)return
+   for(const b of a)stageStats.site18.helpers|=b===hero?1:2
+   const old=q.lit
+   q.lit=Math.min(1,old+dt*(a.length===2?1.45:1)/(2.25+q.level*.76))
+   q.boat=point(pts[0],pts[1],q.lit)
+   if(Math.floor(q.lit*3)>Math.floor(old*3))pulse(q,q.boat,154,.43)
+   if(q.lit>=1)deliver(q,q.boat)
+  }else if(q.kind===2){
+   for(const p of pts)if(!p.on){
+    const a=use(p,82)
+    if(!a)continue
+    light(q,p,a);pulse(q,p,148,.54)
+    if(q.stage===pts.length)deliver(q,p)
+   }
+  }else if(q.kind===3){
+   q.coal&=players.reduce((n,a)=>n|(a===hero?1:2),0)
+   for(const a of players){
+    const id=a===hero?1:2
+    if(q.coal&id)continue
+    if(pts.some(p=>p.on&&within(a,p,86))||players.some(b=>a!==b&&q.coal&&dist(a,b)<75)){
+     q.coal|=id;sparkle(a.x,a.y-48,'#ffbf3f',8);sound('pick',a.x)
+    }
+   }
+   for(const p of pts)if(!p.on){
+    const a=players.find(b=>q.coal&(b===hero?1:2)&&within(b,p,88))
+    if(!a)continue
+    light(q,p,a);pulse(q,p,170,.73)
+    if(q.stage===pts.length-1)deliver(q,p)
+   }
+  }else if(q.kind===4){
+   for(const p of pts)if(!p.on){
+    const a=players.find(b=>(b===hero?anim.id==='C08':b.roll>0)&&within(b,p,100))
+    if(!a)continue
+    light(q,p,a);pulse(q,p,194,.87);sound('resonance',p.x)
+    if(q.stage===pts.length)deliver(q,p)
+   }
+  }
+ }
+ // A regional keeper takes one ordinary enemy's place. Its single interruptible
+ // wind-up never competes with the pursuit carrier, the tutorial or a boss.
+ function interrupt(m){
+  if(!m.post18||m.post18.cast<=0)return
+  m.post18.cast=0;m.post18.next=4.6;m.stun=Math.max(m.stun,.67)
+  stageStats.broke18=(stageStats.broke18||0)+1
+  effect('nova',m.x,m.y,.28,{r:74,inner:48,color:'#fff3a2'})
+  sound('stagger',m.x)
+ }
+ function strike(m,event){
+  if(m.post18?.cast>0&&(event?.heavy||event?.post18||m.stun>.22||m.frozen>0))interrupt(m)
+ }
+ function invoke(m,c){
+  const a=m.post18,x=m.x,y=m.y,ink=colours[c]
+  if(c===0||c===2){
+   const best=mobs.filter(o=>o!==m&&o.hp>0&&o.k!==3&&!o.carrier&&dist(m,o)<275).sort((e,f)=>e.hp/e.max-f.hp/f.max)[0]
+   if(!best)return
+   if(c===0)best.cover18=elapsedFight+2.7
+   else best.hp=Math.min(best.max,best.hp+Math.ceil(best.max*.18))
+   effect('bolt',x,y-42,.36,{tx:best.x,ty:best.y-40,color:ink})
+   effect('nova',best.x,best.y,.5,{r:69,inner:43,color:ink})
+   return
+  }
+  const [el,tone,rim,color]=c===1?['surf','#006d97','#d6ffff','#42dff8']:c===3?['ice','#1163d6','#ccffff','#5ac8ff']:['bolt','#6736c4','#f2ffff','#9ac4ff']
+  const mark=(p,r,t,opt={})=>hazards.push({...p,m,el,tone,rim,color,life:t,t:0,r,inner:0,damage:Math.min(19,8+wave),ice:c===3,...opt})
+  if(c===1)mark({x,y},187,.97,{inner:86})
+  if(c===3)mark(a.pos,38,1,{start:{x,y},end:a.pos})
+  if(c===4)for(let i=-1;i<2;i++)mark({x:a.pos.x+i*97*a.dir.x,y:a.pos.y+i*97*a.dir.y},53,.84+i*.14)
+  sound(c===3?'glacial':'pulseAlert',m.x)
+ }
+ function guard(q,dt){
+  if(!q.warden||stageStats.pursuit?.go||q.age<.48)return
+  if(!q.given){
+   const m=mobs.find(o=>o.hp>0&&o.k!==3&&!o.greeter&&!o.crystal&&!o.preview&&!o.carrier&&!o.step16&&!o.elite)
+   if(!m)return
+   m.post18={born:q.age,cast:0,next:.7}
+   q.given=m.uid;stageStats.enemy18=q.c
+  }
+  const m=mobs.find(o=>o.uid===q.given&&o.hp>0&&o.post18)
+  if(!m)return
+  const a=m.post18
+  if(a.cast>0){
+   if(m.stun>.15||m.frozen>0||m.charge)return interrupt(m)
+   if((a.cast-=dt)<=0){invoke(m,q.c);a.next=5.1}
+   return
+  }
+  if(m.wind||m.draw||m.charge||m.frozen>0||m.stun>0||m.chant>0||(a.next-=dt)>0)return
+  const target=Duet.aim(m)
+  a.cast=1.25;a.pos=loc(target);a.dir=direction(target.x-m.x,target.y-m.y)
+  if(!a.dir.x&&!a.dir.y)a.dir.x=1
+  m.cool=Math.max(m.cool,1.6);m.cast=Math.max(m.cast,1.55)
+  effect('nova',m.x,m.y,.54,{r:74,inner:60,color:colours[q.c]})
+ }
+ function step(dt){
+  const q=leg?.post18
+  if(!q||phase!=='fight'||!leg.active||!live())return
+  q.age+=dt
+  if(!q.laid)lay(q)
+  work(q,dt);guard(q,dt)
+ }
+ function draw(){
+  const q=leg?.post18
+  if(!q||!q.laid||phase!=='fight'||!leg.active||modal||clearing)return
+  const s=world3D.units/METRE
+  ctx.save()
+  ctx.lineCap='round'
+  const pos=(p,y=0)=>world3D.project(p.x/METRE,p.y/METRE,y)
+  function ring(p,d,color,frac=1){
+   const b=pos(p,.045)
+   ctx.strokeStyle=color;ctx.lineWidth=2.3
+   ctx.beginPath();ctx.ellipse(b.x,b.y,d*s,d*s*world3D.sn,0,-PI*.5,TAU*frac-PI*.5);ctx.stroke()
+  }
+  const m=mobs.find(p=>p.hp>0&&p.uid===q.given&&p.post18?.cast>0)
+  if(m){
+   ring(m,47,'#ffe0aa',1-m.post18.cast/1.25)
+   const b=pos(m,2.3)
+   if(prefs.tips)label(ctx,'重擊打斷',b.x,b.y,16,'#fff8c1','#532716',4)
+  }
+  if(!q.done&&q.spots.length){
+   const players=team(),c=q.kind
+   let nearest=null,score=Infinity
+   for(const p of q.boat?[q.boat]:q.spots){
+    if(p.on&&!(c===3&&!q.coal))continue
+    if(c===3&&!q.coal&&!p.on)continue
+    const d=Math.min(...players.map(b=>dist(b,p)))
+    if(d<score){nearest=p;score=d}
+    if(c===1){ring(p,138,'#fffdc28f');if(q.lit)ring(p,138,'#77fbf9',q.lit)}
+    else if(d<211)ring(p,c===4?100:82,'#ffffb4ac')
+   }
+   const newHere=!((profile.visits18||0)&1<<c)
+   if(nearest&&!m&&score<218&&q.age<8&&prefs.tips&&(newHere||!prefs.minimal)){
+    const b=pos(nearest,c===4?2.19:1.89)
+    if(b.y>72)label(ctx,c===3&&!q.coal?'走近取火':gestures[c],b.x,b.y,17,'#fffbe6','#453022',4)
+   }
+  }
+  ctx.restore()
+ }
+ function settle(won){
+  const q=leg?.post18
+  if(!q||!live())return
+  if(q.done){
+   run.postCount18=(run.postCount18||0)+1
+   profile.visits18=(profile.visits18||0)|1<<q.kind
+   if(journey.route.mode===0){
+    profile.post18??=[0,0,0,0,0]
+    profile.post18[q.c]|=1<<(wave-1)
+   }
+  }
+  if(won&&journey.route.mode===0){
+   report.home18=q.c
+   report.first18=!(profile.completed&1<<q.c)
+  }
+ }
+ return {stops,layouts,objects,gestures,plan,prepare,step,draw,strike,settle}
+})()

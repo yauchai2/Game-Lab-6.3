@@ -236,6 +236,7 @@ function action(code,aim,queued=false){
   let {x,y}=axis()
   h.dash=h.dashTime;h.inv=.38;h.pending=null;h.rollStart={x:h.x,y:h.y}
   h.inDanger=hazards.some(o=>exposed(h,o));goal=null;sound('dash',h.x)
+  Keepsakes.dodge(h,h.inDanger)
   FirstSteps.mark('roll')
   playAimed('C08',x||y?direction(x,y):a);return
  }

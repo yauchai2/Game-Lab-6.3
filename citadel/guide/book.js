@@ -5,7 +5,7 @@ resetBag(undefined,false)
 const el=id=>document.getElementById(id)
 const detail=el('entry'), listEl=el('list'), query=el('query')
 const narrowScreen=matchMedia('(max-width: 780px)')
-const types={G:'技能',T:'質變',S:'輔助',W:'武器',A:'防具',R:'飾物',C:'補給',M:'素材'}
+const types={G:'技能',T:'質變',S:'輔助',W:'武器',A:'防具',R:'飾物',C:'補給',M:'素材',H:'信物'}
 const allItems=Object.keys(types).flatMap(c=>Object.keys(db).filter(k=>k.startsWith(c)).sort())
 const bookNames={skill:'技能融合',cut:'質變切割',support:'雙效輔助',gear:'裝備鍛造',material:'素材改造'}
 const recipeList=books.flatMap(b=>b.rules.map(r=>({
@@ -217,7 +217,7 @@ function renderItem(id){
  const matches=allItems.filter(j=>partners(id,j))
  const relevant=recipeList.filter(r=>recipeInvolves(r,id)).sort((a,b)=>Number(b.out===id)-Number(a.out===id))
  const equipped=gear(i)
- const indicator=mat?'材料庫':(c==='T'?'鑲嵌後不佔格':d.area+' 格')+'　·　一般售價 '+costOf(id)+' 金幣'
+ const indicator=c==='H'?'第 '+Number(id.slice(1))+' 章 · 永久信物 · '+d.area+' 格':mat?'材料庫':(c==='T'?'鑲嵌後不佔格':d.area+' 格')+'　·　一般售價 '+costOf(id)+' 金幣'
  const visual='<div class="itemArt"><div style="transform:rotate('+rot*90+'deg)">'+img(id)+'</div></div>'
  const stencil=mat?'':'<div class="shape" aria-label="目前格形" style="grid-template-columns:repeat('+shape[0].length+',1fr)">'+shape.join('').split('').map(v=>span('','mask'+v)).join('')+'</div>'
  const controls='<div class="pills">'+(!mat&&d.area>1?'<button class="restore" data-rotate>↻　旋轉</button>':'')+(equipped?['一階','二階','三階'].map((n,k)=>'<button data-level="'+(k+1)+'" aria-pressed="'+(level===k+1)+'">'+n+'</button>').join(''):'')+'</div>'
