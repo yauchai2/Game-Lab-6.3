@@ -38,7 +38,7 @@ const TravelMenu=(()=>{
    else if(TrailUI.active())TrailUI.pack()
    else showBag(true)
   })
-  add('map','地圖','M',()=>openModal('atlas'))
+  add('map','地圖','M',()=>TownGuide.open())
   if(town)add('group','公會','Y',()=>GuildHall.open())
   if(!fight&&(town?Spring.ready():run.haul?.length))add(town?'fountain':'chest',town?'收藏':'收穫','I',()=>Spring.open(),!town)
   if(!town&&!fight)add('chart','戰報','T',()=>openModal('stats'))

@@ -26,7 +26,7 @@ const {pathToFileURL}=require('node:url')
    await ev('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r())))')
    for(const close of [false,true]){
     const issue=await ev(()=>{
-     const targets='#townPlan,.walks18 button'
+     const targets='#townPlan,.sea18 button'
      return [...document.querySelectorAll(targets)].flatMap(el=>{
       const {x,y,width:w,height:h,right,bottom}=el.getBoundingClientRect()
       const other=document.elementFromPoint(x+w*.5,y+h*.5)
@@ -37,7 +37,7 @@ const {pathToFileURL}=require('node:url')
      })
     })
     if(issue.length)layout.push({width,height,close,issue})
-    await p.locator('.lookCloser18').click()
+    await p.locator('.atlasZoom18').click()
    }
   }
   assert.deepEqual(layout,[])

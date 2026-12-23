@@ -33,7 +33,7 @@ window.Paper=(()=>{
    if(screen){
     const pane=$(screen)
     if(!pane.contains(document.activeElement))pane.focus({preventScroll:true})
-    if(prefs.motion&&screen!=='viewer')pane.animate([{opacity:.35,translate:'0 9px'},{opacity:1,translate:'0 0'}],{duration:165,easing:'ease-out'})
+    if(prefs.motion&&screen!=='viewer'&&!pane.classList.contains('sea18'))pane.animate([{opacity:.35,translate:'0 9px'},{opacity:1,translate:'0 0'}],{duration:165,easing:'ease-out'})
    }
   }
  }

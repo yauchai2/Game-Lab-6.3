@@ -224,7 +224,7 @@ function landscapeUp(e){
   }
  }
 }
-$('worldMap').onclick=()=>openModal('atlas')
+$('worldMap').onclick=()=>TownGuide.open()
 $('mix').onclick=()=>openModal('guide')
 $('map').onclick=()=>visitSky()
 $('returnCamp').onclick=()=>showBag(false)
@@ -322,7 +322,7 @@ onkeydown=e=>{
  if(modal==='recover')return
  const code=e.code
  if(!initialized||e.isComposing||e.metaKey||e.ctrlKey||e.altKey)return
- if(Pouch.key(e)||Practice.key(e)||TrailUI.key(e))return
+ if(TownGuide.key(e)||Pouch.key(e)||Practice.key(e)||TrailUI.key(e))return
  if(code==='KeyH'&&e.shiftKey&&prep()&&!modal&&!drag&&!e.repeat){e.preventDefault();Road.menu();return}
  if(atHome()&&!modal&&!drag&&code==='KeyJ'&&!showingPanel()&&!e.repeat){e.preventDefault();Lodge.open();return}
  if(modal==='guide'&&code==='Tab'){Settings.tab(e);return}
@@ -361,7 +361,7 @@ onkeydown=e=>{
   if(target){
    if(modal===target)leave()
    else if(!modal){
-    if(target==='atlas'&&!trial&&!lab&&!showingPanel())openModal(target)
+    if(target==='atlas'&&!trial&&!lab&&!showingPanel()){if(e.shiftKey)openModal(target);else TownGuide.open()}
     if(target==='stars')visitSky()
     if(target==='book')openBook()
     if(target==='backpack'&&prep()&&!lab)showBag(!bagOpen)

@@ -17,7 +17,7 @@ const filename=path.resolve(process.argv[2]||path.join(__dirname,'../Wanderers.h
   const wait=s=>p.waitForFunction(s,undefined,{timeout:11000})
   const ready=async()=>wait('typeof initialized!=="undefined"&&initialized&&world3D.frame>0')
   const realm=async n=>{
-   await press('m');await wait('modal==="atlas"')
+   await press('Shift+m');await wait('modal==="atlas"')
    await click('[data-realm="'+n+'"]');await wait('chart.chapter==='+n+'&&scrolls.has('+n+')')
    await click('#atlas .green');await wait('!modal&&journey.chapter==='+n+'&&phase==="fight"')
   }
@@ -128,7 +128,7 @@ const filename=path.resolve(process.argv[2]||path.join(__dirname,'../Wanderers.h
   await back()
   console.log('PASS  Four choices, invalid placement, single charge, archive, cancel and fresh expeditions')
   step='pin route'
-  await press('m');await wait('modal==="atlas"&&scrolls.has(0)')
+  await press('Shift+m');await wait('modal==="atlas"&&scrolls.has(0)')
   const point=await read('terrain.shrines[0]')
   const pin=async()=>{
    const map=await p.locator('#journeyMap').boundingBox()
@@ -138,7 +138,7 @@ const filename=path.resolve(process.argv[2]||path.join(__dirname,'../Wanderers.h
   assert(await read('$("chartFocus").textContent.includes(" m")'))
   await press('Escape');await p.reload();await ready()
   assert(await read('currentDetour()?.i===0'))
-  await press('m');await wait('modal==="atlas"&&scrolls.has(0)')
+  await press('Shift+m');await wait('modal==="atlas"&&scrolls.has(0)')
   await pin();await wait('!currentDetour()');await press('Escape')
   console.log('PASS  Map marker, travel distance, reload and unpin')
   step='portable archives'

@@ -1,0 +1,152 @@
+'use strict'
+// Daylight for the town miniature. Share the renderer and the dither texture
+// with HillWorld. A single shadow pass lights the fixed scenery. The shoreline
+// distance field ties the little white breakers to the actual model outline.
+const TownLagoon=(()=>{
+ const T=THREE,{W,H,Z,S,sea}=TownProjection
+ const vary=`
+  uniform sampler2D uNoise,uDepth,uPaint,uShore;
+  uniform float uTime;
+  uniform mat4 uLight;
+  varying vec3 w,n,c;
+  varying vec2 uvMap;
+ `
+ const vertex=vary+`
+  attribute vec4 ink;
+  void main(){
+   w=(modelMatrix*vec4(position,1.)).xyz;
+   n=mat3(modelMatrix)*normal;
+   c=ink.rgb;
+   uvMap=w.xz/vec2(84.,59.81012658227848);
+   float wave=sin(w.z*2.2-w.x*.55+uTime*2.95);
+   w.x+=ink.a*(wave+.3*sin(uTime*5.+w.z));
+   gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
+  }
+ `
+ const shade=`
+  float shadow(vec3 N){
+   vec3 q=(uLight*vec4(w+N*.048,1.)).xyz*.5+.5;
+   if(max(abs(q.x-.5),abs(q.y-.5))>.492)return 1.;
+   float outv=0.;
+   vec2 shift=vec2(.0,.00033);
+   for(int i=0;i<12;i++){
+    outv+=smoothstep(-.00067,.00037,texture2D(uDepth,q.xy+shift).x-q.z+.0007);
+    shift=mat2(-.80293,.73553,-.73553,-.80293)*shift;
+   }
+   return outv*(1./12.);
+  }
+ `
+ const clay=vary+shade+`
+  void main(){
+   vec3 N=normalize(n);
+   vec3 L=normalize(vec3(-.51,1.,-.29));
+   vec3 V=vec3(.0,.79,.6131);
+   float up=N.y*.5+.5,key=dot(N,L);
+   float day=shadow(N);
+   #ifdef DAWN
+    day=1.;
+   #endif
+   float direct=smoothstep(-.2,1.05,key);
+   float rim=pow(1.-abs(dot(N,V)),3.);
+   vec3 paint=c;
+   #ifdef GRASS
+    vec3 turf=texture2D(uPaint,uvMap).rgb;
+    vec3 flecks=texture2D(uNoise,w.xz*.137).rgb-.5;
+    float land=smoothstep(.01,.72,N.y)*(1.-smoothstep(.02,.24,-w.y));
+    paint*=mix(vec3(1.),turf*(1.+flecks.r*.08+flecks.b*.124+flecks.g*.05),land);
+   #endif
+   vec3 sky=mix(vec3(.491,.529,.57),vec3(.689,.743,.764),up);
+   vec3 sun=day*(direct*.281+.053)*vec3(1.14,.913,.63);
+   vec3 color=paint*(sky+sun)+vec3(.106,.063,.032)*pow(1.-up,2.);
+   color+=vec3(.98,.71,.31)*day*(rim*.21+.015)*smoothstep(-.1,.76,key);
+   color+=vec3(.18,.157,.131)*max(.0,N.z)*(.41+.59*up);
+   color+=vec3(1.,.95,.86)*pow(max(.0,dot(normalize(L+V),N)),26.)*.087*day;
+   color+=vec3(.026,.066,.064)*(1.-smoothstep(-1.6,-.8,w.y));
+   gl_FragColor=vec4(color,1.);
+  }
+ `
+ const currents=vary+shade+`
+  void main(){
+   vec2 st=w.xz;
+   float t=uTime;
+   vec3 swell=texture2D(uNoise,st*vec2(.018,.027)+vec2(.0,-.012)*t).rgb;
+   vec3 rip=texture2D(uNoise,st*vec2(.029,.058)+vec2(-.009,.015)*t+swell.r*.018).rgb;
+   float curl=(rip.g-.5)*.88+(swell.g-.5)*.61;
+   float coast=texture2D(uShore,uvMap+vec2(rip.r-.5,curl)*.004).r;
+   float lit=shadow(vec3(0.,1.,0.));
+   float roll=swell.r*.34+swell.g*.17+rip.r*.29+.093;
+   float flicker=smoothstep(.63,.81,.64*rip.g+.36*swell.g);
+   float deep=clamp(roll*.66+.184+sin(.24*st.x+st.y*.57)*.054+.055*rip.b,0.,1.);
+   vec3 blue=mix(vec3(.006,.287,.518),vec3(.016,.714,.754),deep);
+   float green=smoothstep(.17,1.04,coast);
+   vec3 ocean=mix(blue,vec3(.031,.817,.783)+vec3(.123,.092,.088)*rip.r,green);
+   ocean+=vec3(.011,.076,.098)*(flicker+.47*curl);
+   float lip=coast+curl*.053+.046*(swell.r-.5);
+   ocean*=.84+.16*lit;
+   float ring=1.-smoothstep(.008,.039,abs(lip-.745-.021*sin(t*2.6+st.y*.68-st.x*.32)));
+   float thin=1.-smoothstep(.005,.027,abs(lip-.622-.043*sin(t*1.88+st.x*.58)));
+   float broken=smoothstep(.403,.621,rip.r*.46+.54*swell.g);
+   float froth=ring*(.263+.737*broken)+thin*smoothstep(.51,.649,swell.r)*broken*.96+smoothstep(.82,.96,lip)*(.23+.698*broken);
+   ocean=mix(ocean,vec3(.93,1.,.997),min(1.,froth));
+   float sparkle=smoothstep(.73,.82,rip.g*.6+swell.g*.4)*smoothstep(.66,.77,rip.b);
+   ocean+=vec3(.45,.49,.38)*sparkle;
+   gl_FragColor=vec4(ocean,1.);
+  }
+ `
+ function paper(w,h){
+  const canvas=document.createElement('canvas')
+  canvas.width=w;canvas.height=h
+  const ctx=canvas.getContext('2d',{alpha:false})
+  ctx.scale(w/W,h/H)
+  return ctx
+ }
+ function texture(ctx){
+  const t=new T.CanvasTexture(ctx.canvas)
+  t.flipY=false
+  t.minFilter=T.LinearMipMapLinearFilter
+  return t
+ }
+ function studio(scene,noise){
+  const sun=new T.OrthographicCamera(-47,47,43,-43,.1,210),cx=W/2,cz=Z(H/2)
+  sun.position.set(cx-51,100,cz-29)
+  sun.lookAt(cx,0,cz);sun.updateMatrixWorld()
+  sun.layers.set(1)
+  const size=window.innerWidth<=650?1536:2048
+  const depth=new T.WebGLRenderTarget(size,size)
+  depth.texture.minFilter=depth.texture.magFilter=T.NearestFilter
+  depth.depthTexture=new T.DepthTexture(size,size,T.UnsignedIntType)
+  const silhouette=new T.MeshDepthMaterial({side:T.DoubleSide})
+  const paint=paper(2048,1152),shore=paper(1536,864)
+  const u={uNoise:{value:noise},uTime:{value:0},uDepth:{value:depth.depthTexture},uPaint:{value:texture(paint)},uShore:{value:texture(shore)},uLight:{value:new T.Matrix4().multiplyMatrices(sun.projectionMatrix,sun.matrixWorldInverse)}}
+  const mat=(fragmentShader,defines={})=>new T.ShaderMaterial({side:T.DoubleSide,vertexShader:vertex,fragmentShader,uniforms:u,defines})
+  const bronze=mat(clay),porcelain=mat(clay,{DAWN:1}),grass=mat(clay,{GRASS:1}),water=mat(currents)
+  let dirty=true
+  function bake(gl){
+   if(!dirty)return
+   const old=gl.getRenderTarget()
+   try{
+    scene.overrideMaterial=silhouette
+    gl.setRenderTarget(depth)
+    gl.render(scene,sun)
+    dirty=false
+   }finally{scene.overrideMaterial=null;gl.setRenderTarget(old)}
+  }
+  function item(b,material=bronze,casts=true){
+   const mesh=new T.Mesh(b.mesh(),material)
+   scene.add(mesh)
+   if(casts)mesh.layers.enable(1)
+   return mesh
+  }
+  function finish(){
+   u.uPaint.value.needsUpdate=true;u.uShore.value.needsUpdate=true
+   const ground=new Sculpt.Form()
+   ground.box(cx,sea-.06,cz,512,.12,512,'ffffff',0)
+   item(ground,water,false)
+  }
+  function dispose(){
+   for(const o of [depth,silhouette,u.uPaint.value,u.uShore.value,bronze,porcelain,water,grass])o.dispose()
+  }
+  return {item,paint,shore,grass,porcelain,finish,bake,time:u.uTime,invalidate(){dirty=true},dispose}
+ }
+ return {studio}
+})()

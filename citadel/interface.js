@@ -631,6 +631,7 @@ function renderUI(){
  }
  $('guild').hidden=modal!=='guild'
  if(modal==='guild')GuildHall.show()
+ if(modal!=='atlas')window.TownGuide?.detach()
  $('atlas').hidden=modal!=='atlas'
  if(modal==='atlas')renderChart()
  if(modal==='guide')renderGuide()

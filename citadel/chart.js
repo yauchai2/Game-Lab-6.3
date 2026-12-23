@@ -151,6 +151,7 @@ function foldChart(open){
 function renderChart(){
  const box=$('atlas'),n=chart.chapter,active=n===journey.chapter,map=Atlas.chapters[n]
  if(atHome()&&chart.stroll)return TownGuide.show(box)
+ window.TownGuide?.detach()
  const route=chartRoute(n),plan=terrainRoute(n,route),routeKey=JSON.stringify(plan)
  if(scrolls.get(n)?.key!==routeKey)scrolls.delete(n)
  box.replaceChildren()

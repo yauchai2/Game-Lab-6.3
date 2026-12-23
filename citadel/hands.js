@@ -264,7 +264,8 @@ function pollGamepad(dt){
  }
  if(pressed.some(Boolean)||p.axes.some(a=>Math.abs(a)>.25))setPadMode()
  if(window.Paper?.dialogPad(first)||window.Pouch?.pad(first,pressed,axes)||window.TrailUI?.pad(first)){heldPad=pressed;return}
- if(first(10)&&!modal&&!lab&&!trial)openModal('atlas')
+ if(window.TownGuide?.pad(first,axes)){heldPad=pressed;return}
+ if(first(10)&&!modal&&!lab&&!trial){TownGuide.open();heldPad=pressed;return}
  if(first(9)){
   if(drag)cancelDrag()
   else if(modal)leave()

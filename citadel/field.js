@@ -277,7 +277,7 @@ function paintMessage(){
  ctx.restore()
 }
 function paintField(){
- if(!world3D?.data||!journey||!hero)return
+ if(!world3D?.data||!journey||!hero||window.TownGuide?.active)return
  camera()
  ctx.clearRect(0,0,1200,676)
  if(modal==='viewer'){paintViewer();return}

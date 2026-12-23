@@ -44,7 +44,7 @@ onresize=()=>{
   meter.scale(2,2)
   if(initialized){cancelTouchLayout();drag=null;renderUI()}
  }
- if(initialized&&world3D){world3D.resize(renderDensity());paintField()}
+ if(initialized&&world3D){world3D.resize(renderDensity());window.TownGuide?.resize();paintField()}
 }
 onresize()
 function fieldSlice(panel){

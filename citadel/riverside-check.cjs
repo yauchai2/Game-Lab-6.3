@@ -165,23 +165,20 @@ async function check(browser,phone){
  }
  const map=async()=>{
   await p.keyboard.press('m')
-  const trigger=p.locator('.toTown18')
-  if(phone)await trigger.tap()
-  else await trigger.click()
-  await p.waitForSelector('#townPlan')
-  await p.waitForFunction('townPlan.getContext("2d").getImageData(799,721,1,1).data[3]>200')
+  await p.waitForSelector('#townPlan #mountains')
+  assert(await ev('TownGuide.active&&world3D.gl.domElement===document.querySelector("#townPlan #mountains")'))
  }
  const walkTo=async i=>{
   await map()
-  const buttons=p.locator('.walkList18 button')
-  if(i===4)assert.equal(await buttons.count(),5)
-  const stop=i===4?{x:800,y:771}:await ev('Windcross.stops['+i+']')
-  const view=await p.locator('#townPlan').boundingBox()
-  const x=view.x+view.width*stop.x/1600,y=view.y+view.height*stop.y/1440
+  await p.waitForTimeout(469)
+  const buttons=p.locator('.point18')
+  assert.equal(await buttons.count(),5)
+  const view=await buttons.nth(i).boundingBox()
+  const x=view.x+view.width/2,y=view.y+view.height/2
   if(phone)await p.touchscreen.tap(x,y)
   else await p.mouse.click(x,y)
   assert.equal(await buttons.nth(i).getAttribute('aria-pressed'),'true','map dot '+i)
-  const go=p.locator('.walks18 .green')
+  const go=p.locator('.atlasGo18')
   if(phone)await go.tap()
   else await go.click()
   assert(await ev('!modal&&atHome()'))
@@ -191,23 +188,24 @@ async function check(browser,phone){
   const [x,z]=i===4?[0,2.57]:await ev('TownSurvey.districts['+i+'].spot')
   assert(Math.hypot(q.x-100-x,q.z-90-z)<.19,'district '+i+' stopped at '+JSON.stringify(q))
  }
- // The same ink outlines as the printed plan. Only an explicit walk
+ // The same destinations as the printed plan. Only an explicit walk
  // moves the party, and arriving must not make a purchase or depart.
- const lens=async()=>phone?p.locator('.lookCloser18').tap():p.locator('.lookCloser18').click()
+ const lens=async()=>phone?p.locator('.atlasZoom18').tap():p.locator('.atlasZoom18').click()
  await map();await lens()
- assert.equal(await p.locator('.walkList18 button').count(),7)
+ assert.equal(await p.locator('.point18').count(),7)
  await lens()
- assert.equal(await p.locator('.walkList18 button').count(),4)
+ assert.equal(await p.locator('.point18').count(),5)
  await p.keyboard.press('Escape')
- const all=await ev('Windcross.sights')
+ const all=await ev('CityMap.sites.map(q=>({name:q.name,spot:[q.x-100,q.z-90]}))')
  for(const [i,v] of all.entries()){
   await map();await lens()
-  const view=await p.locator('#townPlan').boundingBox()
-  const x=view.x+v.x*view.width/1600,y=view.y+v.y*view.height/1440
+  await p.waitForTimeout(469)
+  const view=await p.locator('.point18').nth(i).boundingBox()
+  const x=view.x+view.width/2,y=view.y+view.height/2
   if(phone)await p.touchscreen.tap(x,y)
   else await p.mouse.click(x,y)
-  assert.equal(await p.locator('.walkList18 button').nth(i).getAttribute('aria-pressed'),'true','building '+v.name)
-  const start=p.locator('.walks18 .green')
+  assert.equal(await p.locator('.point18').nth(i).getAttribute('aria-pressed'),'true','building '+v.name)
+  const start=p.locator('.atlasGo18')
   if(phone)await start.tap()
   else await start.click()
   const q=await ev('bayQA.draw(590);Town.where')

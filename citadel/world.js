@@ -41,6 +41,7 @@ class HillWorld{
  }
  load(s,d){
   if(this.data===s)return
+  if(this.data?.city)window.TownGuide?.release()
   const T=THREE
   if(this.data){
    const materials=new Set(),resources=new Set()
