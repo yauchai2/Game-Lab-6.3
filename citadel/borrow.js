@@ -5,6 +5,11 @@
 const Borrow=(()=>{
  const names=['分叉','迴響','護身','回春']
  const hints=['普攻彈向另一個敵人','出招後在落點再震一次','翻滾時給自己一層守護','合擊回復較虛弱的一人']
+ const doubles=['普攻再彈向兩名敵人','餘震更廣，傷害更強','翻滾也守護身旁隊友','合擊為兩人回復生命']
+ const describe=(id,last)=>{
+  const k=letters(id)
+  return (last===k?doubles:hints)[k]
+ }
  const letters=id=>id[0]==='W'?0:id[0]==='G'?1:'AR'.includes(id[0])?2:3
  const tally=n=>run.borrow18?.filter(k=>k===n).length||0
  const labelFor=(id,repeat)=>names[letters(id)]+(repeat?' ×2':'')
@@ -81,5 +86,5 @@ const Borrow=(()=>{
    hit(m,a.power,'#b8f9ff',.23,null,'借招・迴響',{duet:true,heavy:true,from:loc(a)})
   }
  }
- return {names,hints,letters,labelFor,summary,valid,award,roll,care,trace,tick}
+ return {names,hints,describe,letters,labelFor,summary,valid,award,roll,care,trace,tick}
 })()

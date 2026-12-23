@@ -61,6 +61,11 @@ for(let i=0;i<city.walk.packed.length;i++){
  const pos=TownCourse.locate(p)
  if(pos.bridge==null)assert.ok(TownCourse.inside(pos.at,pos.region))
  assert.ok(TownProjection.clear(pos.at))
+ for(const tall of [true,false]){
+  const b=TownCourse.companions(pos,pos,tall)
+  assert.ok(grounded(...b.at)&&TownProjection.clear(b.at),'A companion left the island at '+pos.at)
+  assert.ok(Math.hypot(pos.at[0]-b.at[0],pos.at[1]-b.at[1])>1.65,'Characters obscured at '+pos.at)
+ }
  if(cells++%sample===0)check(p)
 }
 const gridRoutes=routes

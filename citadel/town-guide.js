@@ -34,7 +34,8 @@ const TownGuide=window.TownGuide=(()=>{
   box.replaceChildren()
   const model=cached??=TownModel.compile(world3D)
   const plan=TownCourse.plan(Town.map,{...Town.where})
-  model.position(plan.origin)
+  let mate=Duet.actor(),resend=false
+  model.position(plan.origin,mate)
   const gl=world3D.gl,canvas=gl.domElement,old=document.createComment('street'),host=document.createComment('map')
   const motion=prefs.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches
   canvas.before(old);box.before(host)
@@ -54,7 +55,7 @@ const TownGuide=window.TownGuide=(()=>{
   if(counter>=0&&chart.square==null&&chart.street===0){chart.square=true;chart.shopPin=counter}
   let close=!!chart.square,near=+close,start=near,switched=0,arrived=0,lastTime=0
   let input=usingPad?'pad':touchMode()?'touch':'keyboard'
-  let plotted,focus='street'
+  let pinOnGlass,plotted,focus='street'
   const trips=new Map()
   function option(key,pad,caption,fn,cls){
    const b=button(menu,'',fn,cls);b.ariaLabel=caption
@@ -154,6 +155,7 @@ const TownGuide=window.TownGuide=(()=>{
    })
    const [x,z,r]=anchors[index]
    const [a,b]=model.project([x,z,r])
+   pinOnGlass=[a,b].map(n=>max(0,min(1000,round(n*1000))))
    const rw=label.offsetWidth/2,rh=label.offsetHeight
    const X=max(rw+9,min(w-rw-9,a*w))
    let Y=max(rh+max(9,.024*h),b*h-max(.93*px,unit*.027))
@@ -168,6 +170,9 @@ const TownGuide=window.TownGuide=(()=>{
    if(!live||modal!=='atlas'){detach();return}
    frame=requestAnimationFrame(draw)
    if(document.hidden)return
+   if(mate!==Duet.actor()){
+    mate=Duet.actor();model.position(plan.origin,mate);dirty=true
+   }
    if(layoutW!==box.clientWidth||layoutH!==box.clientHeight)layout()
    const before=near
    if(near!==+close){
@@ -175,7 +180,7 @@ const TownGuide=window.TownGuide=(()=>{
     near=k===1?+close:start+(+close-start)*k*k*(3-2*k)
    }
    const flying=motion&&(t-arrived<419||near!==before)
-   if(!flying&&!dirty&&(!motion||t-lastTime<1000/36))return
+   if(!flying&&!dirty&&(!motion&&!resend||t-lastTime<1000/36))return
    const zoom=motion?1-.161*max(0,1-(t-arrived)/419)**3:1
    if(flying||dirty){
     model.compose(layoutW/layoutH,near,tall,zoom)
@@ -186,6 +191,9 @@ const TownGuide=window.TownGuide=(()=>{
    }
    if(motion&&lastTime)age+=min(.069,(t-lastTime)/1000)
    model.draw(gl,motion?age:0)
+   // The drawing buffer is transient. Copy it here, including on the
+   // final still frame for reduced motion, never from the UI or page.
+   resend=!!mate&&window.Ferry?.paintMap(t,canvas)===false
    lastTime=t;dirty=false
   }
   function steer(dx,dy){
@@ -279,8 +287,8 @@ const TownGuide=window.TownGuide=(()=>{
    if(e.detail===2&&chosen===i&&(close||i!==4))goThere()
    else pin(i)
   }
-  live={gl,box,canvas,old,host,key,pad,layout}
+  live={gl,box,canvas,old,host,key,pad,layout,get target(){return points[index].name},get pin(){return pinOnGlass}}
   hold=0;reset();layout();arrived=performance.now();draw(arrived)
  }
- return {show,open,detach,release,get active(){return !!live},resize:()=>live?.layout(),key:e=>live?.key(e),pad:(first,axes)=>live?.pad(first,axes)}
+ return {show,open,detach,release,get active(){return !!live},get target(){return live?.target},get pin(){return live?.pin},resize:()=>live?.layout(),key:e=>live?.key(e),pad:(first,axes)=>live?.pad(first,axes)}
 })()

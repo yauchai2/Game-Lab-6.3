@@ -45,11 +45,23 @@ const Ferry=window.Ferry=(()=>{
   if(!open(s)||s.pipe.bufferedAmount>8192)return
   try{s.pipe.send(JSON.stringify(data))}catch{fail(s,'連線中斷')}
  }
- function snapshot(){
+ function mapActive(){
+  return modal==='atlas'&&window.TownGuide?.active&&atHome()&&!document.hidden&&
+   !trial&&!lab&&!StarStudio.active&&!document.querySelector('dialog[open]')
+ }
+ function snapshot(s){
   if(modal==='homecoming')return ['town']
+  if(s.map&&mapActive()){
+   const canvas=$('mountains')
+   return ['map',TownGuide.target,Math.round(1000*canvas.width/canvas.height),...(TownGuide.pin||[500,500])]
+  }
   if(modal||lab||trial||StarStudio.active||document.querySelector('dialog[open]'))return ['pause']
   if(phase==='lose'||phase==='victory')return [phase]
-  if(Duet.offering())return ['pick',offers,Duet.pick,Duet.agreed]
+  if(Duet.offering()){
+   const choice=['pick',offers,Duet.pick,Duet.agreed]
+   if(s.map)choice.push(run.borrow18?.at(-1)??-1)
+   return choice
+  }
   if(showingPanel()||phase==='blessing')return ['pack']
   return [atHome()?'town':'play']
  }
@@ -58,21 +70,29 @@ const Ferry=window.Ferry=(()=>{
   if(now()-s.heard>16000)return fail(s,'隊友暫時離線')
   if(s.host){
    if(now()-s.heard>650)Duet.resetKeys()
-   const scene=snapshot()
+   const scene=snapshot(s)
    send(s,['scene',...scene])
+   // A single repaint can be dropped by a busy real-time encoder. Repeat
+   // a newly composed still briefly without keeping the renderer awake.
+   if(s.revisit&&scene[0]==='map'&&now()-s.frame>125){
+    s.revisit--
+    brush.drawImage(view,0,0)
+    s.stream?.getVideoTracks()[0]?.requestFrame?.()
+   }
    const music=scene[0]==='pause'?-1:atHome()?4:phase==='victory'?3:phase==='fight'&&leg.danger?(leg.isBoss?2:1):0
    send(s,['track',terrain.chapter,music])
-  }else send(s,['keys',s.bits])
+  }else send(s,['keys',s.bits,1])
  }
  function receive(s,text){
   if(!open(s)||typeof text!=='string'||text.length>256)return
   let data
   try{data=JSON.parse(text)}catch{return}
-  if(!Array.isArray(data)||data.length>5)return
-  const [kind,a,b,c,d]=data
+  if(!Array.isArray(data)||data.length>6)return
+  const [kind,a,b,c,d,e]=data
   if(s.host){
    if(kind==='keys'&&Number.isInteger(a)&&a>=0&&a<128){
     s.heard=now()
+    if(b===1)s.map=true;else if(s.map==null)s.map=false
     if(!modal&&Duet.mode==='host'&&Duet.active()&&!document.hidden)Duet.read(a)
     else Duet.resetKeys()
    }
@@ -85,11 +105,13 @@ const Ferry=window.Ferry=(()=>{
     mixSound()
    }
   }else if(kind==='scene'){
-   if(!['town','play','victory','lose','pack','pause','pick'].includes(a))return
+   if(!['town','play','victory','lose','pack','pause','pick','map'].includes(a))return
+   if(a==='map'&&(typeof b!=='string'||!/^[\u3400-\u9fff]{1,12}$/.test(b)||!Number.isInteger(c)||c<100||c>12000||
+    ![d,e].every(n=>Number.isInteger(n)&&n>=0&&n<=1000)))return
    if(a==='pick'&&(!Array.isArray(b)||b.length!==4||b.some(id=>typeof id!=='string'||!Object.hasOwn(db,id))||
-    ![c,d].every(k=>Number.isInteger(k)&&k>=-1&&k<4)))return
+    ![c,d,e===undefined?-1:e].every(k=>Number.isInteger(k)&&k>=-1&&k<4)))return
    s.heard=now()
-   if(s.last!==text){s.last=text;s.hooks.scene(a,b,c,d)}
+   if(s.last!==text){s.last=text;s.hooks.scene(a,b,c,d,e)}
   }
  }
  function bind(s,pipe){
@@ -242,15 +264,33 @@ const Ferry=window.Ferry=(()=>{
  }
  // Capture inside the render callback, before WebGL retires its drawing
  // buffer. Pause and menus keep the last public frame and a neutral caption.
- function paint(t){
-  const s=session
-  if(!s?.host||!open(s)||s.encoding||t-s.frame<(s.lan?48:31)||modal&&modal!=='homecoming'||trial||lab||showingPanel()||StarStudio.active||ended()||document.querySelector('dialog[open]'))return
+ function prepare(s,t,map=false){
+  if(s.encoding||s.lan&&s.pipe.bufferedAmount>=65536||t-s.frame<(map?91:s.lan?48:31))return false
   s.frame=t
   if(s.lan&&view.width!==960){view.width=960;view.height=540}
+  return true
+ }
+ function paintMap(t,canvas){
+  const s=session
+  if(!s?.host||!open(s)||!mapActive()||canvas!==$('mountains')||canvas!==world3D.gl.domElement)return true
+  if(s.map===false)return true
+  if(!s.map||!prepare(s,t,true))return false
+  s.revisit=s.lan?0:4
+  brush.drawImage(canvas,0,0,view.width,view.height)
+  transmit(s)
+  return true
+ }
+ function paint(t){
+  const s=session
+  if(!s?.host||!open(s)||modal&&modal!=='homecoming'||trial||lab||showingPanel()||StarStudio.active||ended()||document.querySelector('dialog[open]')||!prepare(s,t))return
+  s.revisit=0
   // The meters canvas follows the leader's portrait layout. Their private
   // touch controls would be distorted on a landscape viewer; both 3D rigs
   // and the partner's status are already on the undistorted field layer.
   for(const id of modal==='homecoming'||narrow?['mountains','field']:['mountains','field','meters'])brush.drawImage($(id),0,0,view.width,view.height)
+  transmit(s)
+ }
+ function transmit(s){
   if(s.lan&&s.pipe.bufferedAmount<65536){
    s.encoding=true
    view.toBlob(blob=>{
@@ -265,5 +305,5 @@ const Ferry=window.Ferry=(()=>{
   s.bits=bits;send(s,['keys',bits])
  }
  function choose(j){if(session&&!session.host)send(session,['mark',j])}
- return {supported,video,room,lanURL,cue,get music(){return song},get display(){return session?.lan?still:video},invite,answer,accept,close,input,choose,paint,get online(){return open(session)}}
+ return {supported,video,room,lanURL,cue,get music(){return song},get display(){return session?.lan?still:video},invite,answer,accept,close,input,choose,paint,paintMap,get online(){return open(session)}}
 })()

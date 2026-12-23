@@ -98,6 +98,37 @@ const TownCourse=(()=>{
   if(i!==3||Math.abs(p[1]-36.16)>.95||Math.abs(p[0]-44.44)>3.32)return .097
   return .112+.798*sin(PI*(p[0]-41.14)/6.6)
  }
+ // Keep the gold ring exactly at the start of the chosen path. A second
+ // pawn can overlap it where the scale changes between street and model.
+ // Use the nearest free shoulder of the same path or the same bridge.
+ function companions(a,b,tall){
+  const x=a.at[0],y=a.at[1],dx=b.at[0]-x,dy=b.at[1]-y
+  const dist=(u,v)=>tall?hypot(u*.911,v/.79):hypot(u,v)
+  if(dist(dx,dy)>=(tall?3.9:3.36))return null
+  let best,score=Infinity
+  function tryAt(at,h){
+   const u=at[0]-x,v=at[1]-y,d=dist(u,v)
+   if(d<2.14||!clear(at))return
+   const s=hypot(u-dx,v-dy)*.59+Math.abs(d-(tall?3.17:2.85))*2.84+Math.abs(tall?u:v)*.44
+   if(s<score){best={at,h};score=s}
+  }
+  if(a.bridge!=null){
+   for(let i=0;i<=32;i++)tryAt(bridges[a.bridge](i/32),rise(a.bridge,i/32))
+  }
+  for(const p of [a,b]){
+   if(p.bridge!=null)continue
+   for(const len of [1,.8])for(let i=0;i<16;i++){
+    const phi=i*PI/8
+    const at=[x+(tall?3.48:2.85)*cos(phi)*len,y+(tall?2.51:2.85)*sin(phi)*len]
+    if(!inside(at,p.region)||!clear(p.at,at))continue
+    if(p.region===3&&hypot((at[0]-44.28)/3.82,(at[1]-37.63)/2.217)<1)continue
+    if(p.region===4&&hypot((at[0]-20.47)/2.12,(at[1]-28.49)/1.77)<1)continue
+    tryAt(at,level(at,p.region))
+   }
+   if(best)break
+  }
+  return best||b
+ }
  function track(a,b,i){
   const n=near(a,i),end=near(b,i)
   const todo=new Set([end])
@@ -158,5 +189,5 @@ const TownCourse=(()=>{
   }
   return {origin,trip}
  }
- return {points,doors,plan,locate,inside}
+ return {points,doors,plan,locate,inside,companions}
 })()

@@ -356,10 +356,10 @@ const Players3D=(()=>{
  }
  // A second pose, sharing only the immutable costume buffers. The model
  // in the street keeps its current animation, angle and cloth simulation.
- function miniature(world){
+ function miniature(world,{role,branch}={}){
   const a=knight(world.uniform)
   a.material.uniforms.uLight={value:new T.Matrix4().makeTranslation(400,0,0)}
-  a.setPose({id:'A01',dir:'S',index:0,t:0},0,0,0,0,false)
+  a.setPose({id:'A01',dir:'S',index:0,t:0,role,branch},0,0,0,0,false)
   return a
  }
  return {mount,miniature,heroScale,size:(chapter,k)=>reach[chapter][k],clearance:(chapter,k)=>clearances[chapter][k]}

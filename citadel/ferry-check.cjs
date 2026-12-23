@@ -112,6 +112,74 @@ async function waitCode(p){
    return new Set(Array.from(rgb).filter((_,i)=>i%4===0)).size>60
   }),'Expected a rendered game in the received video')
   await show(guest,'view')
+  // The receiver shares only the island camera. A static last frame must
+  // also arrive, including if the encoder was still sending the town.
+  await host.evaluate(()=>{
+   const original=Ferry.paintMap
+   Ferry.paintMap=function(t,canvas){
+    const c=document.createElement('canvas'),g=c.getContext('2d')
+    g.imageSmoothingQuality='high'
+    g.drawImage(canvas,0,0,64,36)
+    window.area18={name:TownGuide.target,rgb:[...g.getImageData(0,0,64,36).data]}
+    return original(t,canvas)
+   }
+  })
+  async function compare(name){
+   await host.waitForFunction(n=>window.area18?.name===n,name)
+   const rgb=await host.evaluate(()=>area18.rgb)
+   await guest.waitForFunction(expected=>{
+    const c=document.createElement('canvas'),g=c.getContext('2d')
+    if(!Ferry.display.naturalWidth&&!Ferry.display.videoWidth)return false
+    g.imageSmoothingQuality='high'
+    g.drawImage(Ferry.display,0,0,64,36)
+    const got=g.getImageData(0,0,64,36).data
+    let difference=0
+    for(let i=0;i<got.length;i++)difference+=Math.abs(got[i]-expected[i])
+    window.delta18=difference/(64*36*3)
+    return delta18<18
+   },rgb,{timeout:8100}).catch(async e=>{
+    console.log('Map image mismatch',name,await guest.evaluate(()=>window.delta18))
+    await show(guest,'failure')
+    throw e
+   })
+   if(qa)console.log(name,Math.round(await guest.evaluate(()=>delta18)*100)/100)
+  }
+  await host.emulateMedia({reducedMotion:'reduce'})
+  await host.keyboard.press('m')
+  await host.waitForFunction('TownGuide.active')
+  await guest.waitForFunction(()=>document.querySelector('.guestNotice').textContent.includes('風車麥坡'))
+  await compare('風車麥坡')
+  await host.locator('[data-place=orchard]').click()
+  await guest.waitForFunction(()=>document.querySelector('.guestNotice').textContent.includes('橘子灣'))
+  await compare('橘子灣')
+  await guest.waitForTimeout(315)
+  await show(guest,'route')
+  assert(await guest.evaluate(()=>{
+   const r=Ferry.display.getBoundingClientRect()
+   const a=document.querySelector('.guestNotice').getBoundingClientRect()
+   return r.width>140&&r.height>96&&a.top>=0&&a.bottom<innerHeight&&a.left>0&&a.right<innerWidth&&r.left>=-1&&r.right<=innerWidth+1&&
+    Math.abs(r.width/r.height-16/9)<.02&&Math.max(r.width/innerWidth,r.height/innerHeight)>.98&&document.querySelector('.guestHUD').hidden
+  }),'Both shores must fit, including a narrow phone')
+  await host.keyboard.press('z')
+  await guest.waitForFunction(()=>document.querySelector('.guestNotice').textContent.includes('冒險公會'))
+  await compare('冒險公會')
+  await show(guest,'plaza')
+  if(process.env.ROTATE){
+   await host.setViewportSize({width:390,height:844})
+   await guest.waitForFunction(()=>Ferry.display.getBoundingClientRect().width/Ferry.display.getBoundingClientRect().height<.47)
+   await host.locator('[data-place=smith]').click()
+   await guest.waitForFunction(()=>document.querySelector('.guestNotice').textContent.includes('試裝工坊'))
+   await compare('試裝工坊')
+   await show(guest,'portrait')
+   await host.setViewportSize({width:1280,height:720})
+   await guest.waitForFunction(()=>Ferry.display.getBoundingClientRect().width/Ferry.display.getBoundingClientRect().height>1.76)
+  }
+  await host.keyboard.press('c')
+  await guest.waitForFunction(()=>document.querySelector('.guestNotice').textContent.includes('隊長暫停'))
+  assert(!await guest.locator('#together.seeingMap').count())
+  await host.keyboard.press('Escape')
+  await host.emulateMedia({reducedMotion:'no-preference'})
+  await guest.waitForFunction(()=>document.querySelector('.guestNotice').hidden)
   if(light){
    await click(guest,'voice')
    await guest.evaluate(()=>{sound('postmark');sound('alert')})
@@ -147,6 +215,16 @@ async function waitCode(p){
   await guest.locator('.suggestions button').nth(2).click()
   await host.waitForFunction('Duet.agreed===2')
   await guest.waitForFunction(()=>document.querySelectorAll('.suggestions button')[2]?.getAttribute('aria-pressed')==='true')
+  const hint=await host.evaluate(()=>Borrow.describe(offers[2],-1))
+  assert((await guest.locator('.guestNotice').innerText()).includes(hint))
+  const third=await host.evaluate(()=>Borrow.letters(offers[2]))
+  await host.evaluate(k=>{run.borrow18=[k]},third)
+  await guest.waitForFunction(()=>document.querySelectorAll('.suggestions button')[2].textContent.includes('×2'))
+  const double=await host.evaluate(()=>Borrow.describe(offers[2],run.borrow18[0]))
+  assert(double!==hint&&(await guest.locator('.guestNotice').innerText()).includes(double))
+  await show(guest,'double')
+  await host.evaluate(()=>{delete run.borrow18})
+  await guest.waitForFunction(()=>!document.querySelectorAll('.suggestions button')[2].textContent.includes('×2'))
   await show(guest,'choose')
   assert.equal(await guest.locator('.suggestions button small').count(),4)
   assert.equal(await guest.locator('.suggestions button').nth(2).getAttribute('aria-pressed'),'true')
@@ -184,6 +262,9 @@ async function waitCode(p){
   assert.deepEqual(errors,[])
   console.log(engine,lan?'private room':'direct peer','PASS • rendered stream, controls, combat, choice, save isolation and disconnect')
  }finally{
+  for(const client of [a,b])for(const c of client.contexts())for(const p of c.pages()){
+   await p.evaluate(()=>window.Ferry?.close()).catch(()=>{})
+  }
   if(server)server.close()
   await Promise.all([a,b].flatMap(client=>client.contexts().map(c=>c.close().catch(()=>{}))))
   await Promise.all([a.close(),b.close()])
@@ -191,5 +272,5 @@ async function waitCode(p){
 })().catch(e=>{
  console.error('Ferry test failed',e.name,e.message.split('\n')[0].slice(0,120),errors)
  console.error((e.stack||'').split('\n').filter(l=>l.includes('ferry-check.cjs')).join('\n'))
- process.exitCode=1
+ process.exit(1)
 })

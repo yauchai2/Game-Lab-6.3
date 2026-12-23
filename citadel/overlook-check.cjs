@@ -128,6 +128,24 @@ async function check(browser,phone){
   return seen
  })()`)
  assert.equal(worn.length,5,worn.join(','))
+ const pair=await ev(`(()=>{
+  const gl=world3D.gl,render=gl.render,seen=[]
+  for(const k of Object.keys(guild)){
+   if(!Duet.start('couch',k))throw Error('Unreachable companion '+k)
+   const outfit=Tailor.geometry(k,Duet.actor().branch)
+   gl.render=function(s,c){
+    if(TownGuide.active){
+     const duo=s.children.filter(m=>m.setPose)
+     if(duo.length===2&&duo[1].geometry===outfit&&duo[0].position.distanceTo(duo[1].position)>1.5)seen.push(k)
+    }
+    return render.call(this,s,c)
+   }
+   try{TownGuide.open()}finally{gl.render=render}
+   leave();Duet.stop()
+  }
+  return seen
+ })()`)
+ assert.equal(new Set(pair).size,5,pair.join(','))
  await key('m')
  await idle()
  const baseline=await ev('readGPU()')

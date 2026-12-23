@@ -33,6 +33,7 @@ const Pairing=(()=>{
  }
  function pad(dt){
   if(receiver&&!guest)return false
+  if(guest&&page.classList.contains('seeingMap'))return true
   if(!guest&&(!Duet.active()||Duet.mode!=='couch'||modal)){
    if(wasPad){gamepad=0;wasPad=false;flush()}
    return false
@@ -57,6 +58,10 @@ const Pairing=(()=>{
   if(!receiver&&!initialized||e.isComposing)return false
   const k=e.code
   if(guest){
+   if(page.classList.contains('seeingMap')){
+    if(remote[k])e.preventDefault()
+    return true
+   }
    if(remote[k]){
     e.preventDefault()
     if(pressed)held.add(k);else held.delete(k)
@@ -79,7 +84,8 @@ const Pairing=(()=>{
  }
  function clear(){
   stage++;release()
-  page.classList.remove('watching')
+  page.classList.remove('watching','seeingMap')
+  page.style.removeProperty('--map-ratio')
   page.replaceChildren()
   guest=false
  }
@@ -343,22 +349,37 @@ const Pairing=(()=>{
   else incoming.focus()
  }
  let notice,options,guestHUD
- function scene(name,offers,index,yes){
+ function scene(name,offers,index,yes,last=-1){
   if(!guest)return
-  const pick=name==='pick'
-  const text={pause:'隊長暫停中',pack:'隊長正在整備',victory:'旅途完成',lose:'這趟旅程結束',pick:'2P 借招　·　選一件，不佔背包'}
+  const pick=name==='pick',map=name==='map'
+  page.classList.toggle('seeingMap',map)
+  if(map){
+   page.style.setProperty('--map-ratio',String(index/1000))
+   notice.style.setProperty('--towards',String(yes/1000-.5))
+   notice.style.setProperty('--above',String(last/1000-.5))
+   notice.classList.toggle('nearCorner',yes<220||yes>790)
+  }
+  const text={map:map?offers:'',pause:'隊長暫停中',pack:'隊長正在整備',victory:'旅途完成',lose:'這趟旅程結束',pick:'2P 借招　·　選一件，不佔背包'}
   notice.textContent=text[name]||''
   notice.hidden=!text[name];options.hidden=!pick
   guestHUD.hidden=!!text[name]
   if(text[name]&&!pick)release()
   if(!pick){options.replaceChildren();return}
+  function hint(i){
+   notice.textContent=i<0?text.pick:(yes===i?'✓ ':'')+Borrow.describe(offers[i],last)
+  }
+  hint(index)
   for(let i=0;i<4;i++){
    let b=options.children[i]
    if(!b)b=button(options,'',()=>Ferry.choose(i))
    const k=Borrow.letters(offers[i])
-   b.textContent=(i===yes?'✓ ':i+1+'  ')+Borrow.names[k]
+   b.textContent=(i===yes?'✓ ':i+1+'  ')+Borrow.labelFor(offers[i],k===last)
    node('small',b,db[offers[i]].name)
-   b.title=Borrow.hints[k]
+   b.setAttribute('aria-description',Borrow.describe(offers[i],last))
+   b.onfocus=()=>hint(i)
+   b.onblur=()=>hint(index)
+   b.onpointerenter=e=>{if(e.pointerType!=='touch')hint(i)}
+   b.onpointerleave=()=>hint(index)
    b.setAttribute('aria-pressed',String(index===i))
   }
  }
@@ -402,7 +423,7 @@ const Pairing=(()=>{
    b.onlostpointercapture=e=>{pointers.delete(e.pointerId);flush()}
   }
   video.onpointerdown=e=>{
-   if(e.pointerType==='touch')return
+   if(e.pointerType==='touch'||page.classList.contains('seeingMap'))return
    e.preventDefault();video.play?.().catch(()=>{});video.setPointerCapture(e.pointerId);mouse=e.button===2?64:16;flush()
   }
   video.onlostpointercapture=()=>{mouse=0;flush()}

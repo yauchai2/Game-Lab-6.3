@@ -31,12 +31,18 @@ const TownModel=(()=>{
   TownTide.harbour(studio,dynamic)
   TownTide.flight(studio,dynamic)
   studio.finish()
-  const ring=new Sculpt.Form(16)
-  ring.rod([0,-.054,0],[0,.015,0],1.745,'eaac57',38)
-  ring.ring(0,.036,0,1.742,.136,'fffae5',38,7)
-  ring.ring(0,.067,0,1.764,.082,'ffffff',38,7)
-  const plinth=studio.item(ring,studio.porcelain,false)
-  markers.add(plinth)
+  function pedestal(base,rim,top){
+   const ring=new Sculpt.Form(16)
+   ring.rod([0,-.054,0],[0,.015,0],1.745,base,38)
+   ring.ring(0,.036,0,1.742,.136,rim,38,7)
+   ring.ring(0,.067,0,1.764,.082,top,38,7)
+   const disc=studio.item(ring,studio.porcelain,false)
+   markers.add(disc)
+   return disc
+  }
+  const plinth=pedestal('eaac57','fffae5','ffffff')
+  const mint=pedestal('157f87','23d8c4','a3fff6')
+  mint.visible=false
   const lamp=beads(studio.time)
   const view=new T.OrthographicCamera(-42,42,H/2,-H/2,.1,260)
   const project=([x,v,y=0])=>{
@@ -53,12 +59,37 @@ const TownModel=(()=>{
    return [v.x,v.z*S]
   }
   let body,path,heading=1.1,camAngle=0,isTall=false,pawnSize=1,width=W,height=H
-  function position(point){
-   if(body){markers.remove(body);body.material.dispose()}
+  let buddy,lead,other,together
+  function takeOff(pawn){
+   if(!pawn)return
+   markers.remove(pawn);pawn.material.dispose()
+  }
+  function position(point,mate){
+   takeOff(body);takeOff(buddy)
+   lead=point
    body=Players3D.miniature(world)
    markers.add(body)
+   buddy=other=together=null
+   mint.visible=!!mate
+   if(mate){
+    buddy=Players3D.miniature(world,mate)
+    other=TownCourse.locate(toMetres(mate))
+    together=TownCourse.companions(lead,other,isTall)
+    markers.add(buddy)
+   }
+  }
+  function seat(pawn,seat,point,size){
    const [x,v]=point.at
-   body.position.set(x,point.h+.139,Z(v));plinth.position.set(x,point.h,Z(v))
+   seat.scale.setScalar(size*pawnSize)
+   seat.position.set(x,point.h,Z(v))
+   pawn.position.copy(seat.position);pawn.position.y+=.139
+   pawn.rotation.set(-.119,heading,0,'XYZ')
+   pawn.scale.setScalar(1.186*size*pawnSize)
+  }
+  function placePair(){
+   if(!buddy)return seat(body,plinth,lead,1)
+   seat(body,plinth,lead,together?.823:1)
+   seat(buddy,mint,together||other,together?.756:.85)
   }
   function plot(trip){
    if(path){markers.remove(path);path.geometry.dispose();path=null}
@@ -93,7 +124,10 @@ const TownModel=(()=>{
   function compose(ratio,square,tall,zoom){
    // Centre views on the island group and the seven counters, respectively.
    camAngle=tall?PI/2:0
-   if(isTall!==tall){isTall=tall;orient(camAngle);studio.invalidate()}
+   if(isTall!==tall){
+    isTall=tall;orient(camAngle);studio.invalidate()
+    if(buddy)together=TownCourse.companions(lead,other,isTall)
+   }
    const k=tall?.911:S,c=tall?Math.sqrt(1-k*k):C
    const full=tall?max(56.3,93.58*ratio):max(83.91,47.25*ratio)
    const close=tall?max(33.01,40.01*ratio):max(38.24,28.27*ratio)
@@ -109,11 +143,7 @@ const TownModel=(()=>{
   function draw(gl,t){
    studio.time.value=t
    for(const f of dynamic)f(t)
-   if(body){
-    body.rotation.set(-.119,heading,0,'XYZ')
-    body.scale.setScalar(1.186*pawnSize)
-    plinth.scale.setScalar(pawnSize)
-   }
+   if(body)placePair()
    const auto=gl.autoClear
    try{
     gl.info.reset()
@@ -125,7 +155,7 @@ const TownModel=(()=>{
   }
   function dispose(){
    // Body geometry belongs to Tailor. The miniature owns only its shader.
-   if(body){markers.remove(body);body.material.dispose()}
+   takeOff(body);takeOff(buddy)
    const set=new Set()
    for(const root of [scene,markers])root.traverse(m=>{if(m.geometry)set.add(m.geometry)})
    for(const g of set)g.dispose()

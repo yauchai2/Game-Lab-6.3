@@ -81,7 +81,7 @@ function openModal(which,street){
  Pairing.release();modal=which;freeHand();touchId=null;resetChoice();restarting=false;plannerGhost=null
  if(which==='atlas'){
   chartStart()
-  if(atHome()&&Number.isInteger(street)&&TownSurvey.districts[street]){
+  if(atHome()&&Number.isInteger(street)&&TownCourse.points[street]){
    chart.street=street;chart.stroll=true
   }
  }else PaperRoute.cancel()

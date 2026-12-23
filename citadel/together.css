@@ -82,6 +82,35 @@ dialog.pair18.watching{
 }
 .pair18 .suggestions button{display:block;font-size:16px;line-height:1.4;transition:background .14s,color .14s}
 .pair18 .suggestions button small{color:inherit;display:block;font-size:13px}
+.pair18 .suggestions button:is(:focus-visible,:hover){outline:2px solid #ffdc75;outline-offset:1px}
+.pair18 .suggestions button:active{translate:0 2px}
+/* The video encoder always runs at 16:9. Restore the leader's real camera
+   ratio for a map, and fit the whole shore even on a portrait receiver. */
+.pair18.watching.seeingMap{
+ --chartW:min(100vw,calc(100dvh*var(--map-ratio)));
+ --chartH:min(100dvh,calc(100vw/var(--map-ratio)));
+ background:linear-gradient(#07383e,#03687c 50%,#07383e)
+}
+.pair18.watching.seeingMap :is(video,img){
+ position:absolute;inset:50% auto auto 50%;width:var(--chartW);height:var(--chartH);
+ transform:translate(-50%,-50%);object-fit:fill;pointer-events:none
+}
+.pair18.seeingMap .guestNotice{
+ --pinX:calc(50% + var(--chartW)*var(--towards));--pinY:calc(50% + var(--chartH)*var(--above));
+ --clearance:2.46em;
+ inset:max(calc(var(--clearance) + env(safe-area-inset-top)),calc(var(--pinY) - .71em)) auto auto clamp(4em,var(--pinX),100% - 4em);
+ transform:translate(-50%,-100%);color:#114950;background:linear-gradient(#fffef6,#fff2cc);
+ box-shadow:0 1px 0 #d39549,0 3px 8px #07425265;pointer-events:none;
+ font-size:clamp(15px,min(1.98vw,3.42dvh),38px);line-height:1.18;font-weight:900;
+ padding:.32em .86em;border-radius:2em
+}
+.pair18.seeingMap .guestNotice.nearCorner{--clearance:calc(52px + 2em)}
+.pair18.seeingMap .guestNotice:after{
+ content:'';position:absolute;top:calc(100% - .07em);left:50%;transform:translateX(-50%);
+ width:1.16em;height:.69em;background:linear-gradient(#fff6a2,#ffd719 36%,#ff9c00);clip-path:polygon(0 0,100% 0,50% 100%)
+}
+@media(max-width:380px){.pair18 .suggestions button{font-size:15px}.pair18 .guestNotice{padding:8px 12px;font-size:15px}}
+
 .pair18 .guestHUD{display:none}
 @media (any-pointer:coarse){
  .pair18 .guestHUD{
