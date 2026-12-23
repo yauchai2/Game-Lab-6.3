@@ -1,6 +1,6 @@
 # FARBOUND · Beta 18 驗收
 
-遊戲版本 `18.0.0-beta.1`，測試提交 `90134c1`。比較基準為 `7b19067`。這份紀錄涵蓋本機網頁、離線遊戲及解壓後的區網包。遊戲內容見[五境郵路](../design/CAMPAIGN18.md)，整合和實機清單見[交接](../handoffs/BETA-18.md)。
+遊戲版本 `18.0.0-beta.1`，測試提交 `d85c368`。比較基準為 `7b19067`。這份紀錄涵蓋本機網頁、離線遊戲及解壓後的區網包。遊戲內容見[五境郵路](../design/CAMPAIGN18.md)，整合和實機清單見[交接](../handoffs/BETA-18.md)。
 
 ## 五分鐘內能看見的改動
 
@@ -51,7 +51,19 @@
 - 旅圖比對 `4c666e8` 的父提交和新投影。以相同十座建築的底座檢查 5,151 個步行方格，另檢查同一位置兩名角色的橫、直屏擺位。全量測試從所有方格各走十二個目的地，共 61,812 條路線，並檢查六座橋的兩個方向。
 - 每套架式查 250 個種子的首次掉落和換選，合計 7,500 組四選一。
 - 草靶用實際繪製畫面檢查。區網音效在已有 96 KiB 畫面排隊時測三個動作和一次結束提示。另測佇列積壓及密集連擊合併。送達紀錄無法證明喇叭實際音量。
+- 在不同進度的合成存檔之間實際下載、取消、載入、重複載入、關頁重開和還原。涵蓋沒有郵路欄位的舊檔、兩趟各持有部分郵戳和最佳紀錄的存檔。
 - 用獨立瀏覽器設定檔同源依次開啟 17、18、17、18，檢查整備、出城、回復、Rookie、新收藏和正式存檔。回退和再次升級各讀自己的進度，詳見[存檔說明](../engineering/SAVE-SYSTEM.md)。
+
+## 本機驗收紀錄
+
+`d85c368` 的九組瀏覽器回歸測試共 89 項，全部通過。另通過 10 項導控工具單元測試、164 項來源依賴、網頁及加入頁的資源檢查、字型檢查與兩個玩家包的校驗。兩份合成存檔還原後，郵戳保留 31 / 31，最佳航程各取較快的一次。
+
+| 解壓後啟動的區網版 | 完成區數 | 隊友有造成傷害的區數 | 隊伍戰敗 | 耗時 |
+|---|---:|---:|---:|---:|
+| Chrome 隊長、WebKit 隊友 | 48 | 48 | 0 | 1,346 秒 |
+| WebKit 隊長、Chrome 隊友 | 48 | 48 | 0 | 1,357 秒 |
+
+兩趟都從首章出發，逐一完成 4、6、8、8、10 區及 12 區大航路。角色由程式控制，計時包括選擇、過場和移動。同一台電腦上的兩個瀏覽器也驗過直連、房間重連及進度隔離。Firefox 因本機權限限制未能啟動。實體手掣、手機和跨網絡連線仍待驗證。
 
 ## 重跑
 
@@ -88,9 +100,10 @@ node tests/director/channels.cjs dist/rc18-check
 node citadel/guide/check.cjs "$desk/FARBOUND.html" "$desk/FARBOUND-Codex.html"
 node citadel/guide/routes-check.cjs "$desk/FARBOUND-Atlas.html"
 URL="file://$desk/FARBOUND.html" node citadel/title-check.cjs
+URL="file://$desk/FARBOUND.html" node citadel/archive-check.cjs
 ```
 
-以上 play 輸出只在本機用來驗收存檔隔離。可在圖鑑、旅圖和開始頁命令前加 `WK=1` 切換 WebKit。用 `node citadel/postroad-upgrade-check.cjs "$oldsite" "$site"` 測回退，其中 `oldsite` 指另一份從 `7b19067` 建置的網頁版目錄。
+以上 play 輸出只在本機用來驗收存檔隔離。可在圖鑑、旅圖、開始頁和備份命令前加 `WK=1` 切換 WebKit。用 `node citadel/postroad-upgrade-check.cjs "$oldsite" "$site"` 測回退，其中 `oldsite` 指另一份從 `7b19067` 建置的網頁版目錄。
 
 ### 雙人、斷線及長時間測試
 
