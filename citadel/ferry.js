@@ -119,10 +119,12 @@ const Ferry=window.Ferry=(()=>{
   socket.onmessage=async({data})=>{
    if(s!==session)return
    if(!s.joined){
-    if(typeof data!=='string'||data.length>100)return
-    let command,code
-    try{[command,code]=JSON.parse(data)}catch{return}
-    if(command==='room'&&host&&/^\d{6}$/.test(code))return issued(code)
+    if(typeof data!=='string'||data.length>(host?8192:100))return
+    let command,code,image
+    try{[command,code,image]=JSON.parse(data)}catch{return}
+    if(command==='room'&&host&&/^\d{6}$/.test(code)){
+     return issued(code,typeof image==='string'&&/^data:image\/gif;base64,[a-zA-Z0-9+/=]+$/.test(image)?image:'')
+    }
     if(command!=='ready'||!Number.isInteger(code)||!jobs[code])return
     s.role=jobs[code];s.joined=true;s.heard=now()
     if(host)brush??=view.getContext('2d',{alpha:false})

@@ -241,6 +241,12 @@ const Pairing=(()=>{
   }else info('向隊長取得 6 位房號。','pairQuiet')
   const join=node('input',page)
   join.inputMode='numeric';join.maxLength=6;join.autocomplete='off';join.ariaLabel=join.placeholder='輸入 6 位房號'
+  const invite=receiver&&/^#r(\d{6})$/.exec(location.hash)
+  if(invite){
+   history.replaceState(null,'',location.pathname+location.search)
+   join.value=invite[1]
+   page.querySelector('.pairQuiet').textContent='已讀取房號，確認後加入隊伍。'
+  }
   const status=info('','pairStatus')
   const ft=node('footer',page)
   function click(host){
@@ -254,9 +260,17 @@ const Pairing=(()=>{
       close();sound('win')
      }else watch(role)
     },scene,ended:retry
-   },code,val=>{
+   },code,(val,src)=>{
     status.textContent='房號限時 3 分鐘，只給一位朋友。'
-    const room=node('strong',page,val,'pairRoom')
+    const alt=page.querySelector('.pairAlt')
+    if(alt)alt.hidden=true
+    const row=node('div',page,null,'pairInvite')
+    if(src){
+     page.querySelector('.pairQuiet').textContent='請隊友掃碼，或在以下網址輸入房號。'
+     const qr=node('img',row)
+     qr.alt='掃碼開啟隊友頁，預填一次性房號';qr.src=src
+    }
+    const room=node('strong',row,val,'pairRoom')
     room.ariaLabel='房號'
    })
   }

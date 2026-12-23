@@ -10,6 +10,7 @@ const fs=require('node:fs')
 const path=require('node:path')
 const {randomInt}=require('node:crypto')
 const {WebSocketServer}=require('ws')
+const makeQR=require('qrcode-generator')
 const loop='127.0.0.1'
 const privateIP=s=>net.isIPv4(s)&&/^(?:127\.|192\.168\.|10\.|172\.(?:1[6-9]|2\d|3[01])\.)/.test(s)
 const types={html:'text/html; charset=UTF-8',txt:'text/plain; charset=UTF-8',jpg:'image/jpeg',png:'image/png',mp3:'audio/mpeg',
@@ -19,7 +20,15 @@ function makeServer(dir,{lan=false,rooms=true}={}){
  const index=fs.readFileSync(path.join(root,'index.html'),'utf8')
  const guest=fs.existsSync(path.join(root,'join.html'))?fs.readFileSync(path.join(root,'join.html'),'utf8'):null
  if(!index.includes('name="farbound-channel"'))throw Error('Build FARBOUND first')
- const addresses=Object.values(os.networkInterfaces()).flat().filter(a=>a&&!a.internal&&privateIP(a.address)).map(a=>a.address)
+ // Prefer physical interfaces to bridges or VPNs on multi-homed hosts.
+ const physical=k=>/^(?:en|eth|wl|wi-fi)/i.test(k)
+ const addresses=Object.entries(os.networkInterfaces()).sort(([a],[b])=>+physical(b)-physical(a))
+  .flatMap(([,items])=>items).filter(a=>a&&!a.internal&&privateIP(a.address)).map(a=>a.address)
+ function urlFor(req){
+  const addr=req.headers.host.split(':')[0]
+  const peer=lan&&(addr===loop||addr==='localhost')?addresses[0]||loop:addr
+  return 'http://'+peer+':'+req.socket.localPort+'/'
+ }
  const allowed=new Set([loop,'localhost',...(lan?addresses:[])])
  const files=new Set(['/licenses.txt'])
  for(const item of fs.readdirSync(assets,{withFileTypes:true})){
@@ -38,9 +47,7 @@ function makeServer(dir,{lan=false,rooms=true}={}){
   res.setHeader('Cross-Origin-Resource-Policy','same-origin')
   res.setHeader('X-Frame-Options','DENY')
   if(file==='/'||file==='/index.html'||guest&&file==='/join.html'){
-   const addr=req.headers.host.split(':')[0]
-   const peer=lan&&(addr===loop||addr==='localhost')?addresses[0]||loop:addr
-   const endpoint='http://'+peer+':'+req.socket.localPort+'/'
+   const endpoint=urlFor(req)
    const meta=rooms?'<meta name="farbound-lan" content="'+endpoint+'">':''
    res.writeHead(200,{'Content-Type':types.html,'Cache-Control':'no-store'})
    return res.end((file==='/join.html'?guest:index).replace('<head>','<head>'+meta))
@@ -71,7 +78,7 @@ function makeServer(dir,{lan=false,rooms=true}={}){
  },25000)
  tick.unref()
  const send=(s,msg)=>{if(s.readyState===1)s.send(JSON.stringify(msg))}
- wss.on('connection',s=>{
+ wss.on('connection',(s,request)=>{
   s.alive=true
   let slot=null,now=Date.now(),rate=0
   const timeout=setTimeout(()=>s.close(1000),180000)
@@ -98,7 +105,11 @@ function makeServer(dir,{lan=false,rooms=true}={}){
      let room
      do room=String(randomInt(100000,1000000));while(lobby.has(room))
      slot={room,host:s,role:val,ready}
-     lobby.set(room,slot);send(s,['room',room]);return
+     // The fragment stays on the joining device. No external QR service
+     // sees the address or number. Only the host receives this image.
+     const qr=makeQR(0,'M')
+     qr.addData(urlFor(request)+(guest?'join.html':'')+'#r'+room);qr.make()
+     lobby.set(room,slot);send(s,['room',room,qr.createDataURL(5)]);return
     }
     if(cmd==='join'&&typeof val==='string'&&/^\d{6}$/.test(val)&&lobby.has(val)){
      slot=lobby.get(val)

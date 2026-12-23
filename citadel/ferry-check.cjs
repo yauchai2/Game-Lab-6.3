@@ -79,7 +79,15 @@ async function waitCode(p){
    }
    await click(host,'roomNew')
    const number=await host.locator('.pairRoom').innerText()
-   await guest.getByLabel('輸入 6 位房號').fill(number)
+   await host.waitForFunction(()=>document.querySelector('.pairInvite img')?.naturalWidth>120)
+   if(light&&process.env.QR){
+    const link=new URL('join.html',url);link.hash='r'+number
+    await guest.goto('about:blank')
+    await guest.goto(link.href)
+    await guest.waitForFunction(()=>!location.hash&&!!document.querySelector('.pair18 input')?.value)
+    assert((await guest.getByLabel('輸入 6 位房號').inputValue())===number,'Invitation was not applied')
+    assert(!await guest.evaluate('Pairing.guest'),'Opt in before joining')
+   }else await guest.getByLabel('輸入 6 位房號').fill(number)
    if(light)await guest.getByLabel('輸入 6 位房號').press('Enter')
    else await click(guest,'roomJoin')
   }else{
