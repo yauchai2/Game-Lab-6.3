@@ -9,7 +9,7 @@ const Pairing=(()=>{
  const local={ArrowLeft:1,ArrowRight:2,ArrowUp:4,ArrowDown:8,Comma:16,Period:32,Slash:64,Numpad1:16,Numpad2:32,Numpad3:64}
  const remote={...local,KeyA:1,KeyD:2,KeyW:4,KeyS:8,KeyJ:16,Space:32,KeyK:64,KeyE:64}
  const held=new Set(),pointers=new Map()
- let fieldTone,guest=false,choice=null,stage=0,stick=0,mouse=0,gamepad=0,wasPad=false
+ let fieldTone,guest=false,choice=null,stage=0,stick=0,mouse=0,gamepad=0,pausedButtons=0,wasPad=false
  const guestMode=()=>guest&&page.open
  const padList=()=>{
   try{return Array.from(navigator.getGamepads?.()||[]).filter(p=>p?.connected&&p.mapping==='standard')}
@@ -34,25 +34,29 @@ const Pairing=(()=>{
  function pad(dt){
   if(receiver&&!guest)return false
   if(guest&&guestHUD.hidden&&options.hidden)return true
-  if(!guest&&(!Duet.active()||Duet.mode!=='couch'||modal)){
+  if(!guest&&(!Duet.active()||Duet.mode!=='couch')){
+   CouchPads.clear();pausedButtons=0
    if(wasPad){gamepad=0;wasPad=false;flush()}
    return false
   }
-  const list=padList(),p=list[1]||list[0]
+  const list=padList(),p=guest?list[0]:CouchPads.sample(list)
   if(!p){
+   pausedButtons=0
    if(wasPad){wasPad=false;gamepad=0;flush()}
    return false
   }
   const on=i=>p.buttons[i]?.pressed
   const [x=0,y=0]=p.axes
-  const v=(x<-.34||on(14)?1:0)|(x>.34||on(15)?2:0)|(y<-.34||on(12)?4:0)|(y>.34||on(13)?8:0)|
+  let v=(x<-.34||on(14)?1:0)|(x>.34||on(15)?2:0)|(y<-.34||on(12)?4:0)|(y>.34||on(13)?8:0)|
    (on(2)?16:0)|(on(0)?32:0)|(on(3)||on(7)?64:0)
+  if(!guest){
+   // A held strike, roll or ability cannot carry through a pause as a new press.
+   if(modal){pausedButtons=v&112;return false}
+   pausedButtons&=v;v&=~pausedButtons
+  }
   if(v!==gamepad){gamepad=v;flush()}
   wasPad=true
-  if(!guest&&list.length===1){
-   padMove=padAim=null;padKeys={};gamepadSeen=false;heldPad=[]
-  }
-  return guest||list.length===1
+  return guest||!CouchPads.primary
  }
  function key(e,pressed){
   if(!receiver&&!initialized||e.isComposing)return false

@@ -247,10 +247,49 @@ function freeHand(){
  $('joystick').hidden=true;clearActions()
 }
 let padApiBlocked=false
+// The browser leaves a hole in getGamepads() when a pad goes away.
+// Lock both seats once two pads have been used. A replacement can have
+// any index. A fresh keyboard + single pad party always uses pad 2P.
+const CouchPads=(()=>{
+ let lead=null,second=null,paired=false,leadPad=null
+ function clear(){lead=second=leadPad=null;paired=false}
+ function sample(list){
+  const controller=id=>id===null?null:list.find((p,i)=>(p.index??i)===id)
+  const lost=lead!==null&&!controller(lead)||second!==null&&!controller(second)
+  const prev=lead
+  if(!list.length)clear()
+  else if(!paired){
+   if(list.length===1)second=list[0].index??0
+   else{lead=list[0].index??0;second=list[1].index??1;paired=true}
+  }else{
+   if(!controller(lead))lead=null
+   if(!controller(second))second=null
+   for(let i=0;i<list.length;i++){
+    const id=list[i].index??i
+    if(id===lead||id===second)continue
+    if(lead===null)lead=id
+    else if(second===null)second=id
+    else break
+   }
+  }
+  leadPad=controller(lead)
+  if(lost||prev!==lead||!leadPad&&gamepadSeen){
+   gamepadSeen=false;heldPad=[];padMove=padAim=null;padKeys={}
+   if(!leadPad)dropPadPointer()
+   if(lost){
+    freeHand();Pairing.release()
+    if(phase==='fight'&&!modal)openModal('guide')
+   }
+  }
+  return controller(second)
+ }
+ return {sample,clear,get primary(){return leadPad}}
+})()
 function pollGamepad(dt){
  if(padApiBlocked||!navigator.getGamepads)return
  let p
- try{p=Array.from(navigator.getGamepads()).find(g=>g?.connected&&g.mapping==='standard')}
+ try{p=Duet.mode==='couch'&&Duet.active()?CouchPads.primary:
+  Array.from(navigator.getGamepads()).find(g=>g?.connected&&g.mapping==='standard')}
  catch{padApiBlocked=true}
  if(!p){
   if(gamepadSeen){dropPadPointer();Stride.clear();heldPad=[];gamepadSeen=false;padMove=padAim=null;padKeys={};if(phase==='fight'&&!modal)openModal('guide')}
