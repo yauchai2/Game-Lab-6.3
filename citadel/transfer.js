@@ -6,7 +6,8 @@ let pendingArchive=null,readSerial=0
 function makeArchive(){
  if(!prep()||trial||lab)return null
  const realms=[]
- return JSON.stringify({format:storageKey,home,paused:home?pausedJourney:null,best:prefs.best,crowns:prefs.crowns&31,adventure:{...snapshot(),profile},realms})
+ const city=home&&typeof Town!=='undefined'?{x:Town.where.x,z:Town.where.z}:undefined
+ return JSON.stringify({format:storageKey,home,city,paused:home?pausedJourney:null,best:prefs.best,crowns:prefs.crowns&31,adventure:{...snapshot(),profile},realms})
 }
 // Convert a copy only, after structural checks. Never access another game's
 // localStorage. A v3 tome becomes an oath relic with the same footprint. Other
@@ -140,7 +141,7 @@ function exportArchive(){
  const data=makeArchive()
  if(!inspectArchive(data)){say('無法匯出這個存檔，冒險進度已保留。');return}
  const link=document.createElement('a'),url=URL.createObjectURL(new Blob([data],{type:'application/json'}))
- link.href=url;link.download='Wanderers-Save-'+(journey.chapter+1)+'-'+wave+'-'+Date.now()+'.json'
+ link.href=url;link.download='FARBOUND-Save-'+(journey.chapter+1)+'-'+wave+'-'+Date.now()+'.json'
  link.hidden=true;document.body.append(link);link.click();link.remove()
  setTimeout(()=>URL.revokeObjectURL(url),60000)
  sound('drop')
@@ -158,7 +159,7 @@ async function readArchive(file){
 }
 function acceptArchive(){
  if(!archiveAllowed()||!pendingArchive)return
- const {adventure,best,crowns,paused}=pendingArchive
+ const {adventure,best,crowns,paused,city}=pendingArchive
  const pick=Number($('legacyTrip')?.value||0)
  if(pick>0){
   const alt=pendingArchive.realms[pick-1]
@@ -196,7 +197,7 @@ function acceptArchive(){
   if(!profile.packs[key]&&Voyage.valid(list,role,+n,profile))profile.packs[key]=list
  }
  profile.stances={...prior.stances,...profile.stances}
- if(home){reset(false);journey.pin=adventure.journey.pin}
+ if(home){reset(false);journey.pin=adventure.journey.pin;Town.arrive(city)}
  else applySnapshot(adventure)
  prefs.crowns|=crowns
  prefs.best=Math.max(prefs.best,best,run.cleared)

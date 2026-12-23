@@ -17,7 +17,7 @@ SUITES = {
     'history': 'relic pace first intro adventure',
     'opening': 'ten-minute pilot',
     'pursuit': 'pursuit pursuit-resume pursuit-combat pursuit-forge pursuit-bridge pursuit-echo pursuit-input pursuit-rehearsal',
-    'safety': 'clock save-safety bag-random',
+    'safety': 'clock save-safety town-arrival bag-random',
     'play': 'bridge technique crossing practice chronicle fork terrain keepsake challenge recovery15 ward choices sight takeover',
 }
 

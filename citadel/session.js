@@ -144,10 +144,7 @@ function loadGame(settingsReady=false){
  if(Checkpoints.reason)say(Checkpoints.reason)
  if(home){
   journey.pin=state.journey.pin
-  if(state.city&&Number.isFinite(state.city.x)&&Number.isFinite(state.city.z)){
-   Town.ensure()
-   Object.assign(Town.where,Town.map.walk.push(state.city.x,state.city.z))
-  }
+  if(typeof Town!=='undefined')Town.arrive(state.city)
   saveGame()
  }else restoreCamp(state)
  if(phase==='shop'||phase==='blessing')playMove('A01',home?'S':'SE')

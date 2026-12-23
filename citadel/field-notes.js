@@ -41,7 +41,7 @@ const FieldNotes=(()=>{
   button(d,'下載本機紀錄',()=>{
    save();const a=document.createElement('a')
    a.href=URL.createObjectURL(new Blob([JSON.stringify(read(),null,2)],{type:'application/json'}))
-   a.download='Wanderers-playtest.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+   a.download='FARBOUND-playtest.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
   },'soft')
  }
  return {mark,frame,panel}

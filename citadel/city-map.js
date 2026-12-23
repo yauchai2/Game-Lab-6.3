@@ -244,6 +244,21 @@ const CityMap=(()=>{
   return {range15,batches,obstacles,dapple,nearby,clear,stars,gems,souvenirs,settlement,projects,sites,smoke,ponds,source,gate,van,company,
    trinkets:[],sparks:[],ambience:[],banners:[],trail:[],dressing:[],west:1}
  }
- return {create,spawn,sites,gems,company,gate,van,source}
+ // Position is optional scenery state. A moved house or a cove in an
+ // old save must never cost the player a valid party or a suspended trip.
+ function arrival(walk,point){
+  const {x,z}=point||{}
+  if(!Number.isFinite(x)||!Number.isFinite(z)||hypot(x-100,z-90)>43)return {...spawn}
+  const {way}=walk
+  way.find(spawn.x,spawn.z)
+  if(walk.canWalk(x,z,.41)&&way.length(x,z)>=0){
+   const near=Footpaths.node(walk.nearest(x,z))
+   if(walk.direct(x,z,near.x,near.z,.409))return {x,z}
+  }
+  const p=way.landing(x,z)
+  if(hypot(p.x-x,p.z-z)>5||way.length(p.x,p.z)<0||!walk.canWalk(p.x,p.z,.41))return {...spawn}
+  return p
+ }
+ return {create,arrival,spawn,sites,gems,company,gate,van,source}
 })()
 if(typeof module!=='undefined'&&module.exports)module.exports=CityMap

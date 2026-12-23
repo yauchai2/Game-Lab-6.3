@@ -52,6 +52,12 @@ const Town=(()=>{
   bagOpen=false;clearActions();resetChoice();playMove('A01','S')
   saveGame();renderUI();paintField();sound('path')
  }
+ function arrive(point){
+  ensure()
+  where=CityMap.arrival(map.walk,point)
+  to=focus=track=null;stuck=idle=0;gleams=[]
+  world3D.snap=true
+ }
  function aim(p){
   const v=map.walk
   // A click behind a house or on a small strip of beach may select a
@@ -368,6 +374,6 @@ const Town=(()=>{
    }
   }
  }
- return {setup,sync,step,paint,aim,halt(){to=null},lead,guide,tap,hit,unhover,visit,back,ensure,hint,toggleMail,postRoute,get tracking(){return !!track},get where(){return where},get map(){return map},get people(){return roles}}
+ return {setup,sync,step,paint,aim,arrive,halt(){to=null},lead,guide,tap,hit,unhover,visit,back,ensure,hint,toggleMail,postRoute,get tracking(){return !!track},get where(){return where},get map(){return map},get people(){return roles}}
 })()
 Town.setup()
