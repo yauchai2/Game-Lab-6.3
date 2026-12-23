@@ -341,6 +341,13 @@ const Riverside=(()=>{
   add('quayRailing',mooring);add('quayBell',buoy)
   add('landmarkParasol',parasol);add('landmarkCherry',blossom)
   add('lotus',lotus);add('rush',rush)
+  add('lanePost',b=>{
+   b.box(0,.172,0,.59,.437,.563,'c1a177',.106)
+   b.rod([0,.27,0],[0,2.29,0],.14,dark,9,.106)
+   for(const y of [.41,.486,1.97,2.155])b.rod([0,y,0],[0,y+.074,0],.146,y>1?rope:honey,8)
+   b.rod([0,2.228,0],[0,2.33,0],.325,oak,10,.346)
+   b.rod([0,2.311,0],[0,2.398,0],.341,honey,10,.278)
+  })
   return lib
  }
  return {library,orange,leaves,optics,postbell,keys}

@@ -16,6 +16,10 @@ const TownLife=(()=>{
  add('baker',.894,-26.872,.83,.94,'麥坡麵包窯','拍手')
  R.grove.forEach(([x,z,k],n)=>add('tree',x,z,2.024*k,1.315*k,'橘子樹','搖一搖',2.771,n))
  add('bell',R.chime[0]+.51,R.chime[1],1.659,.942,'潮音燈港','搖鈴',3.15)
+ const signs=R.posts.map(([x,z],i)=>{
+  add('sign',x,z,2.018,.858,R.districts[i].name,'看地圖',1.95,i)
+  return toys.at(-1)
+ })
  const pads=R.pads.map(([x,z],i)=>{
   add('pad',x,z,.272,.525,'鈴花琴','奏樂',1.493,i)
   return toys.at(-1)
@@ -50,6 +54,9 @@ const TownLife=(()=>{
    const d=hypot(p.x-o.x,p.z-o.z)
    if(d<o.reach&&d<range){best=o;range=d}
   }
+  // A service counter still owns its approach. Walkers can use the
+  // outward edge of the street to read the sign without opening a shop.
+  if(best?.kind==='sign'&&CityMap.sites.some(s=>hypot(p.x-s.x,p.z-s.z)<range))return
   return best
  }
  function hit(point,hover){
@@ -73,13 +80,21 @@ const TownLife=(()=>{
  }
  const when=kind=>elapsed-(rests.get(kind)?.time??-30)
  const bump=(a,length)=>a<0||a>length?0:sin(PI*a/length)
- function touch(o){
+ function touch(o,seat=0){
   if(!o||!atHome()||!atCamp()||modal||drag||showingPanel())return
   const t=elapsed
   if(o===played&&t-at<.226&&t>=at)return
   const last=rests.get(o.kind)
   rests.set(o.kind,{target:o,time:t,count:(last?.count||0)+1})
   played=o;at=t
+  if(o.kind==='sign'){
+   sound('leaf')
+   if(!seat){
+    hot=null;Town.halt()
+    openModal('atlas',o.n)
+   }
+   return
+  }
   if(o.kind==='pad'){
    notes[o.n]=t
    phrase|=1<<o.n
@@ -94,14 +109,15 @@ const TownLife=(()=>{
  }
  function hint(){
   if(!prefs.tips||!atHome()||modal||drag||showingPanel()||elapsed-at<(played?.kind==='bell'?5.05:1.41))return
-  const o=hot||closest()
+  if(hot)return // The pointer tooltip already names this object.
+  const o=closest()
   if(!o)return
   const a=world3D.project(o.x,o.z,o.h)
-  const key=o!==closest()||touchMode()&&!usingPad?'':(usingPad?'A':'F')+'  '
+  const key=touchMode()&&!usingPad?'':(usingPad?'A':'F')+'  '
   const point=world3D.project(Town.where.x,Town.where.z,1.84)
   if(a.x<64||a.x>1136||a.y<55||a.y>701)return
   const y=Math.min(a.y-1.1*world3D.units,Math.abs(a.x-point.x)<71?point.y-.58*world3D.units:621)
-  label(ctx,key+o.label,a.x,Math.max(35,y),narrow?17:18,'#fff9da','#463521',4)
+  label(ctx,key+(o.kind==='sign'?o.title:o.label),a.x,Math.max(35,y),narrow?17:18,'#fff9da','#463521',4)
  }
  function wheel(b,color){
   for(let j=0;j<4;j++)b.scope(Sculpt.transform(0,0,0,0,0,PI*j*.5),()=>{
@@ -304,13 +320,54 @@ const TownLife=(()=>{
    draw('petal',b=>b.orb(0,0,0,.122,.031,.071,'ffc8db',7,4),u,v,3.817*k*(1-f)+.051,Math.min(1,f*7,(1-f)*7),a,1.66*sin(a))
   }
  }
+ // The toys on the posts are siblings of the objects at the end of each
+ // street. No floating labels or extra buttons at the fountain.
+ function direction(b,n){
+  const paint=['c66a12','e85918','117f9a','cf4168'][n]
+  b.box(0,0,0,1.337,.753,.219,'86532c',.082)
+  b.box(0,.022,.045,1.316,.722,.18,'f5daa0',.089)
+  b.box(0,.022,.11,1.218,.636,.136,paint,.074)
+  const a=[PI/2,PI,0,-PI/2][n]
+  b.scope(Sculpt.transform(0,.016,.173,0,0,a,n===0||n===3?.757:1),()=>{
+   b.box(-.061,0,0,.562,.119,.095,white,.034)
+   for(const d of [-1,1]){
+    b.rod([.276,0,0],[.056,.187*d,0],.062,white,8)
+    b.orb(.056,.187*d,0,.061,.062,.062,white,7,5)
+   }
+  })
+  for(const d of [-1,1])b.orb(.522*d,0,.188,.037,.037,.021,gold,8,4)
+ }
+ function beacon(b){
+  b.rod([0,0,0],[0,.35,0],.312,white,12,.271)
+  b.rod([0,.35,0],[0,.633,0],.272,red,12,.218)
+  b.rod([0,.652,0],[0,.969,0],.17,'fff37b',10)
+  for(const h of [.621,.9])b.rod([0,h,0],[0,h+.067,0],.269,'145277',11)
+  b.rod([0,.961,0],[0,1.164,0],.322,red,11,.048)
+  for(const d of [-1,1])b.box(.155*d,.775,.088,.03,.308,.044,'135367',.01)
+  b.orb(0,.165,.294,.054,.116,.038,dark,7,5)
+ }
+ const toppers=[b=>wheel(b,'ffe09c'),b=>Riverside.orange(b,0,.363,0,.441),beacon,b=>duck(b,5)]
+ function waymarks(draw,t,motion){
+  for(const o of signs){
+   const {x,z,n}=o
+   const near=hot===o,played=rests.get('sign')?.target===o
+   const k=motion?(near?.125:0)+(played?.36*bump(when('sign'),.574):0):0
+   const yaw=[-.091,.156,-.137,-.162][n]
+   draw('walkSign'+n,b=>direction(b,n),x,z+.116,1.493,1+k*.41,yaw,.047*sin(n*3)+k*.175,1,0,-.506)
+   const h=[2.809,2.259,2.228,2.41][n]
+   draw('walkMate'+n,toppers[n],x,z,h+k,1+k,yaw+(n===3?-.428:0),
+    n===0?.855*t+.76*k:.052*sin(t*3.108+n*2.47)+k*.41,1,0,n===3?-.395:0)
+  }
+ }
  function place(draw,t,motion){
   const {x,z,width}=world3D
   const r=width*.57+1.685
+  waymarks(draw,t,motion)
   if(z-r<68&&x+r>85&&x-r<108)hill(draw,t,motion)
   if(x-r<80&&z+r>72&&z-r<100)grove(draw,t,motion)
   if(x+r>123&&z+r>84&&z-r<103)port(draw,t,motion)
   if(z+r>109&&x+r>89&&x-r<115)garden(draw,t,motion)
  }
- return {hit,closest,touch,hint,place,toys,frame,step,away}
+ const exploring=()=>away()||!!hot||!!closest()
+ return {hit,closest,touch,hint,place,toys,frame,step,away,exploring,get over(){return hot},unhover(){hot=null}}
 })()

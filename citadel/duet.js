@@ -395,7 +395,7 @@ const Duet=window.Duet=(()=>{
   if(!field&&atHome()){
    const q=toMetres(p)
    TownLife.step(q,1)
-   if(press&16)TownLife.touch(TownLife.closest(q))
+   if(press&16)TownLife.touch(TownLife.closest(q),1)
   }
   if(field){
    for(let i=coins.length-1;i>=0;i--)if(elapsed-(coins[i].born??-1)>.19&&dist(coins[i],p)<54)collectCoin(coins.splice(i,1)[0])

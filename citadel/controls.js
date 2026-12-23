@@ -69,7 +69,7 @@ function paintViewer(){
  $('event').textContent=cue==null?'':(view.anchors?'第 '+(cue+1)+' 幀　':'')+m.labels[cue]
 }
 let backTo='',touchId=null
-function openModal(which){
+function openModal(which,street){
  if(modal==='recover')return
  if(!prep()&&phase!=='fight'&&!(ended()&&(!which||which==='stats')))return
  if(demo)dropDemo()
@@ -79,8 +79,12 @@ function openModal(which){
  if(which==='guide'&&modal!=='viewer')Settings.reset()
  if(modal==='guide'&&which==='viewer')backTo='guide'
  Pairing.release();modal=which;freeHand();touchId=null;resetChoice();restarting=false;plannerGhost=null
- if(which==='atlas')chartStart()
- else PaperRoute.cancel()
+ if(which==='atlas'){
+  chartStart()
+  if(atHome()&&Number.isInteger(street)&&TownSurvey.districts[street]){
+   chart.street=street;chart.stroll=true
+  }
+ }else PaperRoute.cancel()
  if(which==='stats'){detailTab=ended()?2:0;historyIndex=-1}
  if(which==='viewer'){choose(view.id);stopPlay(true)}
  $('toast').hidden=true
@@ -313,6 +317,7 @@ field.onwheel=e=>{
 const moveCodes=['KeyA','KeyD','KeyS','KeyW','ArrowLeft','ArrowUp','ArrowRight','ArrowDown']
 const attackCodes=['KeyR','KeyJ','KeyK','KeyL','KeyQ','KeyE','KeyF','Space']
 onkeydown=e=>{
+ if(initialized&&atHome()&&!modal){TownLife.unhover();Town.unhover()}
  if(Homecoming.key(e)||Pairing.key(e,true))return
  if(modal==='recover')return
  const code=e.code

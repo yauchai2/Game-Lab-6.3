@@ -137,6 +137,32 @@ async function check(browser,phone){
   [-26.65,-4.95],[-25.46,-15.672],[-15.03,-24.42],[-5.7,-24.19]])await go(x,z)
  await p.keyboard.press('p')
  assert(await ev('bayQA.draw(21);Math.hypot(Town.where.x-CityMap.spawn.x,Town.where.z-CityMap.spawn.z)<.2&&bayQA.end().intact'))
+ // Four leads into town. Mouse, touch and the interaction key should all
+ // land on the right district, including at the two shopfronts.
+ const signs=[[8,-11],[-9.5,6.5],[10,7],[2.5,11.5]]
+ for(const [i,spot] of signs.entries()){
+  await go(...spot)
+  assert.deepEqual(await ev('[TownLife.closest()?.kind,TownLife.closest()?.n]'),['sign',i])
+  assert.equal(await p.locator('#townSigns button:visible').count(),0)
+  const post=await ev('bayQA.target(["sign",'+i+'])')
+  if(phone)await p.touchscreen.tap(...post)
+  else{
+   await p.mouse.move(...post);await ev('bayQA.draw(2)')
+   const caption=p.locator('.pointerCard strong')
+   await caption.waitFor({state:'visible'})
+   assert.equal(await caption.textContent(),await ev('TownSurvey.districts['+i+'].name'))
+   await p.mouse.click(...post)
+  }
+  const picked=()=>ev('[modal,chart.stroll,chart.street]')
+  assert.deepEqual(await picked(),['atlas',true,i])
+  await p.keyboard.press('Escape')
+  await ev('bayQA.draw(32)')
+  await p.keyboard.press('f')
+  assert.deepEqual(await picked(),['atlas',true,i])
+  await p.keyboard.press('Escape')
+  await p.keyboard.press('p')
+  await ev('bayQA.draw(31)')
+ }
  const map=async()=>{
   await p.keyboard.press('m')
   const trigger=p.locator('.toTown18')

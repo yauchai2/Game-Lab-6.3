@@ -9,6 +9,9 @@ const TownSurvey=(()=>{
   {key:'harbor',name:'潮音燈港',spot:[28.28,3.52],color:'#147e93',caption:'聽海上的回音，拉響燈塔旁的船鐘。'},
   {key:'pond',name:'鈴花水庭',spot:[.7,25.42],color:'#ab4c73',caption:'踩過池邊的五個琴鍵。每個音符，都有小小樂手回應。'}
  ]
+ // The four old lamp foundations nearest the walks carry carved waymarks.
+ // Keep their collision footprints and the order of random decoration.
+ const posts=[[8.861,-12.255],[-8.884,5.223],[8.937,5.966],[3.576,10.326]]
  // The main town has four short links. Only the two outer curves are
  // scenic walks, and neither is required for shopping or departure.
  const links=[
@@ -243,6 +246,6 @@ const TownSurvey=(()=>{
    else put('grass'+b(3),u,v,a,k*.92)
   }
  }
- return {districts,links,coves,basin,routes,ground,bank,pave,build,pinwheels,grove,beacon,chime,pads,cherries}
+ return {districts,posts,links,coves,basin,routes,ground,bank,pave,build,pinwheels,grove,beacon,chime,pads,cherries}
 })()
 if(typeof module!=='undefined'&&module.exports)module.exports=TownSurvey
