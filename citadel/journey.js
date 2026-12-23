@@ -43,8 +43,12 @@ function journeyReset(){
  const [x,z]=chapter===0&&route.size===4?[92,147]:Atlas.chapters[chapter].zones[0]
  journeyRestore({chapter,route,at:{x,z},rest:{x,z},seed:Lodge.seed(),broken:[],used:[],seen:[0],totems:0})
 }
+// The departure preview and the world must agree even before the first trip.
+function terrainRoute(chapter,route){
+ return chapter===0&&route?.size===4&&Techniques.enabled()?{...route,bridge15:true}:route
+}
 function setupTerrain(chapter,route=null){
- if(chapter===0&&route?.size===4&&Techniques.enabled())route={...route,bridge15:true}
+ route=terrainRoute(chapter,route)
  const key=JSON.stringify(route)
  if(terrain?.chapter===chapter&&terrain.routeKey===key&&terrain.rules15===Techniques.enabled())return
  terrain=Atlas.survey(chapter,route)

@@ -22,6 +22,14 @@ const {pathToFileURL}=require('node:url')
   assert.equal(await p.locator('[data-realm]:disabled').count(),4)
   assert.equal(await p.locator('.routeMenu option[value="3"]').count(),0)
   await ev('profile.completed=31;profile.post18=Postroad.masks.slice();profile.medals=[3,3,3,3,3];profile.expedition=1;prefs.crowns=31;renderChart()')
+  await p.waitForFunction('scrolls.get(0)?.ready')
+  assert.deepEqual(await ev('scrolls.get(0).mini.bridges.map(b=>b.from)'),[0,1])
+  assert.equal(await ev('scrolls.get(0).mini.zones[2].name'),'花溪橋頭')
+  // A discarded relief must never overwrite a more recent selection.
+  await ev('for(const n of [1,2,3,0,4]){chartStart(n);renderChart()}')
+  await p.waitForFunction('scrolls.get(4)?.ready')
+  assert.equal(await ev('scrolls.get(4).mini.zones.length'),11)
+  await ev('chartStart(0);renderChart();foldChart(true)')
   await choose('路線',3)
   const map=p.locator('#journeyMap')
   const issues=[]
@@ -87,6 +95,11 @@ const {pathToFileURL}=require('node:url')
   assert.equal(await p.locator('#atlas select').count(),0)
   await p.click('.turnRealm')
   await p.waitForFunction('!!document.getElementById("journeyMap").frame')
+  // file:// and strict CSP can disable workers. Decorative detail must
+  // still finish without taking away interactive route markers.
+  await ev('PaperRoute.cancel();window.Worker=undefined;scrolls.clear();renderChart()')
+  assert.ok(await ev('!!document.getElementById("journeyMap").frame'))
+  await p.waitForFunction('scrolls.get(chart.chapter)?.ready')
   assert.deepEqual(errors,[])
   console.log('PASS: departure, 9 viewports, 15 previews, 4 modes, touch, mouse, keyboard, route fidelity, live toggle')
  }finally{await b.close()}

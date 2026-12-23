@@ -57,9 +57,12 @@ const url=pathToFileURL(resolve(process.argv[2]||__dirname+'/routes.html')).href
     await tap(nav.nth(i))
     const count=[0,4,6,8,8,10][i]
     await check(i,count)
+    // The first pass is already interactive. Check the completed relief too.
+    await p.waitForSelector('figure[aria-busy="false"]')
+    await check(i,count)
     const coords=await p.evaluate(({i,count})=>{
      const {left,top,scale}=document.querySelector('#sheet').frame
-     return Atlas.survey(i-1,{mode:0,size:count,bosses:[count],variant:0,bridge15:i===1}).zones.slice(1,count+1)
+     return Atlas.plan(i-1,{mode:0,size:count,bosses:[count],variant:0,bridge15:i===1}).zones.slice(1,count+1)
       .map(q=>[(q.x/200-left)*1600/scale,(q.z/180-top)*1440/scale])
     },{i,count})
     for(const [j,[x,y]] of coords.entries())await point(x,y,j)
@@ -77,6 +80,8 @@ const url=pathToFileURL(resolve(process.argv[2]||__dirname+'/routes.html')).href
     await p.selectOption('#trip',{index:0})
    }
    await tap(nav.nth(6))
+   await p.waitForTimeout(200)
+   assert.equal(await p.getAttribute('figure','aria-busy'),'false')
    await check(6,6)
    await p.fill('#passage','W9-0-ranger-0-2145-2-0-1-1')
    assert.equal(await p.getAttribute('#passage','aria-invalid'),'true')

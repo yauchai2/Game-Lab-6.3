@@ -22,7 +22,8 @@ for(let n=1;n<=5;n++){
   '踏上雪嶺，走進背風處。把爐火帶上山，再穿過冰宮。',
   '沿著懸空石橋逐島登高，敲響晨鐘，送完最後一封家書。'
  ]
- let region=0,bitmap=null,selected=-1,targets=[],s=null
+ const pages=new Map()
+ let region=0,bitmap=null,selected=-1,targets=[],s=null,paper=null
  function button(parent,label,click){
   const b=document.createElement('button')
   b.type='button';b.textContent=label;b.onclick=click;parent.append(b);return b
@@ -43,6 +44,7 @@ for(let n=1;n<=5;n++){
    return
   }
   if(region){
+   fig.setAttribute('aria-busy',String(!paper.ready))
    Cartographer.map(sheet,s,bitmap,{cropped:true,cleared:-1,selected:selected<0?-1:selected+1})
    const {left,top,scale}=Cartographer.focus(sheet,s)
    targets=s.zones.slice(1).map(v=>({x:(v.x/Atlas.W-left)*sheet.width/scale,y:(v.z/Atlas.D-top)*sheet.height/scale}))
@@ -64,6 +66,7 @@ for(let n=1;n<=5;n++){
  }
  function load(n){
   region=n
+  if(!n||n===sea){paper=null;PaperRoute.cancel()}
   buttons.replaceChildren()
   buttons.className=''
   document.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-pressed',String(n===i)))
@@ -95,9 +98,13 @@ for(let n=1;n<=5;n++){
   }else{
    const c=n-1,m=trip.selectedIndex,size=m===2?12:m===1?4:main[c]
    const route={mode:m,size,bosses:bosses[size],variant:bend.selectedIndex,bridge15:!c&&size===4}
-   const land=Atlas.survey(c,route),dressing=Islands.build(land)
-   s={...land,zones:land.zones.slice(0,size+1)}
-   bitmap=Cartographer.base(s,dressing,'travel',8)
+   const key=[c,size,route.variant].join('.')
+   const page=pages.get(key)||PaperRoute.open(c,route,8)
+   pages.delete(key);pages.set(key,page)
+   if(pages.size>3)pages.delete(pages.keys().next().value)
+   paper=page;s=page.mini;bitmap=page.bg
+   PaperRoute.fill(page,{visible:()=>region===n&&s===page.mini,draw,
+    motion:!matchMedia('(prefers-reduced-motion: reduce)').matches})
    find('#number').textContent='第 '+n+' 章　／　'+size+' 個戰區'
    find('#summary').textContent=m===0?descriptions[c]:m===1?'四區短途。從營地出發，擊破第四區的守衛。':'十二區遠征。每逢第四區迎戰首領，途中沿用同一個背包。'
    if(size>6)buttons.className='grid'
@@ -107,6 +114,7 @@ for(let n=1;n<=5;n++){
   }
   sheet.ariaLabel=titles[n]+'平面圖'
   fig.dataset.view=n
+  fig.setAttribute('aria-busy','false')
   focus(-1)
  }
  titles.forEach((name,i)=>button(tab,name,()=>load(i)))

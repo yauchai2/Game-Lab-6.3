@@ -5,6 +5,7 @@ const TownGuide=(()=>{
  let paper
  function show(box){
   ++chartRequest
+  PaperRoute.cancel()
   box.classList.remove('unfoldChart')
   box.replaceChildren()
   const grid=node('div',box,null,'mapGrid walks18')

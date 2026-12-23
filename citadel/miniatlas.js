@@ -1,7 +1,7 @@
 'use strict'
 // The cartographer reads exactly the same heightfield as the physics and scenery.
 // All paths and icons use metre coordinates, including high-resolution exports.
-const Cartographer=(()=>{
+function mapPainter(Atlas,surface){
  const tones=[
   ['527d51','8fb954','d5dc7a','f0bc67','f8dba4','299a9d','53c4bd','347547','81a948','1c5548'],
   ['529f87','c5d870','ffe29a','edb26d','fff1b1','227ca2','66e0ce','207f61','74b546','1d5873'],
@@ -54,7 +54,7 @@ const Cartographer=(()=>{
  }
  function color(k){return [1,3,5].map(i=>parseInt(k.slice(i,i+2),16))}
  function relief(s,style='travel'){
-  const canvas=document.createElement('canvas');canvas.width=N;canvas.height=H
+  const canvas=surface(N,H)
   const c=canvas.getContext('2d'),frame=c.createImageData(N,H),src=frame.data
   const {land:l,stone,water,floor,ground,track,deck,pool}=s.samples
   const pal=tones[s.chapter].map(color),rng=Atlas.rng(1053+s.chapter),sky=s.chapter===4
@@ -220,13 +220,43 @@ const Cartographer=(()=>{
   c.restore()
  }
 
+ // Draw an instant first coat directly from the surveyed paths. The same
+ // bridge ends and labels stay under the cursor as the relief fills in.
+ function wash(c,s){
+  const pal=tones[s.chapter],ocean=s.book.sea||s.book.abyss
+  const fill=c.createLinearGradient(0,0,W,D)
+  fill.addColorStop(0,ocean?pal[5]:pal[0])
+  fill.addColorStop(1,ocean?pal[6]:pal[7])
+  c.fillStyle=fill;c.fillRect(0,0,W,D)
+  const rand=Atlas.rng(s.book.seed)
+  for(let i=0;i<220;i++){
+   const x=rand()*W,y=rand()*D
+   circle(c,x,y,2+rand()*11,i%2?'#ffffeb0a':'#002f6311')
+  }
+  for(const river of s.streams)brush(c,river.line,pal[5],river.radius*2)
+  for(const [x,z,r] of s.book.pools)circle(c,x,z,r,pal[6])
+  for(let j=0;j<2;j++){
+   const color=j?pal[1]:pal[9],edge=j?0:1.1
+   for(const path of s.routes)brush(c,path.line,color,(path.width+edge)*2)
+   for(const a of s.zones)circle(c,a.x,a.z,a.r+edge,color)
+   for(const a of s.shrines)circle(c,a.x,a.z,a.r+edge,color)
+  }
+  for(const a of s.zones){
+   circle(c,a.x-.7,a.z-.7,a.r*.87,pal[2]+'73')
+   if(a.boss)circle(c,a.x,a.z,a.r*.61,pal[3]+'a6')
+  }
+ }
  function base(s,d,style='travel',res=6){
-  const canvas=document.createElement('canvas');canvas.width=res*W;canvas.height=res*D
+  const canvas=surface(res*W,res*D)
   const c=canvas.getContext('2d')
-  c.scale(res,res);c.drawImage(relief(s,style),0,0,W,D)
-  if(style==='travel')woods(c,s,d)
+  c.scale(res,res)
+  if(style==='draft')wash(c,s)
+  else{
+   c.drawImage(relief(s,style),0,0,W,D)
+   if(style==='travel')woods(c,s,d)
+  }
   for(const p of s.routes){
-   if(style==='travel'){
+   if(style==='travel'||style==='draft'){
     brush(c,p.line,'#77442342',p.side?1.92:3.52)
     brush(c,p.line,p.side?'#f6cd8c':'#ffe7ad',p.side?1.35:2.63)
    }else brush(c,p.line,'#fffcce80',p.side?.42:.74)
@@ -349,5 +379,8 @@ const Cartographer=(()=>{
   return target.frame
  }
  return {tones,base,details,map,focus,word,brush,star,lozenge,circle,shrine}
-})()
+}
+const Cartographer=mapPainter(Atlas,(w,h)=>{
+ const c=document.createElement('canvas');c.width=w;c.height=h;return c
+})
 

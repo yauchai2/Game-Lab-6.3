@@ -5,7 +5,7 @@
  * records: [centre X,centre Z, radius, floor Y, name], then independent
  * via points, side circuits, water lines and authored bridge spans.
  */
-const Atlas=(()=>{
+function surveyTable(){
  const chapters=[
   {id:'brook',name:'花溪遺跡',mark:'城門',land:'溪流與古樹',boss:['赤焰守衛','潮晶領主','炎冠魔王'],seed:2846,
    zones:[
@@ -124,7 +124,7 @@ const Atlas=(()=>{
   const hill=(1-river)*spread*(2.21+noise(x*.27,z*.27)*1.8+noise(x,z)*.4+d*.052)
   return {ground:s.book.sea?lerp(h,-1.48,spread):h+hill+current*.37,water:bank,waveY:tide}
  }
- function survey(chapter=0,route=null){
+ function plan(chapter=0,route=null){
   let book=chapters[chapter]
   if(route){
    // Keep distant scenery as a backdrop, but omit inactive connecting roads.
@@ -184,6 +184,10 @@ const Atlas=(()=>{
   }
   book.via.forEach((nodes,j)=>road(j,j+1,j===0?5.2:j%3===0?5.8:5.05,nodes))
   for(const [a,b,r,...via] of book.loops)road(a,b,r,via,true)
+  return {chapter,book,zones,streams,routes,bridges,shrines,chests,packs,steps}
+ }
+ function survey(chapter=0,route=null){
+  const {book,zones,streams,routes,bridges,shrines,chests,packs,steps}=plan(chapter,route)
   const grid=v=>new Float32Array(len).fill(v)
   const land=grid(99),track=grid(99),water=grid(99),ground=grid(0),floor=grid(0),pool=grid(99),waveY=grid(-1),deck=grid(-99),stone=grid(99)
   const vgroup=new Int16Array(len).fill(-1)
@@ -360,6 +364,7 @@ const Atlas=(()=>{
   const samples={land,field,water,track,stone,deck,pool,floor,ground,waveY,claim}
   return {chapter,book,zones,streams,routes,bridges,shrines,chests,packs,steps,samples,height,space,lookup,closest,snap,can}
  }
- return {chapters,survey,margin,noise,rng,smooth,clamp,lerp,spline,along,W,D,Q,N,H,index,sample}
-})()
+ return {chapters,plan,survey,margin,noise,rng,smooth,clamp,lerp,spline,along,W,D,Q,N,H,index,sample}
+}
+const Atlas=surveyTable()
 if(typeof module!=='undefined'&&module.exports)module.exports=Atlas

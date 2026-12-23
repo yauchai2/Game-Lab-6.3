@@ -80,6 +80,7 @@ function openModal(which){
  if(modal==='guide'&&which==='viewer')backTo='guide'
  Pairing.release();modal=which;freeHand();touchId=null;resetChoice();restarting=false;plannerGhost=null
  if(which==='atlas')chartStart()
+ else PaperRoute.cancel()
  if(which==='stats'){detailTab=ended()?2:0;historyIndex=-1}
  if(which==='viewer'){choose(view.id);stopPlay(true)}
  $('toast').hidden=true

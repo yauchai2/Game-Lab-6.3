@@ -82,7 +82,7 @@ function markSide(p){
  }else sound('tap')
  chartMap()
 }
-function chartMap(){
+function chartMap(repaint=false){
  const target=$('journeyMap'),n=chart.chapter,active=n===journey.chapter
  const a=scrolls.get(n)
  if(!target||chart.stroll||chart.sail18||chart.ocean18||!a)return
@@ -104,6 +104,7 @@ function chartMap(){
  Cartographer.map(target,mini,a.bg,options)
  // Frame the playable route and keep the inverse transform for both input paths.
  Cartographer.focus(target,mini,atHome()?null:player)
+ if(repaint===true)return
  const focus=$('chartFocus')
  focus.replaceChildren()
  target.ariaLabel=mini.book.name+'旅圖。點選數字查看目的地，點選支路地標設置指引'
@@ -150,7 +151,7 @@ function foldChart(open){
 function renderChart(){
  const box=$('atlas'),n=chart.chapter,active=n===journey.chapter,map=Atlas.chapters[n]
  if(atHome()&&chart.stroll)return TownGuide.show(box)
- const other=null,route=chartRoute(n),routeKey=JSON.stringify(route)
+ const route=chartRoute(n),plan=terrainRoute(n,route),routeKey=JSON.stringify(plan)
  if(scrolls.get(n)?.key!==routeKey)scrolls.delete(n)
  box.replaceChildren()
  const grid=node('div',box,null,'mapGrid')
@@ -249,18 +250,14 @@ function renderChart(){
  foldChart(!!chart.expanded)
  if(Longway.active())more.textContent=chart.ocean18?'本島':'航線'
  const serial=++chartRequest
- if(sea){SailingChart.show(view);return}
- if(scrolls.has(n))chartMap()
- else{
-  const l=node('span',figure,'展開旅圖…')
-  setTimeout(()=>{
-   if(serial!==chartRequest||modal!=='atlas')return
-   const region=active&&terrain.routeKey===routeKey?terrain:Atlas.survey(n,route)
-   const {zones,routes,shrines,book,chapter}=region
-   const bg=Cartographer.base(region,region===terrain?island:Islands.build(region),'travel',6)
-   scrolls.set(n,{bg,key:routeKey,mini:{zones:zones.slice(0,route.size+1),routes,shrines,book,chapter}})
-   l.hidden=true;chartMap()
-  },20)
+ if(sea){PaperRoute.cancel();SailingChart.show(view);return}
+ if(!scrolls.has(n)){
+  const page=PaperRoute.open(n,plan,6)
+  page.key=routeKey;scrolls.set(n,page)
  }
+ const page=scrolls.get(n)
+ chartMap()
+ PaperRoute.fill(page,{visible:()=>serial===chartRequest&&modal==='atlas'&&view.isConnected,
+  motion:prefs.motion,draw:()=>chartMap(true)})
 }
 
