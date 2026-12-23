@@ -170,7 +170,7 @@ function createStage(THREE,canvas,options={}){
  const grass=satin(0x498824,0x8ebf20,0xc2e836,.03,.11)
  const branch=satin(0x345717,0x6b9823,0xabd92c)
  const gold=satin(0xd76802,0xffb51c,0xffea68,.25,.23)
- let width=0,height=0,W=1280,H=720,ratio=16/9,portrait=0,offX=0,offY=0
+ let width=0,height=0,footer=0,W=1280,H=720,ratio=16/9,portrait=0,offX=0,offY=0
  const keysW=new Float32Array(37),keysT=new Float32Array(37),poseKey=new Float32Array(37)
  const blend=(a,b)=>mix(a,b,portrait)
  const X=(a,b)=>offX+blend(a,b),Y=(a,b)=>offY+blend(a,b)
@@ -213,9 +213,14 @@ function createStage(THREE,canvas,options={}){
   return mesh(parent,g,m)
  }
  lettering(title,shapes.letters)
- function setType(){
+ function setType(corner){
   const ox=offX+blend(642,362),oy=blend(116,191)+offY*.48
-  size(point(title,ox,oy,0),blend(.368,.297),blend(.35,.277),.38)
+  const sx=blend(.368,.297),sy=blend(.35,.277)
+  // The top and right edges of D are at 67 and 1015 in the title mesh.
+  // Ease the mark in and down only when it would meet the sound button.
+  const pad=corner?max(0,min(ox+1015*sx-W*corner.x,H*corner.y-oy-67*sy)):0
+  const scale=1-pad/(1015*sx)
+  size(point(title,ox,oy+pad+(1-scale)*67*sy,0),sx*scale,sy*scale,.38)
   wordmark.position.z=-246
  }
  const skyMat=paint(`uniform float vertical;
@@ -536,13 +541,29 @@ function createStage(THREE,canvas,options={}){
  }
  const steps0=[0,15,26,37,47,58,68,78.6,89.1,100.6,114.2,125.8,138.9,151.8,164,178.6,192]
  const steps1=[0,16.6,29,41.7,54,66,78,92,106,122,137.8,151,165,178.7,192]
+ // The wide and tall clips contain sixteen and fourteen steps respectively.
+ // Preserve the planted foot across a resize, then settle into the new
+ // cadence over the next stride. A full left/right pair repeats every 2.
+ let cadence=null,offset=0,switched=0
+ function gait(f){
+  const next=portrait>.55?steps1:steps0
+  const raw=phase(next,f)
+  let drift=offset*(1-ease(0,1.4,now-switched))
+  if(cadence&&next!==cadence&&!options.reduced){
+   const gap=phase(cadence,f)+drift-raw
+   offset=drift=gap-2*Math.round(gap*.5)
+   switched=now
+  }
+  cadence=next
+  return raw+drift+(raw+drift<0?2:0)
+ }
  // One physical boot moves through support, lift, recovery and extension.
  const ankleX=[23,22,14,1,-17,-43,-65,-84,-105,-119,-130,-125,-106,-94,-74,-46,-19,1,13,22,23]
  const ankleY=[154,157,161,167,175,186,187,173,154,137,127,127,130,135,143,146,144,145,149,152,154]
  const bootAngle=[-.87,-.78,-.55,-.24,-.11,-.01,.34,.96,1.63,2.02,2.1,2.1,2.03,1.8,1.39,.75,.18,-.25,-.63,-.82,-.87]
  function locomotion(f,time,K,effort,follow){
   const sk=chaser.scale.x,x0=chaser.position.x,y0=chaser.position.y
-  const clock=portrait>.55?phase(steps1,f):phase(steps0,f)
+  const clock=gait(f)
   const sweep=sin(clock*PI),rise=cos(clock*TAU)
   pose(chest,-43+3*rise,86,10,.149+.043*sweep+.06*effort-.095*portrait)
   const headAngle=K[2]/1000-.037*ease(82,168,beat(637-cueW(f,2),814-cueT(f,2)))
@@ -887,20 +908,27 @@ function createStage(THREE,canvas,options={}){
 
  const input={x:-320,y:-320,on:false,kick:-10,excited:-10,hover:0,look:0}
  let now=0
- function resize(w,h,dpr=1){
-  if(width===w&&height===h&&renderer.getPixelRatio()===dpr)return
-  width=w;height=h;ratio=w/h
+ function resize(w,h,dpr=1,reserve=0,corner=null){
+  if(width===w&&height===h&&footer===reserve&&renderer.getPixelRatio()===dpr)return setType(corner)
+  width=w;height=h;ratio=w/h;footer=reserve
   portrait=clamp((1280-720*ratio)/(560*(ratio+1)))
   W=max(1280-560*portrait,(720+560*portrait)*ratio)
   H=W/ratio
-  offX=(W-(1280-560*portrait))*.5
   offY=(H-(720+560*portrait))*.56-(options.play?blend(39,0):0)
+  // The lowest boot in each camera gate must clear the actual button,
+  // including any bottom safe area. Leave the unadorned shot unchanged.
+  if(footer>0){
+   const lowest=offY+blend(668,1005)
+   H=max(H,lowest/(1-min(.42,footer/h)))
+   W=H*ratio
+  }
+  offX=(W-(1280-560*portrait))*.5
   camera.right=W;camera.bottom=-H;camera.updateProjectionMatrix()
   renderer.setPixelRatio(dpr)
   renderer.setSize(w,h,false)
   size(point(sky,W*.5,H*.5,-1293),W+3,H+3,1)
   skyMat.uniforms.vertical.value=portrait;turfMat.uniforms.tilt.value=portrait
-  setType()
+  setType(corner)
  }
  // A boot, leaf, or the tip of the map can move well outside the body.
  // Use samples of the last rendered pose near the silhouette. No GPU
@@ -983,7 +1011,7 @@ function createStage(THREE,canvas,options={}){
    if(options.release)renderer.forceContextLoss?.()
   }
  }
- return {draw,resize,dispose,hit,jump,reset(){input.kick=input.excited=-10;input.on=false;input.look=input.hover=0},blur(){input.on=false},
+ return {draw,resize,dispose,hit,jump,reset(){cadence=null;offset=0;input.kick=input.excited=-10;input.on=false;input.look=input.hover=0},blur(){input.on=false},
   get stars(){return [[chaser.position.x/W,chaser.position.y/H],[jelly.position.x/W,(jelly.position.y-56)/H]]},
   get stats(){return {...renderer.info.render,...renderer.info.memory}}}
 }
@@ -1001,11 +1029,15 @@ function mountCover(canvas,settings={}){
  function resize(){
   if(!live||paused)return
   const box=canvas.getBoundingClientRect()
+  if(press&&(width!==box.width||height!==box.height))reset()
   width=box.width;height=box.height
   if(width<1||height<1)return
   const quality=opt.light?2.23e6:4.46e6
   const dpr=min(max(devicePixelRatio||1,1.25),2.75,Math.sqrt(quality/(width*height)))*dim
-  stage.resize(width,height,dpr)
+  const top=settings.action?.getBoundingClientRect().top
+  const sound=settings.volume?.getBoundingClientRect()
+  const corner=sound?{x:(sound.left-box.left-7)/width,y:(sound.bottom-box.top+7)/height}:null
+  stage.resize(width,height,dpr,top==null?0:box.bottom-top+8,corner)
   stage.draw(tick,tick,0)
  }
  function queue(){
@@ -1072,7 +1104,8 @@ function mountCover(canvas,settings={}){
   if(e.pointerType!=='touch'&&!opt.reduced)hit(e)
  }
  function down(e){
-  if(!live||paused||e.button!==0||!e.isPrimary||e.ctrlKey)return
+  if(press||!e.isPrimary)return reset()
+  if(!live||paused||e.button!==0||e.ctrlKey)return
   press={x:e.clientX,y:e.clientY,id:e.pointerId,who:hit(e)}
   canvas.setPointerCapture?.(e.pointerId)
  }
@@ -1105,6 +1138,8 @@ function mountCover(canvas,settings={}){
  try{
   resize()
   observer.observe(canvas)
+  if(settings.action)observer.observe(settings.action)
+  if(settings.volume)observer.observe(settings.volume)
   on(canvas,'pointerdown',down);on(canvas,'pointermove',move);on(canvas,'pointerup',up)
   on(canvas,'pointercancel',reset)
   on(canvas,'pointerleave',()=>{if(!press)reset()})

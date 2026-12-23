@@ -75,6 +75,21 @@ async function test(){
      }
      log.push({moving,error,draws:scene.stats.calls,gl:gl.getError()})
     }
+    // A 1 px resize crosses between two different step counts. Compare
+    // just the boots at the moment where a hard switch would swap feet.
+    function feet(w){
+     scene.resize(w,1000)
+     scene.draw(3.25,3.25)
+     const pixels=new Uint8Array(340*220*4)
+     gl.readPixels(110,70,340,220,gl.RGBA,gl.UNSIGNED_BYTE,pixels)
+     return pixels
+    }
+    const wide=feet(946),tall=feet(945)
+    let changed=0
+    for(let i=0;i<wide.length;i+=4){
+     if(Math.abs(wide[i]-tall[i])>40)changed++
+    }
+    if(changed>1200)throw Error('Cover stride discontinuity '+changed)
    }finally{scene.dispose()}
    return log
   })
@@ -88,6 +103,29 @@ async function test(){
   await tap(812,528)
   assert.deepEqual(await p.evaluate(()=>titleProbe.clicks),['slime'])
   assert(await p.evaluate(()=>farbound.waiting&&!farbound.context))
+  // The first finger can stay still throughout a pinch. It must not
+  // release as a tap on the background and accidentally start the game.
+  await p.mouse.move(160,120)
+  await p.mouse.down()
+  await p.locator(canvas).dispatchEvent('pointerdown',{isPrimary:false,pointerId:11,pointerType:'touch'})
+  await p.mouse.up()
+  assert(await p.evaluate(()=>farbound.waiting))
+  await p.mouse.down()
+  await p.setViewportSize({width:568,height:320})
+  await p.waitForFunction(()=>document.querySelector('.chase').getBoundingClientRect().width===568)
+  await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+  await p.mouse.up()
+  assert(await p.evaluate(()=>farbound.waiting))
+  const clear=await p.evaluate(()=>{
+   const box=document.getElementById('venture').getBoundingClientRect()
+   const c=document.querySelector('.chase').getBoundingClientRect()
+   // In this wide pose the boots reach about 205 units below a helmet
+   // at y=418. Include the whole stride, not just the paused frame.
+   const helmet=c.height*titleProbe.cover.stars[0][1]
+   return box.bottom<=c.bottom&&box.top>c.top+helmet*(1+205/418)+4
+  })
+  assert(clear)
+  await p.setViewportSize({width:1280,height:720})
   await p.emulateMedia({reducedMotion:'no-preference'})
   await p.waitForFunction(()=>titleProbe.frames>5)
   await p.mouse.move(484,471)
@@ -100,6 +138,7 @@ async function test(){
   assert.deepEqual(await p.evaluate(()=>titleProbe.clicks),['slime','knight'])
   await p.setViewportSize({width:390,height:844})
   await p.waitForFunction(()=>document.querySelector('.chase').height>document.querySelector('.chase').width)
+  assert.equal(await p.locator('#venture span').textContent(),touch?'Tap to Start':'Click to Start')
   await p.waitForTimeout(930)
   await p.keyboard.press('KeyF')
   assert.deepEqual(await p.evaluate(()=>titleProbe.clicks),['slime','knight','slime'])

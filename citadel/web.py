@@ -135,7 +135,8 @@ def write_site(dest, channel="play"):
         if adapter not in page:
             raise ValueError('Missing beta storage adapter')
     (dest/'index.html').write_text(page)
-    print(f'v{release} initial bytes (before HTTP compression)',len(page.encode())+len(game.encode())+sum(v[1] for v in blocks.values()))
+    print(f'v{release} cover HTML and poster bytes (before HTTP compression)',len(page.encode())+(web/'slime.jpg').stat().st_size)
+    print('city script and data bytes',len(game.encode())+sum(v[1] for v in blocks.values()))
     print('total',sum(p.stat().st_size for p in dest.rglob('*') if p.is_file()))
 
 if __name__=='__main__':

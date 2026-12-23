@@ -79,6 +79,7 @@
    }catch(e){
     if(attempt||controller.signal.aborted)throw e
     received(id,0)
+    await new Promise(resolve=>setTimeout(resolve,180))
    }
   }
  }
@@ -152,7 +153,14 @@
   code.rel='preload';code.as='script';code.href=release.url
   document.head.append(code)
   window.travelModels={}
-  await Promise.all(Object.entries(release.blocks).map(open))
+  // Leave room for the city script and movie on connections with only
+  // a few slots. Start larger packs first and let each slot pull again
+  // after its buffer has been decoded.
+  const packs=Object.entries(release.blocks).sort((a,b)=>b[1][1]-a[1][1])
+  async function loadPacks(){
+   while(!done&&packs.length)await open(packs.shift())
+  }
+  await Promise.all([loadPacks(),loadPacks(),loadPacks()])
   if(done)return
   meter(96)
   // A failed preload can be cached. Retry only a transport error, never
@@ -167,7 +175,7 @@
     script.remove()
     if(retry)return fail('未能讀取遊戲，請稍後再試。')
     code.remove()
-    startCity(true)
+    setTimeout(()=>startCity(true),180)
    }
    document.body.appendChild(script)
   }

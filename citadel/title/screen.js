@@ -60,7 +60,7 @@ window.farbound=(()=>{
  }
  function layout(){
   const w=root.clientWidth,h=root.clientHeight,p=w/h<.93
-  const tap=p||matchMedia('(pointer:coarse)').matches
+  const tap=matchMedia('(pointer:coarse)').matches
   mobile.textContent=zh?(tap?'輕觸出發':'點擊出發'):(tap?'Tap to Start':'Click to Start')
   start.setAttribute('aria-label',mobile.textContent)
   if(coverCanvas)return
@@ -181,7 +181,7 @@ window.farbound=(()=>{
    coverCanvas.dataset.brand='FARBOUND'
    delete logo.dataset.brand
    root.classList.add('wind')
-   cover=window.WindChase.mountCover(coverCanvas,{motion,reaction:react,
+   cover=window.WindChase.mountCover(coverCanvas,{motion,action:start,volume,reaction:react,
     empty:()=>start.click(),fallback:classic})
    layout()
   }catch{classic()}

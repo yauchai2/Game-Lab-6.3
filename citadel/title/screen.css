@@ -42,10 +42,11 @@
 }
 #farbound.wind #volume svg{display:block;width:64%;height:64%}
 #farbound.wind #venture{
- left:50%;translate:-50% 0;bottom:max(3.9vh,calc(7px + env(safe-area-inset-bottom)));
+ left:50%;translate:-50% 0;
+ bottom:max(clamp(3.9vh,14.5vh - 8.1vw,9.1vh),calc(9px + env(safe-area-inset-bottom)));
  display:flex;align-items:center;justify-content:center;
- height:clamp(36px,6.55vh,70px);padding:0 1.24em;
- font-size:clamp(16px,2.84vh,32px);white-space:nowrap
+ height:clamp(36px,max(min(44px,10vh),min(13vw,6.55vh)),70px);padding:0 1.24em;
+ font-size:clamp(16px,max(min(18px,4.5vh),min(5.1vw,2.84vh)),32px);white-space:nowrap
 }
 #farbound.wind #venture span{
  position:static;display:flex;gap:.55em;align-items:center;font-weight:900;
@@ -58,13 +59,6 @@
 }
 @media(hover:hover){
  #farbound.wind #venture:hover span:after{transform:translateX(.11em)}
-}
-@media(max-aspect-ratio:1/1){
- #farbound.wind #venture{
-  font-size:clamp(18px,min(5.1vw,2.83vh),30px);
-  height:clamp(44px,min(13vw,6.5vh),64px);
-  bottom:max(9.1vh,calc(14px + env(safe-area-inset-bottom)))
- }
 }
 @media(prefers-reduced-motion:reduce){
  #farbound.wind button:hover,#farbound.wind button:active,#farbound.wind #venture:hover span:after{transform:none}

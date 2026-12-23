@@ -19,14 +19,25 @@ const size=mobile?{width:390,height:844}:{width:1280,height:720}
    if(r.status()>=400||q.origin!==new URL(url).origin)errors.push([q.pathname,r.status()])
    reqs.push(q.pathname)
   })
-  let attempts=0
+  let attempts=0,active=0,peak=0
   const art=inject==='art',city=inject==='script'||inject==='script-offline'
   const offline=['offline','script-offline'].includes(inject)
   const layer=mobile?'title_front.':'title_hunt.'
   const asset=art?'**/assets/'+layer+'*':city?/\/assets\/city\.[\da-f]+\.js/:'**/assets/motion.*.bin'
-  if(inject){
+  if(inject)assert(['localhost','127.0.0.1'].includes(new URL(url).hostname))
+  if(inject==='busy'){
+   await p.route('**/assets/*.bin',async r=>{
+    if(active>=3)return r.fulfill({status:503,body:'busy'})
+    attempts++
+    peak=Math.max(peak,++active)
+    try{
+     const response=await r.fetch()
+     await new Promise(ok=>setTimeout(ok,160))
+     await r.fulfill({response})
+    }finally{active--}
+   })
+  }else if(inject){
    assert(art||city||['once','offline','corrupt','partial'].includes(inject))
-   assert(['localhost','127.0.0.1'].includes(new URL(url).hostname))
    await p.route(asset,async r=>{
     attempts++
     if(offline||attempts===1&&(inject==='once'||art||city))return r.abort()
@@ -68,7 +79,9 @@ const size=mobile?{width:390,height:844}:{width:1280,height:720}
    }
    await p.waitForFunction('typeof initialized!=="undefined"&&initialized&&hero&&world3D.frame>1&&!document.getElementById("arrival")||!!document.querySelector("#arrival.lost")',null,{timeout:55000})
    assert.equal(await p.locator('#arrival.lost').count(),0,await p.locator('#arrivalCue').allTextContents())
-   if(inject)assert.equal(attempts,2,'retry only the interrupted pack once')
+   if(inject==='busy'){
+    assert(peak>=2&&peak<=3&&attempts>=4,'load data in small parallel groups')
+   }else if(inject)assert.equal(attempts,2,'retry only the interrupted pack once')
    const time=Math.round(await p.evaluate(()=>performance.now()))
    await p.waitForTimeout(630)
    await pic('home')
