@@ -1,8 +1,10 @@
 """Optional typography rebuild. Pass ChironGoRoundTC[wght].ttf and Nunito[wght].ttf from Google Fonts
 and optionally @phosphor-icons/core (2.1.1) package directory. Requires fonttools + brotli.
-There is no font service, tracker or remote dependency at runtime.
+Sources: google/fonts at ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9, ofl/{chirongoroundtc,nunito}.
+Run with --check and no TTFs to validate the embedded Latin, Han and guest fonts.
+Uses the same Node label compiler as the portable build. No font service at runtime.
 """
-import base64,sys,re
+import base64,sys,re,subprocess
 from pathlib import Path
 from io import BytesIO
 from fontTools import subset
@@ -11,21 +13,39 @@ from fontTools.varLib.instancer import instantiateVariableFont
 
 base=Path(__file__).resolve().parents[1]
 vendor=base/'vendor'
-han,latin=map(Path,sys.argv[1:3])
-icons=Path(sys.argv[3]) if len(sys.argv)>3 else None
 chars=set(chr(i) for i in range(32,127))
 for folder in (base,base/'common',base/'guide',base/'web',base/'title'):
     for f in folder.iterdir():
-        if f.suffix in ('.js','.html','.cjs','.css') and f.stat().st_size<2000000:
+        if f.suffix in ('.js','.html','.css') and f.stat().st_size<2000000:
             chars.update(f.read_text())
 chars.update((base.parent/'items.js').read_text())
 chars.update('FARBOUND國風渡城冒險設定調音樂音效環境傷害數字減少動態遊戲指南更多返回')
+guest=set(subprocess.check_output(['node',str(base/'web'/'crew.cjs'),'--alphabet'],text=True))
+chars.update(guest)
+def verify(name,alphabet,raw):
+    cmap=TTFont(BytesIO(raw)).getBestCmap()
+    required={ord(c) for c in alphabet if c.isalnum()}
+    missing=sorted(required.difference(cmap))
+    if missing:
+        raise SystemExit(name+' missing '+''.join(map(chr,missing)))
+    print(name,len(required),'letters/digits,',len(raw),'bytes')
+
+if sys.argv[1:]==['--check']:
+    latin,han=re.findall(r"font/woff2;base64,([^']+)",(vendor/'interface.css').read_text())
+    verify('Latin',(chr(i) for i in range(32,127)),base64.b64decode(latin))
+    verify('Han',(c for c in chars if ord(c)>126),base64.b64decode(han))
+    verify('Guest',guest,(vendor/'guest-type.woff2').read_bytes())
+    sys.exit(0)
+
+han,latin=map(Path,sys.argv[1:3])
+icons=Path(sys.argv[3]) if len(sys.argv)>3 else None
 encode=lambda b:base64.b64encode(b).decode('ascii')
 css=['/* Nunito and Chiron GoRound TC, SIL OFL 1.1. Phosphor Icons 2.1.1, MIT. See vendor licenses. */']
 # Use the same pair for DOM and canvas, with Latin numbers in both languages.
 for tt,points,coverage,weight in [
     (latin,range(32,127),'U+0020-007E',900),
-    (han,[ord(c) for c in chars if ord(c)>126],'U+007F-10FFFF',900)
+    (han,sorted(ord(c) for c in chars if ord(c)>126),'U+007F-10FFFF',900),
+    (han,sorted(map(ord,guest)),None,900)
 ]:
     font=TTFont(tt,recalcTimestamp=False)
     opt=subset.Options()
@@ -38,8 +58,10 @@ for tt,points,coverage,weight in [
     font.flavor='woff2'
     buf=BytesIO()
     font.save(buf)
-    missing=[chr(i) for i in points if chr(i).isalnum() and i not in font.getBestCmap()]
-    if missing:print('Missing',missing[:30])
+    verify(coverage or 'Guest',map(chr,points),buf.getvalue())
+    if coverage is None:
+        (vendor/'guest-type.woff2').write_bytes(buf.getvalue())
+        continue
     css.append("@font-face{font-family:Travel;src:url('data:font/woff2;base64,"+encode(buf.getvalue())+
                "') format('woff2');font-display:swap;font-weight:400 "+str(weight)+";unicode-range:"+coverage+"}")
 css.append(':root{--type:Travel,sans-serif}body,button,input,textarea,select,option,kbd,code,pre,samp{font-family:var(--type)}')
@@ -70,5 +92,4 @@ for key,name in library.items():
     assert svg.exists(),svg
     css.append(".ink."+key+"{--glyph:url('data:image/svg+xml;base64,"+encode(svg.read_bytes())+"')}")
 (vendor/'interface.css').write_text('\n'.join(css)+'\n')
-print('Glyphs',len(font.getBestCmap()),'bytes',len(buf.getvalue()),'icons',len(library))
-
+print('Icons',len(library))

@@ -14,13 +14,22 @@ const code=["'use strict'",'const {db,guild,jobs}='+JSON.stringify({db:labels(db
  ...['web/receiver','borrow','ferry','pairing'].map(source),'receiveGuest()'].join('\n;\n')
 if(jobs.length!==5||Object.keys(db).length!==115||/<\/script|localStorage|sessionStorage|indexedDB/i.test(code))throw Error('Unexpected receiver input')
 new vm.Script(code)
+const template=read('web/receiver.html')
+const together=read('together.css')
+if(process.argv[2]==='--alphabet'){
+ // Names and prompts are local to this page. Only IDs and pixels arrive.
+ process.stdout.write([...new Set(code+together+template)].filter(c=>c.codePointAt(0)>126).sort().join(''))
+ process.exit(0)
+}
+const [notice,latin,han,rules]=read('vendor/interface.css').split('\n',4)
+const subset=fs.readFileSync(path.join(root,'vendor/guest-type.woff2')).toString('base64')
 const data={
  RELEASE:JSON.parse(read('package.json')).version,
  GAME:code,
- CSS:read('vendor/interface.css').split('\n',4).join('\n')+'\n'+read('together.css'),
+ CSS:[notice,latin,han.replace(/base64,[^']+/, 'base64,'+subset),rules,together].join('\n'),
  SLIME:fs.readFileSync(path.join(__dirname,'slime.jpg')).toString('base64')
 }
-const page=read('web/receiver.html').replace(/\{\{([A-Z]+)\}\}/g,(_,k)=>data[k])
+const page=template.replace(/\{\{([A-Z]+)\}\}/g,(_,k)=>data[k])
 if(/\{\{[A-Z]+\}\}|<script src=/i.test(page))throw Error('Incomplete join page')
 fs.writeFileSync(path.join(process.argv[2],'join.html'),page)
 console.log('Guest bytes',Buffer.byteLength(page))
