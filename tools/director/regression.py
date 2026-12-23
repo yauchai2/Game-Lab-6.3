@@ -49,7 +49,9 @@ def checks(args,env,url):
             if case in results:
                 continue
             start = time.monotonic()
-            with (args.output / (case+'.log')).open('w') as log:
+            log_path=args.output / (case+'.log')
+            log_path.parent.mkdir(parents=True,exist_ok=True)
+            with log_path.open('w') as log:
                 try:
                     status = subprocess.run(['node',case+'-check.cjs'],cwd=ROOT/'citadel',
                         env=dict(env,URL=url) if case in ('passage','practice','pursuit-bridge','pursuit-echo','pursuit-resume','pursuit-input') else env,stdout=log,stderr=subprocess.STDOUT,timeout=args.timeout).returncode
