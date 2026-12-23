@@ -6,8 +6,9 @@ const base=path.resolve(process.argv[2])
 const fs=require('node:fs')
 const server=require('node:http').createServer((req,res)=>{
  const u=new URL(req.url,'http://localhost')
- if(!/^\/(play|beta)\/(assets\/[\w.-]+)?$/.test(u.pathname))return res.writeHead(404).end()
- const file=path.join(base,u.pathname+(u.pathname.endsWith('/')?'index.html':''))
+ const entry=u.pathname.match(/^\/farbound\/(beta\/)?(assets\/[\w.-]+)?$/)
+ if(!entry)return res.writeHead(404).end()
+ const file=path.join(base,entry[1]?'beta':'play',entry[2]||'index.html')
  const type={js:'text/javascript',html:'text/html; charset=utf-8',png:'image/png',webp:'image/webp',jpg:'image/jpeg',mp4:'video/mp4',mp3:'audio/mpeg'}
  if(!fs.existsSync(file))return res.writeHead(404).end()
  res.writeHead(200,{'Content-Type':type[file.split('.').pop()]||'application/octet-stream'})
@@ -23,7 +24,7 @@ const server=require('node:http').createServer((req,res)=>{
   p.on('pageerror',e=>errors.push(e.message))
   let play,beta
   for(const [folder,slot,money,next] of [['play','',0,83],['beta','',0,52],['beta','.Rookie',0,39],['play','',83,83],['beta','',52,52],['beta','.Rookie',39,39]]){
-   await p.goto(origin+'/'+folder+'/'+(slot?'?slot=rookie':''))
+   await p.goto(origin+'/farbound/'+(folder==='beta'?'beta/':'')+(slot?'?slot=rookie':''))
    await p.click('#venture')
    console.log(folder,slot,next)
    await p.waitForFunction(()=>!document.querySelector('#arrival')&&initialized&&hero)
