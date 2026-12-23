@@ -8,10 +8,11 @@ async function main(){
  const wk=!!process.env.WK
  const browser=await(wk?pw.webkit.launch():pw.chromium.launch({channel:'chrome'}))
  try{
-  const p=await browser.newPage({acceptDownloads:true,reducedMotion:'reduce',viewport:wk?{width:320,height:568}:{width:1280,height:720}})
-  p.setDefaultTimeout(25000)
+  const context=await browser.newContext({acceptDownloads:true,reducedMotion:'reduce',viewport:wk?{width:320,height:568}:{width:1280,height:720}})
+  context.setDefaultTimeout(25000)
   const errors=[]
-  p.on('pageerror',e=>errors.push(e.message))
+  context.on('page',tab=>tab.on('pageerror',e=>errors.push(e.message)))
+  let p=await context.newPage()
   const ready=async()=>{
    if(await p.locator('#venture').count())await p.click('#venture')
    await p.waitForFunction(()=>typeof initialized!=='undefined'&&initialized&&!!hero&&!document.querySelector('#arrival')&&!modal&&atHome())
@@ -78,8 +79,28 @@ async function main(){
   await options();await pick(backup);await accept()
   const back=await check()
   assert.deepEqual(back,{...merged,wallet:start.wallet,amber:start.amber,warehouse:start.warehouse})
+  // A completed chapter and a delivered letter are independent. First
+  // check the disjoint partial records above, then all optional marks.
+  const countPost=()=>p.evaluate(()=>Postroad.masks.map((_,c)=>Postroad.record(c).count))
+  assert.deepEqual(await countPost(),[2,2,0,0,10])
+  const full=await p.evaluate(()=>{
+   const book=JSON.parse(makeArchive())
+   book.adventure.profile.post18=Postroad.masks.slice()
+   return JSON.stringify(book)
+  })
+  await options();await pick(full);await accept()
+  const complete=[2,5,7,7,10]
+  assert.deepEqual(await countPost(),complete,'all optional deliveries')
+  await options();await pick(basic);await accept()
+  const reopen=p.url()
+  await p.close()
+  p=await context.newPage()
+  await p.goto(reopen);await ready()
+  assert.deepEqual(await countPost(),complete,'complete record after loading pre-postal progress')
+  assert.deepEqual((await check()).durations18,merged.durations18)
+  assert(await p.evaluate(()=>Postroad.uniform()&&saveOK))
   assert.deepEqual(errors,[])
-  console.log('PASS',wk?'WebKit':'Chrome','archive download, cancel, merge, repeat, reload, old save and restore')
+  console.log('PASS',wk?'WebKit':'Chrome','archive download, cancel, merge, repeat, reload, old save, 14 merged and 31 restored postmarks after tab close')
  }finally{await browser.close()}
 }
 main().catch(error=>{console.error(error);process.exitCode=1})

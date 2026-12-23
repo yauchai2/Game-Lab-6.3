@@ -31,6 +31,17 @@ function hostFrame(){
  if(Object.keys(stageStats.sources||{}).some(k=>k.startsWith('同行')))s.helped=true
  return s
 }
+function readStamps(){
+ // profile.completed is a chapter bitset. Optional deliveries have their
+ // own per-chapter bitsets and need not be complete on a winning trip.
+ const rows=Postroad.masks.map((mask,index)=>{
+  const {total,count}=Postroad.record(index)
+  const marks=profile.post18?.[index]||0
+  if((marks&mask)!==marks||count!==marks.toString(2).replace(/0/g,'').length)throw Error('Postmark mismatch '+index)
+  return {marks,total,count}
+ })
+ return {chapters:profile.completed||0,rows,count:rows.reduce((n,r)=>n+r.count,0),total:rows.reduce((n,r)=>n+r.total,0)}
+}
 async function steer(p,bits){
  const keys=['a','d','w','s','j','Space','k']
  for(let i=0;i<keys.length;i++){
@@ -100,7 +111,7 @@ async function play(host,guest){
     if(n<5)assert.equal(frame.book,n)
     else assert(frame.delivery)
     won.push(frame.zone)
-    console.log('Clear',won.length,frame.zone,sec(),frame.cleared)
+    console.log('Clear',won.length,frame.zone,sec(),'chapterMask',frame.cleared,'stamps',(await host.evaluate(readStamps)).count)
     if(won.length===count)break
     assert.equal(frame.cleared,(1<<won.length)-1)
    }else assert(++losses<7,'too many retries')
@@ -118,9 +129,19 @@ async function play(host,guest){
  }
  assert.deepEqual(won,[4,6,8,8,10,12].slice(0,count))
  assert(painted>150&&helped.size>=won.length)
+ const travel=await host.evaluate(readStamps)
+ assert.equal(travel.chapters,(1<<Math.min(count,5))-1)
+ assert.equal(travel.total,31)
+ const seconds=sec()
  await guest.click('[data-pair=hangup]')
  await host.waitForFunction('!Ferry.online&&!Duet.mode')
- console.log('PASS',JSON.stringify({sec:sec(),won,losses,legs:seen.size,helped:helped.size,painted,frames:last}))
+ await host.reload({waitUntil:'domcontentloaded'})
+ await host.click('#venture')
+ await host.waitForFunction('typeof initialized!=="undefined"&&initialized&&!!hero&&!document.querySelector("#arrival")')
+ assert.deepEqual(await host.evaluate(readStamps),travel,'postmarks changed after reload')
+ assert.equal(await host.evaluate(()=>saveOK),true)
+ assert.deepEqual(errors,[])
+ console.log('PASS',JSON.stringify({sec:seconds,won,losses,legs:seen.size,helped:helped.size,painted,frames:last,travel}))
 }
 ;(async()=>{
  const a=await(process.env.WK?webkit():chrome())
