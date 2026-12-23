@@ -51,7 +51,10 @@ function validate(s){
    return Voyage.has(x,y,s.profile)&&!at(x,y,i,s.inventory)
   })))return false
  }else if(!s.inventory.every(i=>cells(i).every(([x,y])=>openCell(x,y)&&!at(x,y,i,s.inventory))))return false
+ const keeps=all.filter(i=>i.id[0]==='H')
+ if(keeps.length>1||keeps.some(i=>i.l!==1||s.profile&&!(s.profile.completed&1<<(+i.id[2]-1))))return false
  const draft=s.run
+ if(draft.postCount18!=null&&(!Number.isInteger(draft.postCount18)||draft.postCount18<0||draft.postCount18>Math.min(12,s.wave)))return false
  if(draft.rules15!=null&&draft.rules15!==1||draft.supply15!=null&&!['C02','C04'].includes(draft.supply15))return false
  if(draft.wish15!=null){
   const {wave,id,key,miss}=draft.wish15

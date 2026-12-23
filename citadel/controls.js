@@ -311,7 +311,7 @@ field.onwheel=e=>{
 const moveCodes=['KeyA','KeyD','KeyS','KeyW','ArrowLeft','ArrowUp','ArrowRight','ArrowDown']
 const attackCodes=['KeyR','KeyJ','KeyK','KeyL','KeyQ','KeyE','KeyF','Space']
 onkeydown=e=>{
- if(Pairing.key(e,true))return
+ if(Homecoming.key(e)||Pairing.key(e,true))return
  if(modal==='recover')return
  const code=e.code
  if(!initialized||e.isComposing||e.metaKey||e.ctrlKey||e.altKey)return
@@ -422,6 +422,7 @@ function gameTick(dt){
 function loop(now){
  const dt=Math.max(0,Math.min(.08,(now-last)/1000));last=now
  if(document.hidden){simulation.reset();requestAnimationFrame(loop);return}
+ if(Homecoming.active){simulation.reset();Homecoming.tick(dt);Ferry.paint(now);requestAnimationFrame(loop);return}
  if(document.querySelector("dialog.road9[open]")){FieldNotes.frame(now);requestAnimationFrame(loop);return}
  if(StarStudio.active){requestAnimationFrame(loop);return}
  TravelMenu.frame()

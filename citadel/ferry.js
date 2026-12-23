@@ -10,9 +10,9 @@ const Ferry=window.Ferry=(()=>{
  const view=document.createElement('canvas')
  view.width=1280;view.height=720
  let brush=null,session=null,song=null
- const effects=['coin','win','forge','alert','snap','impact-crystal','impact-edge','impact-string','impact-guard','impact-weight','hurt','dash','guard','stagger','crash','topple','lose','socket']
+ const effects=['coin','win','forge','alert','snap','impact-crystal','impact-edge','impact-string','impact-guard','impact-weight','hurt','dash','guard','stagger','crash','topple','lose','socket','gateBell','plip','keepsake']
  function cue(name){
-  if(!session?.host||!open(session)||modal)return
+  if(!session?.host||!open(session)||modal&&modal!=='homecoming')return
   const i=effects.indexOf(name)
   if(i===-1||now()-(session.effectAt||0)<65)return
   session.effectAt=now();send(session,['effect',i])
@@ -46,6 +46,7 @@ const Ferry=window.Ferry=(()=>{
   try{s.pipe.send(JSON.stringify(data))}catch{fail(s,'連線中斷')}
  }
  function snapshot(){
+  if(modal==='homecoming')return ['town']
   if(modal||lab||trial||StarStudio.active||document.querySelector('dialog[open]'))return ['pause']
   if(phase==='lose'||phase==='victory')return [phase]
   if(Duet.offering())return ['pick',offers,Duet.pick,Duet.agreed]
@@ -241,10 +242,10 @@ const Ferry=window.Ferry=(()=>{
  // buffer. Pause and menus keep the last public frame and a neutral caption.
  function paint(t){
   const s=session
-  if(!s?.host||!open(s)||s.encoding||t-s.frame<(s.lan?48:31)||modal||trial||lab||showingPanel()||StarStudio.active||ended()||document.querySelector('dialog[open]'))return
+  if(!s?.host||!open(s)||s.encoding||t-s.frame<(s.lan?48:31)||modal&&modal!=='homecoming'||trial||lab||showingPanel()||StarStudio.active||ended()||document.querySelector('dialog[open]'))return
   s.frame=t
   if(s.lan&&view.width!==960){view.width=960;view.height=540}
-  for(const id of ['mountains','field','meters'])brush.drawImage($(id),0,0,view.width,view.height)
+  for(const id of modal==='homecoming'?['mountains','field']:['mountains','field','meters'])brush.drawImage($(id),0,0,view.width,view.height)
   if(s.lan&&s.pipe.bufferedAmount<65536){
    s.encoding=true
    view.toBlob(blob=>{

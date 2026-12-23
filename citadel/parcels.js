@@ -152,6 +152,31 @@ const Parcels=(()=>{
    for(const m of pools.values())m.count=0
    if(!state.hero||modal==='viewer'||trial||lab||typeof Postroad==='undefined')return
    const motion=state.motion!==false,t=motion?state.time:0
+   if(state.homecoming){
+    const {t,short}=state.homecoming
+    const z=state.z+2.01
+    const r=Math.max(0,1-t/3.77)
+    const dx=(short?2.24:5.01)*r*r
+    const x=100+dx-.04
+    const sign=Math.max(0,Math.min(1,(t-3.72)/.49))
+    slime(t,x,z+r*(short?2:1.23),!sign,1.32)
+    if(sign)draw('letter',envelopeAt,99.73-.17*sign,z+.71+.42*sign,.22-.11*sign+.31*sin(PI*sign),.85+.27*sign,.09-.53*sign)
+    for(let i=0;i<5;i++){
+     const h=Math.min(1,Math.max(0,(t-4.73-.24*i)/.87))
+     const a=(i-2)*.77
+     const k=(short?1.68:2.17)*h
+     const where=z+.44+cos(a)*k
+     draw('post',b=>envelope(b,0,0,0,1),100+sin(a)*k,where,.08+sin(h*PI)*1.03,.65*h,a*.54,t>7?0:.12*sin(h*PI),1,.42)
+    }
+    if(motion)for(let i=0;i<28;i++){
+     const q=(t-6.01-i*.037)*.405
+     if(q<=0||q>=1)continue
+     const a=i*2.397
+     const f=(1.05+q*3.28)*(short?.6:1)
+     draw('bloom'+i%3,b=>b.orb(0,0,0,.14,.04,.076,['ffae42','fff19c','fffcef'][i%3]),100+sin(a)*f,z+cos(a)*f,.19+sin(q*PI)*(3.4+(i%5)/4),sin(q*PI)**.61,t*4+i,q*16)
+    }
+    return
+   }
    if(state.city){
     const back=!!(profile.completed&16)
     // A discrete town cameo. This character never follows the player.

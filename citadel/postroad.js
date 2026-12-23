@@ -215,6 +215,23 @@ const Postroad=(()=>{
   m.cool=Math.max(m.cool,1.6);m.cast=Math.max(m.cast,1.55)
   effect('nova',m.x,m.y,.54,{r:74,inner:60,color:colours[q.c]})
  }
+ // Optional for the pilot as for a player. A failed approach must never
+ // occupy the steering input indefinitely. Avoid danger and finish a fight
+ // first if wounded. Leave a travelling companion to tend their own boat.
+ function suggest(){
+  const q=leg?.post18
+  if(!q?.laid||q.done||!leg.active||!q.spots.length||q.age>11.5||q.age<.38||
+     hero.hp<.46*hero.max||hero.ray||Duet.leadDown()||hero.trace||anim.id==='C08')return null
+  const c=q.kind
+  if(c===1&&Duet.actor()?.hp>0&&within(Duet.actor(),q.boat,100))return null
+  const points=q.boat?[q.boat]:q.spots.filter(p=>c===3&&!(q.coal&1)?p.on:!p.on)
+  const site=points.sort((a,b)=>dist(a,hero)-dist(b,hero)).find(p=>clearShot(hero,p,.23)&&!hazards.some(h=>h.life-h.t<.45&&exposed(p,h)))
+  if(!site)return null
+  const d=dist(site,hero)
+  if(c===4&&hero.dash>0&&d<123||d>680)return null
+  const toward=direction(site.x-hero.x,site.y-hero.y)
+  return {toward:d>37?toward:null,roll:c===4&&d<166&&hero.dash<=0}
+ }
  function step(dt){
   const q=leg?.post18
   if(!q||phase!=='fight'||!leg.active||!live())return
@@ -259,6 +276,27 @@ const Postroad=(()=>{
   }
   ctx.restore()
  }
+ function checkpoint(v,base){
+  const q=v.leg.post18,site=v.stageStats.site18
+  if((v.run.postCount18||0)!==(base.run.postCount18||0))return false
+  if(v.run.tour18&&!Longway.valid({run:v.run,journey:v.route,wave:base.wave,phase:'fight'}))return false
+  if(!!v.run.tour18!==!!base.run.tour18||v.route.chapter!==base.journey.chapter)return false
+  if(!q)return !site
+  const c=v.route.chapter,a=plan(c,Dungeons.restore(c,v.route.route),base.wave)
+  if(!a||q.c!==c||q.kind!==a[0]||q.level!==a[1]||q.warden!==!!a[2]||!Array.isArray(q.spots)||q.spots.length>3)return false
+  const finite=(n,b)=>Number.isFinite(n)&&n>=0&&n<=b
+  const point=p=>p&&finite(p.x,200*METRE)&&finite(p.y,180*METRE)
+  if(!finite(q.age,1e7)||!finite(q.lit,1)||!Number.isInteger(q.stage)||q.stage<0||q.stage>q.spots.length||
+     q.spots.some(p=>!point(p)||p.at!=null&&!finite(p.at,q.age)))return false
+  if(!q.spots.length)return !site&&!q.done&&!q.boat
+  if(!q.laid||!site||site.kind!==q.kind||q.done!==site.done||q.done&&!finite(q.finish,q.age))return false
+  if(q.kind===1&&(!point(q.boat)||q.spots.length!==2)||q.kind===3&&q.spots.length<2)return false
+  return v.mobs.every(m=>{
+   const e=m.post18
+   return !e||m.uid===q.given&&Number.isFinite(e.cast)&&Number.isFinite(e.next)&&
+    (!(e.cast>0)||point(e.pos)&&e.dir&&Number.isFinite(e.dir.x+e.dir.y))
+  })
+ }
  function settle(won){
   const q=leg?.post18
   if(!q||!live())return
@@ -275,5 +313,5 @@ const Postroad=(()=>{
    report.first18=!(profile.completed&1<<q.c)
   }
  }
- return {stops,layouts,objects,gestures,plan,prepare,step,draw,strike,settle}
+ return {stops,layouts,objects,gestures,plan,prepare,step,suggest,draw,strike,settle,checkpoint}
 })()

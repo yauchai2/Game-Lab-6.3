@@ -84,3 +84,26 @@ dialog.pair18.watching{
 }
 @media(max-width:480px){dialog.pair18{font-size:15px}.pair18 footer{gap:6px}.pair18 footer button{font-size:.93em}}
 @media(prefers-reduced-motion:reduce){.pair18 *{transition:none!important;animation:none!important}}
+
+/* One tap anywhere dismisses the ending. Keep the scene on the canvases
+   so the second traveller sees the same framing and subtitles. */
+main[data-homecoming]>:not(#mountains,#field,.lastLetter18){visibility:hidden!important}
+main[data-homecoming] :is(#mountains,#field){filter:none!important}
+main[data-homecoming] .lastLetter18,
+main[data-homecoming] .lastLetter18:is(:hover,:active,:focus-visible){
+ position:absolute;inset:0;width:100%;height:100%;z-index:199;cursor:pointer;touch-action:manipulation;
+ border:0;background:none;box-shadow:none;text-shadow:none;outline:none;transform:none;animation:none;padding:0
+}
+.lastLetter18 span:first-child{position:absolute;right:4%;bottom:5%;color:#fff6da;font-size:18px;opacity:.8;text-shadow:0 1px 4px #153a29}
+.lastLetter18:is(:hover,:focus-visible) span:first-child{opacity:1;color:white}
+.narrow .lastLetter18 span:first-child{font-size:27px}
+.visuallyHidden18{clip-path:inset(50%);width:1px;height:1px;overflow:hidden;position:absolute}
+.letters18{padding-bottom:9px}
+.letters18 summary{font-size:17px;font-weight:800;cursor:pointer;line-height:46px;color:var(--lake)}
+.letters18 summary:is(:hover,:focus){text-decoration:underline}
+.letters18 section{border-top:1px solid #96552534;padding:17px 0 15px;min-height:68px}
+.letters18 section img{float:left;width:48px;height:48px;object-fit:contain;margin:0 14px 5px 0}
+.letters18 section p{margin:6px 0;line-height:1.5;font-size:16px}
+.letters18 section small{color:#77532e;line-height:1.5;clear:both}
+.letters18 button{margin-top:12px}
+main[data-reading] #finish .endText>small.kept18{font-size:16px;letter-spacing:.02em;color:#acf2d8}

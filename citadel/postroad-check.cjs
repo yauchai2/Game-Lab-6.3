@@ -62,18 +62,53 @@ const {pathToFileURL}=require('node:url')
   await open()
   const count=await ev('Dungeons.sizes')
   assert.deepEqual(count,[4,6,8,8,10])
+  async function interrupt(kind,group=false){
+   const origin=await ev(`(()=>{
+    Object.assign(hero,toGame(destination()));hero.inv=80;fr(45)
+    const q=leg.post18
+    if(!q?.spots?.length||q.kind!==${kind})throw Error('unexpected site '+q?.kind)
+    if(q.boat){Object.assign(hero,q.boat);fr(26)}
+    else if(!q.done){Object.assign(hero,q.spots[0]);fr(2)}
+    FieldTools.save()
+    if(!JSON.parse(localStorage.getItem(storageKey)).live)throw Error('no live data')
+    return [wave,hero.x,hero.y,q.kind,q.lit,q.stage,journey.chapter,run.tour18?.leg||0]
+   })()`)
+   await open()
+   const after=await ev('[phase,modal,wave,hero.x,hero.y,leg?.post18?.kind,leg?.post18?.lit,leg?.post18?.stage,journey.chapter,run.tour18?.leg||0,!!Duet.mode]')
+   assert.deepEqual(after,['fight','recover',...origin,false])
+   await p.click('#recoverGo')
+   if(group)await ev('Duet.start("couch","warrior")')
+  }
   const tally=[]
   for(let c=0;c<5;c++){
    await ev('beginChapter('+c+')')
    for(let w=1;w<=count[c];w++){
     if(w>1)await ev('take()')
+    if(c===1&&w===1||c===2&&w===2)await interrupt(c)
     const entry=await ev('visit()')
     assert.deepEqual(entry.slice(0,2),[c,w])
     tally.push(entry)
    }
    assert(await ev('phase==="victory"&&report.home18==='+c+'&&report.first18&&!!(profile.completed&1<<'+c+')'))
    assert(await ev('document.querySelector("#finish h2").innerText===Postroad.stops[journey.chapter][0]'))
-   await ev('Town.back(true);fr(3)')
+   assert(await ev('document.querySelector(".kept18").textContent.includes(db["H0"+(journey.chapter+1)].name)'))
+   await p.locator('#finish footer button').filter({hasText:'回城'}).first().click()
+   assert.equal(await ev('Homecoming.active'),c===4)
+   if(c===4){
+    await ev('Homecoming.tick(1)')
+    await p.keyboard.press('Escape')
+    assert(await ev("atHome()&&!modal&&!Homecoming.active&&profile.completed===31"))
+    await ev('Duet.start("couch","mage");prefs.motion=true;Lodge.open()')
+    assert.equal(await p.locator('.letters18 section').count(),5)
+    await p.click('.letters18 summary')
+    await p.click('#replay18')
+    await ev('for(let j=0;j<25;j++)Homecoming.tick(.31)')
+    assert(await ev('Homecoming.active&&world3D.state.city.people.length===4&&!world3D.state.partner'))
+    await ev('for(let j=0;j<10;j++)Homecoming.tick(.31)')
+    assert(await ev('!Homecoming.active&&atHome()&&Duet.active()&&saveOK'))
+    await ev('Duet.stop();prefs.motion=false')
+   }
+   await ev('fr(3)')
   }
   assert.equal(tally.length,36)
   assert.equal(tally.filter(a=>a[5]).length,10)
@@ -86,6 +121,11 @@ const {pathToFileURL}=require('node:url')
    for(const id of ['H01','H02','H03','H04','H05']){
     if(!Voyage.stock().includes(id))throw Error('Missing '+id)
     Outfit.open(id);Outfit.quick();leave()
+    const arch=makeArchive()
+    if(!inspectArchive(arch))throw Error('archive '+id)
+    const bogus=JSON.parse(arch)
+    bogus.adventure.profile.completed=0
+    if(inspectArchive(JSON.stringify(bogus)))throw Error('unexpected entitlement '+id)
     const picks=inventory.filter(i=>i.id[0]==='H')
     if(picks.length!==1||picks[0].id!==id||!validate({...snapshot(),profile}))throw Error('slot '+id)
     start();Object.assign(hero,toGame(destination()));enterClearing()
@@ -122,6 +162,7 @@ const {pathToFileURL}=require('node:url')
   const ids=[]
   for(let w=1;w<=12;w++){
    if(w!==1)await ev('take()')
+   if(w===5)await interrupt(itinerary[2],true)
    const entry=await ev('visit()')
    assert.deepEqual(entry.slice(0,2),[itinerary[Math.floor((w-1)/2)],w])
    if(entry[2]===1)assert.equal(entry[4],3)

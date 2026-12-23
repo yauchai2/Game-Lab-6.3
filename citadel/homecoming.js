@@ -1,0 +1,132 @@
+'use strict'
+// The last letter. Present on the live plaza, using the player's job,
+// weapon, dye and the four other rigs. No writes are needed to watch it.
+const Homecoming=(()=>{
+ let skip=null,age=0,pressed=false
+ const photos=[
+  '新蜜給了船長。他說，有個小傢伙咬著地圖，在岸邊等了整晚。',
+  '收船時，海面忽然亮了。牠像一盞藍色的小燈，帶我們繞過暗礁。',
+  '每晚總有一盞菇燈不肯熄。我說，留著吧，有人還在趕路。',
+  '驛站撿到一封沒有地址的信。雪融了，才看見信封上小小的紅叉。',
+  '給長著兩片嫩葉的你。走丟了，就聽晨鐘。風渡城的門，永遠為你開著。'
+ ]
+ const lines=['信上沒有地址。','只有一個小小的紅叉。','是我們的家。','歡迎回來。']
+ const cuts=[0,2.45,4.96,7.39,10.4]
+ const smooth=x=>{x=bound(x,0,1);return x*x*(3-2*x)}
+ function journal(page,dialog){
+  if(!profile.completed)return
+  const n=Postroad.stops.filter((s,i)=>profile.completed&1<<i).length
+  const book=node('details',page,null,'letters18')
+  node('summary',book,'家書　'+n+' / 5')
+  Postroad.stops.forEach(([title],i)=>{
+   if(!(profile.completed&1<<i))return
+   const key='H0'+(i+1),entry=node('section',book)
+   icon(entry,key)
+   node('b',entry,title)
+   textLine(entry,photos[i])
+   node('small',entry,db[key].name+'　·　'+db[key].effect)
+  })
+  if(profile.completed&16){
+   const best=(profile.durations18||[]).map(Longway.stamp)
+   const log=profile.rounds18?'歸航 '+profile.rounds18+' 次 · 最多送達 '+(profile.marks18||0)+' / 12':'從航海圖出發，帶著同一個背包走遍五境。'
+   node('b',book,'五境大航路')
+   textLine(book,log)
+   best.forEach((t,i)=>{if(t)node('small',book,Dungeons.levels[i]+'　'+t)})
+   button(book,'重看結局',()=>{dialog.close();dialog.remove();show()},'teal').id='replay18'
+  }
+ }
+ function back(){
+  const finale=phase==='victory'&&report?.home18===4&&report.first18
+  Town.back(true)
+  if(finale)show()
+ }
+ function pad(){
+  try{return Array.from(navigator.getGamepads?.()||[]).some(p=>p&&[0,1,9].some(i=>p.buttons[i]?.pressed))}
+  catch{return false}
+ }
+ function show(){
+  if(skip||!atHome()||!(profile.completed&16)||lab||trial||modal||drag)return
+  Town.ensure()
+  Town.halt();Pairing.release();freeHand();clearActions()
+  modal='homecoming'
+  age=0;pressed=pad()
+  skip=button(main,'',finish,'lastLetter18')
+  skip.ariaLabel='略過結局'
+  node('span',skip,'略過  ›')
+  node('span',skip,'','visuallyHidden18').setAttribute('aria-live','polite')
+  main.dataset.homecoming=''
+  skip.focus({preventScroll:true})
+  world3D.snap=true
+  tick(0)
+ }
+ function finish(){
+  if(!skip)return
+  delete main.dataset.homecoming
+  skip.remove();skip=null
+  modal=''
+  Pairing.release();freeHand();clearActions()
+  world3D.snap=world3D.dirty=true
+  renderUI();paintField()
+ }
+ function key(e){
+  if(!skip)return false
+  if(!e.metaKey&&!e.altKey&&!e.ctrlKey){
+   e.preventDefault()
+   if(!e.repeat&&['Enter','Space','Escape','NumpadEnter'].includes(e.code))finish()
+  }
+  return true
+ }
+ function pose(offset){
+  const q=prefs.motion?age:0
+  const t=q-6.67-offset
+  const cheer=t>=0&&t<model.moves.A08.n/20
+  const id=cheer?'A08':'A01',s=cheer?t:(q+offset)%(model.moves.A01.n/20)
+  return {id,t:s,index:Math.floor(s*20),time:s,dir:resolveDir(id,'S')}
+ }
+ function tick(dt){
+  if(!skip)return
+  const next=pad()
+  if(next&&!pressed||age+dt>=cuts.at(-1)){finish();return}
+  pressed=next
+  age+=dt
+  const moment=cuts.findLastIndex(t=>t<=age)
+  if(skip.dataset.moment!==String(moment)){
+   skip.dataset.moment=String(moment)
+   skip.lastChild.textContent=lines[moment]
+   sound(['gateBell','plip','keepsake','win'][moment])
+  }
+  // In portrait the film has two ranks. The horizontal framing preserves
+  // everyone's silhouette and the full length of the warrior's axe.
+  const w=world3D,t=prefs.motion?age:8,short=narrow
+  const scene=short?Math.max(1,innerHeight/(1392*scale)):sceneFit
+  const groups=short?[[-1.53,1.92,.26],[1.53,1.92,-.26],[-1.28,-1.5,.16],[1.28,-1.5,-.21]]:
+   [[-3.28,1.09,.34],[3.28,1.09,-.43],[-1.72,-.12,.22],[1.72,-.12,-.22]]
+  const z=short?92.48:91.52
+  const folks=Town.people.slice()
+  if(Duet.active()){
+   const pos=folks.findIndex(a=>a.role===Duet.role)
+   if(pos>0)folks.unshift(folks.splice(pos,1)[0])
+  }
+  const people=folks.map((p,i)=>{
+   const [dx,dz,angle]=groups[i]
+   return {...p,...pose([.52,.92,.26,.73][i]),x:100+dx,z:z+dz,angle}
+  })
+  const approach=smooth(t/6.23),pullback=smooth((t-6.2)/4.2)
+  const span=short?22.45:14.75-2.86*approach+1.61*pullback
+  const here={x:100,z,offsetZ:short?.9:1.12,mode:'camp',time:elapsed+(prefs.motion?age:0),
+   motion:prefs.motion,span:span*scene,hero:pose(0),city:{van:Town.map.d.van,people},homecoming:{t,short}}
+  w.frameAt(here,dt);w.render()
+  ctx.clearRect(0,0,1200,676)
+  ctx.save()
+  ctx.translate(600,338);ctx.scale(1/scene,1/scene)
+  const fade=prefs.motion?Math.min(smooth((age-cuts[moment])/.32),smooth((cuts[moment+1]-age)/.32)):1
+  const f=ctx.createLinearGradient(0,141,0,338)
+  f.addColorStop(0,'#0d242400');f.addColorStop(1,'#052527d1')
+  ctx.fillStyle=f;ctx.fillRect(-600*scene,141,1200*scene,338*scene-141)
+  ctx.globalAlpha=fade
+  const width=short?276:880
+  label(ctx,lines[moment],0,(short?233:269)+(1-fade)*4,short?16:28,'#fff9df','#123129c0',short?2:4,width)
+  ctx.restore()
+ }
+ return {journal,back,tick,finish,key,get active(){return !!skip}}
+})()

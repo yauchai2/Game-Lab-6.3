@@ -343,7 +343,7 @@ const Duet=window.Duet=(()=>{
   }
  }
  function frame(state){
-  if(!active()||!mate||!state.hero||modal==='viewer'||anchor!==hero)return
+  if(!active()||!mate||!state.hero||state.homecoming||modal==='viewer'||anchor!==hero)return
   const p=mate,q=toMetres(p),delta={x:q.x-state.x,z:q.z-state.z}
   if(Math.hypot(delta.x,delta.z)>11||state.panel)return
   const id=p.id,t=p.t

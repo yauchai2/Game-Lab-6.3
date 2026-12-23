@@ -81,7 +81,7 @@ const FieldTools=(()=>{
     !Number.isFinite(v.hero.x)||!Number.isFinite(v.hero.y)||!(v.hero.hp>0)||
     ![v.mobs,v.skills,v.inventory,v.stash,v.landings,v.hazards,v.coins,v.bolts,v.droplets].every(Array.isArray)||
     !v.mobs.every(m=>m&&Number.isFinite(m.x)&&Number.isFinite(m.y)&&Number.isFinite(m.hp))||
-    !v.leg||!v.stageStats||!v.loot||!Number.isFinite(v.elapsedFight)||!Pursuit.live(base,v))throw Error()
+    !v.leg||!v.stageStats||!v.loot||!Number.isFinite(v.elapsedFight)||!Pursuit.live(base,v)||!Postroad.checkpoint(v,base))throw Error()
    if(held){v.profile=profile;v.gold=profile.wallet||0}
    WayCamp.pack()
    journeyRestore(v.route)
@@ -181,11 +181,16 @@ const FieldTools=(()=>{
   const reach=age-lastHit>10?62:hero.moon?245:({axe:131,maul:137,fist:84,lance:151,buckler:211,stars:210,wand:224,orb:225,codex:245,longbow:268,shortbow:217,crossbow:250})[discipline().id]||78
   const p=toMetres(hero),q=leg.guide||destination()
   autoStride=a?d>reach?a:null:leg.active?m?direction(m.x-hero.x,m.y-hero.y):null:direction(q.x-p.x,q.z-p.z)
-  if(!a)return
-  if(hero.ray){hero.ray.a=a;return}
-  if(!hero.dash&&hazards.some(o=>exposed(hero,o)&&o.life-o.t<.35)){
+  if(hero.ray){if(a)hero.ray.a=a;return}
+  if(a&&!hero.dash&&hazards.some(o=>exposed(hero,o)&&o.life-o.t<.35)){
    autoStride={x:a.y,y:-a.x};action('Space',autoStride);return
   }
+  const site=Postroad.suggest()
+  if(site){
+   autoStride=site.toward
+   if(site.roll){action('Space',site.toward||a||vector(hero.dir));return}
+  }
+  if(!a)return
   if(Quartermaster.react()||Quartermaster.technique(m,a,d,reach)||!readyMove())return
   const n=Quartermaster.castIndex(d)
   if(run.radiance>=maxEnergy)action('KeyR',a)

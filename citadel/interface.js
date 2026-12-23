@@ -491,6 +491,7 @@ function renderFinish(){
  else if(back)node('small',content,'可回到本區開戰前，每趟一次。')
  const highlight=win&&(tale?.[1]||Retrace.invitation()||Chronicle.note(report,true))
  if(highlight)node('small',content,highlight,'playResult')
+ if(chapter&&report.first18)node('small',content,'新信物 · 回城可裝備'+db['H0'+(report.home18+1)].name,'kept18')
  const ft=node('footer',content)
  button(ft,'戰報',()=>openModal('stats'),'teal')
  if(Lodge.isolated()){
@@ -499,7 +500,7 @@ function renderFinish(){
   button(ft,'再試同題',()=>Lodge.challenge(challenge8),'green')
   return
  }
- button(ft,'回城',()=>Town.back(true),win?'green':'soft')
+ button(ft,'回城',Homecoming.back,win?'green':'soft')
  if(!win){
   if(Retry.valid(run.fellTo?.drill))button(ft,'練這招',Retry.open,'soft').id='drill15'
   if(back)button(ft,'重試本區',WayCamp.restore,'green').id='returnToCamp'
