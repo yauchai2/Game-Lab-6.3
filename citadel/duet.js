@@ -97,14 +97,14 @@ const Duet=window.Duet=(()=>{
   if(!canInvite()||!jobs.includes(key)||!['couch','host'].includes(kind))return false
   if(mode)return mode===kind&&key===role
   mode=kind;role=key
-  resetKeys();freeHand();recruit();retune()
+  settling=null;resetKeys();freeHand();recruit();retune()
   return true
  }
  function stop(){
   remember()
   if(saveLead&&phase==='fight')fallback()
   if(mode==='couch')CouchPads.clear()
-  mode='';saveLead=null;mate=anchor=observed=null;help=0;agreed=pick=-1
+  settling=null;mode='';saveLead=null;mate=anchor=observed=null;help=0;agreed=pick=-1
   resetKeys();freeHand();retune();marks()
  }
  function restore(v){
@@ -360,6 +360,49 @@ const Duet=window.Duet=(()=>{
   pick=j;if(confirm){agreed=j;sound('socket')}
   marks()
  }
+ // Keep the four drops in front of the party clear. Take a short, walkable
+ // step to the side during the existing finish animation. Never force a
+ // path through a prop, or delay choosing, borrowing or turning the page.
+ let settling
+ function meetBeside(p){
+  const a=toMetres(hero),b=toMetres(p),dx=b.x-a.x,dz=b.z-a.z
+  if(Math.abs(dx)>4.6||(dz<-.12&&Math.hypot(dx,dz)>2.65)||(Math.abs(dx)>1.52&&dz<.36))return
+  const sign=dx<0?-1:1
+  for(const [x,z] of [[1.98,-.36],[-1.98,-.36],[1.73,.06],[-1.73,.06],[1.45,-1.32],[-1.45,-1.32]]){
+   const u=a.x+x*sign,v=a.z+z
+   if(!walkmap.canWalk(u,v,.44)||!walkmap.direct(b.x,b.z,u,v,.42))continue
+   if(!walkmap.direct(a.x,a.z,u,v,.38))continue
+   const dest=toGame({x:u,z:v})
+   if(Dungeons.out(dest.x,dest.y))continue
+   if(dist(p,hero)>1.12*METRE&&along(hero,p,dest)<1.05*METRE)continue
+   return dest
+  }
+ }
+ function gather(p,dt){
+  if(settling?.actor!==p||settling.leg!==leg){
+   settling={actor:p,leg,spot:meetBeside(p)}
+   if(!prefs.motion&&settling.spot)Object.assign(p,settling.spot)
+   p.roll=p.hold=0;p.cast=p.forward=null
+  }
+  const q=settling.spot
+  if(q){
+   const d=dist(p,q)
+   if(d>2){
+    const step=Math.min(d,dt*METRE*7.5)
+    const dx=(q.x-p.x)/d,dy=(q.y-p.y)/d
+    const next=walkmap.slide(p.x/METRE,p.y/METRE,dx*step/METRE,dy*step/METRE,.415)
+    const dest=toGame(next)
+    if(dist(dest,q)<d-.1){
+     Object.assign(p,dest);p.dir=facing(dx,dy)
+     pose(p,'A02',dt,1.25)
+     return
+    }
+   }
+   settling.spot=null
+  }
+  p.dir=p.x<hero.x?'SE':'SW'
+  pose(p,'A01',dt)
+ }
  function tick(dt){
   if(!active())return
   if(anchor!==hero){recruit();retune()}
@@ -376,6 +419,8 @@ const Duet=window.Duet=(()=>{
   }
   const press=queued|(mask&~oldMask);oldMask=mask;queued=0
   const offer=offering()
+  if((offer||clearing>0&&wave!==Dungeons.size())&&p.hp>0)gather(p,dt)
+  else settling=null
   if(offer){
    p.hold=0;p.forward=null
    offerKey()
@@ -405,7 +450,7 @@ const Duet=window.Duet=(()=>{
    for(let i=coins.length-1;i>=0;i--)if(elapsed-(coins[i].born??-1)>.19&&dist(coins[i],p)<54)collectCoin(coins.splice(i,1)[0])
   }
  }
- function frame(state){
+ function frame(state,span){
   if(!active()||!mate||!state.hero||state.homecoming||modal==='viewer'||anchor!==hero)return
   const p=mate,q=toMetres(p),delta={x:q.x-state.x,z:q.z-state.z}
   if(Math.hypot(delta.x,delta.z)>11||state.panel)return
@@ -413,11 +458,11 @@ const Duet=window.Duet=(()=>{
   state.partner={...q,role:p.role,branch:p.branch,id,t,index:Math.floor(t*20),dir:resolveDir(id,p.dir),flash:p.flash>0}
   // Keep both travellers on a portrait screen when a landmark eases
   // the camera sideways. For a long horizontal split, widen a little.
-  if(state.city&&narrow){
+  if(narrow){
    const visible=Math.min(.42,innerWidth/innerHeight*676/1200)
-   const needed=(Math.abs(delta.x)+2.68)/(state.span*visible)
+   const needed=(Math.abs(delta.x)+2.68)/(span*visible)
    state.zoom=Math.max(state.zoom,needed)
-   const slack=Math.max(0,(state.span*state.zoom*visible-Math.abs(delta.x)-2.68)/2)
+   const slack=Math.max(0,(span*state.zoom*visible-Math.abs(delta.x)-2.68)/2)
    state.offsetX=bound(state.offsetX||0,-slack,slack)
   }
   state.offsetX=(state.offsetX||0)+delta.x*.5

@@ -232,7 +232,9 @@ class HillWorld{
   }
  }
  frameAt(state,dt){
-  window.Duet?.frame(state)
+  const span=state.span||(state.mode==='boss'?29.7:state.mode==='combat'?26.4:19.8)
+  window.Duet?.frame(state,span)
+  if(state.mode==='camp'&&typeof Practice!=='undefined')Practice.frame(state,span)
   const {camera:cam,uniform:u,sn,cs,data:s}=this
   const {x,z,mode,time,zoom=1,paused=false,motion=true}=state
   this.state=state
@@ -248,7 +250,7 @@ class HillWorld{
   if(mate)u.uCompanion.value.set(mate.x,s.height(mate.x,mate.z),mate.z,1)
   else u.uCompanion.value.w=0
   // 19.8 / 26.4 = 0.75 exactly. Framing changes, avatar geometry does not.
-  const targetWidth=(state.span||(mode==='boss'?29.7:mode==='combat'?26.4:19.8))*zoom
+  const targetWidth=span*zoom
   const a=1-Math.exp(-dt*(targetWidth>this.width?3.6:2.3))
   this.width=(this.snap||!motion||paused)?targetWidth:this.width+a*(targetWidth-this.width)
   this.units=1200/this.width

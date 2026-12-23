@@ -21,17 +21,26 @@ const Practice=(()=>{
   const angles=[1.18,-1.18,1.82,-1.82,2.4,-2.4,.7,-.7,PI]
   angles.sort((a,b)=>Math.abs(Math.cos(angle+b))-Math.abs(Math.cos(angle+a)))
   for(const r of rows)r.hidden=true
+  // Choose a clear side once. Props stay put when a teammate walks around
+  // them. On a narrow bank keep the original legal fallback.
+  const mate=Duet.actor(),partner=mate&&toMetres(mate)
+  const clearOfPartner=o=>{
+   if(Math.abs(o.x-partner.x)<1.52&&Math.abs(o.z-partner.z)<2.72)return false
+   return along(mate,toGame(p),toGame(o))>METRE*1.05
+  }
+  const passes=mate?[true,false]:[false]
   const pattern=shot?.preview&&Vanguard.kind()
   if(pattern){
    const shape=Vanguard.group(pattern)
    // Preview the opening line on a bank above the reward pieces. A hit
    // against a target never advances the hero or consumes a skill.
-   for(const a of [-.78,-2.38,-.35,-2.81,-1.18,-1.79]){
+   for(const avoid of passes)for(const a of [-.78,-2.38,-.35,-2.81,-1.18,-1.79]){
     const v=Math.cos(a),w=Math.sin(a),distance=shape[0][0]
     const marks=shape.map(([dx,dy])=>{
      const l=3.35+(dx-distance)/79,b=dy/57
      return {x:p.x+l*v-b*w,z:p.z+l*w+b*v}
     })
+    if(avoid&&!marks.every(clearOfPartner))continue
     if(!marks.every(o=>Math.abs(o.x-p.x)>1.45&&walkmap.canWalk(o.x,o.z,.42)&&walkmap.direct(p.x,p.z,o.x,o.z,.12)))continue
     for(const [j,o] of marks.entries())seat(rows[j],o.x,o.z,-.32,.75)
     return
@@ -50,11 +59,12 @@ const Practice=(()=>{
    })
   }
   // A narrow island may have only one usable pair.
-  for(const reserve of [true,false])for(const dry of [true,false])for(const turn of angles){
+  for(const avoid of passes)for(const reserve of [true,false])for(const dry of [true,false])for(const turn of angles){
    const a=angle+turn
    const unit=d=>({x:p.x+d*Math.cos(a),z:p.z+d*Math.sin(a)})
    const one=unit(2.33),two=unit(3.86)
    two.x-=.89*Math.sin(a);two.z+=.89*Math.cos(a)
+   if(avoid&&(!clearOfPartner(one)||!clearOfPartner(two)))continue
    if(reserve&&(!clear(one)||!clear(two)))continue
    if(dry&&[one,two].some(o=>pondAt(toGame(o))>=0))continue
    if(thief&&[one,two].some(o=>Math.hypot(o.x-thief.x,o.z-thief.z)<1.9))continue
@@ -204,7 +214,7 @@ const Practice=(()=>{
   else if(!candidate)goal=null
   const title=skillItem?nameOf(skillItem):!rank?discipline().name:plan.form==='base'?arc.key:plan.title
   const color=skillItem?magicColors[skillItem.id]:edge?'#ffbd38':'#b7ff92'
-  shot={start:elapsed,plan,bag:inventory,preview:!!candidate,pieces:[],title,color,hit:new Set(),swap:!candidate&&switchPlan()}
+  shot={start:elapsed,plan,bag:inventory,preview:!!candidate,target:j,pieces:[],title,color,hit:new Set(),swap:!candidate&&switchPlan()}
   origin=p
   const move=rank>=3&&!skillItem?'D01':'A04'
   if(!candidate)playAimed(move,d)
@@ -283,15 +293,27 @@ const Practice=(()=>{
  function draw(){
   if(!visible()){flip.hidden=true;return}
   const p=anchor()
-  const a=rows[hover<0?0:hover],q=world3D.project(a.x,a.z,1.96)
   if(shot&&(dist(origin,p)>38||shot.bag!==inventory)){shot=null;flip.hidden=true}
   const age=shot?elapsed-shot.start-shot.wind:Infinity
   if(shot&&age>(shot.preview?Math.max(1.7,shot.end+.25):3.4)){endPreview();shot=null;flip.hidden=true}
+  const a=rows[shot?.target??(hover<0?0:hover)],q=world3D.project(a.x,a.z,1.96)
+  // The companion can move again after pickup. Float the caption above a
+  // passing head and the numbered badge without moving the target itself.
+  const key=shot?.preview&&Vanguard.kind()
+  const words=shot?(key?Vanguard.caption(key):shot.title||''):(usingPad?'↑  ':touchMode()?'':'K  ')+'試招'
+  const half=Math.min(110,words.length*10)
+  const slack=narrow?Math.max(0,338*innerWidth/innerHeight-half-10):590-half
+  q.x=bound(q.x,600-slack,600+slack)
+  const mate=Duet.actor()
+  if(mate){
+   const head=projectPoint(mate,2.56),base=projectPoint(mate)
+   if(Math.abs(head.x-q.x)<half+world3D.units*.85&&q.y>head.y-27&&q.y<base.y+25)q.y=Math.max(30,head.y-30)
+  }
   if(!shot){
    if(choosing())return
    const firstBell=prefs.minimal&&atHome()&&!profile.clears&&!pausedJourney
    if(hover>=0||prefs.tips&&!Pursuit.ticket()&&elapsed-changedAt<4.7&&dist(p,toGame(a))<(firstBell?93:216))
-    label(ctx,(usingPad?'↑  ':touchMode()?'':'K  ')+'試招',q.x,q.y,18,'#fffdd4','#563219',4)
+    label(ctx,words,q.x,q.y,18,'#fffdd4','#563219',4)
    return
   }
   if(age>=0&&age<=shot.end){
@@ -339,9 +361,7 @@ const Practice=(()=>{
    }
   }
   if(age>.06){
-   const key=shot.preview&&Vanguard.kind()
-   const words=key?Vanguard.caption(key):shot.title
-   label(ctx,words,bound(q.x,narrow?447:100,narrow?753:1100),q.y-10,18,'#fffde9','#422706',4,220)
+   label(ctx,words,q.x,q.y-10,18,'#fffde9','#422706',4,220)
   }
  }
  function key(e){
@@ -350,7 +370,26 @@ const Practice=(()=>{
   if(e.code==='KeyR'&&shot?.swap){e.preventDefault();swap();return true}
   return false
  }
- return {models,hit,tap,demo,key,draw,hide,swap,tryDrop,endPreview,spellPaths,get playing(){return !!shot&&visible()}}
+ // When P2 stands on the opposite side, the second straw target can fall
+ // outside a portrait crop. Keep the smallest possible framing correction,
+ // and release it smoothly as P1 walks away from the clearing.
+ function frame(state,span){
+  if(!narrow||state.panel||!state.hero||!bought||atHome()||!visible())return
+  const rest=journey.rest,fade=bound((4.7-Math.hypot(rest.x-state.x,rest.z-state.z))/2.6,0,1)
+  if(!fade)return
+  const mate=state.partner?.x??state.x
+  let left=Math.min(state.x,mate)-1.3,right=Math.max(state.x,mate)+1.3
+  for(const r of rows)if(!r.hidden){
+   left=Math.min(left,r.x-.87);right=Math.max(right,r.x+.87)
+  }
+  const width=span*Math.min(.42,innerWidth/innerHeight*676/1200)
+  const zoom=Math.max(state.zoom,(right-left)/width)
+  const start=state.x+(state.offsetX||0)
+  const center=bound(start,right-width*zoom/2,left+width*zoom/2)
+  state.zoom+=(zoom-state.zoom)*fade
+  state.offsetX=start-state.x+(center-start)*fade
+ }
+ return {models,hit,tap,demo,key,draw,frame,hide,swap,tryDrop,endPreview,spellPaths,get playing(){return !!shot&&visible()}}
 })()
 
 // Only while the heavy attack is held. A ray describes the current geometry,
