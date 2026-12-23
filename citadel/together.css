@@ -61,7 +61,18 @@ dialog.pair18.watching{
 .pair18 .pairInvite img{width:min(12rem,55vw);height:auto;image-rendering:pixelated;border-radius:8px}
 .pair18 .pairRoom{display:block;font-size:clamp(1.65rem,7vw,2.1rem);letter-spacing:.11em;text-align:center;color:var(--lake);user-select:all;-webkit-user-select:all}
 .pair18 button.pairAlt{margin-top:12px;padding:0;font-size:.9em;color:var(--quiet);background:transparent}
-.pair18 :is(video,img){display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;touch-action:none}
+/* Keep the invitation code in normal flow. Only the shared feed fills its dialog. */
+@media (min-width:486px) and (max-height:520px) {
+ dialog.pair18[open]:has(.pairInvite){
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+  column-gap:16px;max-width:min(96vw,37rem);padding:14px 18px
+ }
+ .pair18:has(.pairInvite) :is(header,p){grid-column:1;margin:4px 0}
+ .pair18 .pairInvite{grid-area:1/2/5/3;flex-flow:column nowrap;gap:4px}
+ .pair18 .pairInvite img{width:clamp(130px,46dvh,188px)}
+ .pair18 .pairRoom{font-size:1.5rem}
+}
+.pair18.watching>:is(video,img){display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;touch-action:none}
 .pair18 .guestExit{position:absolute;right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));min-height:38px;font-size:14px;opacity:.8}
 .pair18 .guestExit.left{right:auto;left:max(10px,env(safe-area-inset-left))}
 .pair18 .guestNotice,.pair18 .suggestions{
@@ -115,7 +126,7 @@ dialog.pair18.watching{
 @media (any-pointer:coarse){
  .pair18 .guestHUD{
   position:absolute;bottom:max(6%,env(safe-area-inset-bottom));left:max(4%,env(safe-area-inset-left));right:max(4%,env(safe-area-inset-right));display:flex;
-  align-items:flex-end;gap:12px;pointer-events:none
+  align-items:flex-end;gap:clamp(6px,2.55vw,12px);pointer-events:none
  }
  .pair18 .guestKey,.pair18 .pairStick{
   pointer-events:auto;touch-action:none;display:grid;place-items:center;width:clamp(48px,9vw,70px);aspect-ratio:1;padding:0;
@@ -123,7 +134,7 @@ dialog.pair18.watching{
  }
  .pair18 .guestKey:last-child{background:#ffda78da;color:var(--print)}
  .pair18 .guestKey:active{background:var(--lake);color:#fff}
- .pair18 .pairStick{margin-right:auto;width:clamp(106px,16vw,145px);background:#0d352e55}
+ .pair18 .pairStick{margin-right:auto;width:clamp(96px,calc(100vw - 208px),clamp(106px,16vw,145px));background:#0d352e55}
  .pair18 .pairStick::after{content:'';width:52%;aspect-ratio:1;border-radius:50%;background:#fffde4ac;transform:translate(var(--dx,0%),var(--dy,0%))}
 }
 @media(max-width:480px){dialog.pair18{font-size:15px}.pair18 footer{gap:6px}.pair18 footer button{font-size:.93em}}

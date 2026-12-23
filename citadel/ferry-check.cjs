@@ -23,6 +23,24 @@ const show=async(p,name)=>{
  const shot=await p.screenshot()
  await require('sharp')(shot).resize(900).jpeg().toFile(path.join(qa,name+'.jpg'))
 }
+// Work entirely from element geometry. No room number or QR can reach the logs.
+async function invitation(host){
+ const old=host.viewportSize()
+ await host.evaluate(()=>document.fonts.ready)
+ for(const [width,height] of [[1280,720],[390,844],[568,320],[320,568],[854,392]]){
+  await host.setViewportSize({width,height})
+  await host.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
+  assert(await host.evaluate(()=>{
+   const d=document.querySelector('.pair18')
+   const [qr,number,...labels]=['.pairInvite img','.pairRoom','header','.pairQuiet','.pairNote','.pairStatus'].map(sel=>d.querySelector(sel).getBoundingClientRect())
+   const visible=r=>r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight
+   const separate=(a,b)=>a.bottom<=b.top||b.bottom<=a.top||a.right<=b.left||b.right<=a.left
+   return qr.width>=124&&Math.abs(qr.width-qr.height)<1&&[qr,number,...labels].every(visible)&&
+    separate(qr,number)&&labels.every(box=>separate(qr,box)&&separate(number,box))&&d.scrollWidth===d.clientWidth
+  }),[width,height].join('×')+' invitation must fit and not cover any instructions')
+ }
+ await host.setViewportSize(old)
+}
 async function boot(p,viewer=false){
  p.setDefaultTimeout(18000)
  if(loopback||process.env.DEBUG_PAIR)await p.addInitScript(local=>{
@@ -80,6 +98,7 @@ async function waitCode(p){
    await click(host,'roomNew')
    const number=await host.locator('.pairRoom').innerText()
    await host.waitForFunction(()=>document.querySelector('.pairInvite img')?.naturalWidth>120)
+   await invitation(host)
    if(light&&process.env.QR){
     const link=new URL('join.html',url);link.hash='r'+number
     await guest.goto('about:blank')
