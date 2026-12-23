@@ -55,6 +55,10 @@ function validate(s){
  if(keeps.length>1||keeps.some(i=>i.l!==1||s.profile&&!(s.profile.completed&1<<(+i.id[2]-1))))return false
  const draft=s.run
  if(!Borrow.valid(draft))return false
+ if(draft.return18!==undefined){
+  const depth=s.wave-Dungeons.restore(s.journey.chapter,s.journey.route).size
+  if(depth<1||!Number.isSafeInteger(draft.return18)||draft.return18<0||draft.return18>=depth)return false
+ }
  if(draft.postCount18!=null&&(!Number.isInteger(draft.postCount18)||draft.postCount18<0||draft.postCount18>Math.min(12,s.wave)))return false
  if(draft.rules15!=null&&draft.rules15!==1||draft.supply15!=null&&!['C02','C04'].includes(draft.supply15))return false
  if(draft.wish15!=null){
@@ -152,7 +156,7 @@ function loadGame(settingsReady=false){
  if(phase==='lose')playMove('A07','SE')
  FirstSteps.resume()
  if(phase==='blessing')say('請選擇通關祝福')
- else if(phase==='shop'&&!prefs.minimal)say('已回到第 '+wave+' 區營地')
+ else if(phase==='shop'&&!prefs.minimal)say('已回到'+Dungeons.label()+'營地')
  renderUI()
 }
 function moveToRole(role,stance){
@@ -420,5 +424,5 @@ function resumeTrip(){
  bagOpen=phase==='shop'&&!bought
  saveGame();renderUI();syncWorld()
  if(s.live)FieldTools.restore(s)
- else say('繼續旅程　·　第 '+wave+' 區')
+ else say('繼續旅程　·　'+Dungeons.label())
 }

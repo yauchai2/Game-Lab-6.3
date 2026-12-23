@@ -288,7 +288,7 @@ function mapPainter(Atlas,surface){
   }
   // A commissioned detour is a real traversable loop, displayed as a dotted line.
   if(dots)for(const p of s.routes){
-   const active=!p.side&&p.to===current,done=!p.side&&p.to<=cleared
+   const active=!p.side&&p.to===current+(opts.reverse?1:0),done=!p.side&&p.to<=cleared
    const color=active?'#e6692a':done?'#168272':p.side?'#924720b3':'#90603cb5'
    if(active||done)brush(c,p.line,active?'#fff9d1':'#fff8e5bd',1.46)
    brush(c,p.line,color,active?1.08:done?.86:p.side?.61:.74,active||done?[]:p.side?[.13,1.88]:[.45,1.56])
@@ -325,10 +325,10 @@ function mapPainter(Atlas,surface){
     lozenge(c,0,2.1,4.37,.56,.21,'#fff9de')
    }
    else word(c,v.i,0,.23,v.i<10?4.71:4.23,'#fffbeb')
-   if(v.boss){
+   if(opts.returning?here&&opts.returnBoss:v.boss){
     polygon(c,[[-2.24,-r+.42],[-2.88,-r-2.33],[-.92,-r-1.4],[0,-r-3.3],[1.12,-r-1.36],[2.93,-r-2.45],[2.22,-r+.4]],'#ffca39','#995025',.26)
    }
-   if(done&&v.i>0){
+   if(done&&v.i>0&&!opts.returning){
     circle(c,3.1,2.6,1.6,'#fffee0')
     brush(c,[{x:2.28,z:2.55},{x:3.03,z:3.19},{x:4.1,z:1.96}],'#248060',.53)
    }

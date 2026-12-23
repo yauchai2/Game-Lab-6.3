@@ -28,7 +28,7 @@ const Landplay=(()=>{
   const list=upcoming()
   if(!list.length)return
   const z=destination(),r=(z.r-.68)*METRE,rng=Adventure8.dice(736)
-  const from=terrain.zones[Math.max(0,stageNumber()-1)]||journey.rest
+  const from=run.return18!=null?journey.rest:terrain.zones[Math.max(0,stageNumber()-1)]||journey.rest
   const angle=Math.atan2(z.z-from.z,z.x-from.x)+PI*(rng()<.5?.5:-.5)
   const g=a.ground15={...toGame(z),r,angle,list,cycle:-1,phase:0,
    advanced:wave>=3||Dungeons.size()===12,flanks:wave>=6||Dungeons.size()===12,

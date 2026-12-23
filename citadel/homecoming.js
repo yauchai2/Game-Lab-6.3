@@ -91,6 +91,7 @@ const Homecoming=(()=>{
   if(profile.completed&16){
    const best=(profile.durations18||[]).map(Longway.stamp)
    const log=profile.rounds18?'歸航 '+profile.rounds18+' 次 · 最多送達 '+(profile.marks18||0)+' / 12':'在旅圖打開「章節」，選五境大航路。帶著同一個背包走遍五境。'
+   if(profile.returnBest18)textLine(book,'無盡回程 · 最遠 '+profile.returnBest18+' 區')
    node('b',book,'五境大航路')
    textLine(book,log)
    if(profile.rounds18)textLine(book,'逆風郵鯨的信，從來沒有寄失。牠只是繞了一大圈，想再看看大家。')
@@ -101,7 +102,12 @@ const Homecoming=(()=>{
  function back(){
   const finale=phase==='victory'&&report?.home18===4&&report.first18
   Town.back(true)
-  if(finale)show()
+  if(!atHome())return
+  if(profile.lastLetter18){
+   delete profile.lastLetter18
+   saveGame()
+   show()
+  }else if(finale)show()
  }
  function pad(){
   try{return Array.from(navigator.getGamepads?.()||[]).some(p=>p&&[0,1,9].some(i=>p.buttons[i]?.pressed))}

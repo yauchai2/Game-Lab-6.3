@@ -29,7 +29,7 @@ const Postroad=(()=>{
   const bend=(q.bend||0)*Math.sin(f*PI)/Math.max(1,Math.hypot(x,y))
   return {x:a.x+x*f-y*bend,y:a.y+y*f+x*bend}
  }
- const live=()=>!lab&&!trial&&Techniques.enabled()&&(!Lodge.isolated()||Longway.shared())&&wave<=Dungeons.size()
+ const live=()=>!lab&&!trial&&Techniques.enabled()&&(!Lodge.isolated()||Longway.shared())&&(wave<=Dungeons.size()||run.return18!=null)
  const masks=layouts.map(row=>row.reduce((m,[kind],i)=>kind<5?m|(1<<i):m,0))
  const chapterPost=(c,r,w)=>r.mode===0?w-1:r.mode===1?[0,1,layouts[c].length-2,layouts[c].length-1][w-1]:-1
  const collected=(c,r,w)=>chapterPost(c,r,w)>=0&&!!((profile.post18?.[c]||0)&(1<<chapterPost(c,r,w)))
@@ -40,6 +40,15 @@ const Postroad=(()=>{
   const missing=sites.filter(i=>!(profile.post18?.[c]&(1<<i)))
   return {total:sites.length,count:sites.length-missing.length,missing}
  }
+ // Five familiar actions in a new order. The route, telegraphs and
+ // checkpoint all derive the same challenge without advancing battle RNG.
+ function returnSite(c,r,w,seed){
+  const n=w-r.size-1
+  const spin=Adventure8.rng(seed,c,791)
+  const first=(c+1+Math.floor(4*spin()))%5,step=1+Math.floor(4*spin())
+  const kind=(first+step*n)%5
+  return [kind,n>=4?2:1,Number(w%4!==0&&n%2===1),objects[kind]+'回程']
+ }
  function plan(c,r,w){
   if(!w||w>r.size)return null
   if(r.mode===0||r.mode===1)return layouts[c][chapterPost(c,r,w)]
@@ -47,7 +56,7 @@ const Postroad=(()=>{
  }
  function prepare(){
   if(!live())return
-  const c=journey.chapter,a=plan(c,journey.route,wave)
+  const c=journey.chapter,a=run.return18!=null?returnSite(c,journey.route,wave,journey.seed):plan(c,journey.route,wave)
   if(!a)return
   const [kind,level,warden,name]=a
   leg.post18={c,kind,level,warden:!!warden,name,spots:[],age:0,done:false,stage:0,lit:0}
@@ -303,11 +312,12 @@ const Postroad=(()=>{
  function checkpoint(v,base){
   const q=v.leg.post18,site=v.stageStats.site18
   if(!Postwhale.valid(v,base)||!Borrow.valid(v.run)||JSON.stringify(base.run.borrow18)!==JSON.stringify(v.run.borrow18))return false
-  if((v.run.postCount18||0)!==(base.run.postCount18||0))return false
+  if(v.run.return18!==base.run.return18||(v.run.postCount18||0)!==(base.run.postCount18||0))return false
   if(v.run.tour18&&!Longway.valid({run:v.run,journey:v.route,wave:base.wave,phase:'fight'}))return false
   if(!!v.run.tour18!==!!base.run.tour18||v.route.chapter!==base.journey.chapter)return false
   if(!q)return !site
-  const c=v.route.chapter,a=plan(c,Dungeons.restore(c,v.route.route),base.wave)
+  const c=v.route.chapter,r=Dungeons.restore(c,v.route.route)
+  const a=v.run.return18!=null?returnSite(c,r,base.wave,v.route.seed):plan(c,r,base.wave)
   if(!a||q.c!==c||q.kind!==a[0]||q.level!==a[1]||q.warden!==!!a[2]||!Array.isArray(q.spots)||q.spots.length>3)return false
   const finite=(n,b)=>Number.isFinite(n)&&n>=0&&n<=b
   const point=p=>p&&finite(p.x,200*METRE)&&finite(p.y,180*METRE)
@@ -325,6 +335,17 @@ const Postroad=(()=>{
  function settle(won){
   const q=leg?.post18
   if(!q||!live())return
+  if(run.return18!=null){
+   // A return never grants another chapter clear, stamp or boss item.
+   // Only bank an optional delivery once the entire clearing is safe.
+   profile.returnBest18=Math.max(profile.returnBest18||0,wave-Dungeons.size())
+   if(q.done&&++run.return18%3===0){
+    profile.amber=(profile.amber||0)+1
+    report.returnGift18=true
+    say('回程送達 '+run.return18+' 封 · 琥珀 +1')
+   }
+   return
+  }
   if(q.done){
    run.postCount18=(run.postCount18||0)+1
    if(Lodge.isolated())return
@@ -340,5 +361,5 @@ const Postroad=(()=>{
    report.first18=!(profile.completed&1<<q.c)
   }
  }
- return {stops,layouts,objects,gestures,masks,uniform,record,collected,course,plan,prepare,step,suggest,draw,strike,settle,checkpoint}
+ return {stops,layouts,objects,gestures,returnSite,masks,uniform,record,collected,course,plan,prepare,step,suggest,draw,strike,settle,checkpoint}
 })()

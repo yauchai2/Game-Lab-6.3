@@ -246,8 +246,14 @@ function chooseBoon(k){
 }
 function endless(){
  if(!(profile.completed&16))return say("完成雲海神域後開放")
- if(phase!=='victory')return
- wave++;phase='shop';bagOpen=true;buildSites();marketRoll=0;roll();changed();playMove('A01','SE')
+ if(phase!=='victory'||Lodge.isolated())return
+ // Taking the extra trail should not skip the last letter back in town.
+ if(report?.home18===4&&report.first18)profile.lastLetter18=true
+ if(Techniques.enabled())run.return18=0
+ wave++;phase='shop';bagOpen=true
+ // Reuse the ordinary release path, including its walkability correction.
+ campAfterWave(false);Postwhale.attach()
+ marketRoll=0;roll();resetChoice();changed();playMove('A01','SE')
 }
 function hit(m,value,color='#ffb32a',slow=0,s=null,source=profession().utility[anim?.id==='E07'?0:anim?.id==='D08'?1:2],event=null){
  if(m.hp<=0)return

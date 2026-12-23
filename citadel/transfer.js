@@ -203,7 +203,7 @@ function acceptArchive(){
  prefs.best=Math.max(prefs.best,best,run.cleared)
  saveGame();saveSettings()
  renderUI();sound('forge')
- say('已載入 '+profession().name+'　·　'+(saveOK?terrain.book.name+' 第 '+wave+' 區':'無法自動存檔，離開前請匯出'))
+ say('已載入 '+profession().name+'　·　'+(saveOK?terrain.book.name+' '+Dungeons.label():'無法自動存檔，離開前請匯出'))
 }
 // A v4 browser held a separate file for each job and land. Only access
 // those exact keys, on request. This never writes any v4 state.
@@ -264,7 +264,7 @@ function archiveButtons(){
   if(all.length>1){
    const sel=node('select',bar);sel.id='legacyTrip';sel.ariaLabel='選擇一趟舊冒險繼續'
    sel.onchange=()=>describe(all[Number(sel.value)])
-   all.forEach((a,j)=>node('option',sel,guild[a.job].name+' · '+Atlas.chapters[a.journey.chapter].name+' 第 '+a.wave+' 區').value=j)
+   all.forEach((a,j)=>node('option',sel,guild[a.job].name+' · '+Atlas.chapters[a.journey.chapter].name+' '+Dungeons.label(a.wave,a)).value=j)
   }
   button(bar,'取消',()=>{dismissArchive();renderGuide()},'soft').id='cancelLoad'
   button(bar,'確認載入',acceptArchive,'danger').id='confirmLoad'

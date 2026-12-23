@@ -18,7 +18,7 @@ const TravelMenu=(()=>{
   const town=atHome(),fight=phase==='fight',unclaimed=!town&&!fight&&!bought
   const bar=node('header',page),copy=node('div',bar)
   const name=profession().name+'　'+discipline().name
-  node('small',copy,town?name:terrain.book.name+'　/　'+(unclaimed?report.wave:wave)+' 區')
+  node('small',copy,town?name:terrain.book.name+'　/　'+Dungeons.label(unclaimed?report?.wave:wave))
   node('h2',copy,second?'旅途':town||fight?title():unclaimed?'戰利品':'休息')
   closeIcon(bar,leave)
   const options=node('nav',page,null,'compassOptions')
@@ -57,7 +57,7 @@ const TravelMenu=(()=>{
   }
   const ft=node('footer',page)
   if(!town)node('small',ft,'生命 '+Math.ceil(hero.hp)+' / '+hero.max)
-  else if(pausedJourney)node('small',ft,Atlas.chapters[pausedJourney.journey.chapter].name+'　'+pausedJourney.wave+' 區')
+  else if(pausedJourney)node('small',ft,Atlas.chapters[pausedJourney.journey.chapter].name+'　'+Dungeons.label(pausedJourney.wave,pausedJourney))
   else node('small',ft,terrain.book.name)
   button(ft,fight||unclaimed?'繼續':town?pausedJourney?'續程':'啟程':'下一區',()=>{
    leave();if(!fight&&!unclaimed)start()

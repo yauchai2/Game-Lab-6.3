@@ -196,7 +196,7 @@ const Lodge=(()=>{
  }
  const tales=['花田又有蜜蜂了。蜂農把新蜜送來旅館。','採珠船剛剛靠岸，船長正在碼頭等你。','蕈農帶來了會發光的菌傘，替旅館照亮夜路。','驛站的雪鴞飛回城了，腳上綁著遠方的信。','五座鐘聲在海風中交會，新的遠征航道已經開通。']
  function travelCode(i){
-  if(!i?.route||i.tour18&&!Number.isInteger(i.origin18))return null
+  if(!i?.route||i.w>i.route.size||i.tour18&&!Number.isInteger(i.origin18))return null
   const {mode,level,variant}=i.route
   const value=[i.tour18?'F18':'W9',i.tour18?i.origin18:i.c,i.job,i.stance,i.seed,mode,level,variant,i.school??i.stance].join('-')
   return voyageCode(value)?.[0]

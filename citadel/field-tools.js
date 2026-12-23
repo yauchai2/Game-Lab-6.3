@@ -98,7 +98,7 @@ const FieldTools=(()=>{
    const p=destination()
    walkmap.way.find(p.x,p.z);walkmap.hunt.find(hero.x/METRE,hero.y/METRE)
    leg.interval=0;Contact.reset();FirstSteps.start();freeHand();renderUI()
-   $('recoverTitle').textContent=terrain.book.name+' · 第 '+wave+' 區'
+   $('recoverTitle').textContent=terrain.book.name+' · '+Dungeons.label()
    $('recoverText').textContent=profession().name+'　生命 '+Math.ceil(hero.hp)+' / '+hero.max+'　擊倒 '+stageStats.kills
    if(held)save()
    modal='recover'

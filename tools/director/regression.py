@@ -11,7 +11,7 @@ import time
 
 ROOT = Path(__file__).resolve().parents[2]
 SUITES = {
-    'story': 'hold-run duet seat postroad courtyard riverside miniature overlook chart framing resonance harmony borrow-school shared-route guide/routes',
+    'story': 'hold-run duet seat postroad courtyard riverside miniature overlook turnaround chart framing resonance harmony borrow-school shared-route guide/routes',
     'core': 'city voyage expedition route pointer menu adventure8 migration8 journeys9 journey11',
     'field': 'contact desktop-flow flow traversal evolution field-ui passage field pad rotation arena-motion',
     'history': 'relic pace first intro adventure',

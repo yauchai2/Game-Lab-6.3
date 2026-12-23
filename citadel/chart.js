@@ -91,7 +91,9 @@ function chartMap(repaint=false){
  const size=world3D.width,other=null
  const mini=a.mini
  const v=mini.zones[chart.section]||mini.zones[0]
+ const returning=active&&!atHome()&&run.return18!=null
  const options={
+  returning,returnBoss:returning&&isBoss(),reverse:returning&&Math.floor((wave-Dungeons.size()-1)/(Dungeons.size()-1))%2===0,
   cropped:true,current:active?stageNumber():other?.wave,selected:chart.section,cleared:active?run.cleared:other?.run.cleared||0,
   used:active?journey.used:other?.journey.used||[],player,
   view:active&&!atHome()?{x:world3D.x,z:world3D.z,w:size,d:size*.5633/world3D.sn}:null
@@ -110,8 +112,9 @@ function chartMap(repaint=false){
  target.ariaLabel=mini.book.name+'旅圖。點選數字查看目的地，點選支路地標設置指引'
  const hint=$('routeHint')
  if(atHome())hint.textContent=routeSummary(n)
+ else if(returning&&!currentDetour())hint.textContent='回程送達 '+run.return18+' 封 · 每 3 封得 1 琥珀'
  else if(active)hint.textContent=currentDetour()?'支路已標記　·　再點地標取消':'點選支路圖示，設置行進指引'
- if(!prefs.minimal&&(atHome()||n===journey.chapter)){
+ if(!returning&&!prefs.minimal&&(atHome()||n===journey.chapter)){
   const path=node('span',hint,null,'steps13')
   const size=chartRoute(n).size
   path.ariaLabel=atHome()?size+' 個戰區':'第 '+wave+' 區，共 '+size+' 區'
@@ -124,6 +127,16 @@ function chartMap(repaint=false){
   const title=node('strong',focus,waymarks[shrine.kind]+suffix)
   title.style.color=pin?'#047f79':'#715028'
   node('small',focus,'第 '+shrine.from+' 區後　·　'+waypointText[shrine.kind])
+  return
+ }
+ if(returning&&v.i){
+  const here=v.i===stageNumber()
+  node('strong',focus,here?'無盡 '+(wave-Dungeons.size())+'　·　'+v.name:v.name)
+  if(here){
+   const [kind]=Postroad.returnSite(n,journey.route,wave,journey.seed)
+   const title=isBoss()?bossName():Postroad.objects[kind]
+   node('small',focus,title+' · '+Postroad.gestures[kind])
+  }else node('small',focus,'循原路折返　·　金圈是下一站')
   return
  }
  const name=node('strong',focus,(v.i?'第 '+v.i+' 區　':'營地　')+v.name)
@@ -245,7 +258,8 @@ function renderChart(){
   beginChapter(n)
  },active&&!atHome()?'teal':'green')
  if(atHome()&&chart.sail18)go.textContent='啟航 · 12 區'
- if(atHome()&&pausedJourney)go.textContent='繼續 '+Atlas.chapters[pausedJourney.journey.chapter].name+' · 第 '+pausedJourney.wave+' 區'
+ if(atHome()&&pausedJourney?.run?.return18!=null)go.textContent='繼續無盡回程 · 第 '+(pausedJourney.wave-pausedJourney.journey.route.size)+' 區'
+ else if(atHome()&&pausedJourney)go.textContent='繼續 '+Atlas.chapters[pausedJourney.journey.chapter].name+' · 第 '+pausedJourney.wave+' 區'
  if(!active&&!atHome()){go.disabled=true;go.textContent='回到風渡城後可前往'}
  else if(!active){helper.textContent=commissionText(n)}
  foldChart(!!chart.expanded)
