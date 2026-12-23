@@ -159,14 +159,30 @@ ${shadowKernel}
  uniform float uUnderfoot;
  uniform float uKind;
  uniform float uHide;
+ uniform vec4 uCompanion;
+ float cover(vec3 d){
+   if(d.z<=0.||d.y<=.16||abs(d.x)>2.43)return 1.;
+   float screen=length(vec2(d.x,(d.y*.79-.62*d.z-.86)*.82));
+   float f=smoothstep(1.04,2.43,screen);
+   float m=smoothstep(.08,.65,d.y)*(1.-smoothstep(8.,14.,d.z));
+   #ifdef SOFT_CUT
+    return 1.-m*(1.-f)*.91;
+   #else
+    return (1.-m)+m*f;
+   #endif
+ }
  void main(){
    if(uPass>.5){gl_FragColor=vec4(1.);return;}
    vec3 n=normalize(vN),d=vW-uHero;
-   if(uHide>.5&&d.z>0.&&d.y>.16){
-    float screen=length(vec2(d.x,d.y*.79-.62*d.z-1.));
-    float f=smoothstep(.63,2.74,screen);
-    float m=smoothstep(.08,.65,d.y)*(1.-smoothstep(8.,14.,d.z));
-    if(hash2(floor(gl_FragCoord.xy*.77)).x>(1.-m)+m*(.09+f))discard;
+   float keep=1.;
+   if(uHide>.5){
+    // Test the nearest silhouette once. A shared mask preserves the
+    // foliage when both players pass behind the same wall or crown.
+    keep=cover(d);
+    if(uCompanion.w>.5)keep=min(keep,cover(vW-uCompanion.xyz));
+    #ifndef SOFT_CUT
+     if(keep<1.&&hash2(floor(gl_FragCoord.xy)).x>keep)discard;
+    #endif
    }
    vec2 swatch=(vW.xz+vW.y*vec2(.63,1.43))*.111;
    vec3 micro=brush(swatch);
@@ -199,7 +215,7 @@ ${shadowKernel}
     if(max(abs(footprint.x-.5),abs(footprint.y-.5))<.5&&d.y<.49)lit*=1.-.53*texture2D(uFeet,footprint).a;
     lit=inlay(lit);
    }
-   gl_FragColor=vec4(lit,1.);
+   gl_FragColor=vec4(lit,keep);
  }`
  const terrainVS=vs+`
  attribute vec4 ink;
@@ -452,15 +468,16 @@ ${shadowKernel}
    Court:Courts.create(s),Arenas:[4,8,12,7,11].map((j,k)=>{const a=s.zones[j];return new T.Vector4(a.x,a.z,a.r*.64,Math.min(3,k))}),
    Warnings:null,Inlay:new T.Vector3(),FeetOrigin:new T.Vector2(),Light:new T.Matrix4(),Sun:new T.Vector3(.57,1,-.53).normalize(),
    SpellCount:0,Spells:Array.from({length:4},()=>new T.Vector4()),SpellHue:Array.from({length:4},()=>new T.Vector3()),
-   Hero:new T.Vector3(),Flare:new T.Vector3(),Hit:new T.Vector3(),Noise:baseNoise,Contact:tex(landscape.dapple,N,H),Fields:tex(fields,N,H),Alter:tex(imprint,N,H)}
+   Hero:new T.Vector3(),Companion:new T.Vector4(0,0,0,0),Flare:new T.Vector3(),Hit:new T.Vector3(),Noise:baseNoise,Contact:tex(landscape.dapple,N,H),Fields:tex(fields,N,H),Alter:tex(imprint,N,H)}
   for(const [k,v] of Object.entries(data))add(k,v)
   return u
  }
  function form(u,key){
   const crown=/^(tree|bush|fern|grass|sprout|flowers|cap)/.test(key)
   const kind=/^(flowers|cap|crystal)/.test(key)?3:key==='coin'?5:crown?1:0
-  const hide=/^(tree|arch|ruin|spire|pillar|wall|crystal|landmark)/.test(key)
-  return new T.ShaderMaterial({vertexShader:foliage,fragmentShader:leafFS,uniforms:{...u,uKind:{value:kind},uHide:{value:+hide},uUnderfoot:{value:+/^(block|plank|paver|trim|beam|threshold|bridgeEnd)$/.test(key)}},side:T.DoubleSide})
+  const hide=/^(tree|arch|ruin|spire|pillar|wall|crystal|landmark|sails|wheel)/.test(key)
+  const soft=hide&&!!u.uCovered?.value
+  return new T.ShaderMaterial({vertexShader:foliage,fragmentShader:leafFS,alphaToCoverage:soft,defines:soft?{SOFT_CUT:1}:{},uniforms:{...u,uKind:{value:kind},uHide:{value:+hide},uUnderfoot:{value:+/^(block|plank|paver|trim|beam|threshold|bridgeEnd)$/.test(key)}},side:T.DoubleSide})
  }
  function channel(u){
   const shader=new T.ShaderMaterial({vertexShader:waterVS,fragmentShader:waterFS,

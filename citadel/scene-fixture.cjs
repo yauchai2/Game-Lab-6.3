@@ -10,6 +10,12 @@ module.exports=async function scene(run){
   const errors=[]
   p.on('pageerror',e=>errors.push(e.stack||e.message))
   p.setDefaultTimeout(16000)
+  if(process.env.SINGLE_SAMPLE==='1')await p.addInitScript(()=>{
+   const normal=HTMLCanvasElement.prototype.getContext
+   HTMLCanvasElement.prototype.getContext=function(id,options){
+    return normal.call(this,id,/^webgl2?$/.test(id)?{...options,antialias:false}:options)
+   }
+  })
   await p.addInitScript(()=>{
    const raf=requestAnimationFrame
    window.requestAnimationFrame=f=>f.name==='loop'?0:raf(f)

@@ -219,6 +219,12 @@ const Weather=(()=>{
   dust.frustumCulled=false;dust.renderOrder=12;scene.add(dust)
   const rnd=Atlas.rng(813)
   const data=Array.from({length:310},()=>[rnd(),rnd(),rnd(),rnd(),rnd(),rnd()])
+  // Keep the chimney plume out of a face revealed through the roof.
+  function clarity(q,x,y,z,r){
+   if(z<=q.z||Math.abs(x-q.x)>3.6)return 1
+   const dist=Math.hypot(x-q.x,(y-q.y-1.53)*world.cs-(z-q.z)*world.sn)
+   return Math.min(1,Math.max(.025,(dist-.73-r*.36)/1.32))
+  }
   const chimneys=(d.batches.landmarkLodge||[]).map(p=>({x:p.x+p.sx*(-1.67*cos(p.a)-.56*sin(p.a)),z:p.z+p.sx*(1.67*sin(p.a)-.56*cos(p.a)),y:p.y+6.56*p.sx}))
   if(s.city)chimneys.push(...d.smoke)
   let k=0
@@ -273,7 +279,10 @@ const Weather=(()=>{
    for(const p of chimneys)if(inRange(p.x,p.z)){
     for(let j=0;j<13;j++){
      const r=mod(j/13+t*.28,1)
-     dot(p.x+2.7*r*r+.22*sin(t*1.79+r*5.41),p.y+r*3.54,p.z+r*.78,.67+r*1.4,.56*(1-r),'fbf1e6',1)
+     const xx=p.x+2.7*r*r+.22*sin(t*1.79+r*5.41),yy=p.y+r*3.54,zz=p.z+r*.78
+     const lead=clarity(world.heroPos,xx,yy,zz,r)
+     const other=state.partner?clarity(world.uniform.uCompanion.value,xx,yy,zz,r):1
+     dot(xx,yy,zz,.67+r*1.4,.56*(1-r)*Math.min(lead,other),'fbf1e6',1)
     }
    }
    if(s.city){

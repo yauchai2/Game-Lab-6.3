@@ -138,7 +138,10 @@ const Parcels=(()=>{
    make(b)
    const geo=b.mesh(),cap=36
    geo.setAttribute('variety',new THREE.InstancedBufferAttribute(new Float32Array(cap*3).fill(1),3))
-   const mesh=new THREE.InstancedMesh(geo,Paintbox.form(w.uniform,'parcel'),cap)
+   // These moving parts belong to collidable street landmarks. Use
+   // their same sightline mask, including the foliage above tree trunks.
+   const tall=/^(citrusCrown|beaconLens|walkSign|walkMate|seaChime|windToy)/.test(name)
+   const mesh=new THREE.InstancedMesh(geo,Paintbox.form(w.uniform,tall?'landmark':'parcel'),cap)
    mesh.count=0;mesh.frustumCulled=false;mesh.layers.enable(1)
    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
    w.scene.add(mesh);pools.set(name,mesh)

@@ -66,6 +66,7 @@ class HillWorld{
   this.scene.clear()
   this.data=s;this.islands=d;this.foundAt=null
   const u=this.uniform=Paintbox.pigment(s,d,this.noise)
+  u.uCovered={value:!!this.gl.getContext().getContextAttributes()?.antialias}
   u.uFeet.value=this.feet;u.uShadowPixel.value=1/this.shadowSize
   this.scene.background=new T.Color([.24,.53,.84,.69,.49][s.chapter],.75,.91)
   this.scene.add(Paintbox.terrain(s,u))
@@ -243,6 +244,9 @@ class HillWorld{
   const y=s.height(x,z)
   this.heroPos.set(x,y,z)
   u.uHero.value.copy(this.heroPos)
+  const mate=state.partner
+  if(mate)u.uCompanion.value.set(mate.x,s.height(mate.x,mate.z),mate.z,1)
+  else u.uCompanion.value.w=0
   // 19.8 / 26.4 = 0.75 exactly. Framing changes, avatar geometry does not.
   const targetWidth=(state.span||(mode==='boss'?29.7:mode==='combat'?26.4:19.8))*zoom
   const a=1-Math.exp(-dt*(targetWidth>this.width?3.6:2.3))
