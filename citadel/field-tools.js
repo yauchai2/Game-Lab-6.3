@@ -60,7 +60,8 @@ const FieldTools=(()=>{
    const base=JSON.parse(localStorage.getItem(storageKey))
    if(base?.run?.seed!==run.seed||base.wave!==wave||base.home||!['ready','shop'].includes(base.phase))return
    delete base.undo15
-   base.live=pack({version:1,hero,mobs,landings,coins,skills,remaining,spawn,anim,combo,elapsedFight,
+   Duet.remember()
+   base.live=pack({version:1,leadWaiting:Duet.leadDown(),hero,mobs,landings,coins,skills,remaining,spawn,anim,combo,elapsedFight,
     hazards,waveSize,stageStats,enemyIndex,bossWave,clearing,leg,elapsed,skillSlot,bolts,droplets,
     gold,inventory,stash,run,materials,nextId,profile,route:journeySave(),loot:Relics.packField()})
    saveOK=!!Checkpoints.write(base)
@@ -81,21 +82,23 @@ const FieldTools=(()=>{
     !Number.isFinite(v.hero.x)||!Number.isFinite(v.hero.y)||!(v.hero.hp>0)||
     ![v.mobs,v.skills,v.inventory,v.stash,v.landings,v.hazards,v.coins,v.bolts,v.droplets].every(Array.isArray)||
     !v.mobs.every(m=>m&&Number.isFinite(m.x)&&Number.isFinite(m.y)&&Number.isFinite(m.hp))||
-    !v.leg||!v.stageStats||!v.loot||!Number.isFinite(v.elapsedFight)||!Pursuit.live(base,v))throw Error()
+    !v.leg||!v.stageStats||!v.loot||!Number.isFinite(v.elapsedFight)||!Pursuit.live(base,v)||!Postroad.checkpoint(v,base))throw Error()
    if(held){v.profile=profile;v.gold=profile.wallet||0}
    WayCamp.pack()
    journeyRestore(v.route)
    ;({hero,mobs,landings,coins,skills,remaining,spawn,anim,combo,elapsedFight,hazards,waveSize,
      stageStats,enemyIndex,bossWave,clearing,leg,elapsed,skillSlot,bolts,droplets,gold,inventory,
      stash,run,materials,nextId,profile}=v)
+   Postwhale.attach()
    Relics.unpackField(v.loot)
    phase='fight';bagOpen=false;historyStack=[];tasks=[];fx=[];hero.pending=null
+   Duet.restore(v)
    if(!hero.school)Schools.begin()
    else hero.school.kit=Weave.equip()
    const p=destination()
    walkmap.way.find(p.x,p.z);walkmap.hunt.find(hero.x/METRE,hero.y/METRE)
    leg.interval=0;Contact.reset();FirstSteps.start();freeHand();renderUI()
-   $('recoverTitle').textContent=terrain.book.name+' · 第 '+wave+' 區'
+   $('recoverTitle').textContent=terrain.book.name+' · '+Dungeons.label()
    $('recoverText').textContent=profession().name+'　生命 '+Math.ceil(hero.hp)+' / '+hero.max+'　擊倒 '+stageStats.kills
    if(held)save()
    modal='recover'
@@ -180,11 +183,16 @@ const FieldTools=(()=>{
   const reach=age-lastHit>10?62:hero.moon?245:({axe:131,maul:137,fist:84,lance:151,buckler:211,stars:210,wand:224,orb:225,codex:245,longbow:268,shortbow:217,crossbow:250})[discipline().id]||78
   const p=toMetres(hero),q=leg.guide||destination()
   autoStride=a?d>reach?a:null:leg.active?m?direction(m.x-hero.x,m.y-hero.y):null:direction(q.x-p.x,q.z-p.z)
-  if(!a)return
-  if(hero.ray){hero.ray.a=a;return}
-  if(!hero.dash&&hazards.some(o=>exposed(hero,o)&&o.life-o.t<.35)){
+  if(hero.ray){if(a)hero.ray.a=a;return}
+  if(a&&!hero.dash&&hazards.some(o=>exposed(hero,o)&&o.life-o.t<.35)){
    autoStride={x:a.y,y:-a.x};action('Space',autoStride);return
   }
+  const site=Postwhale.steer()||Postroad.suggest()
+  if(site){
+   autoStride=site.toward
+   if(site.roll){action('Space',site.toward||a||vector(hero.dir));return}
+  }
+  if(!a)return
   if(Quartermaster.react()||Quartermaster.technique(m,a,d,reach)||!readyMove())return
   const n=Quartermaster.castIndex(d)
   if(run.radiance>=maxEnergy)action('KeyR',a)

@@ -27,8 +27,11 @@
  function info(b,e){
   if(b===field){
    if(!modal&&atCamp()&&atHome()&&!showingPanel()){
-    const hit=townHover.has(e)?townHover.get(e):Town.hit(point(e,'field'),false,true)
-    if(hit)return {...hit,foot:prefs.minimal?'':'左鍵'+hit.label+' · 右鍵查看'}
+    const hit=townHover.has(e)?townHover.get(e):Homecoming.hit(point(e,'field'))||Town.hit(point(e,'field'),false,true)
+    if(hit){
+     const invite=!!hit.role&&!Duet.mode&&Duet.canInvite()
+     return {...hit,invite,foot:prefs.minimal?'':'左鍵'+hit.label+(invite?' · 右鍵邀請同行':' · 右鍵查看')}
+    }
    }
    return null
   }
@@ -82,7 +85,7 @@
   if(q.shop!=null){
    const id=offers[q.shop],p=Adventure8.pair(id)
    if(p&&Voyage.ready('cuts'))node('small',pop,'可合成「'+p.name+'」 · '+cuts[p.out][2])
-   if(cuts[id])node('small',pop,'可鑲嵌 · '+cutDescription(id))
+   if(cuts[id])node('small',pop,'可鑲嵌 · '+cutDescription(id,job))
   }
   if(q.shop!=null&&pinned===false&&!storeItem&&!selected){
    const id=offers[q.shop],form=cuts[id]?id:Voyage.ready('cuts')&&Adventure8.pair(id)?.out
@@ -113,6 +116,10 @@
     pop.hidden=false
     if(demo?.el?.parentElement===pop)paintDemo(performance.now())
     place(x,y)
+    if(q.invite&&!q.foot)timer=setTimeout(()=>{
+     if(phaseKey!==state()||Duet.mode||!atHome()||showingPanel())return close()
+     node('small',pop,'左鍵'+q.label+' · 右鍵邀請同行');place(x,y)
+    },825)
     if(q.spell!=null&&skills[q.spell])timer=setTimeout(()=>{
      if(phaseKey!==state()||anchor!==b||!b.isConnected||!b.getClientRects().length)return close()
      Pouch.sketch(pop,null,skills[q.spell]);place(x,y)
@@ -167,8 +174,11 @@
     const pos=picker(point(e,'field'))
     if(atHome()){
      const hit=info(field,e)
-     if(hit)show(field,e,hit,[[hit.label,hit.run]])
-     else Town.tap(pos)
+     if(hit){
+      const actions=[[hit.label,hit.run]]
+      if(hit.invite)actions.push(['邀請同行',()=>Pairing.open(hit.role)])
+      show(field,e,hit,actions)
+     }else Town.tap(pos)
     }
     else if(!TrailUI.walkTap(pos.screen)&&!brushScene(pos,true)){constrain(pos);goal=pos}
    }

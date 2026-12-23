@@ -98,8 +98,20 @@ main[data-reading] #atlas nav button{background:none;box-shadow:none;color:var(-
 main[data-reading] #atlas nav button:is(.picked,:hover:enabled){background:var(--wash);color:var(--print)}
 main[data-reading] #atlas nav button:disabled{opacity:.6}
 main[data-reading] #atlas.unfoldChart :is(.mapFocus,.mapKey){display:none}
-main[data-reading] #atlas .routeMenu{color:var(--quiet);flex-wrap:wrap}
-main[data-reading] #atlas .routeMenu select{min-height:40px;background:var(--wash);color:var(--print);border:none;border-radius:8px;padding:4px 9px;font:inherit;cursor:pointer}
+main[data-reading] #atlas .routeMenu{color:var(--quiet)}
+/* Give the route and difficulty names a full tap target on every island.
+   The optional collection note must never shrink the selects to ellipses. */
+#atlas .routeMenu:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#atlas .routeMenu :is(span,small){grid-column:1/-1;order:3;text-align:center}
+#atlas .routeMenu select{width:100%;max-width:100%}
+#atlas .routeMenu select:first-of-type:nth-last-of-type(odd){grid-column:1/-1}
+#atlas .routeMenu select:focus-visible,#journeyMap:focus-visible{outline:3px solid var(--lake);outline-offset:-3px}
+main.narrow[data-reading] #atlas .routeMenu select{min-height:58px;font-size:23px}
+main.lowWide[data-reading] #atlas .routeMenu select{min-height:48px;font-size:20px}
+main[data-reading] #atlas .routeMenu select{
+ min-height:max(40px,calc(34 * var(--unit-px)));background:var(--wash);color:var(--print);
+ border:none;border-radius:8px;padding:4px 9px;font:inherit;font-size:max(1em,calc(14 * var(--unit-px)));cursor:pointer
+}
 main.narrow[data-reading] #atlas .destinations{padding:0 14px 14px;width:100%;max-height:767px;gap:13px}
 main.narrow[data-reading] #atlas .destinations>button{min-height:74px;font-size:26px}
 main.narrow[data-reading] #atlas header button{min-height:64px;font-size:23px}
@@ -118,6 +130,30 @@ main[data-reading] #compass button.icon svg{color:inherit;stroke:currentColor;wi
 main[data-reading] #atlas header button:is(.turnRealm,.icon){background:transparent;color:var(--lake)}
 main[data-reading] #atlas .turnRealm:is(:hover,[aria-expanded=true]){background:var(--wash)}
 main[data-reading] #atlas .destinations nav button:disabled{background:none}
+main:not(.narrow):not(.lowWide)[data-reading] #atlas nav canvas.smallMapOnly{display:none}
+main:is(.narrow,.lowWide)[data-reading] #atlas nav:not([hidden]){display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+main:is(.narrow,.lowWide)[data-reading] #atlas .destinations nav button{
+ display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;
+ padding:4px 0;height:auto;min-height:calc(52 * var(--unit-px));font-size:calc(13 * var(--unit-px))
+}
+main:is(.narrow,.lowWide)[data-reading] #atlas nav button :is(em,span,small){display:none}
+main:is(.narrow,.lowWide)[data-reading] #atlas nav button::after{content:attr(data-short)}
+main:is(.narrow,.lowWide)[data-reading] #atlas nav button canvas.realmSeal{
+ margin:0;width:calc(26 * var(--unit-px));height:calc(26 * var(--unit-px))
+}
+main.narrow[data-reading] #atlas.cream{width:min(728px,calc(var(--whole-width) * .94))}
+main:is(.narrow,.lowWide)[data-reading] #atlas .routeMenu :is(small,span){font-size:calc(12 * var(--unit-px));line-height:1.45}
+main[data-reading] #atlas .routeMenu select{
+ appearance:none;-webkit-appearance:none;height:calc(37 * var(--unit-px));font-size:max(17px,calc(14 * var(--unit-px)));
+ padding:0 1.4em 0 .68em;line-height:1.25;
+ background:linear-gradient(45deg,transparent 48%,var(--lake) 48%) right .78em center/.33em .32em no-repeat,
+ linear-gradient(-45deg,transparent 48%,var(--lake) 48%) right .5em center/.33em .32em no-repeat,var(--wash)
+}
+main.narrow[data-reading] #atlas .mapInfo{font-size:calc(13 * var(--unit-px))}
+main.narrow[data-reading] #atlas :is(.destinations>button,header button){min-height:calc(42 * var(--unit-px));font-size:calc(15 * var(--unit-px))}
+main.narrow[data-reading] #atlas h2{font-size:calc(17 * var(--unit-px))}
+main.narrow[data-reading] #atlas .mapFocus strong{font-size:calc(15 * var(--unit-px))}
+main.narrow[data-reading] #atlas .mapFocus small{font-size:calc(13 * var(--unit-px))}
 main[data-reading] #returnTrip{max-width:86%;width:450px;padding:34px}
 main[data-reading] #returnTrip h2{font-size:27px}
 main[data-reading] #returnTrip p{font-size:17px;color:var(--quiet);line-height:1.6}
@@ -182,7 +218,7 @@ main[data-reading] #finish.cream{
 main[data-reading] #finish #finale{width:485px;height:auto;aspect-ratio:540/291;margin-bottom:0;flex-shrink:0}
 main[data-reading] #finish h2{font-size:38px;color:var(--page);text-shadow:none;margin:8px auto 14px;line-height:1.4;letter-spacing:.065em}
 main[data-reading] #finish .endText{width:100%;max-height:100%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:3px 8px 8px;scrollbar-color:#dbebcc80 transparent}
-main[data-reading] #finish .endText>small{font-size:18px;color:#dcebc8;letter-spacing:.06em}
+main[data-reading] #finish .endText>small{display:block;font-size:18px;color:#dcebc8;letter-spacing:.06em}
 main[data-reading] #finish .lastingPrize{display:flex;flex-direction:column;align-items:center;gap:8px;background:none;border:0;box-shadow:none;padding:0;color:var(--gold);font-size:23px;margin:0}
 main[data-reading] #finish .lastingPrize>small{color:var(--page);font-size:17px;line-height:1.48}
 main[data-reading] #finish footer{gap:10px;flex-wrap:wrap;margin:24px auto 0}
@@ -464,6 +500,12 @@ main[data-reading] #finish .endText>small.playResult{font-size:16px;letter-spaci
  display:flex;align-items:center;justify-content:space-between;list-style:none;
  min-height:44px;gap:8px;cursor:pointer
 }
-.road9 article>details>summary::after{content:'›';font-size:20px}
+.road9 article>details>summary::after{content:'›';font-size:20px;flex:0 0 24px;line-height:24px;text-align:center}
+.road9 .bond9 p{line-height:1.5;text-wrap:pretty}
+.road9 .bond9 #tryResonance{margin-block:6px}
 .road9 article>details[open]>summary::after{transform:rotate(90deg)}
 .road9 article>details>summary:is(:focus-visible,:hover){color:#087159;text-decoration:underline;text-underline-offset:.18em}
+/* The walking map folds away with the rest of the atlas. */
+#atlas .destinations header .toTown18{height:42px;min-width:0;margin-left:auto;padding:0 13px;border:0;border-radius:24px;color:var(--lake,#0d7767);background:none;box-shadow:none;font-size:17px}
+#atlas .destinations header .toTown18:is(:hover,:focus-visible){background:var(--wash,#c9dec6)}
+main.lowWide #atlas .destinations header .toTown18{min-width:72px;height:62px;padding-inline:8px;font-size:22px}

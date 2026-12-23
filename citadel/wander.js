@@ -85,6 +85,7 @@ window.Wander=(()=>{
   if(!prefs.minimal||trial||lab||!cue)return [cue,key,copy]
   if(['discover','bell','run','mastery','prize','rush15','break15'].includes(cue))return [cue,key,copy]
   if(['walk','depart','resume','sprint','route','go'].includes(cue))return []
+  if(cue==='approach')return [cue,key,copy]
   if(cue==='attack'&&elapsedFight<1.65)return []
   const labels={attack:'按住連擊',spell:'施法',roll:'翻滾',escape:'離開紅圈',guard:'格擋',chain:'連招',spring:(profile.wallet||0)>=50?'強化裝備':'查看收藏',return:'繼續旅程',burst:'奧義'}
   if(!labels[cue])return []
@@ -100,6 +101,9 @@ window.Wander=(()=>{
  field.addEventListener('pointerdown',e=>{
   stop()
   if(!initialized||modal||!prefs.minimal||!e.isPrimary||e.button||e.ctrlKey||!freeToInspect()||!onHero(point(e,'field')))return
+  // A foreground interaction can overlap the outer edge of the avatar.
+  // Resolve the same target as the hover label before claiming the tap.
+  if(atHome()&&Homecoming.hit(point(e,'field')))return
   // Walking has its own touch/pinch recogniser. While choosing drops
   // movement is suspended, but the same avatar gestures still work.
   if(e.pointerType!=='touch'||TrailUI.active()){

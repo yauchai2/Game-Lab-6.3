@@ -35,6 +35,8 @@ const Finds=(()=>{
   if(isCut(i))return !!Adventure8.host(id)
   if(!vacancy(i))return !!quick[id]
   if(!support(i))return true
+  const [,,cut,aux]=Schools.info()
+  if(id===aux&&equippedCut(cut)&&!active(id))return true
   for(const g of inventory){
    if(!skill(g)||id!=='S12'&&!compatible(id,null,g,inventory))continue
    for(const [u,v] of cells(g))for(const [x,y] of [[u+1,v],[u-1,v],[u,v+1],[u,v-1]]){
@@ -134,6 +136,9 @@ const Finds=(()=>{
    if(id==='longbow'&&active('S01'))fill(0,['W26'])
    fill(1,id==='longbow'?fresh(['G23']):[],fresh(bonds),signature)
   }
+  // Reserve only a genuinely free bonus slot. Draw the baseline hand first
+  // so the school hint cannot consume the equipment or recipe dice.
+  const hint=natural&&!turn?[3,2].find(k=>!out[k]):undefined
   if(natural&&wave===3)fill(3,['T01','T02','T09'].filter(id=>lead&&accepts(id,lead)),kind('T'))
   if(natural&&wave===4)fill(3,['T09'])
   // Different solutions to the next encounter. Existing school and route
@@ -145,6 +150,15 @@ const Finds=(()=>{
   }
   if(!starter&&natural&&wave===2&&random()<.5)fill(3,['C07'])
   fill(2,fresh([gem]),fresh(compatibleIds),compatibleIds,kind('S'))
+  // The lead's bond used to win every time, even after deliberately
+  // passing it. Once the first chapter is clear, let a second look or
+  // two recent passes surface another usable skill. Reserved picks,
+  // route rewards and the starter lesson have already taken their slot.
+  if(profile.completed&&!out[1]&&(!natural||wave>3&&recent.size)){
+   const alternate=fresh(kind('G')).filter(id=>!recent.has(id))
+   const partners=fresh(bonds).filter(id=>!recent.has(id))
+   fill(1,...(natural?[partners]:[]),alternate)
+  }
   fill(1,fresh(bonds),signature,fresh(kind('G')),kind('G'))
   if(natural&&wave>=3&&random()<.48)fill(3,fresh([cut,aux]))
   fill(0,run.encounter?.path?discipline().items:[],fresh(kind('AR')),kind('AR'),kind('C'))
@@ -152,6 +166,18 @@ const Finds=(()=>{
   for(let j=0;j<4;j++)if(!out[j]){
    fill(j,pool)
    if(!out[j])out[j]=choose(pool.filter(free))
+  }
+  if(hint!==undefined){
+   const focus=Resonance.seek(pool)
+   const existing=out.findIndex(id=>focus.includes(id))
+   if(existing>=0)protect.push(existing)
+   else{
+    const options=focus.filter(id=>free(id)&&fits(id))
+    if(options.length){
+     out[hint]=Adventure8.choice(options,Adventure8.dice(1814))
+     protect.push(hint)
+    }
+   }
   }
   if(reserved>=0)protect.push(reserved)
   Pursuit.offerPair(out,protect,pool)

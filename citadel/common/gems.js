@@ -22,12 +22,13 @@ const equippedCut=(id,bag=inventory)=>bag.some(o=>o.cut===id)
 for(const [id,t] of Object.entries(cuts)){
  db[id]={id,name:t[0],category:'質變寶石',effect:t[2],tags:['鑲嵌'],width:1,height:1,area:1,rotations:[['1'],['1'],['1'],['1']]}
 }
-function cutDescription(id){
- return cuts[id][1].split(' ').map(k=>k==='W'?'所有武器':k==='A'?'所有防具':k==='R'?'所有飾物':db[k].name).join('、')
+function cutDescription(id,role){
+ const choices=cuts[id][1].split(' ').filter(k=>!role||k.length===1||canWear(k,role))
+ return choices.map(k=>k==='W'?'所有武器':k==='A'?'所有防具':k==='R'?'所有飾物':db[k].name).join('、')||'其他職業的技能'
 }
 function socketGem(gem,host){
  if(!prep()||modal||!isCut(gem)||!inside(host))return false
- if(!accepts(gem.id,host)){say('可鑲嵌於'+cutDescription(gem.id));return false}
+ if(!accepts(gem.id,host)){say('可鑲嵌於'+cutDescription(gem.id,job));return false}
  if(host.cut===gem.id){say('已鑲上同款寶石');return false}
  const shop=gem===storeItem
  if(shop&&!buyAllowed()){say('每區只能選一件');return false}

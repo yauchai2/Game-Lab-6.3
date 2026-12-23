@@ -1,0 +1,100 @@
+/* The scenery itself is the selector. Only one place name floats above it. */
+body>#atlas.sea18{
+ --foam:#fffcee;--deep:#014959;--air:0 .065em .092em #063f51c9,0 .09em .26em #00405194;
+ --left:max(env(safe-area-inset-left),2.55vw);--right:max(env(safe-area-inset-right),2.55vw);
+ --south:max(env(safe-area-inset-bottom),2.9vh);
+ position:fixed;inset:0;transform:none;translate:none;animation:none;
+ width:100%;height:100%;max-width:none;max-height:none;isolation:isolate;
+ margin:0;overflow:hidden;padding:0;border:0;border-radius:0;outline:0;
+ background:#087f9d;box-shadow:none;color:var(--foam);z-index:25;
+ font-family:var(--type);line-height:1.25;letter-spacing:.026em
+}
+.sea18>.townSky18,.sea18 .stops18,#atlas.sea18 #mountains{
+ position:absolute;inset:0;display:block;width:100%;height:100%;
+ mask:none;filter:none;transform:none;translate:none;animation:none
+}
+#atlas.sea18 #mountains{pointer-events:none}
+#atlas.sea18 .stops18{pointer-events:none}
+#atlas.sea18 button{
+ background:none;border:0;box-shadow:none;border-radius:0;cursor:pointer;
+ margin:0;padding:0;font:inherit;line-height:1;letter-spacing:.04em;
+ transform:none;translate:none;color:inherit;transition:scale .145s ease-out
+}
+#atlas.sea18 button.point18{
+ position:absolute;translate:-50% -50%;border-radius:50%;pointer-events:auto;
+ color:transparent;outline:none
+}
+#atlas.sea18 button.point18:focus-visible{outline:.16rem solid #ffffedcc;outline-offset:-3px}
+#atlas.sea18>h2{
+ font:900 clamp(28px,min(4.04vw,7.1vh),99px)/1.06 var(--type);
+ letter-spacing:.1em;margin:0;position:absolute;left:var(--left);
+ top:max(env(safe-area-inset-top),2.92vh);color:white;display:flex;
+ pointer-events:none;align-items:center;text-shadow:var(--air);
+ -webkit-text-stroke:.009em #fff
+}
+#atlas.sea18>h2 svg{
+ width:1.18em;aspect-ratio:68/52;stroke:#fff;stroke-width:4.8;
+ stroke-linecap:round;fill:none;filter:drop-shadow(0 .06em .05em #07334c88)
+}
+#atlas.sea18 .spot18{
+ position:absolute;translate:-50% -100%;pointer-events:none;white-space:nowrap;
+ border-radius:2em;padding:.28em 1.026em .31em;
+ background:linear-gradient(#fffef6,#fff2cc);color:var(--deep);
+ box-shadow:0 1px 0 #d39549,0 3px 6px #07425265,0 6px 11px #00435547;
+ font:900 clamp(17px,min(2.03vw,3.87vh),58px)/1.118 var(--type);
+ letter-spacing:.046em;-webkit-text-stroke:.004em var(--deep)
+}
+#atlas.sea18 .spot18:after{
+ content:'';position:absolute;top:calc(100% - .09em);left:calc(50% + var(--tail));
+ transform:translateX(-50%);width:1.085em;height:.678em;
+ background:linear-gradient(#fff6a2,#ffd719 36%,#ff9c00);
+ clip-path:polygon(0 0,100% 0,52% 100%,47% 100%)
+}
+#atlas.sea18 .spot18:before{
+ content:'';position:absolute;top:calc(100% - .122em);left:calc(50% + var(--tail));translate:-50%;
+ width:1.306em;height:.843em;background:#ba6913;clip-path:polygon(0 0,100% 0,50% 100%)
+}
+#atlas.sea18 .flightKeys18{
+ position:absolute;inset:auto var(--right) var(--south) var(--left);
+ pointer-events:none;display:flex;gap:clamp(18px,3vw,76px);
+ font:900 clamp(16px,min(2.24vw,4.66vh),56px)/1 var(--type);align-items:center
+}
+#atlas.sea18 .flightKeys18 button{
+ display:flex;gap:.402em;align-items:center;min-height:44px;
+ pointer-events:auto;white-space:nowrap;
+ color:#fff;text-shadow:var(--air);-webkit-text-stroke:.009em
+}
+#atlas.sea18 .flightKeys18 kbd{
+ display:grid;place-items:center;box-shadow:0 .069em .185em #002d46a6;
+ margin-top:.037em;min-width:1.476em;height:1.476em;
+ border-radius:2em;padding:0 .333em;color:var(--deep);
+ background:var(--foam);font:900 .812em/1 var(--type);letter-spacing:0;
+ text-shadow:none;-webkit-text-stroke:.019em
+}
+#atlas.sea18 .atlasBack18{margin-left:auto}
+#atlas.sea18 :is(.atlasBook18,.atlasZoom18){font-size:.705em}
+#atlas.sea18 .flightKeys18 button:focus-visible{outline:3px solid white;outline-offset:.18em}
+#atlas.sea18 .flightKeys18 button:is(:focus-visible,:hover):enabled{scale:1.056;color:#fff2b3}
+#atlas.sea18 .flightKeys18 button:active:enabled{scale:.936}
+#atlas.sea18 .flightKeys18 button:disabled{opacity:.9}
+#atlas.sea18 .flightKeys18[data-mode=touch] kbd{display:none}
+#atlas.sea18 .flightKeys18[data-mode=touch] button{font-size:1.05em;padding:0 .3em}
+@media (max-width:800px),(max-height:480px){
+ #atlas.sea18 .flightKeys18{gap:2.7vw}
+ #atlas.sea18 .flightKeys18 kbd{height:1.583em;min-width:1.583em}
+ #atlas.sea18 .flightKeys18 :is(.atlasBook18,.atlasZoom18){font-size:.84em}
+}
+@media (max-aspect-ratio:935/1000){
+ #atlas.sea18>h2{top:max(env(safe-area-inset-top),4.19vh);left:5.12vw;font-size:8vw}
+ #atlas.sea18 .flightKeys18{inset:auto 5vw max(env(safe-area-inset-bottom),4.34vh) 5vw;gap:3vw;font-size:4.39vw}
+ #atlas.sea18 .spot18{font-size:clamp(15px,4.62vw,34px)}
+ #atlas.sea18 .flightKeys18:not([data-mode=touch]) :is(.atlasBook18,.atlasZoom18) kbd{display:none}
+}
+@media (max-height:450px){
+ body>#atlas.sea18{--south:max(4px,env(safe-area-inset-bottom))}
+ #atlas.sea18>h2{font-size:clamp(18px,6.09vh,32px)}
+ #atlas.sea18 .spot18{font-size:clamp(13px,3.725vh,19px)}
+}
+@media (prefers-reduced-motion:reduce){
+ #atlas.sea18 button{transition:none}
+}

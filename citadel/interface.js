@@ -96,7 +96,7 @@ function details(){
   else if(on&&(weaponRules[i.id]||['R01','R02'].includes(i.id)))lines.push('移到相容技能旁，可啟動額外效果。')
  }else textLine(box,db[i.id].effect)
  if(isCut(i)){
-  textLine(box,'可鑲嵌　'+cutDescription(i.id),'subtle')
+  textLine(box,'可鑲嵌　'+cutDescription(i.id,job),'subtle')
   if(!modal){
    openDemo(box,i.id)
    const targets=cutHosts(i)
@@ -331,7 +331,7 @@ function renderStats(keep=false){
   if(prefs.minimal&&name==='移速'&&value==='+0%')continue
   const n=node('div',top);node('small',n,name);node('strong',n,value)
  }
- textLine(page,'第 '+wave+' 區　'+zoneTitle()+'　·　'+mobCount()+' 名敵人'+(isBoss()?'　·　'+bossName():''),'total')
+ textLine(page,Dungeons.label()+'　'+zoneTitle()+'　·　'+mobCount()+' 名敵人'+(isBoss()?'　·　'+bossName():''),'total')
  if(isBoss()&&!reviewing())textLine(page,bossHint(),'total')
  const nav=node('div',page,null,'statTabs')
  const activePaths=pathLinks()
@@ -382,13 +382,14 @@ function renderRecap(){
  toggle.id='showEarnings'
  toggle.ariaLabel=expanded?'收起戰果':'展開戰果'
  toggle.setAttribute('aria-expanded',String(expanded))
- node('b',toggle,'第 '+report.wave+' 區通過')
+ node('b',toggle,Dungeons.label(report.wave)+'通過')
  node('span',toggle,'+'+report.gold+' 金幣')
  if(prefs.minimal)glyph(toggle,expanded?'caret':'down')
  else toggle.disabled=true
  const extra=node('div',box,null,'waveDetails')
  extra.hidden=!expanded
  const gains=['擊退 '+report.kills+' 名敵人','天賦點 +'+(report.stars||1)]
+ if(report.returnGift18)gains.push('回程 · 琥珀 +1')
  if(report.heal)gains.push('回復 '+round(report.heal)+' 生命')
  textLine(extra,gains.join('　·　'))
  const line=node('div',extra,null,'drops')
@@ -472,11 +473,20 @@ function renderFinish(){
  const scene=node('canvas',box);scene.id='finale';scene.width=1080;scene.height=582
  finaleStart=elapsed;paintFinale()
  const content=node('div',box,null,'endText')
- node('small',content,win?terrain.book.name:terrain.book.name+'　·　第 '+wave+' 區')
- node('h2',content,win?((prefs.crowns&31)===31?'踏遍五境':'旅程完成'):lastBlow())
+ const region=Longway.shared()?'五境大航路':terrain.book.name
+ if(run.return18!=null&&!win)node('small',content,'無盡 · 走過 '+(wave-Dungeons.size()-1)+' 區　送達 '+run.return18+' 封')
+ else node('small',content,win?region:region+'　·　第 '+wave+' 區')
+ const chapter=win&&Number.isInteger(report?.home18)?Postroad.stops[report.home18]:null
+ const tale=win&&(Longway.victory()||chapter)
+ node('h2',content,win?tale?.[0]||(Longway.shared()?'五境歸航':(prefs.crowns&31)===31?'踏遍五境':'旅程完成'):lastBlow())
  if(Lodge.isolated()){
   const score=Lodge.best()
-  node('small',content,score?'同路最佳　'+score.zone+' / '+Dungeons.size()+' 區 · '+score.seconds+' 秒':'同路挑戰 · 基礎旅裝')
+  if(Longway.shared()){
+   const count=run.postCount18||0,seconds=Math.round(run.seconds+(win?0:elapsedFight))
+   const best=score&&score.zone===(win?wave:wave-1)&&score.seconds===seconds&&score.marks===count
+   node('small',content,(best?'同路最佳　':'這趟')+'送達 '+count+' / 12 封　·　'+(Longway.stamp(seconds)||'0 秒'))
+   if(score&&!best)node('small',content,'最佳　'+score.zone+' 區 · '+score.marks+' 封 · '+(Longway.stamp(score.seconds)||'0 秒'),'playResult')
+  }else node('small',content,score?'同路最佳　'+score.zone+' / '+Dungeons.size()+' 區 · '+score.seconds+' 秒':'同路挑戰 · 基礎旅裝')
   if(!win&&Retry.valid(run.fellTo?.drill))node('small',content,run.fellTo.drill.hint)
  }else if(win){
   const q=report?.prize,row=node('div',content,null,'lastingPrize')
@@ -487,8 +497,9 @@ function renderFinish(){
   }else node('b',row,report?.converted?'已換成 '+report.converted+' 琥珀':'下次取得收藏的機率提升')
  }else if(Retry.valid(run.fellTo?.drill))node('small',content,run.fellTo.drill.hint)
  else if(back)node('small',content,'可回到本區開戰前，每趟一次。')
- const highlight=win&&(Retrace.invitation()||Chronicle.note(report,true))
+ const highlight=win&&(tale?.[1]||Retrace.invitation()||Chronicle.note(report,true))
  if(highlight)node('small',content,highlight,'playResult')
+ if(chapter&&report.first18)node('small',content,'新信物 · 回城可裝備'+db['H0'+(report.home18+1)].name,'kept18')
  const ft=node('footer',content)
  button(ft,'戰報',()=>openModal('stats'),'teal')
  if(Lodge.isolated()){
@@ -497,11 +508,11 @@ function renderFinish(){
   button(ft,'再試同題',()=>Lodge.challenge(challenge8),'green')
   return
  }
- button(ft,'回城',()=>Town.back(true),win?'green':'soft')
+ button(ft,'回城',Homecoming.back,win?'green':'soft')
  if(!win){
   if(Retry.valid(run.fellTo?.drill))button(ft,'練這招',Retry.open,'soft').id='drill15'
   if(back)button(ft,'重試本區',WayCamp.restore,'green').id='returnToCamp'
-  else button(ft,'再試一次',()=>{home=true;reset(false);start()},'green')
+  else button(ft,'再試一次',()=>{if(Longway.retry())return;home=true;reset(false);start()},'green')
  }else{
   if(profile.completed&16)button(ft,'無盡模式',endless,'soft')
   const next=[1,2,3,4].map(k=>(journey.chapter+k)%5).find(k=>!(prefs.crowns>>k&1))??(journey.chapter+1)%5
@@ -572,7 +583,7 @@ function renderUI(){
  $('boardStats').hidden=check
  $('go').hidden=reviewing()
  $('go').textContent=check?'繼續':lab?'試戰':'出戰'
- $('go').title=check?'收起背包，繼續戰鬥（B）':lab?'試戰（Enter）':'開始第 '+wave+' 區（Enter）'
+ $('go').title=check?'收起背包，繼續戰鬥（B）':lab?'試戰（Enter）':'開始'+Dungeons.label()+'（Enter）'
  $('go').ariaLabel=$('go').title
  $('undo').disabled=!historyStack.length
  $('hint').hidden=true
@@ -614,14 +625,15 @@ function renderUI(){
  if(modal==='returnTrip'){
   const box=$('returnTrip');box.replaceChildren()
   node('h2',box,'先回城？')
-  textLine(box,terrain.book.name+'　·　已通過 '+run.cleared+' 區')
+  textLine(box,terrain.book.name+(run.return18==null?'　·　已通過 '+run.cleared+' 區':'　·　'+Dungeons.label()))
   textLine(box,'下次可從這裡繼續。城內換裝和強化於下一趟生效。','returnLoss')
   const ft=node('footer',box)
   button(ft,'留下',leave,'teal')
-  button(ft,'確認回城',()=>Town.back(true),'green').id='confirmReturn'
+  button(ft,'確認回城',Homecoming.back,'green').id='confirmReturn'
  }
  $('guild').hidden=modal!=='guild'
  if(modal==='guild')GuildHall.show()
+ if(modal!=='atlas')window.TownGuide?.detach()
  $('atlas').hidden=modal!=='atlas'
  if(modal==='atlas')renderChart()
  if(modal==='guide')renderGuide()
@@ -699,7 +711,7 @@ function showWaveLog(page,n){
  const list=run.record,idx=historyIndex<0?list.length-1:historyIndex,r=list[idx]
  const head=node('header',n,null,'historyNav')
  button(head,'‹ 上一區',()=>{historyIndex=idx-1;renderStats()},'soft').disabled=idx<=0
- node('h3',head,'第 '+r.wave+' 區'+(r.lost?'　失守':''))
+ node('h3',head,Dungeons.label(r.wave)+(r.lost?'　失守':''))
  button(head,'下一區 ›',()=>{historyIndex=idx+1;renderStats()},'soft').disabled=idx>=list.length-1
  textLine(n,'擊退 '+r.kills+' 名敵人　·　耗時 '+round(r.seconds)+' 秒　·　受傷 '+Math.round(r.taken)+'　·　金幣 +'+r.gold,'total')
  textLine(n,'精準格擋 '+(r.parries||0)+' 次　·　流派 '+(r.paths||0)+' 次　·　融合 '+r.combos+' 次　·　奧義 '+(r.bursts||0)+' 次','total')

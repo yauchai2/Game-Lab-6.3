@@ -95,8 +95,9 @@ const Crossing=(()=>{
   effect('combo',m.x,m.y-127,.78,{str:'破防',color:'#ffe763'});sound('stagger')
  }
  function aim(m){
-  const start=loc(m),d=direction(hero.x-m.x,hero.y-m.y)
-  const end=castSpot(start,d,Math.min(m.guardian15?371:279,dist(m,hero)+80))
+  const h=Duet.aim(m)
+  const start=loc(m),d=direction(h.x-m.x,h.y-m.y)
+  const end=castSpot(start,d,Math.min(m.guardian15?371:279,dist(m,h)+80))
   return {start,end,aim:d}
  }
  function lock(m,c){
@@ -121,9 +122,10 @@ const Crossing=(()=>{
   m.cool=seconds;m.stun=Math.max(m.stun,seconds);m.open15=Math.max(m.open15||0,elapsedFight+seconds)
  }
  function guard(m,dt){
+  const h=Duet.aim(m)
   if(m.stand15>0){m.stand15-=dt;return true}
   if(m.chargeLesson&&!m.taught15&&!m.charge&&!m.wind){
-   if(dist(m,hero)>112&&dist(m,hero)<294&&clearShot(m,hero,.3)){
+   if(dist(m,h)>112&&dist(m,h)<294&&clearShot(m,h,.3)){
     m.taught15=true;startRush(m);return true
    }
   }
@@ -136,24 +138,25 @@ const Crossing=(()=>{
   if(m.charge){moveRush(m,dt);return true}
   if(m.wind){
    if((m.wind.left-=dt)<=0){
-    const a=m.wind.aim,r=dist(m,hero)
+    const a=m.wind.aim,r=dist(m,h)
     m.wind=null
-    if(r<touchRange(m)+16&&clearShot(m,hero,.13)&&(hero.x-m.x)*a.x+(hero.y-m.y)*a.y>=r*Math.cos(1.18)){
-     if(attackPlayer(m)==='perfect')posture(m)
+    if(r<touchRange(m)+16&&clearShot(m,h,.13)&&(h.x-m.x)*a.x+(h.y-m.y)*a.y>=r*Math.cos(1.18)){
+     if(h!==hero)Duet.hurt(m)
+     else if(attackPlayer(m)==='perfect')posture(m)
     }else stageStats.gate.evaded++
     recover(m,1.2);m.next15='rush'
    }
    return true
   }
-  const r=dist(m,hero)||1
+  const r=dist(m,h)||1
   if(r<=touchRange(m)&&m.cool<=0){
-   m.visible15=null;m.swing15=.85;m.wind={left:.85,duration:.85,aim:direction(hero.x-m.x,hero.y-m.y)}
+   m.visible15=null;m.swing15=.85;m.wind={left:.85,duration:.85,pair:h!==hero,aim:direction(h.x-m.x,h.y-m.y)}
    stageStats.gate.sweeps++
-  }else if(r>112&&r<380&&m.cool<=0&&(m.next15==='rush'||m.chase15>1.8)&&clearShot(m,hero,.3)){
+  }else if(r>112&&r<380&&m.cool<=0&&(m.next15==='rush'||m.chase15>1.8)&&clearShot(m,h,.3)){
    m.chase15=0;startRush(m)
   }else if(r>touchRange(m)){
    m.chase15=(m.chase15||0)+dt;m.walk=(m.walk+dt*17)%12
-   walkEnemy(m,hero,dt*80*(m.slow>0?1-Math.min(.33,m.rate):1)/r,r)
+   walkEnemy(m,h,dt*80*(m.slow>0?1-Math.min(.33,m.rate):1)/r,r)
    constrain(m)
   }
   return true

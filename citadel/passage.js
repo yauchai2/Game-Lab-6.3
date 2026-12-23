@@ -47,6 +47,7 @@ window.TrailUI=(()=>{
   return {i,q,edit,link,host,slot,alt,arm:useArm?alt.plan:null,dual:!!(original&&alt),quick}
  }
  function effectOf(p){
+  if(Resonance.completes(p))return Resonance.brief()
   if(p.quick)return p.quick
   if(p.arm)return p.arm.title+' · '+p.arm.tip
   if(p.link)return nameOf(p.link.skillItem)+'  '+p.link.description.split('，')[0]
@@ -264,7 +265,8 @@ window.TrailUI=(()=>{
    sound('gateLift')
    bagOpen=false;resetChoice();clearActions()
    $('toast').hidden=true
-   if(p.quick)say(p.quick)
+   if(Resonance.ready()&&Schools.info().slice(2).includes(p.i.id))say(Resonance.brief())
+   else if(p.quick)say(p.quick)
    else if(!p.edit&&p.slot>=0)say('暫存 · '+nameOf(p.i))
    else if(p.arm)say(p.arm.tip)
   }finally{picking=false;renderUI()}

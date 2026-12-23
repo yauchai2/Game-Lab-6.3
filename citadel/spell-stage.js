@@ -543,5 +543,5 @@ const SpellStage=(()=>{
   gl.autoClear=false
   try{gl.render(scene,w.camera)}finally{gl.autoClear=clear}
  }
- return {owns,spark,area,mirror,elements,projectile,reset,tick,launch,link,track,strike,finish,prepare,render}
+ return {owns,spark,area,mirror,elements,projectile,reset,tick,launch,link,track,strike,finish,prepare,render,retire(){geometry.dispose();mat.dispose()}}
 })()

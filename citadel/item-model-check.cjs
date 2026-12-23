@@ -8,7 +8,7 @@ const pw=require('playwright'),fs=require('node:fs'),assert=require('node:assert
   await p.setContent('<body></body>')
   for(const path of ['vendor/three.js','item-reliefs.js','item-models.js'])await p.addScriptTag({path})
   const ids=fs.readdirSync('singles').filter(n=>n.endsWith('.png')).map(n=>n.slice(0,-4)).sort()
-  assert.equal(ids.length,110)
+  assert.equal(ids.length,115)
   for(const [name,turn] of [['front',-.184],['side',1.47],['back',2.87]]){
    const result=await p.evaluate(({turn,ids})=>{
     const gl=new THREE.WebGLRenderer({alpha:true,antialias:true})
@@ -16,7 +16,7 @@ const pw=require('playwright'),fs=require('node:fs'),assert=require('node:assert
     const stage=ItemModels.studio(),cam=new THREE.OrthographicCamera(-1.04,1.04,1.04,-1.04,.1,9)
     cam.position.z=4
     const sheet=document.createElement('canvas')
-    sheet.width=1720;sheet.height=2200
+    sheet.width=1720;sheet.height=200*Math.ceil(ids.length/10)
     const c=sheet.getContext('2d',{willReadFrequently:true})
     c.textAlign='center';c.font='bold 17px system-ui'
     const check=document.createElement('canvas')

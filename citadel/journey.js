@@ -17,11 +17,15 @@ function bootWorld(){
  world3D=new HillWorld($('mountains'))
  $('mountains').addEventListener('webglcontextlost',e=>{
   e.preventDefault()
+  world3D.lost()
   if(phase==='fight'&&!modal)openModal('guide')
   $('status').hidden=false;$('status').textContent='正在恢復 3D 畫面…'
  })
  $('mountains').addEventListener('webglcontextrestored',()=>{
-  $('status').hidden=true;world3D.dirty=true;world3D.snap=true;paintField()
+  $('status').hidden=true;world3D.dirty=true;world3D.snap=true
+  // A motionless map has no continuous redraw to recover the lost frame.
+  if(window.TownGuide?.active)TownGuide.resize()
+  else paintField()
  })
 }
 function classicPosition(w){
@@ -43,8 +47,12 @@ function journeyReset(){
  const [x,z]=chapter===0&&route.size===4?[92,147]:Atlas.chapters[chapter].zones[0]
  journeyRestore({chapter,route,at:{x,z},rest:{x,z},seed:Lodge.seed(),broken:[],used:[],seen:[0],totems:0})
 }
+// The departure preview and the world must agree even before the first trip.
+function terrainRoute(chapter,route){
+ return chapter===0&&route?.size===4&&Techniques.enabled()?{...route,bridge15:true}:route
+}
 function setupTerrain(chapter,route=null){
- if(chapter===0&&route?.size===4&&Techniques.enabled())route={...route,bridge15:true}
+ route=terrainRoute(chapter,route)
  const key=JSON.stringify(route)
  if(terrain?.chapter===chapter&&terrain.routeKey===key&&terrain.rules15===Techniques.enabled())return
  terrain=Atlas.survey(chapter,route)
@@ -72,7 +80,7 @@ function journeyRestore(save){
  if(changed)walkmap.rebuild()
  let p=walkmap.push(save.at.x,save.at.z)
  // Existing saves may already contain a camp on a disconnected bank.
- if(!home&&!lab&&!trial&&phase==='shop'&&wave<=Dungeons.size()){
+ if(!home&&!lab&&!trial&&phase==='shop'&&(wave<=Dungeons.size()||run?.return18!=null)){
   const q=destination()
   walkmap.way.find(q.x,q.z)
   p=walkmap.way.landing(p.x,p.z)
@@ -112,7 +120,11 @@ function beginChapter(n){
 }
 function stageNumber(){
  const n=Dungeons.size()
- return wave<=n?wave:n-(wave-n-1)%n
+ if(wave<=n)return wave
+ // Old endless camps may be halfway across the map. Keep their next
+ // encounter stable. New returns reverse at each shore without a warp.
+ if(run?.return18==null)return n-(wave-n-1)%n
+ return 1+Math.abs((wave-n)%(2*(n-1))-(n-1))
 }
 function destination(){return terrain.zones[stageNumber()]}
 function zoneTitle(){
@@ -120,7 +132,7 @@ function zoneTitle(){
  return destination().name
 }
 function roadCaption(){
- return leg.active?'第 '+wave+' 區':destination().name
+ return leg.active?Dungeons.label():destination().name
 }
 function bossName(){
  if(!terrain)return groveBoss()
@@ -259,7 +271,8 @@ function enterClearing(){
   if(!journey.seen.includes(destination().i))journey.seen.push(destination().i)
   const name=destination().name
   const teach=prefs.tips&&wave===1&&Landplay.tips[Landplay.upcoming()[0]]
-  announce(name,teach||(isBoss()?bossName():'第 '+wave+' / '+Dungeons.size()+' 區　·　清敵開路'))
+  const count=wave>Dungeons.size()?'無盡 · 第 '+(wave-Dungeons.size())+' 區':'第 '+wave+' / '+Dungeons.size()+' 區'
+  announce(name,teach||(isBoss()?bossName():count+'　·　清敵開路'))
  }
  leg.hold=1.84
 }
@@ -285,12 +298,12 @@ function beginLeg(){
  walkmap.way.find(p.x,p.z)
  Crossroads.prepare();Hollows.prepare();TrailSigns.prepare()
  walkmap.hunt.find(hero.x/METRE,hero.y/METRE)
- if(lab||wave===Dungeons.size()+1){
+ if(lab||wave===Dungeons.size()+1&&run.return18==null){
   const start=walkmap.push(p.x-4.1,p.z+2.69)
   Object.assign(hero,toGame(start));world3D.snap=true;enterClearing()
   if(lab)return
  }
- if(!leg.active)announce(p.name,'前往第 '+wave+' 區')
+ if(!leg.active)announce(p.name,'前往'+Dungeons.label())
 }
 function currentDetour(){
  return Number.isInteger(journey.pin)&&!journey.used.includes(journey.pin)?terrain.shrines[journey.pin]:null
@@ -375,6 +388,12 @@ const Dungeons=(()=>{
  }
  const select=c=>restore(c,profile.routes?.[c])
  const size=()=>lab||trial?12:journey?.route?.size||12
+ // Distinguish a return from the numbered chapter. The last regular
+ // reward may still be visible when the first return camp opens.
+ function label(n=wave,record=null){
+  const leg=record?record.run:run,limit=record?record.journey?.route?.size:size()
+  return leg?.return18!=null&&n>limit?'無盡 '+(n-limit)+' 區':'第 '+n+' 區'
+ }
  const level=()=>lab||trial?0:journey?.route?.level||0
  const boss=(n=wave)=>lab||trial||n>size()?n%4===0:journey.route.bosses.includes(n)
  function tier(){
@@ -471,5 +490,5 @@ const Dungeons=(()=>{
   }
   for(const list of [bolts,droplets])for(let j=list.length-1;j>=0;j--)if(out(list[j].x,list[j].y))list.splice(j,1)
  }
- return {sizes,times,levels,modes,restore,select,size,boss,level,tier,foes,vitality,power,curate,settle,boundary,out,tick}
+ return {sizes,times,levels,modes,restore,select,size,label,boss,level,tier,foes,vitality,power,curate,settle,boundary,out,tick}
 })()

@@ -5,7 +5,7 @@ resetBag(undefined,false)
 const el=id=>document.getElementById(id)
 const detail=el('entry'), listEl=el('list'), query=el('query')
 const narrowScreen=matchMedia('(max-width: 780px)')
-const types={G:'技能',T:'質變',S:'輔助',W:'武器',A:'防具',R:'飾物',C:'補給',M:'素材'}
+const types={G:'技能',T:'質變',S:'輔助',W:'武器',A:'防具',R:'飾物',C:'補給',M:'素材',H:'信物'}
 const allItems=Object.keys(types).flatMap(c=>Object.keys(db).filter(k=>k.startsWith(c)).sort())
 const bookNames={skill:'技能融合',cut:'質變切割',support:'雙效輔助',gear:'裝備鍛造',material:'素材改造'}
 const recipeList=books.flatMap(b=>b.rules.map(r=>({
@@ -16,13 +16,25 @@ const studies=workshopCatalogue()
 const blueprint=id=>pathPlan(studies[id].key,studies[id].role)
 const whoText=keys=>keys.length===jobs.length?'全職業通用':keys.map(k=>profession(k).name).join('、')
 const sharesClass=(a,b)=>ownerOf(a).some(k=>canWear(b,k))
-const sections={path:['流派',Object.keys(studies)],item:['物品',allItems],recipe:['合成',recipeList.map(r=>r.id)],sky:['天賦',wings]}
+// Same five schools, activation tests, weapons and compatible sockets as
+// the road. The visitor only edits objects owned by this guide.
+const schools=Object.fromEntries(jobs.flatMap(role=>Schools.list[role].map((spec,n)=>{
+ const [name,base,cut,support]=spec,[chord,beat]=Resonance.book[role][n]
+ const starters=guild[role].kit.filter(b=>Schools.fit(b.id).includes(n))
+ const weapons=starters.flatMap(b=>b.items)
+ const holders=[...new Set([...weapons,...guild[role].signature,...allItems])]
+  .filter(id=>canWear(id,role)&&accepts(cut,{id}))
+ return [role+'-'+n,{spec,role,name,base,cut,support,chord,beat,holders,starters}]
+})))
+const sections={path:['試配',Object.keys(studies)],school:['流派',Object.keys(schools)],item:['物品',allItems],recipe:['合成',recipeList.map(r=>r.id)],sky:['天賦',wings]}
 const recipeFor=k=>recipeList.find(r=>r.id===k)
 const titleFor=id=>db[id].name
 const sources={}
 for(const [id,src] of Object.entries(illustrations)){
- const bytes=Uint8Array.from(atob(src.split(',')[1]),c=>c.charCodeAt(0))
- sources[id]=URL.createObjectURL(new Blob([bytes],{type:'image/png'}))
+ const [format,payload]=src.split(',')
+ if(format!=='data:image/png;base64'&&format!=='data:image/webp;base64')throw Error('Invalid illustration '+id)
+ const bytes=Uint8Array.from(atob(payload),c=>c.charCodeAt(0))
+ sources[id]=URL.createObjectURL(new Blob([bytes],{type:format.slice(5,-7)}))
 }
 const guideIcons={}
 preloadItems((id,url)=>{
@@ -54,7 +66,8 @@ const partners=(id,j)=>{
 }
 const relevantPaths=id=>Object.keys(studies).filter(k=>partsOf(k).includes(id)||studies[k].reserve===id||blueprint(k).skillIds.includes(id)||blueprint(k).ids.includes(id))
 const itemDetails=id=>equipmentText(make(id))||''
-const filters={path:Object.fromEntries(jobs.map(k=>[k,profession(k).name])),item:types,recipe:bookNames,sky:{}}
+const professions=Object.fromEntries(jobs.map(k=>[k,profession(k).name]))
+const filters={path:professions,school:professions,item:types,recipe:bookNames,sky:{}}
 const route=(section,id)=>'#'+section+'/'+id
 const href=(kind,id,body,cls='',attrs='')=>'<a class="'+cls+'" href="'+route(kind,id)+'" '+attrs+'>'+body+'</a>'
 const pill=id=>href('item',id,img(id)+titleFor(id),'pill')
@@ -67,7 +80,10 @@ const rect=(item,rows)=>'grid-area:'+(item.y+1)+' / '+(item.x+1)+' / span '+rows
 const emptyState='<div class="quiet">沒有相符項目。<button id="resetQuery">清除篩選</button></div>'
 const routeState=Object.fromEntries(Object.keys(sections).map(key=>[key,{kind:'',term:'',prev:sections[key][1][0],scroll:0}]))
 let page='',current='',bag=[],chosen=0,rot=0,level=1
-const textIndex={path:{},recipe:{},item:{},sky:{}}
+const textIndex={path:{},school:{},recipe:{},item:{},sky:{}}
+for(const [key,s] of Object.entries(schools)){
+ textIndex.school[key]=[guild[s.role].name,s.name,s.base,s.chord,s.beat,...s.starters.map(b=>b.name),joinIds([s.cut,s.support,...s.holders])].join(' ')
+}
 for(const k in studies){
  const p=paths[studies[k].key],t=studies[k]
  textIndex.path[k]=[profession(t.role).name,discipline(t.role,t.stance).name,...p.slice(0,4),t.hint,joinIds([...partsOf(k),t.reserve,...blueprint(k).skillIds,...blueprint(k).ids])].join(' ')
@@ -81,6 +97,10 @@ function row(kind,k){
  if(kind==='path'){
   const p=paths[studies[k].key],t=studies[k].list
   title=profession(studies[k].role).name+'　'+p[0];txt=titleFor(t[0][0])+' ＋ '+titleFor(t[1][0]);art=img(t[0][0])+img(t[1][0],'second')
+ }else if(kind==='school'){
+  const s=schools[k]
+  title=guild[s.role].name+'　'+s.name;txt=s.chord+' · '+s.starters.map(b=>b.name).join('、')
+  art=img(s.cut)+img(s.support,'second')
  }else if(kind==='recipe'){
   const r=recipeFor(k);title=r.name;txt=packName(r);art=r.out?img(r.out):img(r.a)+img(r.b,'second')
  }else if(kind==='item'){
@@ -97,7 +117,7 @@ function tabs(){
 function populate(){
  const q=query.value.toLowerCase().trim().split(/\s+/).filter(Boolean),view=routeState[page]
  view.term=query.value
- const records=sections[page][1].filter(k=>(!view.kind||(page==='recipe'?recipeFor(k).type:page==='path'?studies[k].role:k[0])===view.kind)&&contains(q,textIndex[page][k]))
+ const records=sections[page][1].filter(k=>(!view.kind||(page==='recipe'?recipeFor(k).type:page==='path'?studies[k].role:page==='school'?schools[k].role:k[0])===view.kind)&&contains(q,textIndex[page][k]))
  listEl.innerHTML=records.map(k=>row(page,k)).join('')||emptyState
  const filtersEl=el('categories'),entries=Object.entries(filters[page])
  filtersEl.innerHTML=entries.length?[['','全部'],...entries].map(([id,n])=>'<button data-select="'+id+'" aria-pressed="'+(view.kind===id)+'">'+n+'</button>').join(''):''
@@ -119,7 +139,7 @@ function go(){
   job=studies[current].role;run.stance=studies[current].stance;bag=fullBag(current)
  }
  query.value=state.term
- query.placeholder={item:'搜尋名稱、編號或標籤',path:'搜尋流派、裝備或技能',recipe:'搜尋成品、原料或效果',sky:'搜尋區域、試煉或天賦'}[page]
+ query.placeholder={item:'搜尋名稱、編號或標籤',path:'搜尋試配、裝備或技能',school:'搜尋職業、招式或寶石',recipe:'搜尋成品、原料或效果',sky:'搜尋區域、試煉或天賦'}[page]
  tabs();populate()
  if(!listEl.querySelector('[aria-current=true]')&&(previous!==page||!narrowScreen.matches)){
   query.value='';state.kind='';populate()
@@ -130,15 +150,16 @@ function go(){
   const r=active.getBoundingClientRect(),s=listEl.getBoundingClientRect()
   if(r.top<s.top||r.bottom>s.bottom)listEl.scrollTop+=r.top-s.top-40
  }
- document.title=(page==='path'?paths[studies[current].key][0]:page==='item'?titleFor(current):page==='sky'?sky[current][0]:recipeFor(current).name)+' · 五境圖鑑'
+ document.title=(page==='path'?paths[studies[current].key][0]:page==='item'?titleFor(current):page==='school'?schools[current].name:page==='sky'?sky[current][0]:recipeFor(current).name)+' · 五境圖鑑'
  document.body.classList.toggle('show-detail',narrowScreen.matches&&valid)
  repaint()
  detail.scrollTop=0
  window.scrollTo(0,0)
 }
 function repaint(){
- detail.innerHTML='<button class="return" data-back>‹　'+sections[page][0]+'目錄</button>'+({path:renderPath,item:renderItem,recipe:renderRecipe,sky:renderSkyEntry}[page])(current)
+ detail.innerHTML='<button class="return" data-back>‹　'+sections[page][0]+'目錄</button>'+({path:renderPath,school:renderSchool,item:renderItem,recipe:renderRecipe,sky:renderSkyEntry}[page])(current)
  if(page==='path')selectPiece(chosen)
+ if(page==='school')checkChord()
 }
 
 const axisText=(str,cls)=>'<div class="axis '+cls+'">'+[...str].map(x=>span(x)).join('')+'</div>'
@@ -184,7 +205,7 @@ function renderPath(k){
  group('原配置的試戰手法','<p>'+p.hint+'</p><div class="pills">'+(pair?smallLink('recipe','skill-'+pair.key,'技能融合　'+pair.name):'')+pill(p.reserve)+span('備用拼圖','label')+'</div>')+
  group('在冒險中排出這套配置','<p>可用'+blueprint(k).skillIds.map(titleFor).join('或')+'，搭配下列其中一件裝備。兩件拼圖須共用至少一條格邊。</p>'+pills(blueprint(k).ids)+
  '<p>'+(needs.length?'照圖擺放需開通下列區域。':'這套配置用到的格子已在開局解鎖。')+'</p><div class="pills">'+needs.map(z=>smallLink('sky',z,sky[z][0])).join('')+'</div>')+
- '<p class="note">在遊戲按 T，選「'+name+'」的「試配」即可借用原配置。這裡的改動只供比較。</p>'
+ '<p class="note">首章通關後，按 T 選「'+name+'」的「試配」即可借用原配置。這裡的改動只供比較。</p>'
 }
 function selectPiece(p,focus=false){
  chosen=p
@@ -208,6 +229,41 @@ function selectPiece(p,focus=false){
   (paired.length?'<h4>共邊配搭</h4>'+pills(paired.map(o=>o.id)):'<p class="caption">沒有共邊加成</p>')
  if(focus)el('inspector').querySelector('[aria-pressed=true]')?.focus({preventScroll:true})
 }
+function renderSchool(k){
+ const s=schools[k],role=guild[s.role]
+ const options=s.holders.map(id=>'<option value="'+id+'">'+titleFor(id)+'</option>').join('')
+ const toggle=(tag,id,caption)=>'<button type="button" data-chord="'+tag+'" aria-pressed="true">'+
+  img(id)+'<span><b>'+titleFor(id)+'</b><small>'+caption+'</small></span></button>'
+ const two=recipeList.find(r=>r.out===s.cut&&r.type==='cut')
+ return headline(role.name+'　·　流派',s.name,span('推薦　'+s.starters.map(b=>b.name).join('、'),'price'))+
+  '<p class="lead">'+s.base+'</p>'+
+  '<div class="chord">' +
+   '<div class="chordSetup"><label>'+img(s.holders[0],'socketArt')+'<select aria-label="選擇可鑲嵌的物品" id="socketHost">'+options+'</select></label>'+
+   toggle('cut',s.cut,'鑲入物品')+toggle('support',s.support,'放入背包')+'</div>'+
+   '<div class="chordResult" aria-live="polite"><small>流派共鳴</small><h3>'+s.chord+'</h3><p id="chordAction"></p></div>'+
+   '<p class="caption">點寶石可試裝或取下。輔助須放在背包，放進暫存格便會失效。</p>'+
+  '</div>'+
+  '<div class="pills">'+pill(s.cut)+pill(s.support)+(two?smallLink('recipe',two.id,'切割配方'):'')+'</div>'+
+  group('借裝試招','<p>通過兩區後，單人回城按 <kbd>Shift</kbd> ＋ <kbd>H</kbd>。選「'+s.name+'」，展開「共鳴 · '+s.chord+'」即可試招。退出後會還原原來的裝備。</p>')+
+  group(role.name+'的其他流派',Object.keys(schools).filter(id=>schools[id].role===s.role&&id!==k).map(id=>row('school',id)).join(''))
+}
+function checkChord(){
+ const s=schools[current],host=el('socketHost')
+ host.onchange=checkChord
+ detail.querySelector('.socketArt').src=guideIcons[host.value].src
+ const cut=detail.querySelector('[data-chord=cut]').getAttribute('aria-pressed')==='true'
+ const support=detail.querySelector('[data-chord=support]').getAttribute('aria-pressed')==='true'
+ const trial=[{id:host.value,cut:cut&&accepts(s.cut,{id:host.value})?s.cut:null}]
+ if(support)trial.push({id:s.support})
+ const ready=Resonance.ready(s.spec,trial)
+ const card=detail.querySelector('.chordResult')
+ card.dataset.ready=String(ready)
+ card.querySelector('small').textContent=ready?'每三次主攻命中':'尚未共鳴'
+ el('chordAction').textContent=ready?s.beat:[
+  !cut?'把「'+titleFor(s.cut)+'」鑲入「'+titleFor(host.value)+'」':'',
+  !support?'將「'+titleFor(s.support)+'」放入背包':''
+ ].filter(Boolean).join('，再')+'。'
+}
 function renderItem(id){
  const i=make(id),d=db[id],c=id[0],mat=c==='M'
  i.l=level;i.r=rot
@@ -217,7 +273,7 @@ function renderItem(id){
  const matches=allItems.filter(j=>partners(id,j))
  const relevant=recipeList.filter(r=>recipeInvolves(r,id)).sort((a,b)=>Number(b.out===id)-Number(a.out===id))
  const equipped=gear(i)
- const indicator=mat?'材料庫':(c==='T'?'鑲嵌後不佔格':d.area+' 格')+'　·　一般售價 '+costOf(id)+' 金幣'
+ const indicator=c==='H'?'第 '+Number(id.slice(1))+' 章 · 永久信物 · '+d.area+' 格':mat?'材料庫':(c==='T'?'鑲嵌後不佔格':d.area+' 格')+'　·　'+(c==='C'?'消耗品':'戰區拾取只限本趟')
  const visual='<div class="itemArt"><div style="transform:rotate('+rot*90+'deg)">'+img(id)+'</div></div>'
  const stencil=mat?'':'<div class="shape" aria-label="目前格形" style="grid-template-columns:repeat('+shape[0].length+',1fr)">'+shape.join('').split('').map(v=>span('','mask'+v)).join('')+'</div>'
  const controls='<div class="pills">'+(!mat&&d.area>1?'<button class="restore" data-rotate>↻　旋轉</button>':'')+(equipped?['一階','二階','三階'].map((n,k)=>'<button data-level="'+(k+1)+'" aria-pressed="'+(level===k+1)+'">'+n+'</button>').join(''):'')+'</div>'
@@ -225,11 +281,12 @@ function renderItem(id){
  '<div class="sample">'+visual+stencil+'<div>'+tagList([whoText(ownerOf(id)),...d.tags])+'<p>'+equipmentText(i)+'</p>'+
  (skill(i)?'<strong class="measure">'+statLine(stats(i,[i]))+'</strong>':'')+controls+'</div></div>'+
  group(c==='T'?'可以裝到':'可用質變',possible.length?pills(possible):hosts.length?pills(hosts):'')+
- group('共邊配搭',matches.length?pills(matches)+(id==='S12'||matches.includes('S12')?'<p class="caption">共鳴必須同時接觸兩塊技能拼圖。</p>':''):'')+
+ group('共邊配搭',matches.length?pills(matches)+(id==='S12'||matches.includes('S12')?'<p class="caption">「共鳴」這顆輔助寶石，須同時貼住兩塊不同技能，才能強化兩者。</p>':''):'')+
  group('關聯配方',relevant.map(r=>row('recipe',r.id)).join(''))+
- group('相關流派',relevantPaths(id).map(k=>row('path',k)).join(''))+
- (mat?'<p class="note">'+({M01:'每波獲得一份。',M02:'每 3 波獲得一份。',M03:'通過奇數波獲得一份。',M04:'第 2 波起，每 4 波獲得一份。'})[id]+'</p>':
- '<p class="note">格形以一般商品為準。起始裝備中，長劍、雷弧等拼圖沿用開場的特別造型。</p>')
+ group('流派共鳴',Object.keys(schools).filter(k=>[schools[k].cut,schools[k].support].includes(id)).map(k=>row('school',k)).join(''))+
+ group('工坊試配',relevantPaths(id).map(k=>row('path',k)).join(''))+
+ (mat?'<p class="note">'+({M01:'每區獲得一份。',M02:'每 3 區獲得一份。',M03:'通過奇數區獲得一份。',M04:'第 2 區起，每 4 區獲得一份。'})[id]+'</p>':
+ '<p class="note">戰區四選一的物品只在本趟生效。擊敗章末首領後，標有「收藏」的戰利品可帶回城。</p>')
 }
 
 const generic={level:'兩件同款、同級的武器、防具或飾物，先取下鑲石。',infuse:'任選一塊未經魔晶砂淬鍊的技能。',sew:'任選一件還沒有護符的防具。',brew:'露草存放在材料庫。這項配方不需要共邊。'}
@@ -258,8 +315,8 @@ function renderSkyEntry(k){
  const uses=Object.keys(studies).filter(key=>fullBag(key).some(i=>cells(i).some(([x,y])=>region(x,y)===k)))
  return headline('背包試煉',info[0],span('永久增加 5 格','price'))+
  '<p class="lead">'+info[4]+'</p><div class="spread"><div>'+grid([],k)+'<p class="caption">◆ 解鎖後開放的格子</p></div>'+
- '<div class="tale"><small>'+(t.lock?'第 '+t.lock+' 波後開放':'開局即可挑戰')+'</small><h3>'+t.name+'</h3><p>'+t.time+' 秒內'+t.rule+'。通過試煉即可永久開通這一區。</p><h4>進階天賦　·　4 天賦點</h4><p>'+img(tal[1],'inline')+'<b>'+tal[0]+'</b></p><p>'+tal[4]+'</p></div></div>'+
- group('其他開通方式','<p>按 N 進入天賦。優先使用擴充券。沒有券時，擴充四次依次需要 3、4、5、6 點。找回風渡城的五封信，或通過第 3、7、11 波，可得擴充券。</p>')+
+ '<div class="tale"><small>'+('完成第 '+Math.max(t.lock,2)+' 區後開放')+'</small><h3>'+t.name+'</h3><p>'+t.time+' 秒內'+t.rule+'。通過試煉即可永久開通這一區。</p><h4>進階天賦　·　4 天賦點</h4><p>'+img(tal[1],'inline')+'<b>'+tal[0]+'</b></p><p>'+tal[4]+'</p></div></div>'+
+ group('其他開通方式','<p>按 N 進入天賦。優先使用擴充券。沒有券時，擴充四次依次需要 3、4、5、6 點。找回風渡城的五封信，或通過第 3、7、11 區，可得擴充券。</p>')+
  group('用到本區的工房配置',uses.map(p=>row('path',p)).join(''))
 }
 query.addEventListener('input',()=>{listEl.scrollTop=0;populate()})
@@ -290,6 +347,10 @@ document.addEventListener('click',e=>{
  if(!button||!detail.contains(button))return
  const data=button.dataset
  if('back' in data){showList();return}
+ if('chord' in data){
+  button.setAttribute('aria-pressed',String(button.getAttribute('aria-pressed')!=='true'))
+  checkChord();return
+ }
  if('piece' in data){selectPiece(+data.piece);return}
  if('gem' in data){
   const active=bag[chosen]

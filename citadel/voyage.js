@@ -48,6 +48,7 @@ const Voyage=(()=>{
   if(level>=2)a.push('S01','S05','C03')
   if(level>=3)a.push('S02','S06')
   if(level>=4)a.push('A01','A05','C06')
+  for(let j=0;j<5;j++)if((p.completed||0)&1<<j)a.push('H0'+(j+1))
   const piece=Relics.equipped(k,n,p)
   if(piece&&!a.includes(piece.id))a.push(piece.id)
   for(const i of p.vault||[])if(canWear(i.id,k)&&(!branchOf(i.id,k)||branchOf(i.id,k).n===n)&&!a.includes(i.id))a.push(i.id)
@@ -55,7 +56,7 @@ const Voyage=(()=>{
  }
  function slot(id,k=job,n=run.stance){
   if(id===arm(k,n))return '主手'
-  return ({G:'技能',S:'輔助',T:'輔助',C:'補給',W:'副手',R:'飾品'})[id[0]]||({A01:'頭部',A02:'頭部',A05:'鞋子',A06:'手套',A08:'副手'})[id]||'身體'
+  return ({G:'技能',S:'輔助',T:'輔助',C:'補給',W:'副手',R:'飾品',H:'飾品'})[id[0]]||({A01:'頭部',A02:'頭部',A05:'鞋子',A06:'手套',A08:'副手'})[id]||'身體'
  }
  function valid(list,k,n,p=profile){
   if(!Array.isArray(list)||!guild[k]?.kit[n]||list.length<2||list.length>growth(p).max)return false
@@ -85,6 +86,7 @@ const Voyage=(()=>{
   const nat=v=>Number.isSafeInteger(v)&&v>=0
   if(!['wallet','amber','serial','completed','legacyRank'].every(k=>p[k]===undefined||nat(p[k]))||
      p.completed>31||p.legacyRank>7)return false
+  if(typeof Longway!=="undefined"&&!Longway.inspect(p))return false
   const ids=new Map()
   if(p.vault!==undefined){
    if(!Array.isArray(p.vault))return false

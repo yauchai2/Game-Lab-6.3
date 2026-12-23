@@ -4,7 +4,7 @@ const assert=require('node:assert/strict')
 const pw=require(process.env.PW||'playwright')
 const version=require('./package.json').version
 const path=require('node:path')
-const url=process.argv[2]||'http://127.0.0.1:8493/'
+const url=process.argv[2]||process.env.URL||'http://127.0.0.1:8493/'
 const mobile=!!process.env.MOBILE,inject=process.env.INJECT
 const size=mobile?{width:390,height:844}:{width:1280,height:720}
 ;(async()=>{
@@ -19,13 +19,28 @@ const size=mobile?{width:390,height:844}:{width:1280,height:720}
    if(r.status()>=400||q.origin!==new URL(url).origin)errors.push([q.pathname,r.status()])
    reqs.push(q.pathname)
   })
-  let attempts=0
-  if(inject){
-   assert(['once','offline','corrupt','partial'].includes(inject))
-   assert(['localhost','127.0.0.1'].includes(new URL(url).hostname))
-   await p.route('**/assets/motion.*.bin',async r=>{
+  let attempts=0,active=0,peak=0
+  const art=inject==='art',city=inject==='script'||inject==='script-offline'
+  const offline=['offline','script-offline'].includes(inject)
+  const layer=mobile?'title_front.':'title_hunt.'
+  const asset=art?'**/assets/'+layer+'*':city?/\/assets\/city\.[\da-f]+\.js/:'**/assets/motion.*.bin'
+  if(inject)assert(['localhost','127.0.0.1'].includes(new URL(url).hostname))
+  if(inject==='busy'){
+   await p.route('**/assets/*.bin',async r=>{
+    if(active>=3)return r.fulfill({status:503,body:'busy'})
     attempts++
-    if(inject==='offline'||(attempts===1&&inject==='once'))return r.abort()
+    peak=Math.max(peak,++active)
+    try{
+     const response=await r.fetch()
+     await new Promise(ok=>setTimeout(ok,160))
+     await r.fulfill({response})
+    }finally{active--}
+   })
+  }else if(inject){
+   assert(art||city||['once','offline','corrupt','partial'].includes(inject))
+   await p.route(asset,async r=>{
+    attempts++
+    if(offline||attempts===1&&(inject==='once'||art||city))return r.abort()
     if(attempts===1&&['partial','corrupt'].includes(inject)){
      const result=await r.fetch()
      const bytes=await result.body()
@@ -40,25 +55,52 @@ const size=mobile?{width:390,height:844}:{width:1280,height:720}
    if(process.env.SHOTS)await p.screenshot({path:path.resolve(process.env.SHOTS+'-'+name+'.jpg'),quality:91})
   }
   try{
-   const response=await p.goto(url,{waitUntil:'domcontentloaded'})
+   const target=new URL(url)
+   if(art)target.searchParams.set('cover','classic')
+   const response=await p.goto(target.href,{waitUntil:'domcontentloaded'})
    assert.equal(response.status(),200)
    assert.equal(await p.locator('meta[name=application-version]').getAttribute('content'),version)
+   const enter=()=>mobile?p.tap('#venture'):p.click('#venture')
+   await p.waitForSelector('#venture')
+   assert(!reqs.some(s=>/\/city\.|\.(mp3|bin)$/.test(s)))
+   if(art){
+    await p.waitForFunction(name=>document.querySelector('#farbound .failure')||
+     [...document.querySelectorAll('#farbound img[src]')].some(i=>i.src.includes(name)&&i.complete&&i.naturalWidth),layer)
+    assert.equal(await p.locator('#farbound .failure').count(),0)
+   }
+   await enter()
    if(inject)await pic('arrival')
-   if(inject==='offline'){
+   if(offline){
     await p.waitForSelector('#resumeArrival',{state:'visible',timeout:6500})
     await pic('lost')
-    await p.unroute('**/assets/motion.*.bin')
-    await p.click('#resumeArrival')
+    await p.unroute(asset)
+    await Promise.all([p.waitForEvent('domcontentloaded'),p.click('#resumeArrival')])
+    await enter()
    }
-   await p.waitForFunction('typeof initialized!=="undefined"&&initialized&&Town.map&&world3D.frame>1||!!document.querySelector("#arrival.lost")',null,{timeout:55000})
+   await p.waitForFunction('typeof initialized!=="undefined"&&initialized&&hero&&world3D.frame>1&&!document.getElementById("arrival")||!!document.querySelector("#arrival.lost")',null,{timeout:55000})
    assert.equal(await p.locator('#arrival.lost').count(),0,await p.locator('#arrivalCue').allTextContents())
-   if(inject)assert.equal(attempts,2,'retry only the interrupted pack once')
+   if(inject==='busy'){
+    assert(peak>=2&&peak<=3&&attempts>=4,'load data in small parallel groups')
+   }else if(inject)assert.equal(attempts,2,'retry only the interrupted pack once')
    const time=Math.round(await p.evaluate(()=>performance.now()))
    await p.waitForTimeout(630)
    await pic('home')
-   assert.equal(reqs.filter(s=>s.endsWith('.mp3')).length,0)
+   assert.equal(await p.locator('script[src*="/city."]').count(),1)
    assert(await p.evaluate(()=>atHome()&&world3D.frame>2&&Object.keys(images).length>=79))
-   if(mobile)await p.tap('#town-gate')
+   if(mobile){
+    // The gate is intentionally outside the initial portrait camera.
+    // Tap the gold light, then the gate when the knight arrives.
+    const point=gate=>p.evaluate(atGate=>{
+     const w=Town.guide(),g=CityMap.gate,r=$('field').getBoundingClientRect()
+     const a=atGate?world3D.project(g.x,g.z+.8,3.12):world3D.project(w.x,w.z,w.h)
+     const x=r.left+a.x*r.width/1200,y=r.top+a.y*r.height/676
+     if(document.elementFromPoint(x,y)!==$('field'))throw Error('Town target outside view')
+     return [x,y]
+    },gate)
+    await p.touchscreen.tap(...await point(false))
+    await p.waitForFunction(()=>Town.guide().mode==='gate')
+    await p.touchscreen.tap(...await point(true))
+   }
    else await p.keyboard.press('Enter')
    await p.waitForFunction('phase==="fight"&&mobs.length>0')
    await p.waitForFunction('mixer?.active&&mixer.clips.brook')

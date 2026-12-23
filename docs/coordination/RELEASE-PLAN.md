@@ -1,38 +1,41 @@
-# 版本與發布
+# FARBOUND 版本與發布
 
-| 分支或標記 | 來源與用途 | 合併條件 |
+## 程式與網站分開管理
+
+| 儲存庫 | 分支 | 用途 |
 |---|---|---|
-| codex/任務 | 每個工作區各自從 develop 建立 | Draft PR 指向 develop，附重疊檢查及交接 |
-| develop | 由 v13.0.0 建立的下一版整合線 | FARBOUND checks、同步基準、解決對話 |
-| main | 已驗收的正式版程式碼 | 同上，另跑完整舊版回歸，Director 核准整合 |
-| hotfix/任務 | 從受影響的正式來源分支修補 | 驗證後 PR 到 main，再透過 PR 同步 develop |
-| v主版.次版.修訂 | 已確認的來源 SHA | 標記後不移動，候選可使用 -beta.1 或 -rc.1 |
-| gh-pages | 可公開的網頁靜態檔案 | 限已批准發布，禁止強推及刪除 |
+| `yauchai2/Game-Lab-6.3` | `codex/<task>` | 從最新 `develop` 開始，在獨立工作區開發及驗收 |
+| 同上 | `develop` | 檢查通過、解決意見和重疊後，經 PR 整合候選版本 |
+| 同上 | `main` | 已驗收的正式來源，正式版本標記固定在該提交 |
+| 同上 | `gh-pages` | 原有轉址和歷史網頁，保留路徑、網址參數與雜湊 |
+| `yauchai2/yauchai2.github.io` | `main` | 實際網站，只更改已批准的渠道 |
 
-目前同帳戶協作，GitHub 的 PR 規則要求通過檢查及解決審查意見，無須自己批准自己的 PR。Director 分工屬操作約定。檢查工作沒有發布權限。日後納入獨立審查人員才改用核准人數限制。
+| 網站位置 | 建置渠道 | 預演名稱 |
+|---|---|---|
+| `farbound/beta/` | `beta` | `beta` |
+| `farbound/dev/` | `dev` | `preview` |
+| `farbound/` | `play` | `production` |
 
-## 目前對照
-
-- 網站根目錄為 6.9.1。保留 /beta7/、/beta8/、/beta9/、/beta11/。
-- /farbound/ 已部署 13.0.0，來源 d427292，Pages 提交 34470ec。該來源提交已加上 v13.0.0。
-- /beta/ 是下一個驗收渠道。先做跨路徑存檔隔離，再把候選版本放到該處。根目錄轉換及 /farbound/ 轉址在 #6 驗收後執行。保留查詢參數及雜湊，驗證挑戰連結與新手試玩。
-- 本輪工具只產生隔離輸出及發布計劃。不得以通過 CI 取代遊戲發布授權。
-
-## 完整發布
-
-1. 從可重現的乾淨提交開始。更新 VERSION、citadel/package.json 與 lockfile，寫 CHANGELOG。執行 [測試流程](../testing/README.md)。遊戲程式變動後重新建置。
-2. 核對 #2、#4、#5 結果及現行線上 SHA。比較候選及目前部署檔案，記錄新檔、覆蓋檔、來源版本和上個 Pages 提交。只同步該渠道的 index.html、licenses.txt 與內容雜湊資源。禁止清空整個網站。
-3. 依核准範圍用最新 gh-pages 建立增量提交，限定目標路徑。遠端變更時停止重算。保留舊雜湊資源，先驗證候選連結、重新載入和舊組合。
-4. 正式版從已驗證的 main 提交打標記，建立 GitHub Release 記錄更新、相容性、測試、來源與部署 SHA。檢查實際公開網址及前一版本連結。
-5. 回退時建立新的 Pages 提交，僅將受影響渠道的入口與授權資訊恢復為之前已驗證的版本，先確認相應素材仍存在，確認舊程式可安全讀取目前存檔。無相容讀取方案時優先前向修正。不得回寫玩家存檔、改動歷史標記或強推。
+歷史版本的網址和提交見 [版本紀錄](../../CHANGELOG.md)。目前入口的依據是網站當次提交的樹、HTML 內的 `application-version` 和實際線上回應。發布前核對使用者批准範圍、登入身分 `yauchai2` 及目標。程式整合、公開 Beta、正式渠道和商店提交的影響不同，不能從其中一項推定其餘操作獲准。
 
 ## 本機發布預演
 
-只讀取遠端部署並使用獨立參照。候選輸出必須由本次要發布的 SHA 乾淨建置。
+以下以 Beta 為例。從遊戲程式的乾淨提交建置，使用一個新的本地目錄唯讀核對網站。預演不修改遠端、正式版或玩家存檔。
 
 ```sh
-git fetch --no-tags --no-write-fetch-head origin refs/heads/gh-pages:refs/director/pages-base
-python3 -B tools/director/pages_plan.py dist/preview preview
+python3 -B tools/director/verify.py
+python3 -B citadel/web.py --channel beta --out dist/candidate
+git clone --bare --depth=1 --filter=blob:none --no-tags --branch main https://github.com/yauchai2/yauchai2.github.io.git dist/website.git
+site_sha=$(git --git-dir dist/website.git rev-parse HEAD)
+python3 -B tools/director/pages_plan.py dist/candidate beta --site dist/website.git --base "$site_sha" > dist/beta-plan.json
 ```
 
-第二個參數可改用 beta 或 production，分別比較 /beta/ 或根目錄。preview 只比較 /farbound/。列出的 SHA 是比較時的來源工作區及原部署。輸出只列候選新增與替換的檔案，不清除舊檔。指令不更新網站。
+計劃記下來源和網站兩個提交、舊檔識別碼、新檔 SHA-256 與大小。若渠道標記不符、引用資源缺漏、同名雜湊資源內容不同，或誤用舊轉址儲存庫，會停止產生清單。保留不在清單中的一切，包括舊雜湊資源、同目錄的其他頁面、網站首頁、正式版、歷史站及開發區。
+
+## 從候選到上線
+
+1. 核對 VERSION、citadel/package.json、鎖檔及 CHANGELOG。按 [測試流程](../testing/README.md) 驗證最終提交。不要把測試帳戶、存檔、連線憑證、未授權原圖或本機私有路徑加入建置。
+2. 整合後從該提交重新建置，比較輸出及預演。檢查線上入口、現在的網站提交和回退所需的舊資源。若網站基準改變，重新比較。不要在別人的工作區操作。
+3. 按批准範圍，只發送清單列出的檔案。一個網站提交同時帶上遊戲入口、隊友入口、變更的聲明和新資源。不要複製整個網站或清空資料夾。雙人區網工具和測試腳本留在遊戲程式儲存庫。
+4. 記錄程式、網站前後的 SHA 和檢查結果。驗證一般存檔、`?slot=rookie`、既有挑戰網址、`join.html`、重新整理及同站渠道隔離。核對正式版及舊入口的原識別碼。正式版另從已驗證的 `main` 建立固定版本標記與發行紀錄。
+5. 如需回退，建立新的增量提交恢復之前驗證過的入口組合。保留舊資源和所有新舊存檔。18 版 Beta 首次寫入會分開保存副本，回退至 17 看見的是升級前進度，重新開 18 會讀回新進度。舊版無法安全讀取時優先向前修補。禁止強推及改寫歷史。

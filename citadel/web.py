@@ -93,7 +93,7 @@ def write_site(dest, channel="play"):
     for name,group in parts.items():
         block(name,model_block(group))
     textures={key:str(f) for key,f in build.artwork().items()}
-    assert len(textures)==117
+    assert len(textures)==122
     buf=subprocess.run(['node',str(web/'textures.cjs')],input=compact(textures).encode(),
                        stdout=subprocess.PIPE,check=True).stdout
     block('items',buf)
@@ -108,7 +108,8 @@ def write_site(dest, channel="play"):
             bank[name]=publish(name,'mp3',base64.b64decode(value,validate=True))
 
     # Preserve the same source order and classic global bindings as index.html.
-    skip={'knight.js','wardrobe.js','figures.js','visitors.js','music.js','realm-music.js','town-music.js'}
+    # The title module already owns the one shared Three.js instance.
+    skip={'three.js','knight.js','wardrobe.js','figures.js','visitors.js','music.js','realm-music.js','town-music.js'}
     code=[f'window.{key}={compact(value)}' for key,value in banks.items()]
     code+=['const {model,Gallery,Wardrobe,figures3D,realmFigures}=window.travelModels\ndelete window.travelModels']
     for entry in build.list_sources('index.html'):
@@ -122,8 +123,9 @@ def write_site(dest, channel="play"):
     page=re.sub(r'<script src="([^"]+)"></script>\s*','',page)
     meta='<meta name="application-version" content="'+release+'">\n'
     meta+=f'<meta name="farbound-channel" content="{channel}">\n'
+    subprocess.run(['node',str(web/'crew.cjs'),str(dest)],check=True)
+    meta+='<meta name="farbound-guest" content="join.html">\n'
     meta+='<meta name="description" content="和五位冒險者一起出發。自由移動、閃避和戰鬥，在背包拼出專屬招式，探索五個國度。">\n'
-    meta+=f'<link rel="preload" href="{path}" as="script">\n'
     page=page.replace('</head>',meta+'</head>')
     params=compact({'blocks':blocks,'url':path,'version':release})
     page=build.title_screen(build.arrival(page,params,publish),publish)
@@ -133,7 +135,8 @@ def write_site(dest, channel="play"):
         if adapter not in page:
             raise ValueError('Missing beta storage adapter')
     (dest/'index.html').write_text(page)
-    print(f'v{release} initial bytes (before HTTP compression)',len(page.encode())+len(game.encode())+sum(v[1] for v in blocks.values()))
+    print(f'v{release} cover HTML and poster bytes (before HTTP compression)',len(page.encode())+(web/'slime.jpg').stat().st_size)
+    print('city script and data bytes',len(game.encode())+sum(v[1] for v in blocks.values()))
     print('total',sum(p.stat().st_size for p in dest.rglob('*') if p.is_file()))
 
 if __name__=='__main__':

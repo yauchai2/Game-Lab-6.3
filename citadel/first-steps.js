@@ -45,7 +45,7 @@ const FirstSteps=(()=>{
    last=''
    return
   }
-  if(!el.hidden&&last&&elapsed-since<1.42&&cue!=='roll'&&cue!=='rush15'&&cue!=='break15'&&cue!=='burst'&&cue!=='spring'&&cue!=='chain'&&cue!=='escape')return
+  if(!el.hidden&&last&&elapsed-since<1.42&&el.dataset.cue!=='approach'&&cue!=='roll'&&cue!=='rush15'&&cue!=='break15'&&cue!=='burst'&&cue!=='spring'&&cue!=='chain'&&cue!=='escape')return
   guideButton(cue)
   last=all;since=elapsed;el.hidden=false;el.dataset.cue=cue
   for(const animation of el.getAnimations())animation.cancel()
@@ -65,14 +65,14 @@ const FirstSteps=(()=>{
  function start(){
   resumedUntil=0
   chapter=journey
-  seen=0;quiet=0;cityAt=0;roadAt=null;progress=elapsed;bestDistance=Infinity;lastSite=-1;lessonEnd=0
+  seen=0;quiet=0;cityAt=0;discovery=gateCue=0;roadAt=null;progress=elapsed;bestDistance=Infinity;lastSite=-1;lessonEnd=0
   hide()
  }
  // The opening scout stops within reach. The player can take a first swing
  // without reading under attack, or simply run past to meet the full patrol.
- function waiting(m,r){
+ function inviting(m){
   return m.greeter&&opening()&&!leg.active&&!stageStats.damage&&!done('attack')&&
-   r<=86&&Math.hypot(hero.x/METRE-leg.start.x,hero.y/METRE-leg.start.z)<6.3
+   Math.hypot(hero.x/METRE-leg.start.x,hero.y/METRE-leg.start.z)<6.3
  }
  function route(){
   if(!leg.guide||leg.active&&!leg.guide.site||leg.danger||clearing||landings.length||
@@ -83,36 +83,44 @@ const FirstSteps=(()=>{
   return {mode:'road',origin:p,point:q,route:q.route,site:q.site,waiting:elapsed-quiet>2.3||elapsed-progress>5}
  }
  function city(p){
+  if(TownLife.exploring()||prefs.minimal&&Town.atCounter){show();return null}
   if(!cityAt)cityAt=elapsed||.001
   const t=elapsed-cityAt
   if(prefs.minimal){
    const gate=Town.guide()
-   const wait=gate.waiting&&t>4
+   const wait=gate.waiting&&t>2.12
    if(pausedJourney&&t<3.4)show('return',controls('Enter','敲鐘','RB'),'繼續旅程')
    else if(!pausedJourney&&t<6.5&&profile.completed&&Spring.ready()&&profile.vault?.length===1&&!profile.vault[0].plus&&
     Math.hypot(p.x-CityMap.spawn.x,p.z-CityMap.spawn.z)<1.45){
     if(t>.67)show('spring',controls('I','點噴泉','A'),'強化裝備')
     else show()
     return {point:CityMap.source,origin:p,mode:'spring',waiting:true}
+   }else if(!pausedJourney&&profile.completed&&!(profile.completed&1<<journey.chapter)&&
+     t>=6.5&&t<9.7&&Math.hypot(p.x-CityMap.spawn.x,p.z-CityMap.spawn.z)<1.45){
+    show('bell',controls('Enter','敲鐘','RB'),'前往'+terrain.book.name)
    }else if(!pausedJourney&&gate.mode==='gate'&&profile.pity?.[journey.chapter+'.'+Dungeons.size()]===2){
     show('guarantee',controls('Enter','敲鐘','RB'),'下次通關有收藏')
    }else if(!profile.clears&&gate.mode==='gate'&&!profile.rangBell){
     gateCue||=elapsed
     if(elapsed-gateCue<2.2)show('bell',controls('Enter','','RB'),touchMode()?'輕觸鐘鈴':'啟程')
     else show()
-   }else if(!profile.clears&&gate.mode==='town'&&(wait||discovery)){
+   }else if(!profile.clears&&gate.mode==='town'&&wait&&!Town.tracking&&!Practice.playing){
     discovery||=elapsed
     const since=elapsed-discovery
-    if(!profile.knowsBag&&since<2.2)show('discover',controls('B','','Y'),touchMode()&&!usingPad?'點自己開背包':'背包')
-    else if(since>2.6&&since<4.9)show('discover',controls('Esc','','☰'),touchMode()&&!usingPad?'長按自己開選單':'選單')
-    else if(wait&&since>5.5&&(since-5.5)%17<2.6)show('discover',controls('Enter','','RB'),touchMode()&&!usingPad?'輕觸光點帶路':'啟程')
+    const depart='前往'+terrain.book.name
+    // Show one action at a time. Give the player a destination before
+    // describing menus, and leave the plaza quiet while they explore.
+    if(since<3.68||since>18&&since<21)
+     show('discover',controls('Enter','','RB'),controls(depart,'輕觸光點帶路',depart))
+    else if(!profile.knowsBag&&since>5.1&&since<7.55)show('discover',controls('B','','Y'),controls('背包','點自己開背包','背包'))
+    else if(since>9&&since<11.55)show('discover',controls('Esc','','☰'),controls('選單','長按自己開選單','選單'))
     else show()
    }else show()
    gate.waiting=wait
    return gate
   }
   if(pausedJourney){
-   show('return',controls('Enter','續程','RB'),'繼續'+Atlas.chapters[pausedJourney.journey.chapter].name+'第 '+pausedJourney.wave+' 區')
+   show('return',controls('Enter','續程','RB'),'繼續'+Atlas.chapters[pausedJourney.journey.chapter].name+'　'+Dungeons.label(pausedJourney.wave,pausedJourney))
    return null
   }
   if(t<11&&Spring.ready()&&profile.vault?.length&&!profile.vault.some(i=>i.plus)){
@@ -120,8 +128,8 @@ const FirstSteps=(()=>{
    const f=CityMap.source
    return {point:f,origin:p,mode:'spring',waiting:true}
   }
-  if(t<25&&profile.completed===1){
-   show('depart',controls('M','城門','地圖'),'選擇第二章「'+Atlas.chapters[1].name+'」')
+  if(t<17&&profile.completed&&!(profile.completed&1<<journey.chapter)){
+   show('depart',controls('Enter','敲鐘','RB'),'前往'+terrain.book.name)
    return null
   }
   if(profile.clears!==0){show();return null}
@@ -164,7 +172,7 @@ const FirstSteps=(()=>{
     return
    }
    show('road',command,lost?'往'+name+'　'+q.meters+' m':'沿光點前往'+name)
-  }else if(!done('sprint')&&step>1.1&&profile.clears<2)show('run',controls('按住 Shift','搖桿推到底','按住 A'),controls('奔跑','加速','翻滾後接續奔跑'))
+  }else if(!done('sprint')&&step>1.1&&profile.clears<2)show('run',controls('按住空白鍵','搖桿推到底','按住 A'),controls('翻滾後向前跑','加速','翻滾後向前跑'))
   else show()
  }
  function combat(){
@@ -197,8 +205,14 @@ const FirstSteps=(()=>{
   if(profile.clears>=5){show();return}
   if(!done('attack')&&closest<332){
    const far=closest>133&&!['mage','ranger'].includes(job)&&!['buckler','stars'].includes(discipline().id)
-   const k=elapsed-seen>5.8?'按住 J':'左鍵'
-   show('attack',controls(k,discipline().name,'按住 X'),far?controls('走近一點，再按住連擊','靠近敵人再出招','右搖桿瞄準，靠近再攻擊'):controls(k==='左鍵'?'瞄準敵人，按住連擊':'面向敵人連擊','輕點瞄準近敵，按住連擊','右搖桿瞄準連擊'))
+   if(far&&prefs.minimal){
+    // Give the scout time to come to us before asking for movement.
+    if(!leg.active&&elapsed-seen<2.6&&foes.some(inviting))show()
+    else show('approach',controls('WASD','左側滑動','左搖桿'),'靠近敵人')
+    return
+   }
+   const k=elapsed-seen>5.8?(prefs.minimal?'J':'按住 J'):'左鍵'
+   show('attack',controls(k,discipline().name,prefs.minimal?'X':'按住 X'),far?controls('走近一點，再按住連擊','靠近敵人再出招','右搖桿瞄準，靠近再攻擊'):controls(k==='左鍵'?'瞄準敵人，按住連擊':'面向敵人連擊','輕點瞄準近敵，按住連擊','右搖桿瞄準連擊'))
    return
   }
   const inRed=foes.some(m=>m.wind&&dist(m,h)<120||m.charge&&dist(m,h)<262)||hazards.some(a=>exposed(h,a))
@@ -243,7 +257,8 @@ const FirstSteps=(()=>{
   if(Stride.effort>=.91)mark('sprint')
   let target=null
   if(valid){
-   if(place)target=city(place)
+   if(place&&!Town.destination)target=city(place)
+   else if(place)hide()
    else if(atCamp()&&!home&&elapsed<resumedUntil){
     if(phase==='shop'&&!bought)show('resume',controls('B','戰利品','Y'),'先整備，再挑戰第 '+wave+' 區')
     else show('resume',controls('Enter','啟程','RB'),'從營地繼續第 '+wave+' 區')
@@ -252,12 +267,12 @@ const FirstSteps=(()=>{
     if(prefs.minimal||profile.clears<=3||currentDetour())target=route()
    }else show()
   }else if(!el.hidden)hide()
-  if(place&&Town.tracking&&!modal&&!showingPanel()){
+  if(place&&(Town.tracking||Town.destination)&&!modal&&!showingPanel()){
    if(!el.hidden)hide()
    target=Town.postRoute()
   }
   if(prefs.tips&&prefs.minimal&&!modal&&!lab&&!trial&&!clearing&&!showingPanel()){
-   if(place&&!target&&!Town.tracking)target=Town.guide()
+   if(place&&!target&&!Town.tracking&&!TownLife.exploring()&&!Town.atCounter)target=Town.guide()
    else if(!place&&phase==='fight'&&!target)target=route()
   }
   if(!place&&atCamp()&&!modal&&!lab&&!trial&&bought){target=TrailUI.onward();if(target)target.route=walkmap.way.path}
@@ -417,7 +432,7 @@ const FirstSteps=(()=>{
   if(modal||!prefs.tips||showingPanel())hide()
   hintShelf()
  }
- return {mark,resume,start,needRemedy,opening,waiting,frame,sync,recap,enabled,socket,suggestion,echo,hintShelf}
+ return {mark,resume,start,needRemedy,opening,inviting,frame,sync,recap,enabled,socket,suggestion,echo,hintShelf}
 })()
 
 

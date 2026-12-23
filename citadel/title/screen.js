@@ -19,9 +19,17 @@ window.farbound=(()=>{
   const box=node('div','piece',parent),img=node('img','',box)
   box.setAttribute('aria-hidden','true')
   img.alt='';img.draggable=false
+  let retried=false
   img.onerror=()=>{
-   if(broken)return
-   broken=true;node('div','failure').textContent='圖片未能載入，按此開始'
+   if(started||broken)return
+   if(!retried&&/^https?:/.test(img.src)){
+    retried=true
+    const target=new URL(img.src)
+    target.searchParams.set('retry','1')
+    img.src=target.href
+    return
+   }
+   broken=true;node('div','failure').textContent=zh?'圖片未能載入，按此開始':'Artwork unavailable. Tap to start'
    root.onclick=e=>{if(!e.target.closest('button'))start.click()}
   }
   box.load=()=>{if(!img.hasAttribute('src'))img.src=urls[id]}
@@ -52,6 +60,10 @@ window.farbound=(()=>{
  }
  function layout(){
   const w=root.clientWidth,h=root.clientHeight,p=w/h<.93
+  const tap=matchMedia('(pointer:coarse)').matches
+  mobile.textContent=zh?(tap?'輕觸出發':'點擊出發'):(tap?'Tap to Start':'Click to Start')
+  start.setAttribute('aria-label',mobile.textContent)
+  if(coverCanvas)return
   // Characters share a ground line. Keep the sky and foreground full bleed.
   const s=Math.min(w/(p?675:1200),h/(p?1200:675))
   const x=w/2
@@ -90,9 +102,6 @@ window.farbound=(()=>{
   show(logo);show(letters)
   place(logo,x-l/2,y,l)
   place(letters,x-l*.49,y+l*.018,l*.976)
-  const tap=p||matchMedia('(pointer:coarse)').matches
-  mobile.textContent=zh?(tap?'輕觸出發':'點擊出發'):(tap?'Tap to Start':'Click to Start')
-  start.setAttribute('aria-label',mobile.textContent)
   const b=(p?395:409)*s,t=b*.271
   place(start,x-b/2,h*(p?.914:.905)-t/2,b,t)
   show(plate)
@@ -104,8 +113,6 @@ window.farbound=(()=>{
   place(disc,0,0,d,d)
   place(speaker,d*.162,d*.175,d*.67,d*.59)
  }
- layout()
- const resize=new ResizeObserver(layout);resize.observe(root)
  const channel=document.querySelector('meta[name="farbound-channel"]')?.content
  const suffix=channel==='beta'?'.Beta':channel==='dev'?'.Dev':''
  /*SAVE_SLOT*/
@@ -123,7 +130,8 @@ window.farbound=(()=>{
  else root.querySelector('.glint').hidden=true
  function sync(){
   volume.setAttribute('aria-pressed',audio)
-  volume.title=audio?'關閉聲音':'開啟聲音'
+  volume.title=zh?(audio?'關閉聲音':'開啟聲音'):(audio?'Mute':'Unmute')
+  volume.setAttribute('aria-label',zh?'遊戲聲音':'Game sound')
  }
  sync()
  let context,resolve,started=false
@@ -145,20 +153,86 @@ window.farbound=(()=>{
   audio=!audio;sync()
   if(audio)tone();else context?.suspend().catch(()=>{})
  }
+ let cover=null,coverCanvas=null
+ function classic(){
+  if(started)return
+  cover?.dispose()
+  cover=null
+  coverCanvas?.remove()
+  coverCanvas=null
+  root.classList.remove('wind')
+  logo.dataset.brand='FARBOUND'
+  layout()
+ }
+ function react(who){
+  if(!audio)return
+  try{
+   context??=new (window.AudioContext||window.webkitAudioContext)()
+   context.resume().catch(()=>{})
+   window.WindChase.responseSound(context,who)
+  }catch{}
+ }
+ function mount(){
+  if(!window.WindChase||params.get('cover')==='classic')return classic()
+  try{
+   coverCanvas=node('canvas','chase')
+   coverCanvas.setAttribute('role','img')
+   coverCanvas.setAttribute('aria-label',zh?'騎士追著帶走地圖的史萊姆。按 F 讓牠跳起。':'A knight chasing a slime with a map. Press F to make it jump.')
+   coverCanvas.dataset.brand='FARBOUND'
+   delete logo.dataset.brand
+   root.classList.add('wind')
+   cover=window.WindChase.mountCover(coverCanvas,{motion,action:start,volume,reaction:react,
+    empty:()=>start.click(),fallback:classic})
+   layout()
+  }catch{classic()}
+ }
+ // The volume control keeps its place with either backdrop.
+ volume.insertAdjacentHTML('beforeend','<svg aria-hidden="true" viewBox="0 0 32 32"><path fill="currentColor" d="M5 11h4l5-5q3-2 3 2v16q0 4-3 2l-5-5H5q-2 0-2-2v-6q0-2 2-2Z"/><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.9" d="M21 11q5 5 0 10m4-14q9 9 0 18"/></svg>')
+ mount()
+ const resize=new ResizeObserver(layout)
+ resize.observe(root)
  function key(e){
   if(started)return
   if(e.key==='Tab')return
   e.stopImmediatePropagation()
+  if(!e.repeat&&e.code==='KeyF'&&!e.metaKey&&!e.ctrlKey&&!e.altKey)cover?.react('slime')
   if(!e.repeat&&(e.key==='Enter'||e.key===' ')){e.preventDefault();(document.activeElement===volume?volume:start).click()}
  }
+ // Don't carry a held button through a reload, a tab switch or the
+ // curtain. Access can be disabled in embedded or non-secure browsers.
+ let held=-1
+ const resetPad=()=>{held=-1}
+ document.addEventListener('visibilitychange',resetPad)
+ function titlePad(){
+  if(started)return
+  if(document.hidden)held=-1
+  else try{
+   const pad=Array.from(navigator.getGamepads()).find(p=>p?.connected&&p.mapping==='standard')
+   const down=i=>Number(!!pad?.buttons[i]?.pressed)
+   const mask=down(0)|down(9)<<1|down(12)<<2|down(13)<<3|down(1)<<4|down(2)<<5|down(3)<<6
+   const hit=mask&~held
+   held=mask
+   if(hit&2)start.click()
+   else if(hit&1)(document.activeElement===volume?volume:start).click()
+   else if(hit&96)cover?.react(hit&32?'slime':'knight')
+   else if(hit&4)volume.focus({preventScroll:true})
+   else if(hit&24)start.focus({preventScroll:true})
+  }catch{return}
+  if(!started)requestAnimationFrame(titlePad)
+ }
+ requestAnimationFrame(titlePad)
  window.addEventListener('keydown',key,true)
  root.oncontextmenu=e=>e.preventDefault()
  start.onclick=()=>{
   if(started)return
-  started=true;tone();root.inert=true;root.classList.add('depart')
+  started=true;cover?.stop();tone();root.inert=true;root.classList.add('depart')
+  document.removeEventListener('visibilitychange',resetPad)
   resize.disconnect();window.removeEventListener('keydown',key,true)
   stage.inert=!!document.getElementById('arrival')
-  setTimeout(()=>{root.replaceChildren();root.remove()},350)
+  setTimeout(()=>{
+   root.replaceChildren();root.remove()
+   cover?.dispose();cover=null;coverCanvas=null
+  },350)
   resolve()
  }
  return {ready,motion,get audio(){return audio},get context(){return context},get waiting(){return !started}}

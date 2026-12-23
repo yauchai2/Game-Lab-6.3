@@ -1,7 +1,7 @@
 'use strict'
 // The cartographer reads exactly the same heightfield as the physics and scenery.
 // All paths and icons use metre coordinates, including high-resolution exports.
-const Cartographer=(()=>{
+function mapPainter(Atlas,surface){
  const tones=[
   ['527d51','8fb954','d5dc7a','f0bc67','f8dba4','299a9d','53c4bd','347547','81a948','1c5548'],
   ['529f87','c5d870','ffe29a','edb26d','fff1b1','227ca2','66e0ce','207f61','74b546','1d5873'],
@@ -54,7 +54,7 @@ const Cartographer=(()=>{
  }
  function color(k){return [1,3,5].map(i=>parseInt(k.slice(i,i+2),16))}
  function relief(s,style='travel'){
-  const canvas=document.createElement('canvas');canvas.width=N;canvas.height=H
+  const canvas=surface(N,H)
   const c=canvas.getContext('2d'),frame=c.createImageData(N,H),src=frame.data
   const {land:l,stone,water,floor,ground,track,deck,pool}=s.samples
   const pal=tones[s.chapter].map(color),rng=Atlas.rng(1053+s.chapter),sky=s.chapter===4
@@ -65,6 +65,8 @@ const Cartographer=(()=>{
   for(let y=0,i=0;y<H;y++)for(let x=0;x<N;x++,i++){
    const u=x/Q,v=y/Q,k=i*4,gap=l[i],n=Atlas.noise(.35*u,.35*v),k2=Atlas.noise(u*1.61,v*1.61)
    const f=floor[i],wave=water[i],path=track[i],stonework=stone[i]
+   const remote=style==='travel'&&outsideRoute(s,i)
+   const beyond=remote&&(sky||s.book.sea)
    const sea=wave<0&&deck[i]<-80
    const shade=l[i]>0?ground:floor
    const dx=shade[i+(x>.1?-1:0)]-shade[i+(x<N-1?1:0)],dy=shade[i+(y>.1?-N:0)]-shade[i+(y<H-1?N:0)]
@@ -78,9 +80,17 @@ const Cartographer=(()=>{
    const line=.12*(x%40===0||y%40===0)
    for(let j=0;j<3;j++){
     let value
-    if(sea){
+    if(beyond){
+     // Quiet reefs or distant clouds, with no shore a player could mistake
+     // for a landing. Fade to the same deep water at the map boundary.
+     const t=smooth(.48-.044*gap+.48*n+.12*k2)
+     value=sky?lerp(pal[5][j],246,.71-.49*t):lerp(pal[5][j],pal[6][j],.53*t)
+    }else if(sea){
      const waterTone=lerp(pal[6][j],pal[5][j],smooth((surf-.5)/6))
      value=lerp(waterTone,247,(sky?cloud*.69:shore)+.055*Math.sin(.67*x+2*y+4*n))
+    }else if(remote){
+     value=lerp(pal[0][j],pal[7][j],.23+.17*n)
+     value*=1-.42*depth
     }else{
      const back=lerp(pal[0][j],pal[7][j],.23+.17*n)
      const t=lerp(pal[1][j],pal[2][j],sun-.43*smooth((gap+4)*.19))
@@ -105,6 +115,12 @@ const Cartographer=(()=>{
    src[k+3]=255
   }
   c.putImageData(frame,0,0);return canvas
+ }
+ // Surveyed land on a short outing still includes the backdrops of the
+ // longer expedition. Don't draw a clearing where there is no path in.
+ function outsideRoute(s,i){
+  const {claim,field,land}=s.samples
+  return claim[i]>s.book.via.length&&land[i]>=field[i]-.98
  }
  function woods(c,s,d){
   const pal=tones[s.chapter],rand=Atlas.rng(s.book.seed)
@@ -137,17 +153,35 @@ const Cartographer=(()=>{
    c.restore()
   }
   if(d){
-   for(const t of d.dressing)if(t.kind==='tree'&&rand()>.42)tree(t.x,t.z,.59+t.r*.23)
+   for(const t of d.dressing)if(t.kind==='tree'&&rand()>.42&&
+    (!(s.book.sea||s.book.abyss)||!outsideRoute(s,Atlas.index(t.x,t.z))))tree(t.x,t.z,.59+t.r*.23)
   }else for(let i=0;i<4900;i++){
    const x=rand()*W,z=rand()*D,j=Atlas.index(x,z)
    if(s.samples.land[j]>.59&&s.samples.water[j]>1.14)tree(x,z,rand()*.73+.62)
+  }
+  if(s.book.via.length<12&&s.book.sea){
+   c.save();c.lineWidth=.71;c.lineCap='round';c.strokeStyle='#e9ffef'
+   for(const [x,z,m] of [[32,68,.85],[43,65,.61],[113,38,.76],[122,44,.5],[148,53,1],[157,48,.73]]){
+    const j=Atlas.index(x,z)
+    if(!outsideRoute(s,j))continue
+    c.save();c.translate(x,z);c.scale(m,m);c.rotate(-.23)
+    c.beginPath();c.moveTo(-2.84,-.9);c.quadraticCurveTo(-1.39,-1.57,0,0);c.quadraticCurveTo(1.37,-1.56,2.97,-1.02);c.stroke()
+    c.restore()
+   }
+   c.restore()
+  }else if(s.book.via.length<12&&!s.book.abyss){
+   const stamp=Atlas.rng(s.book.seed+451)
+   for(let i=0;i<5200;i++){
+    const x=stamp()*W,z=stamp()*D,j=Atlas.index(x,z)
+    if(outsideRoute(s,j)&&s.samples.field[j]<.7&&s.samples.water[j]>1)tree(x,z,stamp()*.8+.65)
+   }
   }
   for(let i=0;i<1100;i++){
    const x=rand()*W,z=rand()*D,j=Atlas.index(x,z)
    if(s.samples.water[j]<-1.42){
     lozenge(c,x,z,rand()*1.57+.51,.19,.09,'#edffff86')
     if(rand()>.6)lozenge(c,x+.33,z-.51,.79,.18,.07,'#edffff56')
-   }else if(s.samples.land[j]<-2){
+   }else if(s.samples.land[j]<-2&&!outsideRoute(s,j)){
     const k=rand()*.24+.09
     circle(c,x,z,k,'#fff6c0b7')
     circle(c,x+k*1.8,z-.29,k*.88,'#fcffd0b8')
@@ -186,13 +220,43 @@ const Cartographer=(()=>{
   c.restore()
  }
 
+ // Draw an instant first coat directly from the surveyed paths. The same
+ // bridge ends and labels stay under the cursor as the relief fills in.
+ function wash(c,s){
+  const pal=tones[s.chapter],ocean=s.book.sea||s.book.abyss
+  const fill=c.createLinearGradient(0,0,W,D)
+  fill.addColorStop(0,ocean?pal[5]:pal[0])
+  fill.addColorStop(1,ocean?pal[6]:pal[7])
+  c.fillStyle=fill;c.fillRect(0,0,W,D)
+  const rand=Atlas.rng(s.book.seed)
+  for(let i=0;i<220;i++){
+   const x=rand()*W,y=rand()*D
+   circle(c,x,y,2+rand()*11,i%2?'#ffffeb0a':'#002f6311')
+  }
+  for(const river of s.streams)brush(c,river.line,pal[5],river.radius*2)
+  for(const [x,z,r] of s.book.pools)circle(c,x,z,r,pal[6])
+  for(let j=0;j<2;j++){
+   const color=j?pal[1]:pal[9],edge=j?0:1.1
+   for(const path of s.routes)brush(c,path.line,color,(path.width+edge)*2)
+   for(const a of s.zones)circle(c,a.x,a.z,a.r+edge,color)
+   for(const a of s.shrines)circle(c,a.x,a.z,a.r+edge,color)
+  }
+  for(const a of s.zones){
+   circle(c,a.x-.7,a.z-.7,a.r*.87,pal[2]+'73')
+   if(a.boss)circle(c,a.x,a.z,a.r*.61,pal[3]+'a6')
+  }
+ }
  function base(s,d,style='travel',res=6){
-  const canvas=document.createElement('canvas');canvas.width=res*W;canvas.height=res*D
+  const canvas=surface(res*W,res*D)
   const c=canvas.getContext('2d')
-  c.scale(res,res);c.drawImage(relief(s,style),0,0,W,D)
-  if(style==='travel')woods(c,s,d)
+  c.scale(res,res)
+  if(style==='draft')wash(c,s)
+  else{
+   c.drawImage(relief(s,style),0,0,W,D)
+   if(style==='travel')woods(c,s,d)
+  }
   for(const p of s.routes){
-   if(style==='travel'){
+   if(style==='travel'||style==='draft'){
     brush(c,p.line,'#77442342',p.side?1.92:3.52)
     brush(c,p.line,p.side?'#f6cd8c':'#ffe7ad',p.side?1.35:2.63)
    }else brush(c,p.line,'#fffcce80',p.side?.42:.74)
@@ -205,7 +269,6 @@ const Cartographer=(()=>{
   }
   for(const b of s.bridges)bridge(c,b)
   if(style==='walk'&&d)for(const o of d.obstacles)if(!o.prop?.broken)circle(c,o.x,o.z,Math.max(.32,o.r),'#804739c5','#ffdda8ae',.15)
-  north(c,tones[s.chapter])
   return canvas
  }
  function details(c,s,opts={}){
@@ -225,7 +288,7 @@ const Cartographer=(()=>{
   }
   // A commissioned detour is a real traversable loop, displayed as a dotted line.
   if(dots)for(const p of s.routes){
-   const active=!p.side&&p.to===current,done=!p.side&&p.to<=cleared
+   const active=!p.side&&p.to===current+(opts.reverse?1:0),done=!p.side&&p.to<=cleared
    const color=active?'#e6692a':done?'#168272':p.side?'#924720b3':'#90603cb5'
    if(active||done)brush(c,p.line,active?'#fff9d1':'#fff8e5bd',1.46)
    brush(c,p.line,color,active?1.08:done?.86:p.side?.61:.74,active||done?[]:p.side?[.13,1.88]:[.45,1.56])
@@ -262,10 +325,10 @@ const Cartographer=(()=>{
     lozenge(c,0,2.1,4.37,.56,.21,'#fff9de')
    }
    else word(c,v.i,0,.23,v.i<10?4.71:4.23,'#fffbeb')
-   if(v.boss){
+   if(opts.returning?here&&opts.returnBoss:v.boss){
     polygon(c,[[-2.24,-r+.42],[-2.88,-r-2.33],[-.92,-r-1.4],[0,-r-3.3],[1.12,-r-1.36],[2.93,-r-2.45],[2.22,-r+.4]],'#ffca39','#995025',.26)
    }
-   if(done&&v.i>0){
+   if(done&&v.i>0&&!opts.returning){
     circle(c,3.1,2.6,1.6,'#fffee0')
     brush(c,[{x:2.28,z:2.55},{x:3.03,z:3.19},{x:4.1,z:1.96}],'#248060',.53)
    }
@@ -290,8 +353,34 @@ const Cartographer=(()=>{
   c.save();c.clearRect(0,0,target.width,target.height)
   c.scale(target.width/W,target.height/D);c.drawImage(background,0,0,W,D)
   details(c,s,opts)
+  if(!opts.cropped)north(c,tones[s.chapter])
   c.restore()
  }
- return {tones,base,details,map,word,brush,star,lozenge,circle,shrine}
-})()
+ // Clip the field guide and the in-game map to the same journey. Keep
+ // the transform available to mouse, touch and controller selection.
+ function focus(target,mini,player){
+  const pts=[...mini.zones,...mini.shrines]
+  if(player)pts.push(player)
+  const xs=pts.map(p=>p.x/Atlas.W),ys=pts.map(p=>p.z/Atlas.D)
+  const span=a=>Math.max(...a)-Math.min(...a)
+  const scale=Math.min(1,Math.max(.52,span(xs)+.23,span(ys)+.25))
+  const start=a=>Math.max(0,Math.min(1-scale,(Math.max(...a)+Math.min(...a)-scale)/2))
+  const left=start(xs),top=start(ys)
+  target.frame={left,top,scale}
+  if(scale<1){
+   const w=target.width,h=target.height
+   target.getContext('2d').drawImage(target,left*w,top*h,w*scale,h*scale,0,0,w,h)
+  }
+  const ink=target.getContext('2d')
+  ink.save()
+  ink.scale(target.width/W,target.height/D)
+  north(ink,tones[mini.chapter])
+  ink.restore()
+  return target.frame
+ }
+ return {tones,base,details,map,focus,word,brush,star,lozenge,circle,shrine}
+}
+const Cartographer=mapPainter(Atlas,(w,h)=>{
+ const c=document.createElement('canvas');c.width=w;c.height=h;return c
+})
 

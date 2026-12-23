@@ -46,6 +46,7 @@ function start(){
   home=false;reset(false);journey.pin=pin;syncWorld()
  }
  if(lab){lab.summary=null;lab.seed=10007+wave*211;lab.test=snapshot();lab.historyBeforeTest=historyStack}
+ Longway.prepare();Postwhale.attach()
  if(!lab&&!trial)Relics.prepare()
  WayCamp.pack()
  // Save the unopened encounter. A power loss before the first live frame
@@ -76,13 +77,13 @@ function start(){
  skills=orderedSpells().map(i=>({...stats(i),zones:[],cd:0,casts:0,damage:0,healed:0,absorbed:0}))
  mobs=[];landings=[];fx=[];coins=[];hazards=[];tasks=[];enemyIndex=0
  stageStats={talents:0,kills:0,coins:0,taken:0,damage:0,combos:0,bursts:0,reflects:0,parries:0,guards:0,paths:0,healed:0,absorbed:0,sources:{}}
- Techniques.begin();Chronicle.begin()
+ Techniques.begin();Chronicle.begin();Keepsakes.begin()
  waveSize=remaining=mobCount();bossWave=isBoss()
  hero.riposteUntil=0;hero.lastKO=-10;hero.streak=0;hero.school=null;Schools.begin()
  Relics.begin()
  FirstSteps.start()
  if(trial)setTrailStage()
- else beginLeg()
+ else{beginLeg();Postroad.prepare();Longway.message()}
  if(leaving&&walkingTo)leg.follow=true
  playMove('A01','NE')
  sound('start')
@@ -115,6 +116,7 @@ function spawnEnemy(boss=false,px,py,greeter=false,forcedType=null){
  }
  if(boss&&wave>=8)enemy.cast=run.oath11===2?.2:.65
  if(stageStats.pursuit)Scout.enlist(enemy)
+ Duet.tune(enemy)
  const pause=Math.min(5,landings.filter(a=>a.age<=0).length)*.057
  landings.push({enemy,age:-pause,warning:boss?.68:enemy.carrier?.21:.36,show:boss?.46:enemy.carrier?.447:.297})
  remaining--
@@ -222,7 +224,11 @@ function finishWave(){
  if(journey.totems){profile.stars+=journey.totems*2;report.stars+=journey.totems*2;journey.totems=0}
  prefs.best=Math.max(wave,prefs.best);saveSettings()
  const won=wave===Dungeons.size()
- Dungeons.settle(won);Lodge.record(true)
+ Postroad.settle(won)
+ const crossingRecord=won&&Longway.active()?{...(profile.best11||{})}:null
+ Dungeons.settle(won)
+ if(crossingRecord){profile.best11=crossingRecord;Longway.settle()}
+ Lodge.record(true)
  if(!won){wave++;marketRoll=0;roll();FieldNotes.mark("offer",{next:wave,offers:[...offers]})}
  const choices=shuffled(Object.keys(boons).filter(k=>!bonus(k))).slice(0,3)
  run.choices=bossWave&&!won?choices:[]
@@ -240,12 +246,21 @@ function chooseBoon(k){
 }
 function endless(){
  if(!(profile.completed&16))return say("完成雲海神域後開放")
- if(phase!=='victory')return
- wave++;phase='shop';bagOpen=true;buildSites();marketRoll=0;roll();changed();playMove('A01','SE')
+ if(phase!=='victory'||Lodge.isolated())return
+ // Taking the extra trail should not skip the last letter back in town.
+ if(report?.home18===4&&report.first18)profile.lastLetter18=true
+ if(Techniques.enabled())run.return18=0
+ wave++;phase='shop';bagOpen=true
+ // Reuse the ordinary release path, including its walkability correction.
+ campAfterWave(false);Postwhale.attach()
+ marketRoll=0;roll();resetChoice();changed();playMove('A01','SE')
 }
 function hit(m,value,color='#ffb32a',slow=0,s=null,source=profession().utility[anim?.id==='E07'?0:anim?.id==='D08'?1:2],event=null){
  if(m.hp<=0)return
  if(m.carrier&&['smoke','ward'].includes(leg?.trap16?.kind)&&dist(m,leg.trap16)<leg.trap16.r)value*=.68
+ value=Duet.strike(m,value,event)
+ Postroad.strike(m,event)
+ if(m.cover18>elapsedFight&&!event?.heavy)value*=.76
  if(event?.main&&hero.riposteUntil>elapsedFight){
   hero.riposteUntil=0;value*=1.32
   if(prefs.motion)hitPause=Math.max(hitPause,.055)
@@ -310,6 +325,7 @@ function hit(m,value,color='#ffb32a',slow=0,s=null,source=profession().utility[a
  }
  if(hero.paths.cinder&&s?.i&&tagged(s.i,'火焰'))m.fire=4
  m.hp-=value;m.flash=.105
+ Keepsakes.note(m,s,event)
  if(slow){
   m.rates??=new Map()
   m.rates.set(slow,elapsedFight+2)
@@ -390,6 +406,7 @@ function activate(id){
 const perfectSpan=.36
 const guardActive=()=>['B02','B03','C05','C06','C07','D07'].includes(anim.id)||anim.id==='B01'&&anim.index>=2
 function attackPlayer(m,areaHit=0,ice=false,ram=false,zone=null){
+ if(Duet.leadDown())return
  const h=hero
  if(phase!=='fight'||h.inv>0||!areaHit&&m.cool>0)return
  if(!areaHit)m.cool=m.k===3?1.2:1.05
@@ -423,6 +440,7 @@ function attackPlayer(m,areaHit=0,ice=false,ram=false,zone=null){
  const ward=absorbed>0&&h.shieldFrom?.i?.id==='G07'
  if(ward)SpellStage.elements.wardImpact(m)
  h.hp=Math.max(0,h.hp-lost);h.flash=.12;stageStats.taken+=lost
+ if(lost>0)Keepsakes.cold(h)
  if(lost&&stageStats.technique?.matches){
   const t=stageStats.technique
   t.last={at:elapsedFight,interval:t.last?elapsedFight-t.last.at:null,lost,absorbed,
@@ -444,18 +462,23 @@ function attackPlayer(m,areaHit=0,ice=false,ram=false,zone=null){
    run.revived=true;h.hp=Math.ceil(h.max*.25);h.inv=1
    playMove('F08',dir);say('不死鳥之羽 · 再戰');sound('forge');renderUI();return
   }
+  if(Duet.down(m,areaHit,ram,zone,dir))return
+  return loseEncounter(m,areaHit,ram,zone,dir)
+ }
+ if(!h.cloak&&h.hp/h.max<.3&&active('A07')){h.cloak=true;grantShield(30*count('A07'),4)}
+ berryIfNeeded()
+ if(walking.includes(anim.id)&&lost)playMove(m.k===3?'F01':'A06',dir)
+}
+function loseEncounter(m,areaHit,ram,zone,dir){
   if(lab){labResult(false);return}
+  const h=hero
   run.fellTo={kind:m.k,area:!!areaHit,ram,...stageStats.technique?.last}
   if(Techniques.enabled())run.fellTo.drill=Retry.describe(m,ram,zone)
   FieldNotes.mark("last-hit",{foe:m.k,area:!!areaHit,ram,contact:stageStats.technique?.last})
   $('toast').hidden=true;phase='lose';Lodge.record(false);clearActions();h.pending=null;resetChoice()
   WayCamp.fallen()
   recordWave({lost:true,gold:stageStats.coins,heal:0,drops:{}})
-  playMove('A07',dir);sound('lose');saveGame();renderUI();return
- }
- if(!h.cloak&&h.hp/h.max<.3&&active('A07')){h.cloak=true;grantShield(30*count('A07'),4)}
- berryIfNeeded()
- if(walking.includes(anim.id)&&lost)playMove(m.k===3?'F01':'A06',dir)
+  playMove('A07',dir);sound('lose');saveGame();renderUI()
 }
 function warning(m){Seasons.tell(m)}
 function exposed(p,a){
@@ -465,8 +488,8 @@ function exposed(p,a){
 }
 const touchRange=m=>m.k===3?79:m.elite?53:45
 function startRush(m){
- const a=direction(hero.x-m.x,hero.y-m.y)
- const reach=Math.min(m.k===3?360:260,dist(m,hero)+53)
+ const h=Duet.aim(m),a=direction(h.x-m.x,h.y-m.y)
+ const reach=Math.min(m.k===3?360:260,dist(m,h)+53)
  const start={x:m.x,y:m.y},end={x:m.x+a.x*reach,y:m.y+a.y*reach}
  stopAtWall(m,end);constrain(end)
  m.visible15=null
@@ -489,7 +512,9 @@ function moveRush(m,dt){
  if(prefs.motion&&Math.floor(p*8)>Math.floor((p-dt/.32)*8))dust(m.x,m.y)
  if(Wilds.rush(m)){Crossing.wall(m);return}
  m.walk=(m.walk+dt*32)%12
- if(!c.touched&&along(hero,prev,m)<(m.k===3?53:35)){
+ Duet.rush(m,c,prev)
+ if(phase!=='fight')return
+ if(!c.touched&&!Duet.leadDown()&&along(hero,prev,m)<(m.k===3?53:35)){
   c.touched=true
   const response=attackPlayer(m,0,false,true)
   if(response==='perfect')Crossing.posture(m)
@@ -504,7 +529,7 @@ function moveRush(m,dt){
 }
 function updateEnemy(m,dt){
  if(m.practice)return
- const h=hero
+ const h=Duet.aim(m)
  for(const k of ['chant','cool','flash','slow','stun','wet','immune','frozen','fire'])m[k]-=dt
  if(m.rates?.size){
   for(const [rate,until] of m.rates)if(until<=elapsedFight)m.rates.delete(rate)
@@ -539,7 +564,7 @@ function updateEnemy(m,dt){
  if(m.k===3&&!m.enraged&&m.hp<=m.max*.48){
   m.enraged=true;m.sprint=1;m.cast=Math.min(m.cast,wave>=8?.28:1.3)
   const kind=Seasons.profile().elements[Seasons.tier()],frost=kind==='ice',color=Seasons.palette[kind][2]
-  effect('combo',m.x,Math.max(107,m.y-155),1.25,{str:Seasons.profile().shouts[Seasons.tier()]+'覺醒',color})
+  effect('combo',m.x,Math.max(107,m.y-155),1.25,{str:Postwhale.here(m)?'逆風雙封':Seasons.profile().shouts[Seasons.tier()]+'覺醒',color})
   sparkle(m.x,m.y-83,color,21)
   effect('nova',m.x,m.y,.48,{color,r:124,inner:103});sound(frost?'glacial':'crash',m.x)
  }
@@ -550,7 +575,7 @@ function updateEnemy(m,dt){
    const a=m.wind.aim
    m.wind=null
    const r=dist(m,h)
-   if(r<touchRange(m)+16&&clearShot(m,h,.13)&&(h.x-m.x)*a.x+(h.y-m.y)*a.y>=r*.38)attackPlayer(m)
+   if(r<touchRange(m)+16&&clearShot(m,h,.13)&&(h.x-m.x)*a.x+(h.y-m.y)*a.y>=r*.38){if(h===hero)attackPlayer(m);else Duet.hurt(m)}
    m.cool=Math.max(.72,m.cool)
   }
   return
@@ -558,8 +583,8 @@ function updateEnemy(m,dt){
  const r=dist(m,h)||1
  // Ease bodies apart while walking. Rolls, leaps and thrusts can cross the front line.
  const body=m.k===3?55:33
- if(FirstSteps.waiting(m,r)){m.cool=.8;return}
- if(r<body&&!h.glide&&!['E07','C08','A03'].includes(anim.id)){
+ if(r<=86&&FirstSteps.inviting(m)){m.cool=.8;return}
+ if(r<body&&!h.glide&&!(h.roll>0)&&!['E07','C08','A03'].includes(anim.id)){
   const dx=(m.x-h.x)/r||0,dy=(m.y-h.y)/r||0
   const gap=body-r
   const push=Math.min(dt*236,gap*(m.k===3?.88:.66))
@@ -582,7 +607,7 @@ function updateEnemy(m,dt){
   walkEnemy(m,h,f*Wilds.pace(m),r)
  }else if(m.cool<=0){
   const duration=m.k===3?(wave===4?.78:.54):m.elite?.35:FirstSteps.opening()?.78:wave<=4?.55:.42
-  m.visible15=null;m.swing15=duration;m.wind={left:duration,duration,aim:direction(h.x-m.x,h.y-m.y)}
+  m.visible15=null;m.swing15=duration;m.wind={left:duration,duration,pair:h!==hero,aim:direction(h.x-m.x,h.y-m.y)}
  }
  for(const other of mobs){
   if(m===other)continue
@@ -593,10 +618,11 @@ function updateEnemy(m,dt){
 }
 function update(dt){
  elapsed+=dt
- if(atHome()){Town.step(dt);return}
+ if(atHome()){Town.step(dt);Duet.tick(dt);return}
  stepEnvironment(dt)
  cameraKick=Math.max(0,cameraKick-7*dt);screenPulse=Math.max(0,screenPulse-dt)
  if(phase==='fight'&&hitPause>0){hitPause-=dt;return}
+ Duet.tick(dt)
  SpellStage.tick(dt)
  for(const f of fx)f.t+=dt
  fx=fx.filter(f=>f.t<f.life)
@@ -649,7 +675,7 @@ function update(dt){
  }
  if(lab?.ex)Retry.tick(dt)
  tickDrops(dt)
- Dungeons.tick(dt);Wilds.tick(dt);Schools.tick()
+ Dungeons.tick(dt);Wilds.tick(dt);Postroad.step(dt);Postwhale.step();Keepsakes.tick();Schools.tick()
  if(phase!=='fight')return
  for(const a of hazards){
   if(a.m.hp<=0)continue
@@ -657,6 +683,7 @@ function update(dt){
   if(a.t>=a.life){
    Seasons.erupt(a)
    for(const pet of allies())if(exposed(pet,a)){pet.hp-=a.damage;pet.hit=.18}
+   Duet.danger(a)
    if(exposed(h,a))attackPlayer(a.m,a.damage,a.ice,false,a)
    if(phase!=='fight')return
   }

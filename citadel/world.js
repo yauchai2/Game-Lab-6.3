@@ -39,25 +39,40 @@ class HillWorld{
   }
   this.gl.setSize(Math.round(f*1200),Math.round(f*676),false)
  }
+ retireScene(){
+  if(!this.data)return
+  const resources=new Set()
+  this.scene.traverse(m=>{
+   if(m.geometry)resources.add(m.geometry)
+   if(m.material)resources.add(m.material)
+   if(m.isInstancedMesh)resources.add(m)
+  })
+  for(const resource of resources)resource.dispose()
+  for(const k of ['uContact','uFields','uAlter','uCourt'])this.uniform[k].value.dispose()
+ }
+ lost(){
+  // Remove the old renderer's dispose listeners while the context is lost.
+  // The CPU geometry and maps stay attached and re-upload on the next draw.
+  this.retireScene()
+  this.depth.dispose();this.feet.dispose();this.noise.dispose()
+  Tailor.retire();ItemModels.retire();GroundMarks.retire();SpellStage.retire()
+  window.TownGuide?.lost()
+ }
  load(s,d){
   if(this.data===s)return
+  if(this.data?.city)window.TownGuide?.release()
   const T=THREE
-  if(this.data){
-   const materials=new Set(),resources=new Set()
-   this.scene.traverse(m=>{if(m.geometry)resources.add(m.geometry);if(m.material)materials.add(m.material);if(m.isInstancedMesh)m.dispose()})
-   for(let m of materials)m.dispose()
-   for(let g of resources)g.dispose()
-   for(let k of ['uContact','uFields','uAlter','uCourt'])this.uniform[k].value.dispose()
-   this.scene.clear()
-  }
+  this.retireScene()
+  this.scene.clear()
   this.data=s;this.islands=d;this.foundAt=null
   const u=this.uniform=Paintbox.pigment(s,d,this.noise)
+  u.uCovered={value:!!this.gl.getContext().getContextAttributes()?.antialias}
   u.uFeet.value=this.feet;u.uShadowPixel.value=1/this.shadowSize
   this.scene.background=new T.Color([.24,.53,.84,.69,.49][s.chapter],.75,.91)
   this.scene.add(Paintbox.terrain(s,u))
   const list={...Botany.grow(s.chapter),...Masonry.library(s.chapter)}
   if(typeof Landmarks!=='undefined')Object.assign(list,Landmarks.install(s,d))
-  if(s.city)Object.assign(list,CityKit.library())
+  if(s.city)Object.assign(list,CityKit.library(),Riverside.library())
   this.pieces=[]
   const rand=Atlas.rng(338)
   for(const [key,b] of Object.entries(list)){
@@ -81,20 +96,48 @@ class HillWorld{
     p.ink=[l+.114*t,l+.052*t,l-.089*t]
    }
    if(rows.some(p=>p.spin))for(const p of rows)if(p.spin)p.animated=new T.Matrix4()
-   this.pieces.push({key,mesh,field,rows,small,tall,cap,spin:rows.some(p=>p.spin),moving:[]})
+   g.computeBoundingBox()
+   const center=g.boundingBox.getCenter(new T.Vector3()),half=g.boundingBox.getSize(new T.Vector3()).multiplyScalar(.5)
+   let gust=0
+   for(let i=3;i<b.ink.length;i+=4)gust=Math.max(gust,Math.abs(b.ink[i]))
+   this.pieces.push({key,mesh,field,rows,small,tall,cap,spin:rows.some(p=>p.spin),moving:[],
+    bounds:{center,half,gust},casters:[],drawn:0})
   }
   if(typeof Players3D!=='undefined')this.players=Players3D.mount(this)
   if(typeof Weather!=='undefined')this.weather=Weather.mount(this)
+  if(typeof Parcels!=='undefined')this.parcels=Parcels.mount(this)
   this.snap=this.dirty=true;this.checkX=this.checkZ=-100;this.stepSun=-1
  }
+ // Orthographic projection of a rotated local box. Keep the complete
+ // entrance animation, wind sway and camera travel between broad scans.
+ // Results are 2 for the picture, 1 for the sun alone and 0 for neither.
+ projected(m,{center:c,half:h,gust},ratio,penumbra){
+  const {abs}=Math,{sn,cs}=this
+  const ux=sn*m[2]-cs*m[1],uy=sn*m[6]-cs*m[5],uz=sn*m[10]-cs*m[9]
+  const ox=m[0]*c.x+m[4]*c.y+m[8]*c.z
+  const x=m[12]-this.x+ox,y=sn*(m[14]-this.z)-cs*(m[13]-this.y)+ux*c.x+uy*c.y+uz*c.z
+  const ex=abs(m[0])*h.x+abs(m[4])*h.y+abs(m[8])*h.z
+  const ez=abs(m[2])*(h.x+abs(c.x))+abs(m[6])*(h.y+abs(c.y))+abs(m[10])*(h.z+abs(c.z))
+  const ey=abs(ux)*h.x+abs(uy)*h.y+abs(uz)*h.z
+  const w=this.width*this.slice*.5+ex+1.1+gust*5+.064*(ex+abs(ox))
+  const t=this.width*(338/1200)+ey+1.24+gust*5+.064*sn*ez
+  if(abs(x)<=w&&abs(y)<=t)return 2
+  // A cast ray goes left and down. If it misses the expanded view on
+  // either screen axis or its perpendicular, it cannot contribute shade.
+  if(x< -w-penumbra||y>t+penumbra)return 0
+  return +(abs(x+ratio*y)<=w+penumbra+ratio*(t+penumbra))
+ }
  cull(){
-  if(!this.dirty&&Math.abs(this.checkX-this.x)<.74&&Math.abs(this.checkZ-this.z)<.74&&Math.abs(this.lastWidth-this.width)<.65)return
-  this.checkX=this.x;this.checkZ=this.z;this.lastWidth=this.width
+  if(!this.dirty&&Math.abs(this.checkX-this.x)<.74&&Math.abs(this.checkZ-this.z)<.74&&Math.abs(this.checkY-this.y)<.35&&Math.abs(this.lastWidth-this.width)<.65)return
+  this.checkX=this.x;this.checkZ=this.z;this.checkY=this.y;this.lastWidth=this.width
+  const sun=this.uniform.uSun.value,ratio=sun.x/(this.cs*sun.y-this.sn*sun.z)
+  const penumbra=.13+this.width*.008
   for(const part of this.pieces){
    const {field,mesh,rows,cap,tall,small,key}=part
    const rx=this.width*.5+(tall?9:small?1.8:5.8)
    const rz=this.width*.282/this.sn+(tall?8:small?2.15:6.2)
-   let cnt=0;part.moving.length=0
+   const {casters,bounds}=part,shadow=mesh.layers.isEnabled(1)
+   let cnt=0;part.moving.length=0;casters.length=0
    const origin=this.z
    for(let j=0;j<rows.length;j++){
     const p=rows[j]
@@ -103,10 +146,24 @@ class HillWorld{
     if(depth<-rz||depth>rz+(tall?8:1.5))continue
     if(p.hidden)continue
     if(p.spin)part.moving.push([cnt,p])
+    else if(bounds){
+     const pass=this.projected(p.matrix.elements,bounds,ratio,penumbra)
+     if(pass!==2){
+      if(pass&&shadow)casters.push(p)
+      continue
+     }
+    }
     mesh.setMatrixAt(cnt,p.matrix);field.setXYZ(cnt,p.ink[0],p.ink[1],p.ink[2]);cnt++
     if(cnt===cap)break
    }
-   mesh.count=cnt;mesh.visible=!!cnt
+   // Pack the camera instances first. The depth pass also draws the tail
+   // of pieces whose shadows reach the visible ground from outside the shot.
+   part.drawn=cnt
+   for(const p of casters){
+    if(cnt===cap)break
+    mesh.setMatrixAt(cnt,p.matrix);field.setXYZ(cnt,p.ink[0],p.ink[1],p.ink[2]);cnt++
+   }
+   part.total=mesh.count=cnt;mesh.visible=!!cnt
    mesh.instanceMatrix.clearUpdateRanges();field.clearUpdateRanges()
    if(cnt){
     mesh.instanceMatrix.addUpdateRange(0,cnt*16);field.addUpdateRange(0,cnt*3)
@@ -171,21 +228,29 @@ class HillWorld{
     group.mesh.setMatrixAt(j,a)
    }
    const m=group.mesh.instanceMatrix
-   m.clearUpdateRanges();m.addUpdateRange(0,group.mesh.count*16);m.needsUpdate=true
+   m.clearUpdateRanges();m.addUpdateRange(0,group.total*16);m.needsUpdate=true
   }
  }
  frameAt(state,dt){
+  const span=state.span||(state.mode==='boss'?29.7:state.mode==='combat'?26.4:19.8)
+  window.Duet?.frame(state,span)
+  if(state.mode==='camp'&&typeof Practice!=='undefined')Practice.frame(state,span)
   const {camera:cam,uniform:u,sn,cs,data:s}=this
   const {x,z,mode,time,zoom=1,paused=false,motion=true}=state
   this.state=state
+  const slice=state.slice??1
+  if(slice!==this.slice){this.dirty=true;this.slice=slice}
   if(this.foundAt==null)this.foundAt=time
   if(!motion)this.foundAt=time-1
   u.uSceneAge.value=Math.min(1,Math.max(0,time-this.foundAt))
   const y=s.height(x,z)
   this.heroPos.set(x,y,z)
   u.uHero.value.copy(this.heroPos)
+  const mate=state.partner
+  if(mate)u.uCompanion.value.set(mate.x,s.height(mate.x,mate.z),mate.z,1)
+  else u.uCompanion.value.w=0
   // 19.8 / 26.4 = 0.75 exactly. Framing changes, avatar geometry does not.
-  const targetWidth=(state.span||(mode==='boss'?29.7:mode==='combat'?26.4:19.8))*zoom
+  const targetWidth=span*zoom
   const a=1-Math.exp(-dt*(targetWidth>this.width?3.6:2.3))
   this.width=(this.snap||!motion||paused)?targetWidth:this.width+a*(targetWidth-this.width)
   this.units=1200/this.width
@@ -206,6 +271,7 @@ class HillWorld{
   // A blinking hero casts only the departing reflection's contact shadow.
   if(!this.players||!state.hero||this.players.hero.visible)this.shadowFoot(x,z,.76,.51,.98)
   if(this.weather)this.weather.place(state)
+  if(this.parcels)this.parcels.place(state)
   this.feet.needsUpdate=true
  }
  project(x,z,h=0,y){
@@ -241,9 +307,24 @@ class HillWorld{
   sun.updateProjectionMatrix();sun.updateMatrixWorld()
   u.uLight.value.multiplyMatrices(sun.projectionMatrix,sun.matrixWorldInverse)
   u.uPass.value=1;u.uDepth.value=null
+  for(const {mesh,total} of this.pieces)if(mesh.count!==total){
+   mesh.count=total;mesh.visible=!!total
+  }
   gl.setRenderTarget(depth);gl.render(scene,sun)
   u.uDepth.value=depth.depthTexture;u.uPass.value=0
-  gl.setRenderTarget(null);gl.render(scene,camera)
+  for(const {mesh,drawn} of this.pieces)if(mesh.count!==drawn){
+   mesh.count=drawn;mesh.visible=!!drawn
+  }
+  gl.setRenderTarget(null)
+  // Preserve screen-space projection (including picking). The private
+  // portrait frame only discards fragments hidden beyond both edges.
+  if(this.slice<1){
+   const {width,height}=gl.domElement
+   const edge=Math.floor(width*(1-this.slice)/2)
+   gl.setScissor(edge,0,width-2*edge,height);gl.setScissorTest(true)
+   gl.render(scene,camera)
+   gl.setScissorTest(false);gl.setScissor(0,0,width,height)
+  }else gl.render(scene,camera)
   this.frame++
  }
 }

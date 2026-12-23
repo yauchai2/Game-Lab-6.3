@@ -178,7 +178,7 @@ const Wilds=(()=>{
   Landplay.setup(a)
   if((a.rare||Road.expedition()===2||Road.activeRoad(3))&&well){
    a.well={...well,r:63,done:false}
-   say('隱泉 · 靠近金色泉眼，回復生命與技能')
+   if(!bossWave&&prefs.tips&&!(profile.visits18&&prefs.minimal))say('隱泉 · 靠近金色泉眼，回復生命與技能')
   }
  }
  function active(){
@@ -189,7 +189,9 @@ const Wilds=(()=>{
   const a=active()
   if(!a)return
   setup()
-  if(a.well&&!a.well.done&&dist(hero,a.well)<a.well.r){
+  if(a.well&&!a.well.done&&[hero,Duet.actor()].some(v=>v?.hp>0&&dist(v,a.well)<a.well.r)){
+   const p=Duet.actor()
+   if(p?.hp>0){p.hp=Math.min(p.max,p.hp+16);p.ability=0}
    a.well.done=true;healPlayer(16);for(const s of skills)s.cd=0
    sparkle(hero.x,hero.y,'#ffd762',13);sound('resonance')
   }

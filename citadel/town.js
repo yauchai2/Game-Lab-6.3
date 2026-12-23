@@ -52,11 +52,21 @@ const Town=(()=>{
   bagOpen=false;clearActions();resetChoice();playMove('A01','S')
   saveGame();renderUI();paintField();sound('path')
  }
- function aim(p){
+ function arrive(point){
+  ensure()
+  where=CityMap.arrival(map.walk,point)
+  to=focus=track=null;stuck=idle=0;gleams=[]
+  world3D.snap=true
+ }
+ function aim(p,landmark=null){
   const v=map.walk
-  const follow=Footpaths.node(v.nearest(p.x,p.z))
-  to=v.canWalk(p.x,p.z,.456)?p:follow
+  // A click behind a house or on a small strip of beach may select a
+  // disconnected cell. Walk to the near bank of the reachable path.
+  v.way.find(where.x,where.z)
+  to=v.way.landing(p.x,p.z)
+  if(v.way.length(to.x,to.z)<0){to=null;return}
   v.way.find(to.x,to.z);stuck=0
+  if(landmark)to.landmark=landmark
  }
  function interact(id){
   if(!atHome()||!atCamp()||modal||drag)return
@@ -75,12 +85,16 @@ const Town=(()=>{
  }
  // Walking directions are an opt-in errand, independent of tutorial flags.
  function postRoute(){
+  // A deliberate trip gets the same light path as the aerial model. It
+  // temporarily takes precedence over an errand and the first-visit bell.
+  if(to?.landmark)return {mode:'stroll',goal:to,route:map.walk.way.path,point:to,origin:where}
   if(!track)return null
   map.walk.hunt.find(track.x,track.z)
   const q=map.walk.hunt.steer(where.x,where.z,2.74)
   return {...q,h:.25,mode:'letter',goal:track,route:map.walk.hunt.path,point:q,origin:where,waiting:true}
  }
  function toggleMail(){
+  if(to?.landmark)to=null
   if(track){track=null;say('已停止帶路');return}
   if(count()===5){say('信件已全部找回');return}
   hint()
@@ -117,12 +131,12 @@ const Town=(()=>{
   map.walk.hunt.find(exit.x,exit.z)
   const next=map.walk.hunt.steer(where.x,where.z,2.65)
   const d=distance(next,where)||1,k=Math.min(d,2.38)/d
-  return {x:where.x+(next.x-where.x)*k,z:where.z+(next.z-where.z)*k,h:.26,mode:'town',route:map.walk.hunt.path,point:next,origin:where,waiting:!to&&idle>4}
+  return {x:where.x+(next.x-where.x)*k,z:where.z+(next.z-where.z)*k,h:.26,mode:'town',route:map.walk.hunt.path,point:next,origin:where,waiting:!to&&idle>2.12}
  }
  let hoverId=null
  function unhover(){hoverId=null}
  function hit(p,preview=false,describe=false){
-  const command=(title,run,label)=>describe?{title,run,label}:run
+  const command=(title,run,label,role)=>describe?{title,run,label,role}:run
   if(preview)unhover()
   const hitAt=(q,h,r)=>{
    const o=world3D.project(q.x,q.z,h)
@@ -138,6 +152,10 @@ const Town=(()=>{
    return command('城門鐘',()=>interact('gate'),'啟程')
   }
   if(Waywind.hit(p)&&!hitAt(where,.84,.88)){
+   if(to?.landmark){
+    const trip=to
+    return command(trip.landmark.name,()=>aim(trip,trip.landmark),'繼續前往')
+   }
    if(Waywind.atForge&&Spring.ready())return command('廣場噴泉',()=>interact('font'),'強化裝備')
    return track?command('信件小徑',()=>aim(track),'找信件'):command('光點小徑',lead,'前往城門')
   }
@@ -148,7 +166,7 @@ const Town=(()=>{
     moveToRole(person.role,Voyage.stance(person.role))
     if(prefs.motion)playMove('H04','S')
    }
-  },'同行')
+  },pausedJourney||!prefs.minimal?'查看職業':'換人',person.role)
   if(hitAt(where,.84,.88))return command('出發旅裝',()=>showBag(true),'打開背包')
   const sign=sites.find(q=>hitAt(q.obj,q.h+.35,q.id==='guild'?1.956:q.id==='gate'?1.724:1.319))
   if(preview&&sign)hoverId=sign.id
@@ -223,8 +241,12 @@ const Town=(()=>{
    Stride.gait(dir)
   }else{
    if(['A02','C02','C01'].includes(anim.id))playMove('C03')
-   if(anim.id==='A01'&&prefs.motion&&(idle+=dt)>6){playMove(wander++%2?'H02':'H03');idle=0}
+   // A reduced-motion visit needs the same time to read the bell as a
+   // moving one. Playing an idle pose must not restart the street hints.
+   idle+=dt
+   if(anim.id==='A01'&&prefs.motion&&idle%6<dt)playMove(wander++%2?'H02':'H03')
   }
+  TownLife.step()
   companyStep(dt)
   for(const p of lost())if(distance(where,p)<.921)collect(p)
   for(const p of gleams)p.t+=dt
@@ -237,7 +259,7 @@ const Town=(()=>{
    const p=w.project(CityMap.source.x,CityMap.source.z,2.26)
    shine(ctx,p.x,p.y,prefs.motion?14+4*Math.sin(t*3):14,'#ffe393')
   }
-  if(prefs.minimal&&distance(where,CityMap.gate)<4){
+  if(prefs.minimal&&(distance(where,CityMap.gate)<4||!profile.clears&&prefs.tips&&idle>2.12&&idle<6.1&&distance(where,CityMap.spawn)<1.8)){
    const bell=w.project(CityMap.gate.x,CityMap.gate.z+.8,3.18)
    const n=prefs.motion?(t%2.7)/2.7:0
    ctx.save()
@@ -255,7 +277,7 @@ const Town=(()=>{
    dot(ctx,p.x,p.y,w.units*.372,w.units*.225,'#fff9b6',2)
    dot(ctx,p.x,p.y,6,4,'#ffe432')
   }
-  if(track&&!prefs.minimal){
+  if(track&&!to?.landmark&&!prefs.minimal){
    const p=w.project(where.x,where.z,.125)
    const via=postRoute()
    const q=w.project(via.x,via.z,.125)
@@ -284,8 +306,10 @@ const Town=(()=>{
   const w=world3D
   if(!map||w.data!==map.s)ensure()
   Practice.models(map.d)
-  w.frameAt({...where,mode:'camp',time:elapsed,motion:prefs.motion,panel,paused:!!modal,zoom,span:panel?17.67:24,
-   offsetZ:panel?0:-1.138,hero:anim,marketFocus:focus==='shop'||hoverId==='shop',city:{van:map.d.van,people:roles}},frameStep)
+  const state={...where,mode:'camp',time:elapsed,motion:prefs.motion,panel,slice:fieldSlice(panel),paused:!!modal,zoom,span:panel?17.67:24,
+   offsetZ:panel?0:-1.138,hero:anim,marketFocus:focus==='shop'||hoverId==='shop',city:{van:map.d.van,people:roles}}
+  if(!panel)TownLife.frame(state)
+  w.frameAt(state,frameStep)
   FirstSteps.frame(w,where)
   w.render();marks();Practice.draw();sync();paintMessage()
  }
@@ -317,7 +341,8 @@ const Town=(()=>{
    b.ariaLabel=away?'回到中央廣場':'回到風渡城';b.title=b.ariaLabel+'（P）'
   }
   if(!active||!map)return
-  const q=nearest(),w=world3D,unit=w.units,group=[]
+  const q=prefs.minimal&&(TownLife.over||TownLife.action())?null:nearest()
+  const w=world3D,unit=w.units,group=[]
   for(const p of sites){
    const {el,key,word}=labels[p.id],lit=q===p,sub=p.id==='smith'||p.id==='harbor',small=p.id==='font'
    const screen=scenePosition(w.project(p.obj.x,p.obj.z))
@@ -361,6 +386,6 @@ const Town=(()=>{
    }
   }
  }
- return {setup,sync,step,paint,halt(){to=null},lead,guide,tap,hit,unhover,visit,back,ensure,hint,toggleMail,postRoute,get tracking(){return !!track},get where(){return where},get map(){return map},get people(){return roles}}
+ return {setup,sync,step,paint,aim,arrive,halt(){to=null},lead,guide,tap,hit,unhover,visit,back,ensure,hint,toggleMail,postRoute,get atCounter(){const id=hoverId||map&&nearest()?.id;return !!id&&id!=='gate'&&(id!=='font'||Spring.ready())},get tracking(){return !!track},get destination(){return to?.landmark},get where(){return where},get map(){return map},get people(){return roles}}
 })()
 Town.setup()

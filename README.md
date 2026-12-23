@@ -4,6 +4,32 @@
 
 開發從 [協作入口](AGENTS.md) 開始，參閱 [目錄架構](docs/engineering/ARCHITECTURE.md)、[決定紀錄](docs/coordination/DECISIONS.md)、[介面契約](docs/coordination/INTERFACES.md)、[驗證](docs/testing/README.md) 與 [發布](docs/coordination/RELEASE-PLAN.md)。遊戲入口位於 citadel/index.html。尚未整合的遊戲修改不隨工程工具發布。
 
+## Beta 18 · 五境郵路
+
+本分支為本機候選版。上方連結指向現有網站，網站版本以各自的部署紀錄為準。
+
+| 想做的事 | 從風渡城出發 |
+|---|---|
+| 在封面玩一下 | 點騎士伸手、點史萊姆跳躍。**F** 也能讓史萊姆跳。點空白處、按 **Enter** 或 **空白鍵** 進入遊戲。 |
+| 從城內出發 | 按 **Enter**。WASD 移動，J 主攻，輕按空白鍵翻滾，長按接續跑。站定也能起步。 |
+| 逛群島 | 按 **M**，點地標，按 **Enter** 跟隨金色路點。**Z** 放大廣場，**C** 選冒險。離開地圖按 **P** 返回廣場。 |
+| 一起玩 | 按 **O** 選擇同屏或連線。共用鍵盤時，2P 用方向鍵、逗號、句號、斜線。 |
+| 換一套打法 | 點選戰利品後按 **K** 試招，按 **Enter** 拾取。城內按 **Shift + H** 看流派，**I** 整備帶回城的物品。 |
+| 送完五封信 | 五章共 36 區，沿路的郵戳可回頭收集。通關後可帶同一個背包走十二區大航路。 |
+
+[主線與終局](docs/design/CAMPAIGN18.md) · [瀏覽器驗收](docs/testing/BETA-18.md) · [版本交接](docs/handoffs/BETA-18.md)
+
+### 本機玩家版
+
+在專案根目錄以 Node.js 22 或 24 及 Python 3.10 以上執行。輸出到新的目錄。
+
+```sh
+npm ci --prefix citadel --ignore-scripts --no-audit --no-fund
+python3 -B tools/director/portable.py --out dist/party
+```
+
+解壓 `FARBOUND-Desktop.zip`，雙擊 `FARBOUND.html` 可離線遊玩。圖鑑、配方和旅圖可直接打開。兩部裝置在同一可信網絡時，隊長可另解壓 `FARBOUND-LAN.zip`，在該資料夾執行 `node lan.cjs --lan`。隊長開啟顯示的遊戲網址，按 **O** 開房。隊友掃描邀請碼即可加入。區網主機只需 Node.js，隊友只需瀏覽器。結束時回終端按 Ctrl + C。只有隊長保存這一趟的進度。
+
 ## Beta 16 試玩
 
 [試玩橋頭](https://yauchai2.github.io/farbound/beta/?bridge=duel) · [玩法與驗收](docs/testing/BETA-16.md) · [整合交接](docs/handoffs/BETA-16.md)

@@ -45,7 +45,12 @@ const url=process.env.URL||pathToFileURL(path.resolve(process.argv[2]||process.e
  await compass('H');await wait('modal==="guide"')
  await tap('#restoreZoom');await tap('#resume')
  assert.equal(await read('prefs.zoom'),1)
- await compass('M');await wait('modal==="atlas"')
+ await compass('M');await wait('TownGuide.active&&modal==="atlas"')
+ await tap('#atlas .atlasZoom18');await wait('chart.square')
+ await tap('#atlas .atlasBack18');await wait('!chart.square&&TownGuide.active')
+ await tap('#atlas .atlasBack18');await wait('!modal&&!TownGuide.active')
+ await compass('M');await wait('TownGuide.active')
+ await tap('#atlas .atlasBook18');await wait('modal==="atlas"&&!TownGuide.active')
  await tap('#atlas header button.icon');await wait('!modal')
  const wind='((s)=>world3D.project(s.x,s.z,s.h))(Town.guide())'
  await wait('Waywind.hit('+wind+')')

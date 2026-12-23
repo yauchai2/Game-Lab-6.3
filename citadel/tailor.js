@@ -416,5 +416,5 @@ const Tailor=(()=>{
   }
   return a
  }
- return {pieces,geometry,fit}
+ return {pieces,geometry,fit,retire(){for(const g of wardrobes.values())g.dispose()}}
 })()

@@ -112,7 +112,7 @@ function advance(dt){
  }
  if(index>=m.n){
   if(m.loop){a.t%=m.n/20;index=0}
-  else if(phase==='lose'){a.index=m.n-1;return}
+  else if(phase==='lose'||Duet.leadDown()){a.index=m.n-1;a.t=(m.n-1)/20;return}
   else if(atCamp()){
    if(a.id==='C02')playMove('A02')
    else playMove('A01')
@@ -164,7 +164,7 @@ function clearActions(keepWalk=false){
 }
 function axis(){
  const x=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),y=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)
- return x||y?{x,y}:stick||padMove||autoStride||{x:0,y:0}
+ return Stride.steer(x||y?{x,y}:stick||padMove||autoStride||{x:0,y:0})
 }
 function direction(dx,dy,range=300){
  const r=Math.hypot(dx,dy)
@@ -186,6 +186,12 @@ function manualAim(keyboard=false){
   if(aim)return aim
  }
  if(padAim)return {...padAim}
+ // A stationary keyboard strike has no pointer or stick distance. Pick a
+ // visible foe, so a ground-targeted strike cannot fly past a nearby scout.
+ if(keyboard&&keys.KeyJ&&!x&&!y){
+  const aim=nearbyAim()
+  if(aim)return aim
+ }
  if(!keyboard&&cursor){
   if(cursor.screen)return viewAim(cursor)
   const dx=cursor.x-hero.x,dy=cursor.y+39-hero.y,r=Math.hypot(dx,dy)
@@ -224,6 +230,7 @@ function readyMove(){
  return walking.includes(anim.id)||anim.index>=cancellable[anim.id]
 }
 function action(code,aim,queued=false){
+ if(Duet.leadDown())return
  if(phase!=='fight'||modal||!anim||clearing||trial?.finish!=null)return
  leg.follow=false
  const h=hero,a=aim||manualAim(code==='KeyJ'&&keys.KeyJ)
@@ -235,6 +242,7 @@ function action(code,aim,queued=false){
   let {x,y}=axis()
   h.dash=h.dashTime;h.inv=.38;h.pending=null;h.rollStart={x:h.x,y:h.y}
   h.inDanger=hazards.some(o=>exposed(h,o));goal=null;sound('dash',h.x)
+  Keepsakes.dodge(h,h.inDanger)
   FirstSteps.mark('roll')
   playAimed('C08',x||y?direction(x,y):a);return
  }
@@ -277,6 +285,7 @@ function action(code,aim,queued=false){
  }
 }
 function moveHero(dt){
+ if(Duet.leadDown())return
  const h=hero,camp=atCamp()
  let {x,y}=axis()
  if(!camp&&h.pending){

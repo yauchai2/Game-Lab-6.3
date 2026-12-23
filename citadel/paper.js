@@ -33,7 +33,7 @@ window.Paper=(()=>{
    if(screen){
     const pane=$(screen)
     if(!pane.contains(document.activeElement))pane.focus({preventScroll:true})
-    if(prefs.motion&&screen!=='viewer')pane.animate([{opacity:.35,translate:'0 9px'},{opacity:1,translate:'0 0'}],{duration:165,easing:'ease-out'})
+    if(prefs.motion&&screen!=='viewer'&&!pane.classList.contains('sea18'))pane.animate([{opacity:.35,translate:'0 9px'},{opacity:1,translate:'0 0'}],{duration:165,easing:'ease-out'})
    }
   }
  }
@@ -138,19 +138,21 @@ window.Paper=(()=>{
  // Native top-layer prompts need their own gamepad focus. The simulated
  // gamepad pointer lives in the game element and cannot paint above a dialog.
  function dialogPad(first){
-  const pane=document.querySelector('dialog[open]')
+  const pane=document.activeElement?.closest('dialog[open]')||document.querySelector('dialog[open]')
   if(!pane)return false
-  const list=Array.from(pane.querySelectorAll('button:enabled,input:enabled,select:enabled,summary')).filter(b=>b.getClientRects().length)
+  const scope=pane.firstElementChild?.shadowRoot||pane
+  const active=scope===pane?document.activeElement:scope.activeElement
+  const list=Array.from(scope.querySelectorAll('button:enabled,input:enabled,select:enabled,summary,textarea:enabled')).filter(b=>b.getClientRects().length)
   hidePadPointer()
   if(first(1)||first(9)){
    if(pane.id==='recover')return true
    if(pane.dispatchEvent(new Event('cancel',{cancelable:true})))pane.close()
   }else if(first(0)){
-   if(list.includes(document.activeElement))document.activeElement.click()
+   if(list.includes(active))active.click()
    else list[0]?.focus()
   }else if([12,13,14,15].some(first)&&list.length){
-   const j=list.indexOf(document.activeElement)
-   const b=list[(Math.max(0,j)+list.length+(first(12)||first(14)?-1:1))%list.length]
+   const j=list.indexOf(active),step=first(12)||first(14)?-1:1
+   const b=list[j<0?(step>0?0:list.length-1):(j+list.length+step)%list.length]
    b.focus();b.scrollIntoView({block:'nearest'})
   }
   return true

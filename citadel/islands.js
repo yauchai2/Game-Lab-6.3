@@ -1,6 +1,6 @@
 'use strict'
 // The same placement list drives instancing, obstacle queries, the plan and the Blender survey.
-const Islands=(()=>{
+function islandDressing(Atlas){
  const {cos,sin,PI:pi}=Math,TAU=pi*2
  const {Q,N,H,smooth,noise,index,clamp}=Atlas
  function build(s){
@@ -506,4 +506,5 @@ const Islands=(()=>{
  }
 
  return {build}
-})()
+}
+const Islands=islandDressing(Atlas)

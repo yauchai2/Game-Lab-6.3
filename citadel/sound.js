@@ -118,11 +118,12 @@ function mixSound(){
  }
  if(m.a.state==='suspended')m.a.resume().catch(()=>{})
  const fighting=phase==='fight'&&(!!trial||leg.danger),paused=!!modal,lose=phase==='lose'
- if(phase!=='victory')m.clearDone=false
+ if(phase!=='victory'&&window.Ferry?.music?.name!=='clear')m.clearDone=false
  const role=phase==='victory'&&!m.clearDone?'clear':fighting?(leg.isBoss?'boss':'battle'):'camp'
- const ch=atHome()?0:terrain?.chapter||0
- const song=atHome()?'town':ch&&role!=='clear'?'realm'+ch+'_'+role:role
- const level=paused?.4:lose?.22:1
+ const guest=window.Ferry?.music
+ const ch=guest?guest.ch:atHome()?0:terrain?.chapter||0
+ const song=guest?guest.name==='clear'&&m.clearDone?'camp':guest.name:atHome()?'town':ch&&role!=='clear'?'realm'+ch+'_'+role:role
+ const level=(guest?guest.quiet:paused)?.4:lose?.22:1
  glide(m.master.gain,.82)
  glide(m.music.gain,bound(prefs.music,0,1)*level*.78,.14)
  glide(m.effects.gain,bound(prefs.effects,0,1))
@@ -174,6 +175,7 @@ function swish(d,from,to,vol,pan,q=.76,del=0){
  src.start(t,Math.random()*.45);src.stop(t+d+.015)
 }
 function sound(type,x){
+ window.Ferry?.cue(type)
  const m=mixer
  if(!prefs.audio||!m||document.hidden||!prefs.effects)return
  const a=m.a,t=a.currentTime
@@ -189,6 +191,63 @@ function sound(type,x){
  }
  const chord=(id,notes,vol=.26,s=.067)=>notes.forEach((note,k)=>play(id,vol,note,k*s))
  const air=(duration,from,to,vol,q,d)=>swish(duration,from,to,vol,pan,q,d)
+ // A five-note call. The letters use the same harp in different
+ // registers, so the last answer is made of the five places you visited.
+ if(type.startsWith('letter18')){
+  const n=+type.slice(8),scale=[0,4,7,9,12]
+  if(!(n in scale))return
+  if(n===0)air(.24,510,2900,.112,1.86,0)
+  if(n===1){play('wood',.13,3);air(.39,2380,431,.092,1.06,.059)}
+  if(n===2)play('chime',.174,4)
+  if(n===3){air(.24,370,1583,.139,.93,0);play('wood',.13,-2)}
+  if(n===4)play('metal',.132,1)
+  chord('harp',[-5,scale[n]],.28,.128)
+  play('tinkle',.129,scale[n]-12,.158)
+  return
+ }
+ if(type.startsWith('pond')){
+  const scale=[0,4,7,9,12],n=Number(type[4])
+  if(!(n in scale))return
+  play('harp',.39,scale[n])
+  play('wood',.101,scale[n]-6)
+  play('tinkle',.168,scale[n]-.7,.023)
+  if(type[5]==='!')for(let i=0;i<5;i++)play('harp',.206,scale[i]+7,.31+i*.121)
+  return
+ }
+ if(type==='pinwheel'){
+  air(.72,389,2711,.19,1.14,0)
+  chord('tinkle',[-1,2,4,7,9,12],.159,.092)
+  return
+ }
+ if(type==='wake18'){
+  play('metal',.203,3);play('chime',.36,8,.057)
+  play('metal',.166,-1,.4);play('chime',.26,4,.417)
+  air(1.123,2124,316,.255,.527,.738)
+  play('harp',.263,-12,1.149);play('harp',.289,-5,1.531)
+  return
+ }
+ if(type==='orange'){
+  air(.381,460,2800,.169,1.11,0);play('wood',.136,9,.051)
+  play('wood',.234,1,.624);play('harp',.194,7,.731);play('tinkle',.129,10,.813)
+  return
+ }
+ if(type==='oven'){
+  play('wood',.272,5);play('wood',.238,7,.197)
+  chord('harp',[0,4,7],.178,.155);play('chime',.099,7,.33)
+  return
+ }
+ if(type==='postmark'){
+  air(.19,3100,370,.155,1,.033);play('wood',.234,-3)
+  chord('tinkle',[7,4,0],.199,.071);return
+ }
+ if(type==='rescue18'){
+  play('magic',.208,0);chord('harp',[0,7,12],.324,.075);return
+ }
+ if(type==='lettersHome'){
+  chord('harp',[0,4,7,9,12],.345,.167)
+  chord('tinkle',[-12,-8,-5,-3,0],.153,.167)
+  play('harp',.31,-12,.668);return
+ }
  if(type==='keepsake'){chord('harp',[0,4,7,12,16],.46,.089);chord('tinkle',[12,19,17,16,19],.17,.115);play('magic',.3,1,.4);return}
  if(type==='gateBell'){play('metal',.14,-3);chord('tinkle',[-5,2,7],.23,.103);return}
  if(type==='gateLift'){play('wood',.24,-8);play('wood',.18,-4,.093);play('metal',.12,3,.196);return}

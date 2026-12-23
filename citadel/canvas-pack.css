@@ -76,6 +76,8 @@ main.scenePack:not(.cinema) #field,main.scenePack #mountains{filter:none}
 .kitCell .cutTag{bottom:0;right:0;width:41%;height:41%;filter:drop-shadow(0 1px 2px #092d29aa)}
 .pouch .kitCell.landed{animation:weft .39s ease-out}
 .pouch .connect{animation:joinFlash .43s ease-out}
+.pouch .unpacked{animation:placeGear .19s ease-out backwards}
+@keyframes placeGear{from{translate:0 -6px;opacity:.16}70%{translate:0 1px;opacity:1}to{translate:0 0}}
 @keyframes weft{from{background:#fbda71;box-shadow:0 0 13px #ffef9d}to{box-shadow:none}}
 .pouch button.unfold{position:absolute;bottom:4px;height:48px;width:80%;left:10%;border-radius:27px}
 .pouch button.unfold::before{content:'';border:3px solid #fff7d8;width:10px;height:10px;border-width:3px 0 0 3px;transform:translateY(3px) rotate(45deg);border-radius:1px}

@@ -31,6 +31,7 @@ function validate(s){
  if(!Number.isSafeInteger(s.nextId)||s.nextId<1||!Number.isFinite(s.hp)||!Number.isFinite(s.max))return false
  if(!(s.wave>=1&&Number.isInteger(s.wave)&&s.gold>=0&&Number.isInteger(s.gold)&&s.hp>=0&&s.max>0))return false
  if(!s.run||!Relics.validRun(s.run,s.job)||!Number.isInteger(s.run.stance)||!guild[s.job].kit[s.run.stance]||!Array.isArray(s.run.choices)||!s.run.choices.every(id=>boons[id])||!s.perks.every(id=>boons[id]))return false
+ if(s.run.tour18!==undefined&&!Longway.valid(s))return false
  if(s.stash.length!==slots||s.offers.length!==4||new Set(s.offers).size!==4||!s.offers.every(id=>canWear(id,s.job)&&'GWARTSC'.includes(id[0]))||s.costs.length!==4||s.costs.some(v=>!Number.isInteger(v)||v<=0))return false
  if(s.bought&&!s.offers.includes(s.bought))return false
  const all=[...s.inventory,...s.stash.filter(Boolean)],uids=new Set()
@@ -50,7 +51,15 @@ function validate(s){
    return Voyage.has(x,y,s.profile)&&!at(x,y,i,s.inventory)
   })))return false
  }else if(!s.inventory.every(i=>cells(i).every(([x,y])=>openCell(x,y)&&!at(x,y,i,s.inventory))))return false
+ const keeps=all.filter(i=>i.id[0]==='H')
+ if(keeps.length>1||keeps.some(i=>i.l!==1||s.profile&&!(s.profile.completed&1<<(+i.id[2]-1))))return false
  const draft=s.run
+ if(!Borrow.valid(draft))return false
+ if(draft.return18!==undefined){
+  const depth=s.wave-Dungeons.restore(s.journey.chapter,s.journey.route).size
+  if(depth<1||!Number.isSafeInteger(draft.return18)||draft.return18<0||draft.return18>=depth)return false
+ }
+ if(draft.postCount18!=null&&(!Number.isInteger(draft.postCount18)||draft.postCount18<0||draft.postCount18>Math.min(12,s.wave)))return false
  if(draft.rules15!=null&&draft.rules15!==1||draft.supply15!=null&&!['C02','C04'].includes(draft.supply15))return false
  if(draft.wish15!=null){
   const {wave,id,key,miss}=draft.wish15
@@ -108,7 +117,7 @@ function restoreCamp(s){
 function applySnapshot(s){
  if(s.job!==job)throw Error("角色進度不相符")
  ;({phase,wave,gold,nextId,inventory,stash,materials,perks,offers,costs,bought,originalDeals,marketRoll,report,run}=s)
- hero.hp=s.hp;hero.max=s.max;journeyRestore(s.journey)
+ hero.hp=s.hp;hero.max=s.max;journeyRestore(s.journey);Postwhale.attach()
  resetChoice()
 }
 function saveGame(){
@@ -131,7 +140,7 @@ function loadGame(settingsReady=false){
  pausedJourney=state?.home?state.paused||null:null
  if(state){job=state.job;prefs.selectedChapter=state.journey.chapter;home=state.home!==false&&['ready','shop'].includes(state.phase)}
  reset(false)
- if(!state&&challenge8&&+challenge8[4]<2147483647){
+ if(!state&&challenge8){
   Lodge.challenge(challenge8)
   return
  }
@@ -139,10 +148,7 @@ function loadGame(settingsReady=false){
  if(Checkpoints.reason)say(Checkpoints.reason)
  if(home){
   journey.pin=state.journey.pin
-  if(state.city&&Number.isFinite(state.city.x)&&Number.isFinite(state.city.z)){
-   Town.ensure()
-   Object.assign(Town.where,Town.map.walk.push(state.city.x,state.city.z))
-  }
+  if(typeof Town!=='undefined')Town.arrive(state.city)
   saveGame()
  }else restoreCamp(state)
  if(phase==='shop'||phase==='blessing')playMove('A01',home?'S':'SE')
@@ -150,7 +156,7 @@ function loadGame(settingsReady=false){
  if(phase==='lose')playMove('A07','SE')
  FirstSteps.resume()
  if(phase==='blessing')say('請選擇通關祝福')
- else if(phase==='shop'&&!prefs.minimal)say('已回到第 '+wave+' 區營地')
+ else if(phase==='shop'&&!prefs.minimal)say('已回到'+Dungeons.label()+'營地')
  renderUI()
 }
 function moveToRole(role,stance){
@@ -210,6 +216,7 @@ function pay(){
  Pursuit.claim(bought)
  // Award once on the same undoable transaction as the pick (including a socket).
  if(!lab&&!trial&&run.lastPick!==wave){
+  Duet.borrow(bought)
   run.flourish=Math.min(11,(run.flourish||0)+1)
   run.lastPick=wave
  }
@@ -417,5 +424,5 @@ function resumeTrip(){
  bagOpen=phase==='shop'&&!bought
  saveGame();renderUI();syncWorld()
  if(s.live)FieldTools.restore(s)
- else say('繼續旅程　·　第 '+wave+' 區')
+ else say('繼續旅程　·　'+Dungeons.label())
 }

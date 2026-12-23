@@ -7,7 +7,7 @@ function lean(a){
 }
 function enemyModel(m,death=0){
  const k=actorId(m),wind=m.wind||m.draw||m.charge||(ScoutArt.charging(m)&&m.carrier)
- const d=wind?.aim||{x:hero.x-m.x,y:hero.y-m.y}
+ const target=Duet.aim(m),d=wind?.aim||{x:target.x-m.x,y:target.y-m.y}
  const v=toMetres(m),t=m.stun>0?.08:0
  SpellStage.elements.slide(m,v)
  const modifiers=[
@@ -16,7 +16,7 @@ function enemyModel(m,death=0){
  const response=Contact.recoil(m)
  const brace=m.charge?.lesson&&!m.flow&&prefs.motion&&!death?Math.min(1,m.charge.t/.53):0
  const reaction=brace?{x:(response?.x||0)-d.x*.21*brace,z:(response?.z||0)-d.y*.21*brace,squash:.09*brace}:response
- return {...v,k,reaction,yaw:lean(d)+death*1.9,walk:m.walk||0,ready:!!wind||m.chant>0,
+ return {...v,k,reaction,whale18:Postwhale.here(m),yaw:lean(d)+death*1.9,walk:m.walk||0,ready:!!wind||m.chant>0,
   frozen:m.frozen>0,flash:m.flash>0,glint:m.response?.elemental,wet:m.wet>0||m.slow>0,ghost:death?1-death:0,
   danger:m.enraged?.41:wind?.28:0,hue:modifiers,
   scale:Players3D.size(terrain.chapter,k)*(m.elite?1.16:1)*(1-death*death*.77),flying:t+.58*Math.sin(PI*death)}
@@ -58,7 +58,7 @@ function makeFrame(signals){
  const panel=showingPanel()&&!window.Pouch?.owns()
  const framing=narrow&&!panel?1.68:1
  return {...toMetres(hero),mode,time:elapsed,motion:prefs.motion,grey:phase==='lose',zoom:bound(prefs.zoom,.7,1.59)*framing,
-  panel,paused:!!modal,hero:anim&&{...anim,lights:signals?.lights,flash:hero.flash>0},
+  panel,slice:fieldSlice(panel),paused:!!modal,hero:anim&&{...anim,lights:signals?.lights,flash:hero.flash>0},
   sites:null,actors,marketFocus:panel||campHover===2,goods:offers,paid:bought}
 }
 function syncSites(){
@@ -277,11 +277,11 @@ function paintMessage(){
  ctx.restore()
 }
 function paintField(){
- if(!world3D?.data||!journey||!hero)return
+ if(!world3D?.data||!journey||!hero||window.TownGuide?.active)return
  camera()
  ctx.clearRect(0,0,1200,676)
  if(modal==='viewer'){paintViewer();return}
- if(atHome()){Town.paint();openLandscape();return}
+ if(atHome()){Town.paint();TownLife.hint();Duet.hud();openLandscape();return}
  const signals=combatSignals(),state=makeFrame(signals)
  Practice.models(island);Wilds.models();Hollows.model();Crossroads.markers()
  world3D.frameAt(state,frameStep)
@@ -293,7 +293,7 @@ function paintField(){
  ItemStage.render(world3D)
  SpellStage.render(world3D)
  syncSites()
- Wilds.draw();Schools.draw();Crossroads.draw();Hollows.draw();Practice.draw();TrailSigns.paint()
+ Wilds.draw();Postroad.draw();Postwhale.draw();Keepsakes.draw();Schools.draw();Crossroads.draw();Hollows.draw();Practice.draw();TrailSigns.paint();Duet.hud()
  if(ended())return
  if(atCamp()&&lab)paintDeparture()
  if(!lab&&!trial)window.TrailUI?.frame()
@@ -375,7 +375,7 @@ function paintField(){
  if(droplets.length)paintDrops()
  paintFX()
  for(const f of fx)if(f.type==='fetch')flyRelic(f)
- for(const a of hazards)if(a.inner&&!hazards.some(b=>b!==a&&exposed(a,b))){
+ for(const a of hazards)if(a.inner&&(!a.stamps18||!prefs.minimal||prefs.tips&&a.m.castCount===1)&&!hazards.some(b=>b!==a&&exposed(a,b))){
   const p=projectPoint(a),x=bound(p.x,68,1132),y=p.y+36
   rounded(ctx,x-54,y-13,108,27,13,'#075348e7')
   label(ctx,'中心安全',x,y,17,'#ebffbe','#09624c',2)
@@ -385,48 +385,35 @@ function paintField(){
 }
 
 
-// A soft star-shaped iris masks the cut between two distinct 3D worlds.
-// Use the scene clock shared by the props and the cast. Zooming, showing
-// the satchel or turning around should never replay this transition.
+// The edge of a travelling lens clears around the player. Carry the
+// dotted trail from the cover across a cut, then leave the world alone.
 function openLandscape(){
- const u=world3D.uniform.uSceneAge.value
- if(!prefs.motion||u>=.59||modal||trial)return
- const t=bound(u/.59,0,1),dawn=atHome()?'#69c9a0':Seals.heraldry[journey.chapter][1]
- const x=showingPanel()?344:600,y=331
- const ease=t*t*(3-2*t)
- const r=52+ease*(showingPanel()?1210:935)
+ const age=world3D.uniform.uSceneAge.value
+ if(!prefs.motion||age>=.55||modal||trial)return
+ const t=bound(age/.55,0,1),ease=t*t*(3-2*t)
+ const panel=showingPanel(),r=40+ease*(panel?1010:734)
+ const [,sky,water]=Seals.heraldry[atHome()?0:journey.chapter]
  ctx.save()
- ctx.translate(x,y)
- const grad=ctx.createRadialGradient(0,0,15,0,0,685)
- grad.addColorStop(0,'#fff1bf');grad.addColorStop(.46,dawn);grad.addColorStop(1,'#22504b')
- function aperture(radius,rect){
-  ctx.beginPath()
-  if(rect)ctx.rect(-1210,-760,2420,1520)
-  // Ten quadratic arcs keep the points soft, including on small displays.
-  const point=i=>{
-   const a=i*PI/5+(1-ease)*.21,k=i%2?.64:1.18
-   return [Math.sin(a)*radius*k,-Math.cos(a)*radius*k]
-  }
-  let a=point(0),b=point(1)
-  ctx.moveTo((a[0]+b[0])*.5,(a[1]+b[1])*.5)
-  for(let i=1;i<=10;i++){
-   a=b;b=point(i+1)
-   ctx.quadraticCurveTo(a[0],a[1],(a[0]+b[0])*.5,(a[1]+b[1])*.5)
-  }
-  ctx.closePath()
+ ctx.translate(panel?344:600,331)
+ const veil=ctx.createRadialGradient(0,0,r-12,0,0,r+597)
+ veil.addColorStop(0,'#fff5d500')
+ veil.addColorStop(.022,'#ffe5ab')
+ veil.addColorStop(.15,'#fff2d2')
+ veil.addColorStop(.59,sky)
+ veil.addColorStop(1,water)
+ ctx.globalAlpha=1-ease*ease
+ ctx.fillStyle=veil;ctx.fillRect(-620,-353,1520,706)
+ const ring=(size,width,color)=>{
+  ctx.beginPath();ctx.arc(0,0,size,0,PI*2)
+  ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke()
  }
- ctx.globalAlpha=.965*(1-t*t)
- aperture(r,true);ctx.fillStyle=grad;ctx.fill('evenodd')
- ctx.strokeStyle='#fff4b4';ctx.lineWidth=11*(1-t)+1;ctx.stroke()
- ctx.globalAlpha=.6*(1-ease)
- aperture(r+26,false);ctx.lineWidth=3;ctx.stroke()
- for(let i=0;i<17;i++){
-  const a=i*2.4-.24*t,orbit=(.76+(i%5)*.07)*r
-  shine(ctx,Math.cos(a)*orbit,Math.sin(a)*orbit,9+9*Math.cos(i+t*8),'#ffe194')
- }
+ ctx.globalAlpha=1-ease
+ ring(r,5,'#fff9e7')
+ ctx.lineCap='round'
+ ctx.setLineDash([8,13]);ctx.lineDashOffset=-54*t
+ ring(r+16,3.6,'#ba7430')
  ctx.restore()
 }
-
 
 // A short bell-shaped rise marks each drop. The arc ends on the hero even if
 // they sprint or change direction while the last pickup is still in flight.

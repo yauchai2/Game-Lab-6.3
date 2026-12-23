@@ -31,7 +31,14 @@ function campIdle(moving,dt){
 }
 function visitSite(j){
  if(!atCamp()||modal)return
- if(atHome()){Town.visit();return}
+ if(atHome()){
+  const local=TownLife.action()
+  if(Homecoming.near())Homecoming.visit()
+  else if(local?.kind==='gift')Courtyard.play(local)
+  else if(local)TownLife.touch(local)
+  else Town.visit()
+  return
+ }
  if(j===0){sound('path');visitSky()}
  else if(j===1)start()
  else if(j===2)showBag(true)

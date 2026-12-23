@@ -164,3 +164,24 @@ section .choice{display:inline-flex;width:min(100%,320px);margin-right:4px;verti
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
+.chord{display:grid;grid-template-columns:1fr 1fr;gap:18px 32px;align-items:center}
+.chordSetup{display:grid;gap:6px}
+.chordSetup label,.chordSetup button{display:flex;align-items:center;gap:13px;text-align:left;padding:4px 12px;min-width:0;min-height:66px;border-radius:12px}
+.chordSetup label{padding-bottom:10px;border-bottom:1px dashed #c8ac80;border-radius:0}
+.chordSetup img{width:50px;height:50px;filter:drop-shadow(0 2px 1px #49280729)}
+.chordSetup select{border:none;color:var(--teal);background:none;font:inherit;font-weight:700;cursor:pointer;min-width:0;flex:1}
+.chordSetup small{display:block;font-size:13px;font-weight:500}
+.chordSetup button::after{content:"";border:2px solid #b29673;border-radius:50%;margin-left:auto;width:16px;height:16px}
+.chordSetup button[aria-pressed=true]{background:#e3f2ea;color:var(--blue)}
+.chordSetup button[aria-pressed=true]::after{background:#098473;border-color:#098473;box-shadow:inset 0 0 0 3px #e3f2ea}
+.chordSetup button:hover{box-shadow:inset 0 0 0 2px #0b8772}
+.chordSetup button[aria-pressed=false] img{opacity:.6;filter:grayscale(.7)}
+.chordResult{padding:10px 0}
+.chordResult small{color:var(--dull);letter-spacing:.07em}
+.chordResult h3{font-size:30px;margin-bottom:6px}
+.chordResult[data-ready=true] h3{color:var(--teal)}
+.chord .caption{grid-column:1/-1;text-align:left;margin:0}
+kbd{font:inherit;font-weight:700;color:var(--blue)}
+@media(max-width:1030px){.tab span{display:none}}
+@media(min-width:781px) and (max-width:1030px){.chord{grid-template-columns:1fr}}
+@media(max-width:550px){.chord{grid-template-columns:1fr;gap:9px}.chordResult h3{font-size:25px}.chordSetup label,.chordSetup button{min-height:58px}}

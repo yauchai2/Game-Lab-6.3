@@ -141,5 +141,5 @@ const GroundMarks=(()=>{
   for(const a of hazards)if(a.start)lane(a);else circle(a)
   texture.needsUpdate=true;u.uInlay.value.set(x,z,size);u.uWarnings.value=texture
  }
- return {render}
+ return {render,retire(){texture?.dispose()}}
 })()

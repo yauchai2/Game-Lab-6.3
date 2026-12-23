@@ -60,7 +60,7 @@ const Checkpoints=(()=>{
    box.oncancel=e=>e.preventDefault()
    for(const entry of choices){
     const s=entry.state
-    const label=[entry.name.split('.').pop(),guild[s.job].name,Atlas.chapters[s.journey.chapter].name,'第 '+s.wave+' 區',(s.profile.wallet||0)+' 金幣'].join(' · ')
+    const label=[entry.name.split('.').pop(),guild[s.job].name,Atlas.chapters[s.journey.chapter].name,Dungeons.label(s.wave,s),(s.profile.wallet||0)+' 金幣'].join(' · ')
     button(box,label,()=>{chosen=entry;box.close();box.remove();resolve()},'soft')
    }
    box.showModal()

@@ -327,7 +327,7 @@ const Guidebook=(()=>{
  }
  $('download').onclick=()=>{
   if(!s||loading)return
-  const file='Wanderers-Map-'+(s.chapter+1)+'-'+s.book.id+'-'+style+'.png'
+  const file='FARBOUND-Map-'+(s.chapter+1)+'-'+s.book.id+'-'+style+'.png'
   poster().toBlob(blob=>{
    if(!blob)return
    const a=document.createElement('a')

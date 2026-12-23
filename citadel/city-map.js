@@ -3,6 +3,8 @@
 // have a separate interaction anchor on walkable ground in front of the prop.
 const CityMap=(()=>{
  const {N,H,Q,smooth,noise,lerp,index,sample,clamp}=Atlas
+ const survey=typeof TownSurvey==='undefined'?require('./town-survey.js'):TownSurvey
+ const shoreRadius=d=>43.1+2.76*smooth((d+1.7)/11.5)
  const {hypot,sin,cos,PI,min,max,abs}=Math,TAU=PI*2
  const pt=(x,z)=>({x:100+x,z:90+z}),spawn=pt(0,2.57),source=pt(-1.25,-2.176)
  const gate=pt(6.17,-2.8),van=pt(6.58,5.684),dial=pt(-6.445,5.83)
@@ -18,7 +20,7 @@ const CityMap=(()=>{
  ].map(([id,name,key,x,z,obj,h])=>({id,name,key,...pt(x,z),obj,h}))
  const gems=[
   [-13.487,7.181,'工房南面的小花園'],[-7.428,-10.91,'公會後方的風車園'],[6.199,-13.77,'城門北面的橋頭'],
-  [16.763,7.15,'東面木棧橋'],[-1.431,15.642,'南岸長椅旁']
+  [16.763,7.15,'東面木棧橋'],[-1.431,15.042,'南岸長椅旁']
  ].map(([x,z,name],i)=>({...pt(x,z),name,i}))
  const company=[[-3.65,1.831,'SE'],[2.231,-1.339,'SW'],[3.012,5.941,'SW'],[-2.841,5.812,'SE']].map(([x,z,dir])=>({...pt(x,z),dir}))
  function create(){
@@ -42,18 +44,20 @@ const CityMap=(()=>{
    if(!can(x,z))return {...spawn}
    return {x,z}
   }
-  // A raised northern neighbourhood, an east quay and one open central loop.
-  for(let j=-46*Q;j<=46*Q;j++)for(let k=-46*Q;k<=46*Q;k++){
+  // The original plaza and its services stay put. Give the windmill an
+  // accessible hill and keep open water between every pair of districts.
+  for(let j=-56*Q;j<=56*Q;j++)for(let k=-56*Q;k<=56*Q;k++){
    const x=k/Q,z=j/Q,i=(j+90*Q)*N+k+100*Q
    const r=hypot(x*.934,z*1.019),n=noise(x*.48,z*.48)
    const island=r-17.82+.756*n+.274*sin(x+z)-.712*cos(z*.324)
    const estuary=max(15.283-x,abs(z-7.237)-2.091)
    const canal=max(13.785-x,abs(z+7.557)-2.61)
-   const dock=max(abs(z-7.156)-1.456,abs(x-16.846)-3.036)
-   const edge=max(island,-canal,-estuary)
-   const far=25.26+9.36*smooth((z-1.6)/9.54)
-   const islet=3.28-hypot(x+8.14,z+21.082)+n*.276
-   const sea=max(-edge,islet,r-far-.782*noise(z*.229,x*.284))
+   const base=max(island,-canal,-estuary)
+   const c=r>13.3&&r<39.39?survey.bank(x,z):null
+   const out=c?c.shore+.362*n+.197*noise(x*1.67,z*1.854):99
+   const edge=min(base,out)
+   const far=shoreRadius(z)
+   const sea=max(-edge,r-far-.782*noise(z*.229,x*.284))
    const moor=smooth((x-10.54)/4.603)*smooth((5.824-abs(z-7.2))/2.953)
    const plateau=smooth((-z-4.061)/5.82)*1.076+.364*smooth((-z-9.81)/3.187)
    const paving=min(hypot(x,z-2.576)-4.53,hypot(x+1.25,z+2.19)-3.198,
@@ -65,17 +69,16 @@ const CityMap=(()=>{
      hypot(x+6.386,z-5.749)-2.463,hypot(x-6.549,z-5.717)-2.352)
    const dirt=min(abs(r-13.583)-1.08,max(abs(x+.53+sin(z*.565))-.936,z-15.856,-z+5),
        max(abs(z-7.26+.55*sin(x*.72))-1.051,6.24-x),max(abs(x+11.25+.39*sin(z*.76))-1.043,z-7))
-   const h=islet>-.9?1.242+n*.049:r>21?.604+.131*n:.984+plateau-.294*moor+.114*n*smooth((paving-.144)/2.62)
+   const h=out<base&&out<2.7?survey.ground(x,z,c.part)+.088*n:r>21?.604+.131*n:.984+plateau-.294*moor+.114*n*smooth((paving-.144)/2.62)
    const f=lerp(-1.356,h,smooth((sea+1.8)/2.37))
    ground[i]=lerp(f,1.616+1.42*noise(x*.181,z*.147)+.32*n,smooth((r-far-1.78)/6.4))
-   const north=max(abs(x-6.222)-1.398,abs(z+17.625)-2.309)
-   floor[i]=north<0?2.459:dock<0?.732:ground[i]
-   land[i]=min(edge+.45,dock,north)
-   track[i]=min(dirt,paving-.164)+n*.312;stone[i]=paving+.085*n
-   if(north<.215)ground[i]=min(ground[i],2.427)
+   floor[i]=ground[i];land[i]=edge+.45
+   track[i]=(out<base?50:min(dirt,paving-.164))+n*.312
+   stone[i]=paving+.085*n
    water[i]=sea
   }
-  const s={city:true,chapter:0,book,zones,samples,height,space,can,snap,bridges:[],shrines:[],chests:[],packs:[],routes:[],streams:[],steps:[]}
+  survey.pave(samples)
+  const s={city:true,townSurvey:true,chapter:0,book,zones,samples,height,space,can,snap,bridges:[],shrines:[],chests:[],packs:[],routes:[],streams:[],steps:[]}
   const d=dress(s)
   return {s,d,walk:Footpaths.network(s,d)}
  }
@@ -151,13 +154,12 @@ const CityMap=(()=>{
    const b=place('landmarkSeat',x,z,a)
    for(let j of [-1,1])bulk(b,j*.528,0,.537)
   }
-  for(const [x,z,a] of [[-10.278,.683,PI],[9.442,-2.117,.438],[3.464,-3.876,2.923],[-8.884,5.223,PI],[-9.443,-6.312,2.546],[8.937,5.966,-.227],[12.472,8.788,1.673],[-3.629,9.982,2.35],[3.576,10.326,.229],[8.861,-12.255,0],[-13.121,-10.451,PI]]){
-   const b=place('landmarkLamp',x,z,a,.948)
+  for(const [x,z,a] of [[-10.278,.683,PI],[9.442,-2.117,.438],[3.464,-3.876,2.923],[...survey.posts[1],PI],[-9.443,-6.312,2.546],[...survey.posts[2],-.227],[12.472,8.788,1.673],[-3.629,9.982,2.35],[...survey.posts[3],.229],[...survey.posts[0],0],[-13.121,-10.451,PI]]){
+   const local=survey.posts.some(([u,v])=>u===x&&v===z)
+   const b=place(local?'lanePost':'landmarkLamp',x,z,a,.948)
    bulk(b,0,0,.261)
   }
-  place('pier',17.026,7.145,PI/2,1.087,1,1.318,.696)
-  place('pier',6.222,-17.625,0,1.027,1.986,1.069,2.424)
-  for(const [x,z,a,k] of [[20.634,10.059,.118,.878],[20.037,-6.333,1.164,1.162],[-12.414,16.724,.98,.931],[-20.215,-3.95,2.283,.889]]){
+  for(const [x,z,a,k] of [[18.214,10.371,.376,.716],[18.557,-6.263,1.037,.84],[-12.414,16.724,.98,.931],[-17.765,-16.451,2.29,.848]]){
    place('landmarkSkiff',x,z,a,k,k,k,.216,'boat')
   }
   // Small concentrated props keep the main avenues clear for interaction.
@@ -166,14 +168,18 @@ const CityMap=(()=>{
    bulk(b,0,0,.393)
   }
   const stars=gems.map(g=>put('letter',g.x,g.z,.076,.876,.876,.876,s.height(g.x,g.z)+1.12,'gleam'))
-  const mill=place('landmarkMill',-8.14,-21.082,.14,.989,.989,.989,1.249)
-  put('sails',...offset(mill,0,2.915),.14,.989,.989,.989,mill.y+5.071,'mill')
-  put('wheel',...offset(mill,3.215,.044),1.711,.818,.818,.818,1.539,'wheel')
-  place('pier',-7.831,-17.466,.127,.621,1.193,.663,1.24)
+  const mill=place('landmarkMill',-8.628,-27.831,.194,.765)
+  put('sails',...offset(mill,0,2.915),.194,mill.sx,mill.sx,mill.sx,mill.y+5.12*mill.sx,'mill')
+  bulk(mill,0,0,2.412)
   // Hedges are mostly visual. Only trunks, walls and fixtures impede walking.
   for(const [x,z,k] of [[-10.939,-3.283,1.106],[-3.38,-5.708,.798],[1.149,-7.387,.872],[11.473,-3.612,1.008],[11.893,1.513,.812],[-9.98,4.179,.782],[-11.62,6.727,1.107],[11.384,9.504,.67],[-10.962,12.331,.672],[-6.676,15.346,.757],[7.142,15.327,.778],[3.616,15.73,.691],[-15.454,-4.476,.872],[-2.281,-9.412,.685],[14.175,-6.382,.994],[10.763,-9.723,.802],[2.587,-14.917,.691],[13.451,3.42,.834]]){
    const b=place('tree'+int(3),x,z,rnd(-3,3),k)
-   bulk(b,0,0,.488);ink(b.x,b.z,3.106*k,.407)
+   bulk(b,0,0,.488)
+   // Keep the trunks and footpaths fixed. The lower crowns leave a gap
+   // from the plaza to the little orange and the northern wind wheel.
+   const trimmed=[-9.98,-11.62,10.763].includes(x)?k*.65:k
+   b.sx=b.sy=b.sz=trimmed
+   ink(b.x,b.z,3.106*trimmed,.407)
   }
   for(const [x,z,a,n] of [[-3.421,9.767,-.164,3],[6.576,9.933,-.095,5],[10.339,-.605,.323,3],[-8.912,3.207,.718,3],[-15.755,-3.221,1.261,4],[-.891,-7.553,-.007,4],[-6.376,-8.186,.287,5],[-11.841,13.669,.31,3],[8.927,-5.962,1.09,3],[10.933,4.71,.233,3]]){
    for(let j=0;j<n;j++){
@@ -200,14 +206,14 @@ const CityMap=(()=>{
   }
   // Far shore. No collision needed beyond the swim line.
   for(let j=0;j<158;j++){
-   const a=TAU*j/158,far=25.26+9.36*smooth((cos(a)*28-1.6)/9.54),r=far+rnd(1.76,5.84)
+   const a=TAU*j/158,far=shoreRadius(cos(a)*41),r=far+rnd(1.76,5.84)
    const x=100+sin(a)*r/.934,z=90+cos(a)*r/1.019
    if(j%3)put('tree'+int(3),x,z,rnd(-3,3),rnd(.697,z>95?.906:1.334))
    else put('rock'+int(4),x,z,rnd(-3,3),rnd(.824,1.964))
    ink(x,z,3.281,.541)
   }
   for(let j=0;j<688;j++){
-   const a=TAU*j/688,r=25.26+9.36*smooth((cos(a)*27-1.6)/9.54)+rnd(-.641,2.649)
+   const a=TAU*j/688,r=shoreRadius(cos(a)*41)+rnd(-.641,2.649)
    const x=100+sin(a)*r/.934,z=90+cos(a)*r/1.019
    const k=rnd(.385,1.155),y=s.height(x,z)
    if(y<.409)put('rock'+int(4),x,z,a,k,k*.72,k,Math.max(-.29,y)-.133)
@@ -234,9 +240,25 @@ const CityMap=(()=>{
    return put('souvenir'+j,font.x+1.824*sin(a),font.z+1.824*cos(a),a*.28,.848,.848,.848,font.y+.624,'gift')
   })
   const range15=[[3.9,2.44],[5.08,1.29]].map(([x,z])=>place('strawTarget',x,z,-.48,.92,.92,.92,undefined,'gift'))
+  survey.build({s,place,put,solid,bulk,ink,clear,offset,smoke,ponds})
   return {range15,batches,obstacles,dapple,nearby,clear,stars,gems,souvenirs,settlement,projects,sites,smoke,ponds,source,gate,van,company,
    trinkets:[],sparks:[],ambience:[],banners:[],trail:[],dressing:[],west:1}
  }
- return {create,spawn,sites,gems,company,gate,van,source}
+ // Position is optional scenery state. A moved house or a cove in an
+ // old save must never cost the player a valid party or a suspended trip.
+ function arrival(walk,point){
+  const {x,z}=point||{}
+  if(!Number.isFinite(x)||!Number.isFinite(z)||hypot(x-100,z-90)>43)return {...spawn}
+  const {way}=walk
+  way.find(spawn.x,spawn.z)
+  if(walk.canWalk(x,z,.41)&&way.length(x,z)>=0){
+   const near=Footpaths.node(walk.nearest(x,z))
+   if(walk.direct(x,z,near.x,near.z,.409))return {x,z}
+  }
+  const p=way.landing(x,z)
+  if(hypot(p.x-x,p.z-z)>5||way.length(p.x,p.z)<0||!walk.canWalk(p.x,p.z,.41))return {...spawn}
+  return p
+ }
+ return {create,arrival,spawn,sites,gems,company,gate,van,source}
 })()
 if(typeof module!=='undefined'&&module.exports)module.exports=CityMap

@@ -26,9 +26,13 @@
 .inn8 .pick8,.entry8{padding:11px 0;border-bottom:1px solid #be965558}
 .inn8 .pick8 img{width:40px}
 .inn8 .pick8 p{margin:0;font-size:14px}
-.inn8 small,.inn8 input{display:block}
+.inn8 small,.inn8 input:not([hidden]){display:block}
 .inn8 input{width:100%;padding:12px 8px;box-sizing:border-box;border:1px solid #d9ab77;border-radius:12px;font-size:16px}
 .inn8 .green{margin-left:10px}
+.inn8 .road18:not(:empty){margin:10px 0 8px;line-height:1.65}
+.inn8 .road18 b{font-size:clamp(13px,3.6vw,16px);color:var(--lake);word-break:keep-all}
+.inn8 .road18 small{font-size:14px;color:var(--quiet)}
+.inn8 .road18 + [role=status]:not(:empty){margin:5px 0}
 @media(hover:hover){.camp8 button:hover,.inn8 button:hover:not(:disabled),.prizes8 button:hover{filter:brightness(1.09);translate:0 -2px}}
 #controls #recap .route8[aria-pressed=false]{color:#633a20}
 main:not(.narrow) #finish:has(.prizes8) #finale{height:90px;width:167px}

@@ -73,7 +73,7 @@ const Settings=(()=>{
   layoutControls()
   const touch=touchMode()&&!usingPad
   $('fieldHelp').previousElementSibling.textContent='循著光點走'
-  $('fieldHelp').textContent=touch?'點同伴換人，輕觸光點帶路，敲響城門鐘出發。長按自己開選單。兩指縮放。':usingPad?'A 互動，RB 出發，沿光點前往戰場。選單內可調整鏡頭。':'點同伴換人，F 互動，Enter 啟程，M 看地圖，P 回城。滾輪縮放。'
+  $('fieldHelp').textContent=touch?'點同伴換人，輕觸光點帶路，敲響城門鐘出發。長按自己開選單。兩指縮放。':usingPad?'A 互動，RB 出發，沿光點前往戰場。選單內可調整鏡頭。':'點同伴換人，F 互動，Enter 啟程，M 看地圖，地圖內 Z 放大廣場、C 選冒險。P 回城。'
   $('packHelp').textContent=touch?'點自己打開背包。戰利品長按看詳情，點兩次拾取。拖出背包可暫存。輕觸光點前進。':usingPad?'Y 整理。左右預覽，A 拾取。拾取後 B 復原，左右選路，RB 前進。':'游標停留看招式和配方，右鍵編排。按 B 整理，拖出背包可暫存。拾取後 Z 復原。分岔時按 1 或 2 選路，Enter 前進。'
   $('detail').value=prefs.detail
   syncLens()
@@ -87,7 +87,7 @@ const Settings=(()=>{
   $('labButton').hidden=!(lab||prep()&&Voyage.ready('lab'))
   $('labButton').textContent=lab?'返回冒險':'試裝工坊'
   $('journeyOptions').firstChild.data=trial?'試煉選項':lab?'試排選項':'存檔與旅程'
-  $('slotName').textContent=trial?'背包試煉':lab?'試裝工坊':(atHome()?'風渡城':terrain.book.name+'　第 '+wave+' 波')+'　·　'+profession().name
+  $('slotName').textContent=trial?'背包試煉':lab?'試裝工坊':(atHome()?'風渡城':terrain.book.name+'　'+Dungeons.label())+'　·　'+profession().name
   const restore=saveOK?'已自動存檔，最佳紀錄 '+prefs.best+' 波。':'目前無法自動存檔，請匯出備份。'
   let copy=prep()?restore+' 換裝置前，請先匯出存檔。':saveOK?'自動保存位置與戰況。用同一瀏覽器和連結重開後，點繼續再出發。':'未能自動存檔，請在營地匯出備份。'
   if(lab)copy='試排只在工房內生效。離開時會恢復原有配置。'

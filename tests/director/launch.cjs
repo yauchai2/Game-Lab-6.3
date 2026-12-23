@@ -7,7 +7,7 @@ const {createRequire} = require('node:module')
 const pw = createRequire(path.resolve(__dirname,'../../citadel/package.json'))('playwright')
 const base = fs.realpathSync(process.argv[2])
 const mime = {html:'text/html; charset=utf-8', js:'text/javascript; charset=utf-8',
- png:'image/png', jpg:'image/jpeg', mp3:'audio/mpeg', mp4:'video/mp4'}
+ png:'image/png',webp:'image/webp', jpg:'image/jpeg', mp3:'audio/mpeg', mp4:'video/mp4'}
 const server = http.createServer((req,res)=>{
  const url = new URL(req.url,'http://localhost')
  const name = url.pathname==='/' ? 'index.html' : url.pathname.slice(1)

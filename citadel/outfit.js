@@ -40,7 +40,7 @@ const Outfit=(()=>{
   if(by(focus))storePack(pack.filter(i=>i.id!==focus),'',null)
  }
  function linked(a,b,bag){
-  return supports(a,b,bag)||supports(b,a,bag)||gearLink(a,b,bag)||gearLink(b,a,bag)||pathHint(a,b)||pathHint(b,a)
+  return Keepsakes.link(a,b)||supports(a,b,bag)||supports(b,a,bag)||gearLink(a,b,bag)||gearLink(b,a,bag)||pathHint(a,b)||pathHint(b,a)
  }
  // A move or a rotation must not silently change the primary skill.
  function preserveOrder(proposal,base=pack){

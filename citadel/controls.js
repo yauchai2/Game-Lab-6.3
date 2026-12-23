@@ -69,7 +69,7 @@ function paintViewer(){
  $('event').textContent=cue==null?'':(view.anchors?'第 '+(cue+1)+' 幀　':'')+m.labels[cue]
 }
 let backTo='',touchId=null
-function openModal(which){
+function openModal(which,street){
  if(modal==='recover')return
  if(!prep()&&phase!=='fight'&&!(ended()&&(!which||which==='stats')))return
  if(demo)dropDemo()
@@ -78,8 +78,13 @@ function openModal(which){
  if(which&&!modal)backTo=''
  if(which==='guide'&&modal!=='viewer')Settings.reset()
  if(modal==='guide'&&which==='viewer')backTo='guide'
- modal=which;freeHand();touchId=null;resetChoice();restarting=false;plannerGhost=null
- if(which==='atlas')chartStart()
+ Pairing.release();modal=which;freeHand();touchId=null;resetChoice();restarting=false;plannerGhost=null
+ if(which==='atlas'){
+  chartStart()
+  if(atHome()&&Number.isInteger(street)&&TownCourse.points[street]){
+   chart.street=street;chart.stroll=true
+  }
+ }else PaperRoute.cancel()
  if(which==='stats'){detailTab=ended()?2:0;historyIndex=-1}
  if(which==='viewer'){choose(view.id);stopPlay(true)}
  $('toast').hidden=true
@@ -209,7 +214,7 @@ function landscapeUp(e){
   }
   const pos=picker(point(e,'field'))
   if(atCamp()){
-   if(atHome()){Town.tap(pos);return}
+   if(atHome()){Homecoming.tap(pos);return}
    if(TrailUI.walkTap(pos.screen))return
    if(!brushScene(pos,true)){constrain(pos);goal=pos;rustle(pos.x,pos.y);sound('leaf',pos.x)}
   }else if(phase==='fight'){
@@ -219,7 +224,7 @@ function landscapeUp(e){
   }
  }
 }
-$('worldMap').onclick=()=>openModal('atlas')
+$('worldMap').onclick=()=>TownGuide.open()
 $('mix').onclick=()=>openModal('guide')
 $('map').onclick=()=>visitSky()
 $('returnCamp').onclick=()=>showBag(false)
@@ -248,7 +253,7 @@ field.onpointerdown=e=>{
  const pos=picker(point(e,'field'))
  if(prep()){
   if(atCamp()){
-   if(atHome()){if(e.button===0)Town.tap(pos);return}
+   if(atHome()){if(e.button===0)Homecoming.tap(pos);return}
    if(e.button===0&&!TrailUI.walkTap(pos.screen)&&!brushScene(pos,true)){constrain(pos);goal=pos;rustle(pos.x,pos.y);sound('leaf',pos.x)}
   }else clearSelection()
   return
@@ -277,7 +282,8 @@ field.onpointermove=e=>{
  if(!initialized||modal)return
  if(e.pointerType==='touch'){landscapeDrag(e);return}
  if(atHome()&&atCamp()){
-  const pt=point(e,'field'),hit=Town.hit(pt,true,true)
+  const pt=point(e,'field'),hit=Homecoming.hit(pt,true)||Town.hit(pt,true,true)
+  if(hit?.run===Homecoming.visit)Town.unhover()
   Waywind.hover(pt)
   field.style.cursor=hit?'pointer':''
   townHover.set(e,hit)
@@ -295,7 +301,7 @@ field.onpointermove=e=>{
  field.style.cursor=TrailSigns.hover(pt)||Waywind.hover(pt)?'pointer':''
  combatMouse(e.ctrlKey&&e.buttons===1?2:e.buttons,field.hasPointerCapture(e.pointerId))
 }
-field.onpointerleave=e=>{Town.unhover();Waywind.hover(null);TrailSigns.hover(null);field.style.cursor='';if(e.pointerType!=='touch'&&!e.buttons)cursor=null}
+field.onpointerleave=e=>{Homecoming.hit(null,true);Town.unhover();Waywind.hover(null);TrailSigns.hover(null);field.style.cursor='';if(e.pointerType!=='touch'&&!e.buttons)cursor=null}
 field.onpointerup=field.onpointercancel=field.onlostpointercapture=e=>{
  if(e.pointerType==='touch')landscapeUp(e)
  releaseThumb(e)
@@ -311,10 +317,12 @@ field.onwheel=e=>{
 const moveCodes=['KeyA','KeyD','KeyS','KeyW','ArrowLeft','ArrowUp','ArrowRight','ArrowDown']
 const attackCodes=['KeyR','KeyJ','KeyK','KeyL','KeyQ','KeyE','KeyF','Space']
 onkeydown=e=>{
+ if(initialized&&atHome()&&!modal){TownLife.unhover();Town.unhover()}
+ if(Homecoming.key(e)||Pairing.key(e,true))return
  if(modal==='recover')return
  const code=e.code
  if(!initialized||e.isComposing||e.metaKey||e.ctrlKey||e.altKey)return
- if(Pouch.key(e)||Practice.key(e)||TrailUI.key(e))return
+ if(TownGuide.key(e)||Pouch.key(e)||Practice.key(e)||TrailUI.key(e))return
  if(code==='KeyH'&&e.shiftKey&&prep()&&!modal&&!drag&&!e.repeat){e.preventDefault();Road.menu();return}
  if(atHome()&&!modal&&!drag&&code==='KeyJ'&&!showingPanel()&&!e.repeat){e.preventDefault();Lodge.open();return}
  if(modal==='guide'&&code==='Tab'){Settings.tab(e);return}
@@ -353,7 +361,7 @@ onkeydown=e=>{
   if(target){
    if(modal===target)leave()
    else if(!modal){
-    if(target==='atlas'&&!trial&&!lab&&!showingPanel())openModal(target)
+    if(target==='atlas'&&!trial&&!lab&&!showingPanel()){if(e.shiftKey)openModal(target);else TownGuide.open()}
     if(target==='stars')visitSky()
     if(target==='book')openBook()
     if(target==='backpack'&&prep()&&!lab)showBag(!bagOpen)
@@ -403,8 +411,9 @@ onkeydown=e=>{
  if(/^Digit[0-9]$/.test(code))action((Number(code[5])+9)%10)
  if(attackCodes.includes(code))action(code)
 }
-onkeyup=e=>{delete keys[e.code];if(e.code==='Space')Stride.end('keyboard')}
+onkeyup=e=>{if(Pairing.key(e,false))return;delete keys[e.code];if(e.code==='Space')Stride.end('keyboard')}
 onblur=()=>{
+ Pairing.release()
  freeHand();cancelDrag()
  if(initialized)FieldTools.save()
  simulation.reset()
@@ -420,10 +429,17 @@ function gameTick(dt){
 function loop(now){
  const dt=Math.max(0,Math.min(.08,(now-last)/1000));last=now
  if(document.hidden){simulation.reset();requestAnimationFrame(loop);return}
- if(document.querySelector("dialog.road9[open]")){FieldNotes.frame(now);requestAnimationFrame(loop);return}
- if(StarStudio.active){requestAnimationFrame(loop);return}
+ if(Homecoming.active){simulation.reset();Homecoming.tick(dt);Ferry.paint(now);requestAnimationFrame(loop);return}
+ if(StarStudio.active||document.querySelector("dialog.road9[open]")){
+  // Pause the world, not the controller. Modal buttons live above the
+  // canvas, so Paper must still see D-pad and back/confirm transitions.
+  simulation.reset();pollGamepad(dt)
+  if(!StarStudio.active)FieldNotes.frame(now)
+  requestAnimationFrame(loop);return
+ }
  TravelMenu.frame()
- if(modal!=='recover')pollGamepad(dt)
+ if(!Pairing.pad(dt))pollGamepad(dt)
+ if(Pairing.guest){simulation.reset();requestAnimationFrame(loop);return}
  FieldTools.tick(dt,now)
  FieldNotes.frame(now)
  if(modal)simulation.reset()
@@ -434,6 +450,7 @@ function loop(now){
   view.t=(view.t+dt*(view.slow?.5:1))%(model.moves[view.id].n/20)
  }
  if(!modal||modal==='viewer')paintField()
+ Ferry.paint(now)
  if(modal==='guild')GuildHall.draw(dt)
  if(ended()&&!modal&&prefs.motion)paintFinale()
  if(demo)paintDemo(now)

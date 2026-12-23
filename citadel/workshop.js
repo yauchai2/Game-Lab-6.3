@@ -22,9 +22,10 @@ function enterLab(){
 }
 function exitLab(){
  if(!lab)return
- const {real,history,replay,fitting}=lab;bagOpen=lab.bagOpen;lab=null
+ const {real,history,replay,fitting,rehearsal18}=lab;bagOpen=lab.bagOpen;lab=null
  resetField();applySnapshot(real);historyStack=history
  if(replay){playMove('A07','SE');renderUI();return}
+ if(rehearsal18&&home){playMove('A01','E');renderUI();Road.menu();return}
  if(fitting&&home){playMove('A01','E');openModal('relics');return}
  playMove(atCamp()?'A01':'B06','E')
  $('toast').hidden=true;renderUI();say(home?'已返回風渡城':'已返回第 '+wave+' 區')

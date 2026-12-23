@@ -68,7 +68,11 @@ const Players3D=(()=>{
   actor.spellTip=new T.Vector3()
   const transition=PoseBlend.player()
   actor.setPose=(h,x,y,z,clock,animate)=>{
-   const {id,dir,index}=h
+   const {id,index}=h
+   // Some greetings only have four headings. A diagonal offset into a
+   // four-heading clip otherwise turns every joint into NaN during blending.
+   const dirs=model.moves[id].dirs
+   const dir=Object.hasOwn(dirs,h.dir)?h.dir:typeof resolveDir==='function'?resolveDir(id,h.dir):Object.keys(dirs)[0]
    const role=h.role||job,hand=h.branch||discipline().id
    actor.geometry=Tailor.geometry(role,hand)
    // A short follow-through keeps the rod extended while the blast clears it.
@@ -221,7 +225,7 @@ const Players3D=(()=>{
  function mount(world){
   const {scene,uniform:u}=world,hero=knight(u)
   scene.add(hero)
-  let reflection
+  let reflection,partner
   function reflect(f,h){
    // One depth prepass makes the entire articulated model translucent as
    // a unit. Back faces, the inside of the hood and covered limbs stay hidden.
@@ -293,6 +297,16 @@ const Players3D=(()=>{
     const step=state.motion!==false&&typeof SpellStage!=='undefined'&&SpellStage.mirror.look()
     if(step)reflect(step,h)
    }
+   const p=state.partner
+   const appear=arrive('duet',p?.role,state)
+   if(partner)partner.visible=!!p
+   if(p){
+    if(!partner)scene.add(partner=knight(u))
+    partner.scale.setScalar(heroScale*appear)
+    partner.setPose(p,p.x,s.height(p.x,p.z)+.52*(1-appear),p.z,state.time,state.motion!==false&&!state.paused)
+    partner.material.uniforms.uThread.value.set(.25,1.39,1.51)
+    world.shadowFoot(p.x,p.z,.76,.51,.98*appear)
+   }
    for(let k of pool)k.count=0
    function add(which,m,height=0){
     const base=pool[which],i=base.count++
@@ -301,6 +315,7 @@ const Players3D=(()=>{
     a.setPose(m,m.x,s.height(m.x,m.z)+height,m.z)
    }
    for(const m of state.actors||[]){
+    if(m.whale18)continue
     if(Math.abs(m.x-x)>world.width*.66||Math.abs(m.z-z)>world.width*.74)continue
     add(m.k,m,m.flying||0)
     let r=(m.k===0?.88:m.k===1?.65:.69)*m.scale
@@ -339,5 +354,13 @@ const Players3D=(()=>{
   }
   return {place,pool,hero,get reflection(){return reflection}}
  }
- return {mount,heroScale,size:(chapter,k)=>reach[chapter][k],clearance:(chapter,k)=>clearances[chapter][k]}
+ // A second pose, sharing only the immutable costume buffers. The model
+ // in the street keeps its current animation, angle and cloth simulation.
+ function miniature(world,{role,branch}={}){
+  const a=knight(world.uniform)
+  a.material.uniforms.uLight={value:new T.Matrix4().makeTranslation(400,0,0)}
+  a.setPose({id:'A01',dir:'S',index:0,t:0,role,branch},0,0,0,0,false)
+  return a
+ }
+ return {mount,miniature,heroScale,size:(chapter,k)=>reach[chapter][k],clearance:(chapter,k)=>clearances[chapter][k]}
 })()

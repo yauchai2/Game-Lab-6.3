@@ -59,7 +59,7 @@ function setPadMode(){
  if(usingPad)return
  usingPad=true
  if(drag?.id===-45)cancelDrag()
- document.activeElement?.blur()
+ if(!document.activeElement?.closest('dialog[open]'))document.activeElement?.blur()
  initSound();padLabels()
 }
 function hidePadPointer(){
