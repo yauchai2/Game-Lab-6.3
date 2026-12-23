@@ -122,6 +122,8 @@ def write_site(dest, channel="play"):
     page=re.sub(r'<script src="([^"]+)"></script>\s*','',page)
     meta='<meta name="application-version" content="'+release+'">\n'
     meta+=f'<meta name="farbound-channel" content="{channel}">\n'
+    subprocess.run(['node',str(web/'crew.cjs'),str(dest)],check=True)
+    meta+='<meta name="farbound-guest" content="join.html">\n'
     meta+='<meta name="description" content="和五位冒險者一起出發。自由移動、閃避和戰鬥，在背包拼出專屬招式，探索五個國度。">\n'
     meta+=f'<link rel="preload" href="{path}" as="script">\n'
     page=page.replace('</head>',meta+'</head>')

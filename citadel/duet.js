@@ -99,7 +99,7 @@ const Duet=window.Duet=(()=>{
   h.hp=Math.max(h.hp,Math.ceil(h.max*.35));h.inv=2
   if(n===1){saveLead=null;freeHand();playMove('F08')}
   else{h.roll=0;h.id='F08';h.t=0}
-  help=0;sound('forge',h.x)
+  help=0;sound('rescue18',h.x)
   effect('nova',h.x,h.y,.48,{color:'#9affda',r:88,inner:70})
  }
  function defeated(){

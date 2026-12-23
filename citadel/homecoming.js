@@ -106,7 +106,7 @@ const Homecoming=(()=>{
   if(skip.dataset.moment!==String(moment)){
    skip.dataset.moment=String(moment)
    skip.lastChild.textContent=lines[moment]
-   sound(['gateBell','plip','keepsake','win'][moment])
+   sound(['gateBell','plip','lettersHome','win'][moment])
   }
   // In portrait the film has two ranks. The horizontal framing preserves
   // everyone's silhouette and the full length of the warrior's axe.

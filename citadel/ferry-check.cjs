@@ -6,8 +6,11 @@ const {pathToFileURL}=require('node:url')
 const path=require('node:path'),fs=require('node:fs')
 const pw=require('playwright')
 const lan=process.argv[2]==='--lan'
-let url=!lan&&process.argv[2]||pathToFileURL(path.resolve(__dirname,'index.html')).href
+const built=lan||process.argv[2]==='--web'
+let url=!built&&process.argv[2]||pathToFileURL(path.resolve(__dirname,'index.html')).href
 const qa=process.env.CAPTURE18
+const light=process.env.LIGHT==='1'
+const [width,height]=(process.env.MOBILE_GUEST||'1152x720').split('x').map(Number)
 const engine=process.env.WK?'webkit':'chromium'
 // Two processes on this machine may lack multicast discovery. Keep the
 // negotiated UDP ports and use the loopback interface only in this harness.
@@ -20,7 +23,7 @@ const show=async(p,name)=>{
  const shot=await p.screenshot()
  await require('sharp')(shot).resize(900).jpeg().toFile(path.join(qa,name+'.jpg'))
 }
-async function boot(p){
+async function boot(p,viewer=false){
  p.setDefaultTimeout(18000)
  if(loopback||process.env.DEBUG_PAIR)await p.addInitScript(local=>{
   window.sessions=[]
@@ -34,6 +37,13 @@ async function boot(p){
   }
  },loopback)
  p.on('pageerror',e=>errors.push(e.name+' at '+(e.stack?.split('\n')[1]||'').split('/').pop()?.slice(-58)))
+ if(viewer&&light){
+  await p.goto(new URL('join.html',url).href)
+  await p.waitForFunction('typeof Pairing!=="undefined"&&document.getElementById("together").open')
+  assert(await p.evaluate(()=>!document.querySelector('#mountains')&&typeof profile==='undefined'&&Object.keys(localStorage).length===0))
+  await show(p,'join')
+  return
+ }
  await p.goto(url)
  if(await p.locator('#venture').count())await p.click('#venture')
  await p.waitForFunction('typeof initialized!=="undefined"&&initialized&&!!hero&&!document.querySelector("#arrival")',null,{timeout:48000})
@@ -51,7 +61,7 @@ async function waitCode(p){
  return r
 }
 ;(async()=>{
- const server=lan&&require('./lan.cjs').makeServer(process.argv[3])
+ const server=built&&require('./lan.cjs').makeServer(process.argv[3],{rooms:lan})
  if(server){
   url=(await server.listen(0))[0]
   for(const name of ['README.md','package.json','assets/private.bin'])assert.equal((await fetch(url+name)).status,404)
@@ -59,13 +69,19 @@ async function waitCode(p){
  const a=await open(),b=await open()
  try{
   const host=await a.newPage({viewport:{width:1280,height:720}})
-  const guest=await b.newPage({viewport:{width:1152,height:720},hasTouch:true})
-  await Promise.all([boot(host),boot(guest)])
+  const guest=await b.newPage({viewport:{width,height},hasTouch:true})
+  await Promise.all([boot(host),boot(guest,true)])
   if(lan){
+   if(light){
+    await guest.getByLabel('輸入 6 位房號').fill('123')
+    await click(guest,'roomJoin')
+    await guest.waitForFunction(()=>document.querySelector('.pairStatus').textContent.includes('數字'))
+   }
    await click(host,'roomNew')
    const number=await host.locator('.pairRoom').innerText()
    await guest.getByLabel('輸入 6 位房號').fill(number)
-   await click(guest,'roomJoin')
+   if(light)await guest.getByLabel('輸入 6 位房號').press('Enter')
+   else await click(guest,'roomJoin')
   }else{
   await click(host,'host');await click(guest,'join')
   await fill(guest,'bad');await click(guest,'send')
@@ -75,18 +91,36 @@ async function waitCode(p){
   await fill(host,answer);await click(host,'send')
   if(process.env.DEBUG_PAIR){
    await host.waitForTimeout(3500)
-   for(const p of [host,guest])console.log(await p.evaluate(()=>[Duet.mode,Pairing.guest,document.querySelector('.pairStatus')?.textContent,
+   for(const p of [host,guest])console.log(await p.evaluate(()=>[typeof Duet==='undefined'?'light':Duet.mode,Pairing.guest,document.querySelector('.pairStatus')?.textContent,
     ...sessions.map(s=>[s.signalingState,s.connectionState,s.iceConnectionState,s.iceGatheringState,!!s.remoteDescription,s.localDescription?.sdp.includes('.local')])]))
   }
   }
   await Promise.all([host.waitForFunction('Duet.mode==="host"'),guest.waitForFunction('Pairing.guest&&(Ferry.display.videoWidth>0||Ferry.display.naturalWidth>0)')])
   await guest.waitForTimeout(900)
+  assert(await guest.evaluate(()=>!!Ferry.online&&Pairing.guest))
   assert(await guest.evaluate(()=>{const c=document.createElement('canvas'),g=c.getContext('2d')
    g.drawImage(Ferry.display,0,0,64,36)
    const rgb=g.getImageData(0,0,64,36).data
    return new Set(Array.from(rgb).filter((_,i)=>i%4===0)).size>60
   }),'Expected a rendered game in the received video')
   await show(guest,'view')
+  if(light){
+   await click(guest,'voice')
+   await guest.evaluate(()=>{sound('postmark');sound('alert')})
+   await click(guest,'voice')
+   assert(await guest.evaluate(()=>!prefs.audio&&typeof profile==='undefined'))
+   if(await guest.locator('.guestKey').first().isVisible()){
+    assert(await guest.evaluate(()=>{
+     const list=Array.from(document.querySelectorAll('.pairStick,.guestKey'),n=>n.getBoundingClientRect())
+     return list.every((r,i)=>r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth&&r.width>=42&&(!i||r.left>=list[i-1].right))
+    }),'Touch regions must fit and be separated')
+    const box=await guest.locator('.pairStick').boundingBox()
+    const old=await host.evaluate(()=>Duet.actor().x)
+    await guest.mouse.move(box.x+box.width*.89,box.y+box.height/2);await guest.mouse.down()
+    await host.waitForFunction(x=>Duet.actor().x>x+14,old)
+    await guest.mouse.up()
+   }
+  }
   const x=await host.evaluate(()=>Duet.actor().x)
   await guest.keyboard.down('a')
   await host.waitForFunction(start=>Duet.actor().x<start-64,x)
@@ -98,6 +132,8 @@ async function waitCode(p){
   await host.waitForFunction('stageStats.damage>0')
   await guest.keyboard.up('j')
   assert(await host.evaluate(()=>Object.keys(stageStats.sources).some(k=>k.startsWith('同行'))))
+  await guest.waitForFunction(()=>document.querySelector('.guestNotice').hidden)
+  await guest.waitForTimeout(850)
   await show(guest,'fight')
   await host.evaluate(()=>{mobs=[];landings=[];finishWave()})
   await guest.locator('.suggestions button').nth(2).click()
@@ -106,7 +142,12 @@ async function waitCode(p){
   await show(guest,'choose')
   assert.equal(await guest.locator('.suggestions button small').count(),4)
   assert.equal(await guest.locator('.suggestions button').nth(2).getAttribute('aria-pressed'),'true')
-  assert(await guest.evaluate(()=>atHome()&&profile.clears===0))
+  if(!light)assert(await guest.evaluate(()=>atHome()&&profile.clears===0))
+  else assert(await guest.evaluate(()=>typeof profile==='undefined'&&Object.keys(localStorage).length===0))
+  assert(await guest.evaluate(()=>Array.from(document.querySelectorAll('.suggestions button')).every(b=>{
+   const r=b.getBoundingClientRect(),label=document.querySelector('.guestNotice').getBoundingClientRect()
+   return r.top>=0&&r.bottom<=innerHeight&&r.bottom<=label.top&&r.left>=0&&r.right<=innerWidth
+  })),'All four guest choices should be readable')
   for(const page of [host,guest])assert(await page.evaluate(()=>Object.values(window.localStorage).every(s=>!s.includes('FB18H')&&!s.includes('FB18G'))))
   if(process.env.NEXT_ROOM){
    await host.keyboard.press('1')
@@ -121,6 +162,7 @@ async function waitCode(p){
    await guest.keyboard.up('d')
   }
   await click(guest,'hangup')
+  if(light)await guest.waitForFunction('!Pairing.guest&&document.getElementById("together").open&&!Ferry.online')
   await host.waitForFunction('!Duet.mode')
   await click(host,'continue')
   await host.waitForFunction(process.env.NEXT_ROOM?"!modal&&phase==='fight'&&!Duet.mode":"!modal&&phase==='shop'&&TrailUI.active()")

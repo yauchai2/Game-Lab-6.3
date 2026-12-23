@@ -12,6 +12,7 @@ dialog.pair18::backdrop{background:#0d352eb0;backdrop-filter:blur(5px);-webkit-b
 .pair18 .pairQuiet,.pair18 details{font-size:.89em;color:var(--quiet)}
 .pair18 .pairQuiet,.pair18 .pairKeys{margin:.24em 0}
 .pair18 .pairKeys{color:var(--print);font-size:.96em}
+.pair18 .crewLink{display:block;color:var(--lake);padding:.52em 0;font-size:.95em;text-underline-offset:4px}
 .pair18 .pairStatus{font-size:.92em;color:var(--lake)}
 .pair18 .pairStatus:empty{display:none}
 .pair18 button,.pair18 button.green{
@@ -40,7 +41,7 @@ dialog.pair18::backdrop{background:#0d352eb0;backdrop-filter:blur(5px);-webkit-b
 .pair18 .partyFaces button:hover canvas{scale:.95}
 .pair18 .paired{justify-content:center;gap:0;margin:22px 0}
 .pair18 .paired span{gap:10px;font-size:1em}
-.pair18 .pairNote{min-height:2em;color:var(--lake);margin:11px 0 18px}
+ .pair18 .pairNote{overflow-wrap:anywhere;min-height:2em;color:var(--lake);margin:11px 0 18px}
 .pair18 input,.pair18 textarea{
  display:block;width:100%;font:inherit;border:1px solid var(--line);color:var(--print);background:#fffef7;resize:none;
  margin-top:10px;user-select:text;-webkit-user-select:text;border-radius:9px;padding:9px;font-size:16px
@@ -65,8 +66,19 @@ dialog.pair18.watching{
  position:absolute;left:50%;bottom:14%;transform:translateX(-50%);margin:0;padding:9px 18px;
  background:#07392fdb;border-radius:24px;text-align:center;text-wrap:balance
 }
-.pair18 .suggestions{bottom:24%;display:flex;gap:9px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:94vw;padding:10px}
-.pair18 .suggestions button{display:block;font-size:16px;line-height:1.4}
+.pair18 .suggestions{bottom:max(25%,94px);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;width:min(580px,94vw);padding:10px}
+.pair18 .guestNotice{width:max-content;max-width:94%;bottom:max(10%,18px);color:#fffce7}
+.pair18 .suggestions button{padding:.56em .2em;min-width:0}
+.pair18.watching:focus{outline:0}
+@media(max-width:580px) {
+ .pair18 .suggestions{grid-template-columns:repeat(2,minmax(0,1fr));width:min(360px,92vw);gap:6px}
+}
+@media(max-aspect-ratio:1/1) {
+ .pair18.watching :is(video,img){height:min(62dvh,78vw);top:44%;transform:translateY(-50%);object-fit:cover}
+ .pair18 .guestNotice{bottom:7%}
+ .pair18 .suggestions{bottom:calc(7% + 54px)}
+}
+.pair18 .suggestions button{display:block;font-size:16px;line-height:1.4;transition:background .14s,color .14s}
 .pair18 .suggestions button small{color:inherit;display:block;font-size:13px}
 .pair18 .guestHUD{display:none}
 @media (any-pointer:coarse){

@@ -62,7 +62,7 @@ const Postwhale=(()=>{
    stageStats.airmail18={from:loc(p),to:loc(m),at:elapsedFight}
    effect('nova',p.x,p.y,.27,{r:104,inner:64,color:'#adfff0'})
    effect('combo',m.x,m.y-159,.83,{str:'回信！',color:'#ffef9c'})
-   sound('resonance',p.x)
+   sound('postmark',p.x)
    hit(m,Math.max(36,Math.round(m.max*.044)),'#ffe27f',.14,null,'回信',{from:loc(p),post18:true,duet:player===2})
    return
   }

@@ -10,7 +10,7 @@ const Ferry=window.Ferry=(()=>{
  const view=document.createElement('canvas')
  view.width=1280;view.height=720
  let brush=null,session=null,song=null
- const effects=['coin','win','forge','alert','snap','impact-crystal','impact-edge','impact-string','impact-guard','impact-weight','hurt','dash','guard','stagger','crash','topple','lose','socket','gateBell','plip','keepsake']
+ const effects=['coin','win','forge','alert','snap','impact-crystal','impact-edge','impact-string','impact-guard','impact-weight','hurt','dash','guard','stagger','crash','topple','lose','socket','gateBell','plip','keepsake','postmark','rescue18','letter180','letter181','letter182','letter183','letter184','lettersHome','pulseAlert']
  function cue(name){
   if(!session?.host||!open(session)||modal&&modal!=='homecoming')return
   const i=effects.indexOf(name)
@@ -245,7 +245,10 @@ const Ferry=window.Ferry=(()=>{
   if(!s?.host||!open(s)||s.encoding||t-s.frame<(s.lan?48:31)||modal&&modal!=='homecoming'||trial||lab||showingPanel()||StarStudio.active||ended()||document.querySelector('dialog[open]'))return
   s.frame=t
   if(s.lan&&view.width!==960){view.width=960;view.height=540}
-  for(const id of modal==='homecoming'?['mountains','field']:['mountains','field','meters'])brush.drawImage($(id),0,0,view.width,view.height)
+  // The meters canvas follows the leader's portrait layout. Their private
+  // touch controls would be distorted on a landscape viewer; both 3D rigs
+  // and the partner's status are already on the undistorted field layer.
+  for(const id of modal==='homecoming'||narrow?['mountains','field']:['mountains','field','meters'])brush.drawImage($(id),0,0,view.width,view.height)
   if(s.lan&&s.pipe.bufferedAmount<65536){
    s.encoding=true
    view.toBlob(blob=>{

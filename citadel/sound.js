@@ -191,6 +191,32 @@ function sound(type,x){
  }
  const chord=(id,notes,vol=.26,s=.067)=>notes.forEach((note,k)=>play(id,vol,note,k*s))
  const air=(duration,from,to,vol,q,d)=>swish(duration,from,to,vol,pan,q,d)
+ // A five-note call. The letters use the same harp in different
+ // registers, so the last answer is made of the five places you visited.
+ if(type.startsWith('letter18')){
+  const n=+type.slice(8),scale=[0,4,7,9,12]
+  if(!(n in scale))return
+  if(n===0)air(.24,510,2900,.112,1.86,0)
+  if(n===1){play('wood',.13,3);air(.39,2380,431,.092,1.06,.059)}
+  if(n===2)play('chime',.174,4)
+  if(n===3){air(.24,370,1583,.139,.93,0);play('wood',.13,-2)}
+  if(n===4)play('metal',.132,1)
+  chord('harp',[-5,scale[n]],.28,.128)
+  play('tinkle',.129,scale[n]-12,.158)
+  return
+ }
+ if(type==='postmark'){
+  air(.19,3100,370,.155,1,.033);play('wood',.234,-3)
+  chord('tinkle',[7,4,0],.199,.071);return
+ }
+ if(type==='rescue18'){
+  play('magic',.208,0);chord('harp',[0,7,12],.324,.075);return
+ }
+ if(type==='lettersHome'){
+  chord('harp',[0,4,7,9,12],.345,.167)
+  chord('tinkle',[-12,-8,-5,-3,0],.153,.167)
+  play('harp',.31,-12,.668);return
+ }
  if(type==='keepsake'){chord('harp',[0,4,7,12,16],.46,.089);chord('tinkle',[12,19,17,16,19],.17,.115);play('magic',.3,1,.4);return}
  if(type==='gateBell'){play('metal',.14,-3);chord('tinkle',[-5,2,7],.23,.103);return}
  if(type==='gateLift'){play('wood',.24,-8);play('wood',.18,-4,.093);play('metal',.12,3,.196);return}

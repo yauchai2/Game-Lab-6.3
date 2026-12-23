@@ -14,9 +14,10 @@ const loop='127.0.0.1'
 const privateIP=s=>net.isIPv4(s)&&/^(?:127\.|192\.168\.|10\.|172\.(?:1[6-9]|2\d|3[01])\.)/.test(s)
 const types={html:'text/html; charset=UTF-8',txt:'text/plain; charset=UTF-8',jpg:'image/jpeg',png:'image/png',mp3:'audio/mpeg',
  mp4:'video/mp4',js:'text/javascript; charset=UTF-8',bin:'application/octet-stream',webp:'image/webp',woff2:'font/woff2'}
-function makeServer(dir,{lan=false}={}){
+function makeServer(dir,{lan=false,rooms=true}={}){
  const root=fs.realpathSync(dir),assets=path.join(root,'assets')
  const index=fs.readFileSync(path.join(root,'index.html'),'utf8')
+ const guest=fs.existsSync(path.join(root,'join.html'))?fs.readFileSync(path.join(root,'join.html'),'utf8'):null
  if(!index.includes('name="farbound-channel"'))throw Error('Build FARBOUND first')
  const addresses=Object.values(os.networkInterfaces()).flat().filter(a=>a&&!a.internal&&privateIP(a.address)).map(a=>a.address)
  const allowed=new Set([loop,'localhost',...(lan?addresses:[])])
@@ -36,13 +37,13 @@ function makeServer(dir,{lan=false}={}){
   res.setHeader('Referrer-Policy','no-referrer')
   res.setHeader('Cross-Origin-Resource-Policy','same-origin')
   res.setHeader('X-Frame-Options','DENY')
-  if(file==='/'||file==='/index.html'){
+  if(file==='/'||file==='/index.html'||guest&&file==='/join.html'){
    const addr=req.headers.host.split(':')[0]
    const peer=lan&&(addr===loop||addr==='localhost')?addresses[0]||loop:addr
    const endpoint='http://'+peer+':'+req.socket.localPort+'/'
-   const meta='<meta name="farbound-lan" content="'+endpoint+'">'
+   const meta=rooms?'<meta name="farbound-lan" content="'+endpoint+'">':''
    res.writeHead(200,{'Content-Type':types.html,'Cache-Control':'no-store'})
-   return res.end(index.replace('<head>','<head>'+meta))
+   return res.end((file==='/join.html'?guest:index).replace('<head>','<head>'+meta))
   }
   if(!files.has(file))return res.writeHead(404).end()
   const target=path.join(root,file)
@@ -55,7 +56,7 @@ function makeServer(dir,{lan=false}={}){
  const wss=new WebSocketServer({noServer:true,maxPayload:256*1024,perMessageDeflate:false})
  const lobby=new Map(),counts=new Map()
  server.on('upgrade',(req,socket,head)=>{
-  if(req.url!=='/crew'||!isLocal(req)||req.headers.origin!=='http://'+req.headers.host||wss.clients.size>=16)return socket.destroy()
+  if(!rooms||req.url!=='/crew'||!isLocal(req)||req.headers.origin!=='http://'+req.headers.host||wss.clients.size>=16)return socket.destroy()
   const ip=socket.remoteAddress,n=counts.get(ip)||0
   if(n>=20)return socket.destroy()
   counts.set(ip,n+1)

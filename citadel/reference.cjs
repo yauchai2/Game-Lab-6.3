@@ -5,7 +5,7 @@ const source=name=>fs.readFileSync(path.join(__dirname,['rules','gems','stars','
 const definitions=['../items','rules','gems','guild','vocations','relics','voyage','stars','trail','craft','patterns','workshop']
 const init='const db=Object.fromEntries(catalog.items.map(i=>[i.id,i]));'
 const script=[source(definitions.shift()),init,...definitions.map(source),
- `resetBag()
+ `resetBag(undefined,false)
  ;({db,books,cuts,paths,workshopCatalogue,jobs,guild,ownerOf,usableRule,sky,trails,boons,cutDescription,statLine,stats,equipmentText,make,mask,costOf,costRules})`].join('\n;\n')
 const {db,books,cuts,paths,workshopCatalogue,jobs,guild,ownerOf,usableRule,sky,trails,boons,cutDescription,statLine,stats,equipmentText,make,mask,costOf,costRules}=vm.runInContext(script,realm)
 const lines=[]

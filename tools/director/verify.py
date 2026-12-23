@@ -41,13 +41,20 @@ def verify_dist(folder):
         if f.is_dir():
             continue
         rel = f.relative_to(root).as_posix()
-        if rel in {'index.html', 'licenses.txt', '.nojekyll'}:
+        if rel in {'index.html', 'join.html', 'licenses.txt', '.nojekyll'}:
             continue
         m = re.fullmatch(r'assets/[A-Za-z0-9_-]+\.([0-9a-f]{16})\.(?:js|bin|png|jpg|mp3|mp4|webp|woff2)', rel)
         require(m and hashlib.sha256(f.read_bytes()).hexdigest()[:16] == m[1], 'unexpected or corrupt asset '+rel)
     page = (root / 'index.html').read_text()
     require('application-version" content="'+VERSION+'"' in page, 'version mismatch')
     require((root / 'licenses.txt').stat().st_size > 0, 'missing licenses')
+    if 'name="farbound-guest"' in page or (root / 'join.html').exists():
+        guest = (root / 'join.html').read_text()
+        require('name="farbound-guest" content="join.html"' in page, 'unreachable guest client')
+        require('application-version" content="'+VERSION+'"' in guest and 'data-guest' in guest,
+                'guest client mismatch')
+        require(not re.search(r'localStorage|sessionStorage|indexedDB|<script src=', guest),
+                'guest client must run independently of saved progress')
     assets = set(re.findall(r'assets/[A-Za-z0-9_-]+\.[0-9a-f]{16}\.[a-z0-9]+', page))
     require(assets and all((root / path).is_file() for path in assets), 'missing referenced assets')
     print('Web build checked:', len(assets), 'asset references')

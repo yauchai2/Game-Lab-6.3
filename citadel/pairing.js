@@ -2,6 +2,8 @@
 // Second player bindings live apart from the leader's grid and combat keys.
 // Menus never forward keyboard text to the field or a guest.
 const Pairing=(()=>{
+ const receiver=document.documentElement.hasAttribute('data-guest')
+ const fast=document.querySelector('meta[name="farbound-guest"]')?.content
  const page=node('dialog',document.body,null,'pair18')
  page.id='together';page.setAttribute('aria-label','雙人同行')
  const local={ArrowLeft:1,ArrowRight:2,ArrowUp:4,ArrowDown:8,Comma:16,Period:32,Slash:64,Numpad1:16,Numpad2:32,Numpad3:64}
@@ -22,14 +24,15 @@ const Pairing=(()=>{
  }
  function flush(){
   if(guest)Ferry.input(bits())
-  else if(Duet.mode==='couch')Duet.read(bits())
+  else if(!receiver&&Duet.mode==='couch')Duet.read(bits())
  }
  function release(){
   held.clear();pointers.clear();mouse=stick=gamepad=0
   if(guest)Ferry.input(0)
-  Duet.resetKeys()
+  if(!receiver)Duet.resetKeys()
  }
  function pad(dt){
+  if(receiver&&!guest)return false
   if(!guest&&(!Duet.active()||Duet.mode!=='couch'||modal)){
    if(wasPad){gamepad=0;wasPad=false;flush()}
    return false
@@ -51,7 +54,7 @@ const Pairing=(()=>{
   return guest||list.length===1
  }
  function key(e,pressed){
-  if(!initialized||e.isComposing)return false
+  if(!receiver&&!initialized||e.isComposing)return false
   const k=e.code
   if(guest){
    if(remote[k]){
@@ -62,7 +65,7 @@ const Pairing=(()=>{
    if(pressed&&!e.repeat&&/^Digit[1-4]$/.test(k))Ferry.choose(+k[5]-1)
    return true
   }
-  if(page.open)return true
+  if(page.open||receiver)return true
   if(held.has(k)&&!pressed){held.delete(k);flush();return true}
   if(modal||trial||lab||drag||e.metaKey||e.altKey||e.ctrlKey)return false
   if(pressed&&k==='KeyO'&&Duet.canInvite()){
@@ -81,8 +84,9 @@ const Pairing=(()=>{
   guest=false
  }
  function close(){
-  if(guest||Duet.mode!=='host')Ferry.close()
+  if(guest||receiver||Duet.mode!=='host')Ferry.close()
   clear();page.close()
+  if(receiver){mixSound();Pairing.open();return}
   if(modal==='pair')modal=''
   freeHand();simulation.reset();last=performance.now()
   document.activeElement?.blur()
@@ -94,7 +98,7 @@ const Pairing=(()=>{
   clear()
   const h=node('header',page)
   node('h2',h,title)
-  closeIcon(h,fn)
+  if(!receiver||fn!==close&&fn!==sheet)closeIcon(h,fn)
  }
  function info(text,cls=''){
   return node('p',page,text,cls)
@@ -105,6 +109,10 @@ const Pairing=(()=>{
   return b
  }
  function open(){
+  if(receiver){
+   if(!page.open){connect();page.showModal()}
+   return
+  }
   if(modal||page.open||!Duet.canInvite()||document.querySelector('dialog[open]'))return
   FieldTools.save()
   modal='pair';freeHand();simulation.reset()
@@ -113,6 +121,12 @@ const Pairing=(()=>{
   page.querySelector('.green')?.focus()
  }
  function retry(msg){
+  if(receiver){
+   head('同行結束')
+   info(msg)
+   btn(node('footer',page),'retry','重新加入',connect,'green')
+   return
+  }
   if(Duet.mode==='host')Duet.stop()
   mixSound()
   if(!page.open){
@@ -189,7 +203,15 @@ const Pairing=(()=>{
  function direct(){
   Ferry.close();head('兩部裝置',sheet)
   if(!Ferry.supported()){info('這個瀏覽器未能直連，請在桌面瀏覽器開啟。');return}
-  info('兩邊都打開本遊戲。隊長建立邀請，隊友貼上邀請後送回回覆碼。','pairNote')
+  if(receiver)info('請隊長在遊戲按 O，選「兩部裝置」建立邀請。','pairNote')
+  else{
+   info('隊長建立邀請，隊友貼上邀請後送回回覆碼。','pairNote')
+   if(fast){
+    const link=node('a',page,'隊友專用入口　↗','crewLink')
+    link.href=fast;link.target='_blank';link.rel='noopener noreferrer'
+    link.title='複製網址給隊友，無需載入整套遊戲'
+   }
+  }
   info('只和信任的朋友交換。代碼包含臨時連線資料，可能包括網絡位址。主機只分享遊戲戰場，存檔留在主機。','pairQuiet')
   const advanced=node('details',page)
   node('summary',advanced,'跨網絡連線')
@@ -206,14 +228,17 @@ const Pairing=(()=>{
    exchange(host,ice)
   }
   const ft=node('footer',page)
-  btn(ft,'join','加入隊友',()=>next(false))
-  btn(ft,'host','邀請 '+guild[choice].name,()=>next(true),'green')
+  btn(ft,'join','加入隊友',()=>next(false),receiver?'green':'')
+  if(!receiver)btn(ft,'host','邀請 '+guild[choice].name,()=>next(true),'green')
  }
  function network(){
   Ferry.close();head('同一個 Wi-Fi',sheet)
-  info('隊友在另一部裝置開啟同一網址。','pairQuiet')
-  const address=info(Ferry.lanURL,'pairNote')
-  address.style.userSelect='text'
+  if(!receiver){
+   info('隊友開啟以下網址，再輸入隊長的房號。','pairQuiet')
+   const url=fast?new URL(fast,Ferry.lanURL).href:Ferry.lanURL
+   const address=info(url,'pairNote')
+   address.style.userSelect=address.style.webkitUserSelect='text'
+  }else info('向隊長取得 6 位房號。','pairQuiet')
   const join=node('input',page)
   join.inputMode='numeric';join.maxLength=6;join.autocomplete='off';join.ariaLabel=join.placeholder='輸入 6 位房號'
   const status=info('','pairStatus')
@@ -235,8 +260,9 @@ const Pairing=(()=>{
     room.ariaLabel='房號'
    })
   }
-  btn(ft,'roomJoin','加入房間',()=>click(false))
-  btn(ft,'roomNew','建立房間',()=>click(true),'green')
+  join.onkeydown=e=>{if(e.code==='Enter'||e.code==='NumpadEnter'){e.preventDefault();click(false)}}
+  btn(ft,'roomJoin','加入房間',()=>click(false),receiver?'green':'')
+  if(!receiver)btn(ft,'roomNew','建立房間',()=>click(true),'green')
   btn(page,'advanced','其他連線方式',()=>{Ferry.close();direct()},'pairAlt')
  }
  function exchange(host,ice){
@@ -332,7 +358,8 @@ const Pairing=(()=>{
   const audio=btn(page,'voice',prefs.audio?'靜音':'開啟音效',()=>{
    prefs.audio=!prefs.audio
    if(prefs.audio)initSound()
-   saveSettings();mixSound()
+   if(!receiver)saveSettings()
+   mixSound()
    audio.textContent=prefs.audio?'靜音':'開啟音效'
   },'guestExit left')
   audio.ariaLabel='切換遊戲音效'

@@ -107,7 +107,8 @@ const Postroad=(()=>{
   p.on=true;p.at=q.age;q.stage++
   stageStats.site18.helpers|=s===hero?1:2
   const color=colours[q.kind]
-  sparkle(p.x,p.y-42,color,9);sound('pick',p.x)
+  sparkle(p.x,p.y-42,color,9)
+  if(q.kind===0||q.stage<q.spots.length-(q.kind===3?1:0))sound(q.kind===4?'resonance':'pick',p.x)
   effect('nova',p.x,p.y,.29,{r:72,inner:54,color})
  }
  function deliver(q,p){
@@ -135,7 +136,7 @@ const Postroad=(()=>{
    for(const m of mobs)if(m.hp>0&&m.k===3)m.breakUntil=elapsedFight+2.85
   }
   effect('combo',p.x,p.y-82,.98,{str:results[q.kind],color:colours[q.kind]})
-  sound(q.kind===3?'forge':'resonance',p.x)
+  sound('letter18'+q.kind,p.x)
  }
  function work(q,dt){
   const pts=q.spots,players=team()
@@ -180,7 +181,7 @@ const Postroad=(()=>{
    for(const p of pts)if(!p.on){
     const a=players.find(b=>(b===hero?anim.id==='C08':b.roll>0)&&within(b,p,100))
     if(!a)continue
-    light(q,p,a);pulse(q,p,194,.87);sound('resonance',p.x)
+    light(q,p,a);pulse(q,p,194,.87)
     if(q.stage===pts.length)deliver(q,p)
    }
   }

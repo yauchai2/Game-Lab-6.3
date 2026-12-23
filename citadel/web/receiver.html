@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-Hant" data-guest>
+<head>
+<meta charset="utf-8">
+<meta name="application-version" content="{{RELEASE}}">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f8f2df">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<link rel="license" href="licenses.txt">
+<title>FARBOUND · 隊友</title>
+<style>
+{{CSS}}
+:root{
+ --print:#143c36;--quiet:#4d6358;--lake:#006c58;--wash:#f0e6cd;--line:#d3c6a8;--page:#faf3df;
+ color:var(--print);background:var(--page);font-weight:630
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0}
+button{font-weight:850;cursor:pointer;touch-action:manipulation}
+button:disabled{cursor:default;opacity:.52}
+.dialogError{text-align:center;padding:20vh 8vw}
+dialog.pair18{max-height:calc(100dvh - max(20px,env(safe-area-inset-top)) - max(20px,env(safe-area-inset-bottom)));
+ box-shadow:none;scrollbar-width:thin}
+dialog.pair18::backdrop{background:var(--page);backdrop-filter:none;-webkit-backdrop-filter:none}
+.pair18:not(.watching)::before{
+ content:"FARBOUND";display:block;color:#005657;text-align:center;font-size:24px;font-weight:900;
+ background:
+  linear-gradient(90deg,var(--page) calc(50% - 85px),transparent calc(50% - 65px),transparent calc(50% + 65px),var(--page) calc(50% + 85px)),
+  linear-gradient(var(--page),transparent 36%,transparent 93%,var(--page)),
+  url('data:image/jpeg;base64,{{SLIME}}') center bottom/170px auto no-repeat;
+ background-color:var(--page);box-shadow:inset 0 -5px 8px 0 var(--page);
+ height:128px;margin:0 0 1.15em;letter-spacing:.03em
+}
+.pair18>input[inputmode=numeric]{font-size:24px;letter-spacing:.23em;text-align:center;margin-top:1em;font-weight:850}
+.pair18>input[inputmode=numeric]::placeholder{font-weight:630;letter-spacing:.06em;font-size:18px}
+.pair18 .pairAlt{width:100%;text-decoration:underline;text-underline-offset:4px}
+.pair18 :is(textarea,input,button){-webkit-appearance:none;appearance:none}
+.pair18 details[open]{padding-bottom:.4em}
+.pair18 header h2{letter-spacing:.02em}
+.pair18 .guestKey{user-select:none;-webkit-user-select:none}
+.pair18 button.icon{font-size:1.4em;line-height:1}
+@media(max-height:540px){
+ .pair18:not(.watching)::before{height:auto;background:none;margin-bottom:.5em;font-size:19px}
+ dialog.pair18:not(.watching){padding-block:0}
+}
+</style>
+</head>
+<body>
+<noscript><p class="dialogError">請開啟 JavaScript 以加入 FARBOUND。</p></noscript>
+<script>
+{{GAME}}
+</script>
+</body>
+</html>
