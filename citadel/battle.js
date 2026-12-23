@@ -46,7 +46,7 @@ function start(){
   home=false;reset(false);journey.pin=pin;syncWorld()
  }
  if(lab){lab.summary=null;lab.seed=10007+wave*211;lab.test=snapshot();lab.historyBeforeTest=historyStack}
- Longway.prepare()
+ Longway.prepare();Postwhale.attach()
  if(!lab&&!trial)Relics.prepare()
  WayCamp.pack()
  // Save the unopened encounter. A power loss before the first live frame
@@ -558,7 +558,7 @@ function updateEnemy(m,dt){
  if(m.k===3&&!m.enraged&&m.hp<=m.max*.48){
   m.enraged=true;m.sprint=1;m.cast=Math.min(m.cast,wave>=8?.28:1.3)
   const kind=Seasons.profile().elements[Seasons.tier()],frost=kind==='ice',color=Seasons.palette[kind][2]
-  effect('combo',m.x,Math.max(107,m.y-155),1.25,{str:Seasons.profile().shouts[Seasons.tier()]+'覺醒',color})
+  effect('combo',m.x,Math.max(107,m.y-155),1.25,{str:Postwhale.here(m)?'逆風雙封':Seasons.profile().shouts[Seasons.tier()]+'覺醒',color})
   sparkle(m.x,m.y-83,color,21)
   effect('nova',m.x,m.y,.48,{color,r:124,inner:103});sound(frost?'glacial':'crash',m.x)
  }
@@ -669,7 +669,7 @@ function update(dt){
  }
  if(lab?.ex)Retry.tick(dt)
  tickDrops(dt)
- Dungeons.tick(dt);Wilds.tick(dt);Postroad.step(dt);Keepsakes.tick();Schools.tick()
+ Dungeons.tick(dt);Wilds.tick(dt);Postroad.step(dt);Postwhale.step();Keepsakes.tick();Schools.tick()
  if(phase!=='fight')return
  for(const a of hazards){
   if(a.m.hp<=0)continue

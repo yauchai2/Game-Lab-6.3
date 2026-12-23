@@ -113,7 +113,7 @@ function restoreCamp(s){
 function applySnapshot(s){
  if(s.job!==job)throw Error("角色進度不相符")
  ;({phase,wave,gold,nextId,inventory,stash,materials,perks,offers,costs,bought,originalDeals,marketRoll,report,run}=s)
- hero.hp=s.hp;hero.max=s.max;journeyRestore(s.journey)
+ hero.hp=s.hp;hero.max=s.max;journeyRestore(s.journey);Postwhale.attach()
  resetChoice()
 }
 function saveGame(){

@@ -63,7 +63,7 @@ const Longway=(()=>{
  }
  function preview(n,r){
   if(!chart.sail18||r.mode!==2)return ''
-  return '五境大航路 · 每兩區換島，最後回到'+names[n]
+  return '每兩區換島，回到'+names[n]+'迎戰逆風郵鯨'
  }
  function message(){
   if(!active()||wave%2===0)return

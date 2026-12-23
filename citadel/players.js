@@ -311,6 +311,7 @@ const Players3D=(()=>{
     a.setPose(m,m.x,s.height(m.x,m.z)+height,m.z)
    }
    for(const m of state.actors||[]){
+    if(m.whale18)continue
     if(Math.abs(m.x-x)>world.width*.66||Math.abs(m.z-z)>world.width*.74)continue
     add(m.k,m,m.flying||0)
     let r=(m.k===0?.88:m.k===1?.65:.69)*m.scale

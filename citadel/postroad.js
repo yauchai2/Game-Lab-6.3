@@ -269,7 +269,7 @@ const Postroad=(()=>{
     else if(d<211)ring(p,c===4?100:82,'#ffffb4ac')
    }
    const newHere=!((profile.visits18||0)&1<<c)
-   if(nearest&&!m&&score<218&&q.age<8&&prefs.tips&&(newHere||!prefs.minimal)){
+   if(nearest&&!m&&!Postwhale.active()&&score<218&&q.age<8&&prefs.tips&&(newHere||!prefs.minimal)){
     const b=pos(nearest,c===4?2.19:1.89)
     if(b.y>72)label(ctx,c===3&&!q.coal?'走近取火':gestures[c],b.x,b.y,17,'#fffbe6','#453022',4)
    }
@@ -278,7 +278,7 @@ const Postroad=(()=>{
  }
  function checkpoint(v,base){
   const q=v.leg.post18,site=v.stageStats.site18
-  if(!Borrow.valid(v.run)||JSON.stringify(base.run.borrow18)!==JSON.stringify(v.run.borrow18))return false
+  if(!Postwhale.valid(v,base)||!Borrow.valid(v.run)||JSON.stringify(base.run.borrow18)!==JSON.stringify(v.run.borrow18))return false
   if((v.run.postCount18||0)!==(base.run.postCount18||0))return false
   if(v.run.tour18&&!Longway.valid({run:v.run,journey:v.route,wave:base.wave,phase:'fight'}))return false
   if(!!v.run.tour18!==!!base.run.tour18||v.route.chapter!==base.journey.chapter)return false

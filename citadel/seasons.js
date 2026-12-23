@@ -21,9 +21,11 @@ const Seasons=(()=>{
  }
  const profile=()=>profiles[terrain?.chapter||0],tier=()=>Dungeons.tier()
  function tell(m,preview=false){
-  const chapter=terrain.chapter,b=m.k===3,n=b?tier():0
-  const el=preview?profile().elements[tier()]:b?profile().elements[n]:['ice','surf','spore','ice','bolt'][chapter]
-  const count=b?++m.castCount:0
+  const b=m.k===3,n=b?tier():0,returns=!preview&&b&&Postwhale.here(m)
+  const chapter=returns?Postwhale.send(m):terrain.chapter
+  if(chapter===-1)return
+  const el=preview?profile().elements[tier()]:b?profiles[chapter].elements[n]:['ice','surf','spore','ice','bolt'][chapter]
+  const count=returns?m.castCount/2:b?++m.castCount:0
   const [tone,rim,color]=palette[el]
   const h=Duet.aim(m),aim=Math.atan2(h.y-m.y,h.x-m.x),alt=count%2===0
   const origin={x:h.x,y:h.y},base={m,ice:el==='ice',el,tone,rim,color,t:0,damage:b?(wave===4?18:wave===12&&chapter===4?49:wave>=12?52+wave:21+wave):8+wave,inner:0}
@@ -98,13 +100,13 @@ const Seasons=(()=>{
    lane(aim,54,249,1.3);lane(aim+PI*.5,54,249,1.58);rest=.28
   }
   // Keep ring centres safe. The final boss counters stationary attackers.
-  if(b&&(wave>=12||wave>=8&&wave===Dungeons.size()||Dungeons.level()>=2)&&!hazards.some(h=>h.m===m&&h.inner)){
+  if(b&&!returns&&(wave>=12||wave>=8&&wave===Dungeons.size()||Dungeons.level()>=2)&&!hazards.some(h=>h.m===m&&h.inner)){
    spot({x:m.x,y:m.y},135,2.15)
    if(wave===Dungeons.size()&&!trial&&!lab)spot(origin,98,.83)
    if(m.enraged)spot(origin,109,2.64)
    rest+=.35
   }
-  if(b&&!lab&&!trial&&m.hp<m.max*.62&&wave>=6){
+  if(b&&!returns&&!lab&&!trial&&m.hp<m.max*.62&&wave>=6){
    // Announce the second phase once. Ring centres stay safe.
    if(!m.echoPhase){
     m.echoPhase=true;sound('stagger',m.x)
@@ -144,4 +146,4 @@ const Seasons=(()=>{
  }
  return {profile,tier,tell,erupt,palette}
 })()
-const bossHint=()=>Seasons.profile().tips[Seasons.tier()]+(wave>=12?' 連擊穿盾，架勢強化時先閃避。':wave>=8?' 法術可穿盾。':'')
+const bossHint=()=>Postwhale.active()?Postwhale.hint:Seasons.profile().tips[Seasons.tier()]+(wave>=12?' 連擊穿盾，架勢強化時先閃避。':wave>=8?' 法術可穿盾。':'')

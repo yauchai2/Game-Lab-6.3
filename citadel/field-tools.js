@@ -88,6 +88,7 @@ const FieldTools=(()=>{
    ;({hero,mobs,landings,coins,skills,remaining,spawn,anim,combo,elapsedFight,hazards,waveSize,
      stageStats,enemyIndex,bossWave,clearing,leg,elapsed,skillSlot,bolts,droplets,gold,inventory,
      stash,run,materials,nextId,profile}=v)
+   Postwhale.attach()
    Relics.unpackField(v.loot)
    phase='fight';bagOpen=false;historyStack=[];tasks=[];fx=[];hero.pending=null
    Duet.restore(v)
@@ -185,7 +186,7 @@ const FieldTools=(()=>{
   if(a&&!hero.dash&&hazards.some(o=>exposed(hero,o)&&o.life-o.t<.35)){
    autoStride={x:a.y,y:-a.x};action('Space',autoStride);return
   }
-  const site=Postroad.suggest()
+  const site=Postwhale.steer()||Postroad.suggest()
   if(site){
    autoStride=site.toward
    if(site.roll){action('Space',site.toward||a||vector(hero.dir));return}

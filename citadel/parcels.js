@@ -134,11 +134,11 @@ const Parcels=(()=>{
    w.scene.add(mesh);pools.set(name,mesh)
    return mesh
   }
-  function draw(name,make,x,z,lift,scale=1,yaw=0,roll=0,stretch=1,foot=0){
+  function draw(name,make,x,z,lift,scale=1,yaw=0,roll=0,stretch=1,foot=0,pitch=0){
    if(!Number.isFinite(x+z+lift+scale)||scale<=.005||Math.abs(x-w.x)>w.width*.64+2||Math.abs(z-w.z)>w.width*.7+2)return
    const m=pools.get(name)||model(name,make)
    if(m.count>=36)return
-   const a=Sculpt.transform(x,w.data.height(x,z)+lift,z,yaw,0,roll)
+   const a=Sculpt.transform(x,w.data.height(x,z)+lift,z,yaw,pitch,roll)
    a.scale(unit.set(scale,scale*stretch,scale))
    m.setMatrixAt(m.count++,a);m.instanceMatrix.needsUpdate=true
    if(foot)w.shadowFoot(x,z,foot*scale,.72*foot*scale,.86)
@@ -197,6 +197,7 @@ const Parcels=(()=>{
     }
     return
    }
+   if(Postwhale.active())WhaleSculpt.place(state,draw,t,envelope)
    if(!q.laid)return
    const appear=motion?Math.min(1,q.age*3.22):1
    const scale=appear*(q.done?motion?Math.max(0,1-(q.age-q.finish)*1.55):0:1)

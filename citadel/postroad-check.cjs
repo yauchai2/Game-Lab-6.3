@@ -163,6 +163,52 @@ const {pathToFileURL}=require('node:url')
   for(let w=1;w<=12;w++){
    if(w!==1)await ev('take()')
    if(w===5)await interrupt(itinerary[2],true)
+   if(w===12){
+    const stamp=await ev(`(()=>{
+     hero.inv=120;Object.assign(hero,toGame(destination()))
+     for(let i=0;i<700&&!Postwhale.mail();i++)fr(1)
+     const h=Postwhale.mail()
+     if(!h||!h.stamps18.length||bossName()!==Postwhale.title)throw Error('missing postmark')
+     const pos=h.stamps18[0]
+     fr(14);FieldTools.save()
+     return [pos.x,pos.y,h.t,h.m.uid]
+    })()`)
+    await open()
+    assert.deepEqual(await ev(`(()=>{const h=Postwhale.mail(),p=h?.stamps18[0]
+     return [wave,modal,bossName(),p?.x,p?.y,h?.t,h?.m.uid]})()`),[12,'recover','逆風郵鯨',...stamp])
+    await p.click('#recoverGo')
+    const echoes=await ev(`(()=>{
+     const h=Postwhale.mail(),m=h.m,here=loc(h)
+     Object.assign(hero,h.stamps18[0])
+     playMove('C08','SE');Postwhale.step()
+     if(Postwhale.mail()||!m.stun||stageStats.senders18!==1)throw Error('missed return')
+     Duet.start("couch","warrior");fr(1)
+     const ally=Duet.actor()
+     if(!ally)throw Error('rejoin')
+     Object.assign(hero,here);Object.assign(ally,here)
+     m.charge=m.wind=null
+     m.enraged=true
+     const regions=[]
+     for(let j=1;j<=5;j++){
+      hazards=[]
+      Seasons.tell(m)
+      regions.push(hazards[0]?.el)
+      hazards=[]
+      Seasons.tell(m)
+      const letter=Postwhale.mail()
+      if(!letter?.stamps18.length)throw Error('second letter')
+      letter.t=.35;playMove('A01','S')
+      Object.assign(ally,letter.stamps18[0]);ally.dash=0
+      Duet.read(32);Duet.tick(1/60);Duet.read(0);Duet.tick(1/60)
+      Postwhale.step()
+      if(Postwhale.mail()||stageStats.senders18!==3)throw Error('ally missed seal')
+     }
+     fr(2)
+     return [regions,stageStats.returns18]
+    })()`)
+    assert.deepEqual(echoes,[itinerary.slice(0,5).reverse().map(c=>['flame','surf','spore','ice','solar'][c]),6])
+    console.log('PASS: restored an active storm, both players returned mail, echoes in reverse order')
+   }
    const entry=await ev('visit()')
    assert.deepEqual(entry.slice(0,2),[itinerary[Math.floor((w-1)/2)],w])
    if(entry[2]===1)assert.equal(entry[4],3)

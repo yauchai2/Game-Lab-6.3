@@ -16,7 +16,7 @@ function enemyModel(m,death=0){
  const response=Contact.recoil(m)
  const brace=m.charge?.lesson&&!m.flow&&prefs.motion&&!death?Math.min(1,m.charge.t/.53):0
  const reaction=brace?{x:(response?.x||0)-d.x*.21*brace,z:(response?.z||0)-d.y*.21*brace,squash:.09*brace}:response
- return {...v,k,reaction,yaw:lean(d)+death*1.9,walk:m.walk||0,ready:!!wind||m.chant>0,
+ return {...v,k,reaction,whale18:Postwhale.here(m),yaw:lean(d)+death*1.9,walk:m.walk||0,ready:!!wind||m.chant>0,
   frozen:m.frozen>0,flash:m.flash>0,glint:m.response?.elemental,wet:m.wet>0||m.slow>0,ghost:death?1-death:0,
   danger:m.enraged?.41:wind?.28:0,hue:modifiers,
   scale:Players3D.size(terrain.chapter,k)*(m.elite?1.16:1)*(1-death*death*.77),flying:t+.58*Math.sin(PI*death)}
@@ -293,7 +293,7 @@ function paintField(){
  ItemStage.render(world3D)
  SpellStage.render(world3D)
  syncSites()
- Wilds.draw();Postroad.draw();Keepsakes.draw();Schools.draw();Crossroads.draw();Hollows.draw();Practice.draw();TrailSigns.paint();Duet.hud()
+ Wilds.draw();Postroad.draw();Postwhale.draw();Keepsakes.draw();Schools.draw();Crossroads.draw();Hollows.draw();Practice.draw();TrailSigns.paint();Duet.hud()
  if(ended())return
  if(atCamp()&&lab)paintDeparture()
  if(!lab&&!trial)window.TrailUI?.frame()
@@ -375,7 +375,7 @@ function paintField(){
  if(droplets.length)paintDrops()
  paintFX()
  for(const f of fx)if(f.type==='fetch')flyRelic(f)
- for(const a of hazards)if(a.inner&&!hazards.some(b=>b!==a&&exposed(a,b))){
+ for(const a of hazards)if(a.inner&&(!a.stamps18||!prefs.minimal||prefs.tips&&a.m.castCount===1)&&!hazards.some(b=>b!==a&&exposed(a,b))){
   const p=projectPoint(a),x=bound(p.x,68,1132),y=p.y+36
   rounded(ctx,x-54,y-13,108,27,13,'#075348e7')
   label(ctx,'中心安全',x,y,17,'#ebffbe','#09624c',2)

@@ -178,7 +178,7 @@ const Wilds=(()=>{
   Landplay.setup(a)
   if((a.rare||Road.expedition()===2||Road.activeRoad(3))&&well){
    a.well={...well,r:63,done:false}
-   say('隱泉 · 靠近金色泉眼，回復生命與技能')
+   if(!bossWave&&prefs.tips&&!(profile.visits18&&prefs.minimal))say('隱泉 · 靠近金色泉眼，回復生命與技能')
   }
  }
  function active(){
