@@ -13,6 +13,19 @@ window.Pouch=(()=>{
  const unpicked=()=>!bought&&!modal&&phase==='shop'
  let root,grid,drawer,expanded=false,screen='',bounds,hold,openInfo=false,dossierBox=null,suppressClick=false
  let hovering,hoverTimer,notice,noticeTimer,restoreDrawer=false
+ // The drawer rebuilds for focus, sorting and inspection. Animate only a
+ // first appearance or actual move, including a return from the reserve.
+ let placements=new Set()
+ function settle(pic,i,slot){
+  const key=[homeKit()?i.id:i.uid,i.id,slot,i.r].join(':')
+  pic.dataset.place=key
+  if(!placements.has(key)&&prefs.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   pic.classList.add('unpacked')
+   pic.style.animationDelay=(placements.size?0:Math.min(5,stepsIn)*18)+'ms'
+   stepsIn++
+  }
+ }
+ let stepsIn=0
  const grabs=new WeakMap()
  const tile=(x,y)=>grid?.querySelector('[data-slot="'+x+'-'+y+'"]')
  const iconButton=(parent,txt,act,symbolId,cls='')=>{
@@ -82,6 +95,7 @@ window.Pouch=(()=>{
   const m=mask(i),w=m[0].length,h=m.length
   const pic=icon(grid,i.id,'worn')
   pic.alt='';pic.draggable=false;pic.dataset.uid=i.uid
+  settle(pic,i,i.x+'-'+i.y)
   const cx=(i.x-bounds.x+w*.5),cy=(i.y-bounds.y+h*.5)
   Object.assign(pic.style,{
    left:cx*100/bounds.w+'%',top:cy*100/bounds.h+'%',
@@ -445,6 +459,7 @@ window.Pouch=(()=>{
    if(kind==='offer'&&run.lock===j)b.classList.add('kept')
    const im=icon(b,i.id)
    im.alt=''
+   if(kind==='reserve')settle(im,i,'hold'+j)
    const rotation=b.ariaPressed==='true'?choice()?.r:i.r
    if(rotation)im.style.transform='rotate('+rotation*90+'deg)'
    pieceButton(b,i,kind,j)
@@ -589,6 +604,8 @@ window.Pouch=(()=>{
   const mode=homeKit()?'city':view()?'paused':'travel'
   const current=homeKit()?city:trail
   const entering=mode!==screen||current!==root
+  stepsIn=0
+  placements=entering?new Set():new Set(Array.from(current.querySelectorAll('[data-place]'),p=>p.dataset.place))
   const focused=root?.contains(document.activeElement)?document.activeElement:null
   const id=focused?.dataset?.slot
   const scroll=drawer?.scrollTop||0
@@ -607,8 +624,10 @@ window.Pouch=(()=>{
   if(!entering&&expanded&&drawer)drawer.scrollTop=scroll
   if(focused&&id)root.querySelector('[data-slot="'+id+'"]')?.focus({preventScroll:true})
   if(usingPad&&root&&!root.contains(document.activeElement))root.querySelector('.kitCell')?.focus({preventScroll:true})
-  if(entering&&prefs.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+  if(entering&&prefs.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   grid.querySelectorAll('.pact').forEach(p=>p.classList.add('connect'))
    wrap.animate([{transform:'translateY(24px) scale(.96)',opacity:.15},{transform:'none',opacity:1}],{duration:195,easing:'ease-out'})
+  }
  }
 
  function begin(e,i,kind,j,dx=0,dy=0){
