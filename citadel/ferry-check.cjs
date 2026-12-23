@@ -163,7 +163,18 @@ async function waitCode(p){
  return r
 }
 ;(async()=>{
- const server=built&&require('./lan.cjs').makeServer(process.argv[3],{rooms:lan})
+ // The local kit copies the two runtime packages, not all of node_modules.
+ // When checking an extracted kit, resolve its own server and dependencies.
+ const launcher=built&&process.env.KIT==='1'?path.resolve(process.argv[3],'../lan.cjs'):path.join(__dirname,'lan.cjs')
+ if(built&&process.env.KIT==='1'){
+  assert(fs.readFileSync(launcher).equals(fs.readFileSync(path.join(__dirname,'lan.cjs'))))
+  const local=require('node:module').createRequire(launcher)
+  for(const dep of ['qrcode-generator','ws']){
+   const from=path.dirname(launcher)
+   assert(local.resolve(dep).startsWith(path.join(from,'node_modules',dep)+path.sep))
+  }
+ }
+ const server=built&&require(launcher).makeServer(process.argv[3],{rooms:lan})
  if(server){
   url=(await server.listen(0))[0]
   for(const name of ['README.md','package.json','assets/private.bin'])assert.equal((await fetch(url+name)).status,404)
