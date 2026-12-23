@@ -19,6 +19,12 @@ docs/              ── 設計、工程、測試、交接、協作
 
 ## Beta 18 的資料流
 
+### 封面與出發
+
+- `citadel/build.py` 的 `title_screen` 組合 Three.js、`title/chase.js` 和 `title/screen.js`。網頁與離線包共用同一套場景。`title/chase-shapes.json` 有八個英文字母的輪廓及兩組鏡頭的動作資料，各 96 個取樣點。原片不參與建置。
+- `chase.js` 用八秒週期插值，在兩種取景間按長寬比調整坡面和角色。相同的姿勢決定點選區。切換步頻時以左右腳為一組對齊相位，再於 1.4 秒內接回新節奏。以實際按鈕邊界修正取景，兼顧手機安全區。`screen.js` 處理出發、音效及手掣。看不見分頁時暫停，出發時先停止輸入及動畫，再於轉場後釋放渲染器。若封面失去圖形環境，改用相容封面。
+- `web/arrival.js` 在網頁出發後才讀取城鎮。城鎮程式與模型資料可同時下載，模型與物品資料最多同時處理三份，較大的檔案先讀。傳輸中斷或檢查失敗時只重試相關檔案，已開始執行的程式不重跑。`title-check.cjs`、`chase-check.cjs` 及 `online-check.cjs` 分別涵蓋操作、即時追逐及啟動復原。
+
 ### 風渡城與旅圖
 
 - `city-map.js`、`town-survey.js` 與 `town.js` 定義可走區、服務入口及橋。`city-life.js` 處理近距離互動，`riverside.js` 和 `parcels.js` 在世界場景繪製實體。`windcross.js` 給平面圖和離線旅圖使用。
