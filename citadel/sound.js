@@ -118,11 +118,12 @@ function mixSound(){
  }
  if(m.a.state==='suspended')m.a.resume().catch(()=>{})
  const fighting=phase==='fight'&&(!!trial||leg.danger),paused=!!modal,lose=phase==='lose'
- if(phase!=='victory')m.clearDone=false
+ if(phase!=='victory'&&window.Ferry?.music?.name!=='clear')m.clearDone=false
  const role=phase==='victory'&&!m.clearDone?'clear':fighting?(leg.isBoss?'boss':'battle'):'camp'
- const ch=atHome()?0:terrain?.chapter||0
- const song=atHome()?'town':ch&&role!=='clear'?'realm'+ch+'_'+role:role
- const level=paused?.4:lose?.22:1
+ const guest=window.Ferry?.music
+ const ch=guest?guest.ch:atHome()?0:terrain?.chapter||0
+ const song=guest?guest.name==='clear'&&m.clearDone?'camp':guest.name:atHome()?'town':ch&&role!=='clear'?'realm'+ch+'_'+role:role
+ const level=(guest?guest.quiet:paused)?.4:lose?.22:1
  glide(m.master.gain,.82)
  glide(m.music.gain,bound(prefs.music,0,1)*level*.78,.14)
  glide(m.effects.gain,bound(prefs.effects,0,1))
@@ -174,6 +175,7 @@ function swish(d,from,to,vol,pan,q=.76,del=0){
  src.start(t,Math.random()*.45);src.stop(t+d+.015)
 }
 function sound(type,x){
+ window.Ferry?.cue(type)
  const m=mixer
  if(!prefs.audio||!m||document.hidden||!prefs.effects)return
  const a=m.a,t=a.currentTime

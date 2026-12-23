@@ -1,0 +1,123 @@
+'use strict'
+// Two isolated browser profiles exchange live, short-lived descriptions.
+// Never print, save or embed either code in a trace, screenshot or URL.
+const assert=require('node:assert/strict')
+const {pathToFileURL}=require('node:url')
+const path=require('node:path'),fs=require('node:fs')
+const pw=require('playwright')
+const lan=process.argv[2]==='--lan'
+let url=!lan&&process.argv[2]||pathToFileURL(path.resolve(__dirname,'index.html')).href
+const qa=process.env.CAPTURE18
+const engine=process.env.WK?'webkit':'chromium'
+// Two processes on this machine may lack multicast discovery. Keep the
+// negotiated UDP ports and use the loopback interface only in this harness.
+const loopback=process.env.PAIR_TEST_NETWORK==='1'&&['127.0.0.1','localhost',''].includes(new URL(url).hostname)
+const open=()=>engine==='webkit'?pw.webkit.launch():pw.chromium.launch({channel:'chrome',args:loopback?['--allow-loopback-in-peer-connection']:[]})
+const errors=[]
+const show=async(p,name)=>{
+ if(!qa)return
+ fs.mkdirSync(qa,{recursive:true})
+ const shot=await p.screenshot()
+ await require('sharp')(shot).resize(900).jpeg().toFile(path.join(qa,name+'.jpg'))
+}
+async function boot(p){
+ p.setDefaultTimeout(18000)
+ if(loopback||process.env.DEBUG_PAIR)await p.addInitScript(local=>{
+  window.sessions=[]
+  const RTC=window.RTCPeerConnection
+  window.RTCPeerConnection=class extends RTC{
+   constructor(opts){super(opts);sessions.push(this)}
+   setRemoteDescription(description){
+    const sdp=description.sdp.replace(/^(a=candidate:\S+ \d+ udp \d+ )\S+( \d+ typ host.*)$/gmi,'$1127.0.0.1$2')
+    return super.setRemoteDescription(local?{...description,sdp}:description)
+   }
+  }
+ },loopback)
+ p.on('pageerror',e=>errors.push(e.name+' at '+(e.stack?.split('\n')[1]||'').split('/').pop()?.slice(-58)))
+ await p.goto(url)
+ if(await p.locator('#venture').count())await p.click('#venture')
+ await p.waitForFunction('typeof initialized!=="undefined"&&initialized&&!!hero&&!document.querySelector("#arrival")',null,{timeout:48000})
+ await p.evaluate(()=>{prefs.audio=false})
+ await p.keyboard.press('o')
+ await p.locator('[data-pair=connect]').click()
+}
+const click=(p,k)=>p.locator('[data-pair='+k+']').click()
+const code=p=>p.locator('textarea[readonly]').inputValue()
+const fill=(p,s)=>p.locator('textarea:not([readonly])').fill(s)
+async function waitCode(p){
+ await p.waitForFunction(()=>document.querySelector('textarea[readonly]')?.value?.startsWith('FB18')||document.querySelector('.pairStatus')?.textContent?.includes('未能'))
+ const r=await code(p)
+ assert(r.length>60&&r.length<65536,'No usable direct network candidate')
+ return r
+}
+;(async()=>{
+ const server=lan&&require('./lan.cjs').makeServer(process.argv[3])
+ if(server){
+  url=(await server.listen(0))[0]
+  for(const name of ['README.md','package.json','assets/private.bin'])assert.equal((await fetch(url+name)).status,404)
+ }
+ const a=await open(),b=await open()
+ try{
+  const host=await a.newPage({viewport:{width:1280,height:720}})
+  const guest=await b.newPage({viewport:{width:1152,height:720},hasTouch:true})
+  await Promise.all([boot(host),boot(guest)])
+  if(lan){
+   await click(host,'roomNew')
+   const number=await host.locator('.pairRoom').innerText()
+   await guest.getByLabel('輸入 6 位房號').fill(number)
+   await click(guest,'roomJoin')
+  }else{
+  await click(host,'host');await click(guest,'join')
+  await fill(guest,'bad');await click(guest,'send')
+  await guest.waitForFunction(()=>document.querySelector('.pairStatus').innerText.includes('不符'))
+  await fill(guest,await waitCode(host));await click(guest,'send')
+  const answer=await waitCode(guest)
+  await fill(host,answer);await click(host,'send')
+  if(process.env.DEBUG_PAIR){
+   await host.waitForTimeout(3500)
+   for(const p of [host,guest])console.log(await p.evaluate(()=>[Duet.mode,Pairing.guest,document.querySelector('.pairStatus')?.textContent,
+    ...sessions.map(s=>[s.signalingState,s.connectionState,s.iceConnectionState,s.iceGatheringState,!!s.remoteDescription,s.localDescription?.sdp.includes('.local')])]))
+  }
+  }
+  await Promise.all([host.waitForFunction('Duet.mode==="host"'),guest.waitForFunction('Pairing.guest&&(Ferry.display.videoWidth>0||Ferry.display.naturalWidth>0)')])
+  await guest.waitForTimeout(900)
+  assert(await guest.evaluate(()=>{const c=document.createElement('canvas'),g=c.getContext('2d')
+   g.drawImage(Ferry.display,0,0,64,36)
+   const rgb=g.getImageData(0,0,64,36).data
+   return new Set(Array.from(rgb).filter((_,i)=>i%4===0)).size>60
+  }),'Expected a rendered game in the received video')
+  await show(guest,'view')
+  const x=await host.evaluate(()=>Duet.actor().x)
+  await guest.keyboard.down('a')
+  await host.waitForFunction(start=>Duet.actor().x<start-64,x)
+  await guest.keyboard.up('a')
+  await host.keyboard.press('Enter')
+  await host.waitForFunction('phase==="fight"')
+  await host.evaluate(()=>{Object.assign(hero,toGame(destination()));hero.inv=8})
+  await guest.keyboard.down('j')
+  await host.waitForFunction('stageStats.damage>0')
+  await guest.keyboard.up('j')
+  assert(await host.evaluate(()=>Object.keys(stageStats.sources).some(k=>k.startsWith('同行'))))
+  await show(guest,'fight')
+  await host.evaluate(()=>{mobs=[];landings=[];finishWave()})
+  await guest.locator('.suggestions button').nth(2).click()
+  await host.waitForFunction('Duet.agreed===2')
+  await show(guest,'choose')
+  assert(await guest.evaluate(()=>atHome()&&profile.clears===0))
+  for(const page of [host,guest])assert(await page.evaluate(()=>Object.values(window.localStorage).every(s=>!s.includes('FB18H')&&!s.includes('FB18G'))))
+  await click(guest,'hangup')
+  await host.waitForFunction('!Duet.mode')
+  await click(host,'continue')
+  await host.waitForFunction("!modal&&phase==='shop'&&TrailUI.active()")
+  assert.deepEqual(errors,[])
+  console.log(engine,lan?'private room':'direct peer','PASS • rendered stream, controls, combat, choice, save isolation and disconnect')
+ }finally{
+  if(server)server.close()
+  await Promise.all([a,b].flatMap(client=>client.contexts().map(c=>c.close().catch(()=>{}))))
+  await Promise.all([a.close(),b.close()])
+ }
+})().catch(e=>{
+ console.error('Ferry test failed',e.name,e.message.split('\n')[0].slice(0,120),errors)
+ console.error((e.stack||'').split('\n').filter(l=>l.includes('ferry-check.cjs')).join('\n'))
+ process.exitCode=1
+})

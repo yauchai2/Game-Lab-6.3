@@ -78,7 +78,7 @@ function openModal(which){
  if(which&&!modal)backTo=''
  if(which==='guide'&&modal!=='viewer')Settings.reset()
  if(modal==='guide'&&which==='viewer')backTo='guide'
- modal=which;freeHand();touchId=null;resetChoice();restarting=false;plannerGhost=null
+ Pairing.release();modal=which;freeHand();touchId=null;resetChoice();restarting=false;plannerGhost=null
  if(which==='atlas')chartStart()
  if(which==='stats'){detailTab=ended()?2:0;historyIndex=-1}
  if(which==='viewer'){choose(view.id);stopPlay(true)}
@@ -311,6 +311,7 @@ field.onwheel=e=>{
 const moveCodes=['KeyA','KeyD','KeyS','KeyW','ArrowLeft','ArrowUp','ArrowRight','ArrowDown']
 const attackCodes=['KeyR','KeyJ','KeyK','KeyL','KeyQ','KeyE','KeyF','Space']
 onkeydown=e=>{
+ if(Pairing.key(e,true))return
  if(modal==='recover')return
  const code=e.code
  if(!initialized||e.isComposing||e.metaKey||e.ctrlKey||e.altKey)return
@@ -403,8 +404,9 @@ onkeydown=e=>{
  if(/^Digit[0-9]$/.test(code))action((Number(code[5])+9)%10)
  if(attackCodes.includes(code))action(code)
 }
-onkeyup=e=>{delete keys[e.code];if(e.code==='Space')Stride.end('keyboard')}
+onkeyup=e=>{if(Pairing.key(e,false))return;delete keys[e.code];if(e.code==='Space')Stride.end('keyboard')}
 onblur=()=>{
+ Pairing.release()
  freeHand();cancelDrag()
  if(initialized)FieldTools.save()
  simulation.reset()
@@ -423,7 +425,8 @@ function loop(now){
  if(document.querySelector("dialog.road9[open]")){FieldNotes.frame(now);requestAnimationFrame(loop);return}
  if(StarStudio.active){requestAnimationFrame(loop);return}
  TravelMenu.frame()
- if(modal!=='recover')pollGamepad(dt)
+ if(!Pairing.pad(dt)&&modal!=='recover')pollGamepad(dt)
+ if(Pairing.guest){simulation.reset();requestAnimationFrame(loop);return}
  FieldTools.tick(dt,now)
  FieldNotes.frame(now)
  if(modal)simulation.reset()
@@ -434,6 +437,7 @@ function loop(now){
   view.t=(view.t+dt*(view.slow?.5:1))%(model.moves[view.id].n/20)
  }
  if(!modal||modal==='viewer')paintField()
+ Ferry.paint(now)
  if(modal==='guild')GuildHall.draw(dt)
  if(ended()&&!modal&&prefs.motion)paintFinale()
  if(demo)paintDemo(now)

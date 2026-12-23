@@ -1,0 +1,263 @@
+'use strict'
+// Direct co-op for static hosting. The browser negotiates a game-only video
+// track and one ordered channel. No page capture, mic, camera or save upload.
+const Ferry=window.Ferry=(()=>{
+ const video=document.createElement('video')
+ video.muted=true;video.playsInline=true;video.autoplay=true
+ const lanURL=document.querySelector('meta[name=farbound-lan]')?.content
+ const still=document.createElement('img')
+ still.alt='隊伍戰場'
+ const view=document.createElement('canvas')
+ view.width=1280;view.height=720
+ let brush=null,session=null,song=null
+ const effects=['coin','win','forge','alert','snap','impact-crystal','impact-edge','impact-string','impact-guard','impact-weight','hurt','dash','guard','stagger','crash','topple','lose','socket']
+ function cue(name){
+  if(!session?.host||!open(session)||modal)return
+  const i=effects.indexOf(name)
+  if(i===-1||now()-(session.effectAt||0)<65)return
+  session.effectAt=now();send(session,['effect',i])
+ }
+ const supported=()=>typeof RTCPeerConnection==='function'&&typeof view.captureStream==='function'
+ const open=s=>s===session&&!!s&&(s.lan?s.joined&&s.pipe.readyState===1:s.pipe?.readyState==='open')
+ const now=()=>performance.now()
+ function close(){
+  const s=session
+  if(!s)return
+  session=null;song=null
+  clearTimeout(s.timeout);clearTimeout(s.lost);clearInterval(s.timer)
+  s.gather?.()
+  s.pipe?.close()
+  s.pc?.close()
+  if(s.lan){
+   still.removeAttribute('src')
+   if(s.picture)URL.revokeObjectURL(s.picture)
+  }
+  for(const t of s.stream?.getTracks()||[])t.stop()
+  video.pause();video.srcObject=null
+  if(brush)brush.clearRect(0,0,view.width,view.height)
+ }
+ function fail(s,msg){
+  if(session!==s)return
+  close()
+  s.hooks.ended(msg)
+ }
+ function send(s,data){
+  if(!open(s)||s.pipe.bufferedAmount>8192)return
+  try{s.pipe.send(JSON.stringify(data))}catch{fail(s,'連線中斷')}
+ }
+ function snapshot(){
+  if(modal||lab||trial||StarStudio.active||document.querySelector('dialog[open]'))return ['pause']
+  if(phase==='lose'||phase==='victory')return [phase]
+  if(Duet.offering())return ['pick',offers,Duet.pick,Duet.agreed]
+  if(showingPanel()||phase==='blessing')return ['pack']
+  return [atHome()?'town':'play']
+ }
+ function pulse(s){
+  if(!open(s))return
+  if(now()-s.heard>16000)return fail(s,'隊友暫時離線')
+  if(s.host){
+   if(now()-s.heard>650)Duet.resetKeys()
+   const scene=snapshot()
+   send(s,['scene',...scene])
+   const music=scene[0]==='pause'?-1:atHome()?4:phase==='victory'?3:phase==='fight'&&leg.danger?(leg.isBoss?2:1):0
+   send(s,['track',terrain.chapter,music])
+  }else send(s,['keys',s.bits])
+ }
+ function receive(s,text){
+  if(!open(s)||typeof text!=='string'||text.length>256)return
+  let data
+  try{data=JSON.parse(text)}catch{return}
+  if(!Array.isArray(data)||data.length>5)return
+  const [kind,a,b,c,d]=data
+  if(s.host){
+   if(kind==='keys'&&Number.isInteger(a)&&a>=0&&a<128){
+    s.heard=now()
+    if(!modal&&Duet.mode==='host'&&Duet.active()&&!document.hidden)Duet.read(a)
+    else Duet.resetKeys()
+   }
+   if(kind==='mark'&&Number.isInteger(a)&&a>=0&&a<4&&!modal&&Duet.mode==='host')Duet.choose(a,true)
+  }else if(kind==='effect'&&Number.isInteger(a)&&effects[a])sound(effects[a])
+  else if(kind==='track'&&Number.isInteger(a)&&a>=0&&a<5&&Number.isInteger(b)&&b>=-1&&b<=4){
+   if(song?.tag!==a+':'+b){
+    const start=['camp','battle','boss','clear','town'][Math.max(0,b)]
+    song={tag:a+':'+b,ch:a,name:b>=0&&b<3&&a?'realm'+a+'_'+start:start,quiet:b===-1}
+    mixSound()
+   }
+  }else if(kind==='scene'){
+   if(!['town','play','victory','lose','pack','pause','pick'].includes(a))return
+   if(a==='pick'&&(!Array.isArray(b)||b.length!==4||b.some(id=>typeof id!=='string'||!Object.hasOwn(db,id))||
+    ![c,d].every(k=>Number.isInteger(k)&&k>=-1&&k<4)))return
+   s.heard=now()
+   if(s.last!==text){s.last=text;s.hooks.scene(a,b,c,d)}
+  }
+ }
+ function bind(s,pipe){
+  if(session!==s||pipe.label!=='FARBOUND-18'||s.pipe){pipe.close();return}
+  s.pipe=pipe
+  pipe.onmessage=e=>receive(s,e.data)
+  pipe.onclose=()=>fail(s,'隊友已離開')
+  pipe.onerror=()=>fail(s,'連線中斷')
+  pipe.onopen=()=>{
+   if(!open(s))return
+   clearTimeout(s.timeout)
+   s.heard=now()
+   s.hooks.ready(s.host,s.role)
+   if(!open(s))return
+   s.timer=setInterval(()=>pulse(s),165)
+   pulse(s)
+  }
+ }
+ function room(host,role,hooks,id,issued){
+  if(!lanURL)return
+  close()
+  const socket=new WebSocket(new URL('/crew',location.href.replace(/^http/,'ws')))
+  const s=session={lan:true,host,role,hooks,pipe:socket,frame:-1000,bits:0,joined:false}
+  socket.onopen=()=>socket.send(JSON.stringify(host?['new',jobs.indexOf(role)]:['join',id]))
+  socket.onclose=()=>fail(s,s.joined?'隊友已離開':'房號無效或已過期')
+  socket.onerror=()=>fail(s,'無法到達區網主機')
+  socket.onmessage=async({data})=>{
+   if(s!==session)return
+   if(!s.joined){
+    if(typeof data!=='string'||data.length>100)return
+    let command,code
+    try{[command,code]=JSON.parse(data)}catch{return}
+    if(command==='room'&&host&&/^\d{6}$/.test(code))return issued(code)
+    if(command!=='ready'||!Number.isInteger(code)||!jobs[code])return
+    s.role=jobs[code];s.joined=true;s.heard=now()
+    if(host)brush??=view.getContext('2d',{alpha:false})
+    hooks.ready(host,s.role)
+    if(!open(s))return
+    s.timer=setInterval(()=>pulse(s),165);pulse(s)
+   }else if(typeof data==='string')receive(s,data)
+   else if(!host&&data instanceof Blob&&data.size<=262144){
+    const image=URL.createObjectURL(new Blob([data],{type:'image/jpeg'}))
+    const old=s.picture
+    s.picture=image
+    still.src=image
+    if(old)URL.revokeObjectURL(old)
+   }
+  }
+ }
+ function make(host,role,hooks,iceServers){
+  if(!supported())throw Error('unsupported')
+  close()
+  view.width=1280;view.height=720
+  const pc=new RTCPeerConnection({iceServers,bundlePolicy:'max-bundle'})
+  const s=session={pc,host,role,hooks,frame:-1000,bits:0}
+  s.timeout=setTimeout(()=>fail(s,'邀請已過期，請重新建立'),180000)
+  pc.onconnectionstatechange=()=>{
+   if(session!==s)return
+   clearTimeout(s.lost)
+   if(pc.connectionState==='failed')fail(s,'無法直連，請檢查兩部裝置的網絡')
+   if(pc.connectionState==='disconnected')s.lost=setTimeout(()=>fail(s,'連線中斷'),6500)
+  }
+  if(host){
+   brush??=view.getContext('2d',{alpha:false})
+   brush.fillStyle='#113b31';brush.fillRect(0,0,view.width,view.height)
+   s.stream=view.captureStream(30)
+   const track=s.stream.getVideoTracks()[0]
+   track.contentHint='motion'
+   pc.addTransceiver(track,{direction:'sendonly',streams:[s.stream],sendEncodings:[{maxBitrate:5000000,maxFramerate:30}]})
+   bind(s,pc.createDataChannel('FARBOUND-18'))
+  }else{
+   pc.ontrack=e=>{
+    if(session!==s||e.track.kind!=='video')return
+    video.srcObject=new MediaStream([e.track])
+    video.play().catch(()=>{})
+   }
+   pc.ondatachannel=e=>bind(s,e.channel)
+  }
+  return s
+ }
+ function gathered(s){
+  return new Promise(resolve=>{
+   let id
+   const done=()=>{
+    clearTimeout(id);s.gather=null;s.pc.onicegatheringstatechange=null;resolve()
+   }
+   s.gather=done
+   if(s.pc.iceGatheringState==='complete')return done()
+   s.pc.onicegatheringstatechange=()=>{if(s.pc.iceGatheringState==='complete')done()}
+   id=setTimeout(done,6500)
+  })
+ }
+ async function encode(s,description){
+  await s.pc.setLocalDescription(description)
+  await gathered(s)
+  if(session!==s)throw Error('closed')
+  const sdp=s.pc.localDescription.sdp
+  if(!/^a=candidate:/m.test(sdp))throw Error('network')
+  const prefix='FB18'+(s.host?'H':'G')+jobs.indexOf(s.role)
+  if(typeof CompressionStream!=='function')return prefix+'-'+btoa(sdp)
+  const encoded=new Blob([sdp]).stream().pipeThrough(new CompressionStream('gzip'))
+  const bytes=new Uint8Array(await new Response(encoded).arrayBuffer())
+  return prefix+'.'+btoa(String.fromCharCode(...bytes))
+ }
+ async function decode(code,host){
+  if(typeof code!=='string'||code.length>65536)throw Error('code')
+  code=code.replace(/\s/g,'')
+  if(!code.startsWith('FB18'+(host?'H':'G'))||!/^[0-4][.-]$/.test(code.slice(5,7)))throw Error('code')
+  const role=jobs[Number(code[5])],raw=atob(code.slice(7))
+  let sdp=raw
+  if(code[6]==='.'){
+   const bytes=Uint8Array.from(raw,c=>c.charCodeAt(0))
+   const r=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')).getReader()
+   const dec=new TextDecoder()
+   sdp=''
+   while(true){
+    const {value,done}=await r.read()
+    if(done)break
+    if(sdp.length+value.length>49152){await r.cancel();throw Error('code')}
+    sdp+=dec.decode(value,{stream:true})
+   }
+  }
+  if(!sdp.startsWith('v=0')||!/^a=candidate:/m.test(sdp)||!/^m=video /m.test(sdp)||
+   !/^m=application /m.test(sdp)||(sdp.match(/^m=/gm)||[]).length!==2||
+   !/^a=sctp-port:/m.test(sdp)||(sdp.match(/^a=candidate:/gm)||[]).length>80)throw Error('code')
+  return {role,description:{type:host?'offer':'answer',sdp}}
+ }
+ async function invite(role,hooks,ice=[]){
+  const s=make(true,role,hooks,ice)
+  return encode(s,await s.pc.createOffer())
+ }
+ async function answer(code,hooks,ice=[]){
+  const s=make(false,null,hooks,ice)
+  const {role,description}=await decode(code,true)
+  if(session!==s)throw Error('closed')
+  s.role=role
+  await s.pc.setRemoteDescription(description)
+  return encode(s,await s.pc.createAnswer())
+ }
+ async function accept(code){
+  const s=session
+  if(!s?.host)throw Error('closed')
+  const {role,description}=await decode(code,false)
+  if(s!==session||role!==s.role)throw Error('code')
+  await s.pc.setRemoteDescription(description)
+  clearTimeout(s.timeout)
+  s.timeout=setTimeout(()=>fail(s,'直連逾時，請確認在同一網絡或設定中繼'),25000)
+ }
+ // Capture inside the render callback, before WebGL retires its drawing
+ // buffer. Pause and menus keep the last public frame and a neutral caption.
+ function paint(t){
+  const s=session
+  if(!s?.host||!open(s)||s.encoding||t-s.frame<(s.lan?48:31)||modal||trial||lab||showingPanel()||StarStudio.active||ended()||document.querySelector('dialog[open]'))return
+  s.frame=t
+  if(s.lan&&view.width!==960){view.width=960;view.height=540}
+  for(const id of ['mountains','field','meters'])brush.drawImage($(id),0,0,view.width,view.height)
+  if(s.lan&&s.pipe.bufferedAmount<65536){
+   s.encoding=true
+   view.toBlob(blob=>{
+    s.encoding=false
+    if(blob&&blob.size<=262144&&open(s)&&s.pipe.bufferedAmount<65536)s.pipe.send(blob)
+   },'image/jpeg',.72)
+  }
+ }
+ function input(bits){
+  const s=session
+  if(!s||s.host||bits===s.bits)return
+  s.bits=bits;send(s,['keys',bits])
+ }
+ function choose(j){if(session&&!session.host)send(session,['mark',j])}
+ return {supported,video,room,lanURL,cue,get music(){return song},get display(){return session?.lan?still:video},invite,answer,accept,close,input,choose,paint,get online(){return open(session)}}
+})()

@@ -43,6 +43,7 @@ const TravelMenu=(()=>{
   if(!fight&&(town?Spring.ready():run.haul?.length))add(town?'fountain':'chest',town?'收藏':'收穫','I',()=>Spring.open(),!town)
   if(!town&&!fight)add('chart','戰報','T',()=>openModal('stats'))
   if(!town)add('house','回城','P',()=>openModal('returnTrip'))
+  if(town||fight||Duet.mode)add('link',Duet.mode?'旅伴':'雙人同行','O',()=>Pairing.open())
   add('gear','設定','H',()=>openModal('guide'))
   if(!fight){
    add('skills','流派','Shift+H',Road.menu,true)

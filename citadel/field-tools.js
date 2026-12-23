@@ -60,7 +60,7 @@ const FieldTools=(()=>{
    const base=JSON.parse(localStorage.getItem(storageKey))
    if(base?.run?.seed!==run.seed||base.wave!==wave||base.home||!['ready','shop'].includes(base.phase))return
    delete base.undo15
-   base.live=pack({version:1,hero,mobs,landings,coins,skills,remaining,spawn,anim,combo,elapsedFight,
+   base.live=pack({version:1,leadWaiting:Duet.leadDown(),hero,mobs,landings,coins,skills,remaining,spawn,anim,combo,elapsedFight,
     hazards,waveSize,stageStats,enemyIndex,bossWave,clearing,leg,elapsed,skillSlot,bolts,droplets,
     gold,inventory,stash,run,materials,nextId,profile,route:journeySave(),loot:Relics.packField()})
    saveOK=!!Checkpoints.write(base)
@@ -90,6 +90,7 @@ const FieldTools=(()=>{
      stash,run,materials,nextId,profile}=v)
    Relics.unpackField(v.loot)
    phase='fight';bagOpen=false;historyStack=[];tasks=[];fx=[];hero.pending=null
+   Duet.restore(v)
    if(!hero.school)Schools.begin()
    else hero.school.kit=Weave.equip()
    const p=destination()

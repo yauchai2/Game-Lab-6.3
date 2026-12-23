@@ -25,8 +25,8 @@ const Seasons=(()=>{
   const el=preview?profile().elements[tier()]:b?profile().elements[n]:['ice','surf','spore','ice','bolt'][chapter]
   const count=b?++m.castCount:0
   const [tone,rim,color]=palette[el]
-  const aim=Math.atan2(hero.y-m.y,hero.x-m.x),alt=count%2===0
-  const origin={x:hero.x,y:hero.y},base={m,ice:el==='ice',el,tone,rim,color,t:0,damage:b?(wave===4?18:wave===12&&chapter===4?49:wave>=12?52+wave:21+wave):8+wave,inner:0}
+  const h=Duet.aim(m),aim=Math.atan2(h.y-m.y,h.x-m.x),alt=count%2===0
+  const origin={x:h.x,y:h.y},base={m,ice:el==='ice',el,tone,rim,color,t:0,damage:b?(wave===4?18:wave===12&&chapter===4?49:wave>=12?52+wave:21+wave):8+wave,inner:0}
   function point(a,l){return {x:origin.x+l*Math.cos(a),y:origin.y+l*Math.sin(a)}}
   function spot(p,r,life,inner=0){
    if(p!==origin&&!walkmap.canWalk(p.x/METRE,p.y/METRE,.05))return

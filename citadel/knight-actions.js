@@ -112,7 +112,7 @@ function advance(dt){
  }
  if(index>=m.n){
   if(m.loop){a.t%=m.n/20;index=0}
-  else if(phase==='lose'){a.index=m.n-1;return}
+  else if(phase==='lose'||Duet.leadDown()){a.index=m.n-1;a.t=(m.n-1)/20;return}
   else if(atCamp()){
    if(a.id==='C02')playMove('A02')
    else playMove('A01')
@@ -224,6 +224,7 @@ function readyMove(){
  return walking.includes(anim.id)||anim.index>=cancellable[anim.id]
 }
 function action(code,aim,queued=false){
+ if(Duet.leadDown())return
  if(phase!=='fight'||modal||!anim||clearing||trial?.finish!=null)return
  leg.follow=false
  const h=hero,a=aim||manualAim(code==='KeyJ'&&keys.KeyJ)
@@ -277,6 +278,7 @@ function action(code,aim,queued=false){
  }
 }
 function moveHero(dt){
+ if(Duet.leadDown())return
  const h=hero,camp=atCamp()
  let {x,y}=axis()
  if(!camp&&h.pending){

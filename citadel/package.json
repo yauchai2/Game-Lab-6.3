@@ -1,7 +1,7 @@
 {
   "name": "wanderers",
   "private": true,
-  "version": "17.0.0-beta.1",
+  "version": "18.0.0-beta.1",
   "engines": {
     "node": ">=20"
   },
@@ -16,10 +16,13 @@
     "test:campaign": "node campaign-loot-check.cjs && node pilot-check.cjs --campaign",
     "test:pilot": "node pilot-check.cjs",
     "test:journey": "node playtest.cjs",
-    "test:opening": "node ten-minute-check.cjs"
+    "test:opening": "node ten-minute-check.cjs",
+    "lan": "node lan.cjs ../dist/beta18 --lan",
+    "test:duo": "node duet-check.cjs && node ferry-check.cjs --lan ../dist/beta18"
   },
   "devDependencies": {
     "playwright": "1.58.2",
-    "sharp": "0.34.5"
+    "sharp": "0.34.5",
+    "ws": "8.23.4"
   }
 }

@@ -221,7 +221,7 @@ const Players3D=(()=>{
  function mount(world){
   const {scene,uniform:u}=world,hero=knight(u)
   scene.add(hero)
-  let reflection
+  let reflection,partner
   function reflect(f,h){
    // One depth prepass makes the entire articulated model translucent as
    // a unit. Back faces, the inside of the hood and covered limbs stay hidden.
@@ -292,6 +292,16 @@ const Players3D=(()=>{
     hero.setPose(h,x,s.height(x,z)+.52*(1-amt),z,state.time,state.motion!==false&&!state.paused)
     const step=state.motion!==false&&typeof SpellStage!=='undefined'&&SpellStage.mirror.look()
     if(step)reflect(step,h)
+   }
+   const p=state.partner
+   const appear=arrive('duet',p?.role,state)
+   if(partner)partner.visible=!!p
+   if(p){
+    if(!partner)scene.add(partner=knight(u))
+    partner.scale.setScalar(heroScale*appear)
+    partner.setPose(p,p.x,s.height(p.x,p.z)+.52*(1-appear),p.z,state.time,state.motion!==false&&!state.paused)
+    partner.material.uniforms.uThread.value.set(.25,1.39,1.51)
+    world.shadowFoot(p.x,p.z,.76,.51,.98*appear)
    }
    for(let k of pool)k.count=0
    function add(which,m,height=0){

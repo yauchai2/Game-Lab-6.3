@@ -175,6 +175,7 @@ class HillWorld{
   }
  }
  frameAt(state,dt){
+  window.Duet?.frame(state)
   const {camera:cam,uniform:u,sn,cs,data:s}=this
   const {x,z,mode,time,zoom=1,paused=false,motion=true}=state
   this.state=state

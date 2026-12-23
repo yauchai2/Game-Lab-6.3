@@ -7,7 +7,7 @@ function lean(a){
 }
 function enemyModel(m,death=0){
  const k=actorId(m),wind=m.wind||m.draw||m.charge||(ScoutArt.charging(m)&&m.carrier)
- const d=wind?.aim||{x:hero.x-m.x,y:hero.y-m.y}
+ const target=Duet.aim(m),d=wind?.aim||{x:target.x-m.x,y:target.y-m.y}
  const v=toMetres(m),t=m.stun>0?.08:0
  SpellStage.elements.slide(m,v)
  const modifiers=[
@@ -281,7 +281,7 @@ function paintField(){
  camera()
  ctx.clearRect(0,0,1200,676)
  if(modal==='viewer'){paintViewer();return}
- if(atHome()){Town.paint();openLandscape();return}
+ if(atHome()){Town.paint();Duet.hud();openLandscape();return}
  const signals=combatSignals(),state=makeFrame(signals)
  Practice.models(island);Wilds.models();Hollows.model();Crossroads.markers()
  world3D.frameAt(state,frameStep)
@@ -293,7 +293,7 @@ function paintField(){
  ItemStage.render(world3D)
  SpellStage.render(world3D)
  syncSites()
- Wilds.draw();Schools.draw();Crossroads.draw();Hollows.draw();Practice.draw();TrailSigns.paint()
+ Wilds.draw();Schools.draw();Crossroads.draw();Hollows.draw();Practice.draw();TrailSigns.paint();Duet.hud()
  if(ended())return
  if(atCamp()&&lab)paintDeparture()
  if(!lab&&!trial)window.TrailUI?.frame()

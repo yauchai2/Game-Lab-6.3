@@ -4,7 +4,7 @@
 // knight moves. Only an intentional perfect block can send one back.
 let droplets=[]
 function hoverBee(m,dt){
- const h=hero,d=dist(m,h)||1
+ const h=Duet.aim(m),d=dist(m,h)||1
  m.walk=(m.walk+dt*24)%12
  if(m.draw){
   const cue=m.draw
@@ -48,6 +48,7 @@ function tickDrops(dt){
    continue
   }
   if(!p.back&&Techniques.shield(prev,p)){p.finished=true;continue}
+  if(Duet.drop(p,prev)){p.finished=true;continue}
   if(along(dest,prev,p)<(p.back?31:25)){
    if(p.back){
     p.owner.stun=Math.max(p.owner.stun,.8);p.owner.draw=null

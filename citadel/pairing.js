@@ -1,0 +1,365 @@
+'use strict'
+// Second player bindings live apart from the leader's grid and combat keys.
+// Menus never forward keyboard text to the field or a guest.
+const Pairing=(()=>{
+ const page=node('dialog',document.body,null,'pair18')
+ page.id='together';page.setAttribute('aria-label','雙人同行')
+ const local={ArrowLeft:1,ArrowRight:2,ArrowUp:4,ArrowDown:8,Comma:16,Period:32,Slash:64,Numpad1:16,Numpad2:32,Numpad3:64}
+ const remote={...local,KeyA:1,KeyD:2,KeyW:4,KeyS:8,KeyJ:16,Space:32,KeyK:64,KeyE:64}
+ const held=new Set(),pointers=new Map()
+ let guest=false,choice=null,stage=0,stick=0,mouse=0,gamepad=0,wasPad=false
+ const guestMode=()=>guest&&page.open
+ const padList=()=>{
+  try{return Array.from(navigator.getGamepads?.()||[]).filter(p=>p?.connected&&p.mapping==='standard')}
+  catch{return []}
+ }
+ function bits(){
+  const map=guest?remote:local
+  let v=mouse|stick|gamepad
+  for(const code of held)v|=map[code]||0
+  for(const value of pointers.values())v|=value
+  return v
+ }
+ function flush(){
+  if(guest)Ferry.input(bits())
+  else if(Duet.mode==='couch')Duet.read(bits())
+ }
+ function release(){
+  held.clear();pointers.clear();mouse=stick=gamepad=0
+  if(guest)Ferry.input(0)
+  Duet.resetKeys()
+ }
+ function pad(dt){
+  if(!guest&&(!Duet.active()||Duet.mode!=='couch'||modal)){
+   if(wasPad){gamepad=0;wasPad=false;flush()}
+   return false
+  }
+  const list=padList(),p=list[1]||list[0]
+  if(!p){
+   if(wasPad){wasPad=false;gamepad=0;flush()}
+   return false
+  }
+  const on=i=>p.buttons[i]?.pressed
+  const [x=0,y=0]=p.axes
+  const v=(x<-.34||on(14)?1:0)|(x>.34||on(15)?2:0)|(y<-.34||on(12)?4:0)|(y>.34||on(13)?8:0)|
+   (on(2)?16:0)|(on(0)?32:0)|(on(3)||on(7)?64:0)
+  if(v!==gamepad){gamepad=v;flush()}
+  wasPad=true
+  if(!guest&&list.length===1){
+   padMove=padAim=null;padKeys={};gamepadSeen=false;heldPad=[]
+  }
+  return guest||list.length===1
+ }
+ function key(e,pressed){
+  if(!initialized||e.isComposing)return false
+  const k=e.code
+  if(guest){
+   if(remote[k]){
+    e.preventDefault()
+    if(pressed)held.add(k);else held.delete(k)
+    flush()
+   }
+   if(pressed&&!e.repeat&&/^Digit[1-4]$/.test(k))Ferry.choose(+k[5]-1)
+   return true
+  }
+  if(page.open)return true
+  if(held.has(k)&&!pressed){held.delete(k);flush();return true}
+  if(modal||trial||lab||drag||e.metaKey||e.altKey||e.ctrlKey)return false
+  if(pressed&&k==='KeyO'&&Duet.canInvite()){
+   e.preventDefault();if(!e.repeat)open()
+   return true
+  }
+  if(Duet.mode!=='couch'||!Duet.active()||!local[k]||showingPanel()&&!Duet.offering())return false
+  e.preventDefault()
+  if(pressed)held.add(k);else held.delete(k)
+  flush();return true
+ }
+ function clear(){
+  stage++;release()
+  page.classList.remove('watching')
+  page.replaceChildren()
+  guest=false
+ }
+ function close(){
+  if(guest||Duet.mode!=='host')Ferry.close()
+  clear();page.close()
+  if(modal==='pair')modal=''
+  freeHand();simulation.reset();last=performance.now()
+  document.activeElement?.blur()
+  renderUI();paintField();mixSound()
+ }
+ page.oncancel=e=>{e.preventDefault();close()}
+ page.oncontextmenu=e=>{if(!e.target.closest('textarea,input'))e.preventDefault()}
+ function head(title,fn=close){
+  clear()
+  const h=node('header',page)
+  node('h2',h,title)
+  closeIcon(h,fn)
+ }
+ function info(text,cls=''){
+  return node('p',page,text,cls)
+ }
+ function btn(parent,id,text,action,cls=''){
+  const b=button(parent,text,action,cls)
+  b.dataset.pair=id
+  return b
+ }
+ function open(){
+  if(modal||page.open||!Duet.canInvite()||document.querySelector('dialog[open]'))return
+  FieldTools.save()
+  modal='pair';freeHand();simulation.reset()
+  choice=Duet.mode?Duet.role:job==='ranger'?'mage':'ranger'
+  sheet();page.showModal()
+  page.querySelector('.green')?.focus()
+ }
+ function retry(msg){
+  if(Duet.mode==='host')Duet.stop()
+  mixSound()
+  if(!page.open){
+   if(modal||!Duet.canInvite()){say(msg);return}
+   modal='pair';freeHand()
+  }
+  head('同行結束')
+  info(msg)
+  info('可用原有進度繼續，或重新邀請隊友。','pairQuiet')
+  const ft=node('footer',page)
+  btn(ft,'retry','重新連線',sheet)
+  btn(ft,'continue','繼續',close,'green')
+  if(!page.open)page.showModal()
+ }
+ function guide(host){
+  const g=node('details',page)
+  node('summary',g,'操作與分工')
+  const lines=host?
+   ['1P　WASD 移動　J 攻擊　空白鍵翻滾','2P　方向鍵移動　, 攻擊　. 翻滾　/ 招式','手掣　左搖桿移動　X 攻擊　A 翻滾　Y 招式']:
+   ['2P　WASD 移動　J 攻擊　空白鍵翻滾　K 招式','亦可用滑鼠左右鍵攻擊和出招。']
+  for(const t of lines)node('p',g,t)
+  node('p',g,'按住翻滾接跑。接連擊中同一目標可合擊，靠近倒下的隊友就能救援。')
+  node('p',g,'隊長帶路、整理背包與存檔。二號用方向鍵和攻擊鍵推薦戰利品，隊長四選一，兩人同步成長。')
+ }
+ function sheet(){
+  if(!Duet.mode)Ferry.close()
+  const current=Duet.mode
+  head(current?'旅伴':'雙人同行')
+  if(current){
+   const h=node('div',page,null,'paired')
+   for(const [j,r] of [job,Duet.role].entries()){
+    const a=node('span',h)
+    a.append(GuildHall.bust(r,76))
+    node('b',a,(j+1)+'P　'+guild[r].name)
+   }
+   info(current==='host'?'兩部裝置已連線，進度保存在這部主機。':'同屏遊玩中，進度保存在本機。')
+   guide(true)
+   const ft=node('footer',page)
+   btn(ft,'stop','改為單人',()=>{Ferry.close();Duet.stop();close()})
+   btn(ft,'resume','繼續',close,'green')
+   return
+  }
+  const choices=node('nav',page,null,'partyFaces')
+  choices.ariaLabel='二號玩家職業'
+  const preview=info('','pairNote')
+  function select(k){
+   choice=k
+   for(const b of choices.children)b.setAttribute('aria-pressed',String(b.dataset.role===k))
+   const s=Duet.styles[k]
+   preview.textContent='2P　'+s.name+'　·　'+s.note
+  }
+  for(const k of jobs){
+   const b=button(choices,'',()=>{select(k);sound('tap')})
+   b.dataset.role=k;b.ariaLabel=guild[k].name
+   b.append(GuildHall.bust(k,84));node('span',b,guild[k].name)
+  }
+  select(choice)
+  info('方向鍵移動　, 攻擊　. 翻滾　/ 招式','pairKeys')
+  info('可用同一鍵盤、鍵盤加手掣，或兩個手掣。','pairQuiet')
+  guide(true)
+  const ft=node('footer',page)
+  btn(ft,'connect','兩部裝置',connect)
+  btn(ft,'couch','同屏出發',()=>{
+   if(Duet.start('couch',choice)){close();sound('win')}
+  },'green')
+ }
+ function connect(){
+  if(Ferry.lanURL)return network()
+  direct()
+ }
+ function direct(){
+  Ferry.close();head('兩部裝置',sheet)
+  if(!Ferry.supported()){info('這個瀏覽器未能直連，請在桌面瀏覽器開啟。');return}
+  info('兩邊都打開本遊戲。隊長建立邀請，隊友貼上邀請後送回回覆碼。','pairNote')
+  info('只和信任的朋友交換。代碼包含臨時連線資料，可能包括網絡位址。主機只分享遊戲戰場，存檔留在主機。','pairQuiet')
+  const advanced=node('details',page)
+  node('summary',advanced,'跨網絡連線')
+  node('p',advanced,'預設在同一區網直連，不經配對伺服器。不同網絡可填入自備的 STUN 或 TURN。只用於今次連線。')
+  const inputs=[]
+  for(const [name,type] of [['伺服器網址','text'],['用戶名稱','text'],['臨時密碼','password']]){
+   const a=node('input',advanced);a.placeholder=name;a.ariaLabel=name;a.type=type;a.autocomplete='off';a.spellcheck=false;inputs.push(a)
+  }
+  const status=info('','pairStatus')
+  function next(host){
+   const [urls,username,credential]=inputs.map(a=>a.value.trim())
+   if(urls&&!/^(?:stun|turn|turns):[^\s@/]{1,210}$/i.test(urls)){status.textContent='請檢查伺服器網址';return}
+   const ice=urls?[urls.startsWith('stun:')?{urls}:{urls,username,credential}]:[]
+   exchange(host,ice)
+  }
+  const ft=node('footer',page)
+  btn(ft,'join','加入隊友',()=>next(false))
+  btn(ft,'host','邀請 '+guild[choice].name,()=>next(true),'green')
+ }
+ function network(){
+  Ferry.close();head('同一個 Wi-Fi',sheet)
+  info('隊友在另一部裝置開啟同一網址。','pairQuiet')
+  const address=info(Ferry.lanURL,'pairNote')
+  address.style.userSelect='text'
+  const join=node('input',page)
+  join.inputMode='numeric';join.maxLength=6;join.autocomplete='off';join.ariaLabel=join.placeholder='輸入 6 位房號'
+  const status=info('','pairStatus')
+  const ft=node('footer',page)
+  function click(host){
+   const code=join.value.trim()
+   if(!host&&!/^\d{6}$/.test(code)){status.textContent='房號由 6 個數字組成';join.focus();return}
+   ft.hidden=join.hidden=true;status.textContent='正在連線…'
+   Ferry.room(host,choice,{
+    ready(isHost,role){
+     if(isHost){
+      if(!Duet.start('host',role)){Ferry.close();return retry('未能加入隊伍')}
+      close();sound('win')
+     }else watch(role)
+    },scene,ended:retry
+   },code,val=>{
+    status.textContent='房號限時 3 分鐘，只給一位朋友。'
+    const room=node('strong',page,val,'pairRoom')
+    room.ariaLabel='房號'
+   })
+  }
+  btn(ft,'roomJoin','加入房間',()=>click(false))
+  btn(ft,'roomNew','建立房間',()=>click(true),'green')
+  btn(page,'advanced','其他連線方式',()=>{Ferry.close();direct()},'pairAlt')
+ }
+ function exchange(host,ice){
+  Ferry.close();head(host?'邀請隊友':'加入隊友',()=>{Ferry.close();connect()})
+  const id=stage
+  const note=info(host?'把邀請碼私下傳給隊友，再貼上對方的回覆碼。':'貼上隊長的邀請碼，建立回覆碼後傳給隊長。','pairNote')
+  function box(label,read){
+   const a=node('textarea',page,null,'codeBox')
+   a.placeholder=label;a.ariaLabel=label;a.readOnly=read;a.maxLength=65536
+   a.rows=2;a.spellcheck=false;a.autocomplete='off'
+   if(read)a.onclick=()=>a.select()
+   return a
+  }
+  const incoming=box(host?'隊友的回覆碼':'隊長的邀請碼',false)
+  const outgoing=box(host?'正在建立邀請…':'你的回覆碼',true)
+  if(host)page.insertBefore(outgoing,incoming)
+  else outgoing.hidden=true
+  const status=info('','pairStatus');status.role='status'
+  if(!host)guide(false)
+  const ft=node('footer',page)
+  const copy=btn(ft,'copy',host?'複製邀請碼':'複製回覆碼',async()=>{
+   outgoing.select()
+   try{
+    await navigator.clipboard.writeText(outgoing.value)
+    copy.textContent='已複製'
+   }catch{status.textContent='已選取代碼，請手動複製'}
+  })
+  copy.disabled=true;copy.hidden=!host
+  const hooks={
+   ready(isHost,role){
+    if(stage!==id){Ferry.close();return}
+    if(isHost){
+     if(!Duet.start('host',role)){Ferry.close();return retry('請回到城鎮或戰場再邀請')}
+     close();sound('win')
+    }else watch(role)
+   },
+   scene,
+   ended:retry
+  }
+  const send=btn(ft,'send',host?'連線':'建立回覆碼',()=>go(false),'green')
+  send.disabled=true
+  incoming.oninput=()=>{send.disabled=!incoming.value.trim()||host&&!outgoing.value}
+  async function go(first){
+   send.disabled=true
+   status.textContent=first?'正在準備…':'正在連線…'
+   try{
+    if(first||!host){
+     const text=first?await Ferry.invite(choice,hooks,ice):await Ferry.answer(incoming.value,hooks,ice)
+     if(id!==stage)return
+     outgoing.hidden=false;outgoing.value=text;copy.disabled=copy.hidden=false
+     if(!host){
+      send.hidden=incoming.hidden=true;incoming.value=''
+      note.textContent='將回覆碼私下傳給隊長。連上後會自動進場。'
+     }else{incoming.oninput();incoming.focus()}
+     status.textContent='代碼 3 分鐘內有效'
+    }else await Ferry.accept(incoming.value)
+   }catch(e){
+    if(stage!==id)return
+    status.textContent=first||e.message==='network'?'未能取得連線位址，請檢查網絡或改用同屏。':'代碼不符或已過期，請重新貼上。'
+    if(!first)send.disabled=false
+   }
+  }
+  if(host)go(true)
+  else incoming.focus()
+ }
+ let notice,options,guestHUD
+ function scene(name,offers,index,yes){
+  if(!guest)return
+  const pick=name==='pick'
+  const text={pause:'隊長暫停中',pack:'隊長正在整備',victory:'旅途完成',lose:'這趟旅程結束',pick:'選一件推薦給隊長'}
+  notice.textContent=text[name]||''
+  notice.hidden=!text[name];options.hidden=!pick
+  guestHUD.hidden=!!text[name]
+  if(text[name]&&!pick)release()
+  if(!pick){options.replaceChildren();return}
+  for(let i=0;i<4;i++){
+   let b=options.children[i]
+   if(!b)b=button(options,'',()=>Ferry.choose(i))
+   b.textContent=(i===yes?'✓ ':i+1+'  ')+db[offers[i]].name
+   b.setAttribute('aria-pressed',String(index===i))
+  }
+ }
+ function watch(role){
+  clear();guest=true;page.classList.add('watching')
+  const video=Ferry.display
+  page.append(video)
+  video.play?.().catch(()=>{})
+  const back=btn(page,'hangup','離開',close,'guestExit')
+  back.ariaLabel='結束連線'
+  const audio=btn(page,'voice',prefs.audio?'靜音':'開啟音效',()=>{
+   prefs.audio=!prefs.audio
+   if(prefs.audio)initSound()
+   saveSettings();mixSound()
+   audio.textContent=prefs.audio?'靜音':'開啟音效'
+  },'guestExit left')
+  audio.ariaLabel='切換遊戲音效'
+  notice=node('p',page,'2P　'+guild[role].name,'guestNotice')
+  notice.role='status'
+  options=node('nav',page,null,'suggestions');options.hidden=true
+  guestHUD=node('div',page,null,'guestHUD')
+  const joy=node('div',guestHUD,null,'pairStick')
+  let pointer=null
+  function move(e){
+   if(e.pointerId!==pointer)return
+   const box=joy.getBoundingClientRect(),x=(e.clientX-box.x)/box.width-.5,y=(e.clientY-box.y)/box.height-.5
+   stick=(x<-.12?1:x>.12?2:0)|(y<-.12?4:y>.12?8:0)
+   joy.style.setProperty('--dx',bound(x*120,-48,48)+'%');joy.style.setProperty('--dy',bound(y*120,-48,48)+'%')
+   flush()
+  }
+  joy.onpointerdown=e=>{pointer=e.pointerId;joy.setPointerCapture(pointer);move(e)}
+  joy.onpointermove=move
+  joy.onlostpointercapture=e=>{
+   if(e.pointerId!==pointer)return
+   pointer=null;stick=0;joy.removeAttribute('style');flush()
+  }
+  for(const [n,t] of [[64,'招'],[32,'閃'],[16,'擊']]){
+   const b=button(guestHUD,t,null,'guestKey')
+   b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);pointers.set(e.pointerId,n);flush()}
+   b.onlostpointercapture=e=>{pointers.delete(e.pointerId);flush()}
+  }
+  video.onpointerdown=e=>{
+   if(e.pointerType==='touch')return
+   e.preventDefault();video.play?.().catch(()=>{});video.setPointerCapture(e.pointerId);mouse=e.button===2?64:16;flush()
+  }
+  video.onlostpointercapture=()=>{mouse=0;flush()}
+ }
+ window.addEventListener('pagehide',()=>{release();Ferry.close()})
+ return {open,key,pad,release,get guest(){return guestMode()}}
+})()
