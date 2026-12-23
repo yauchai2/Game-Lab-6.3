@@ -1,0 +1,85 @@
+'use strict'
+// Exercise the actual save picker and download in an isolated browser.
+// The fixtures share some achievements and carry different town inventories.
+const assert=require('node:assert/strict')
+const {pathToFileURL}=require('node:url'),path=require('node:path')
+const pw=require('playwright')
+async function main(){
+ const wk=!!process.env.WK
+ const browser=await(wk?pw.webkit.launch():pw.chromium.launch({channel:'chrome'}))
+ try{
+  const p=await browser.newPage({acceptDownloads:true,reducedMotion:'reduce',viewport:wk?{width:320,height:568}:{width:1280,height:720}})
+  p.setDefaultTimeout(25000)
+  const errors=[]
+  p.on('pageerror',e=>errors.push(e.message))
+  const ready=async()=>{
+   if(await p.locator('#venture').count())await p.click('#venture')
+   await p.waitForFunction(()=>typeof initialized!=='undefined'&&initialized&&!!hero&&!document.querySelector('#arrival')&&!modal&&atHome())
+  }
+  const options=async()=>{
+   await p.keyboard.press('h')
+   await p.click('#moreOptions');await p.click('#journeyOptions')
+  }
+  const pick=async data=>{
+   await p.setInputFiles('#saveFile',{name:'voyage.json',mimeType:'application/json',buffer:Buffer.from(data)})
+   await p.waitForSelector('#confirmLoad')
+  }
+  const accept=async()=>{
+   await p.click('#confirmLoad')
+   await p.waitForFunction(()=>!pendingArchive&&!modal&&saveOK&&atHome())
+   assert.deepEqual(errors,[])
+  }
+  const check=()=>p.evaluate(()=>{
+   const {wallet,amber,vault,medals,mastery9,discover15,discovered8,completed,clears,post18,expedition,rounds18,marks18,durations18,visits18,returnBest18,best11}=profile
+   return {wallet,amber,warehouse:vault?.map(q=>q.id),medals,mastery:mastery9?.['knight-0'],recipe:discover15?.[gearPairs[0].key],
+    discoveries:discovered8?.length,completed,clears,post18,expedition,rounds18,marks18,durations18,visits18,returnBest18,best11,ok:!!inspectArchive(makeArchive())}
+  })
+  await p.goto(process.env.URL||pathToFileURL(path.resolve(__dirname,'index.html')).href)
+  await ready()
+  const [basic,other]=await p.evaluate(()=>{
+   const clean=makeArchive(),book=JSON.parse(clean),pair=gearPairs[0].key,gem=Object.keys(cuts)
+   const piece=id=>({id,rank:1,plus:1,mods:['edge'],key:1})
+   Object.assign(profile,{completed:31,clears:36,wallet:120,amber:15,serial:1,vault:[piece('W01')],
+    mastery9:{'knight-0':{zones:40,clears:2,bosses:6}},discover15:{[pair]:{parts:1,used:0,made:1}},
+    discovered8:[gem[0]],post18:[2,8,0,0,1023],visits18:17,rounds18:3,marks18:8,returnBest18:12,
+    durations18:[302,0,428,500],best11:{0:560,1:720},expedition:true,medals:{0:3,2:2}})
+   Object.assign(book.adventure.profile,{completed:31,clears:38,wallet:28,amber:5,serial:1,vault:[piece('W02')],
+    mastery9:{'knight-0':{zones:35,clears:3,bosses:5}},discover15:{[pair]:{parts:2,used:4,made:0,first:{c:1,w:3}}},
+    discovered8:[gem[1]],post18:[4,1,0,0,3],visits18:3,rounds18:1,marks18:10,returnBest18:9,
+    durations18:[0,274,320,600],best11:{0:599,1:610},medals:{0:1,4:4}})
+   saveGame()
+   if(!saveOK||![clean,makeArchive(),JSON.stringify(book)].every(s=>!!inspectArchive(s)))throw Error('Invalid archive fixture')
+   return [clean,JSON.stringify(book)]
+  })
+  const start=await check()
+  await options()
+  await pick(other)
+  assert.match(await p.locator('#saveState').innerText(),/永久收藏.*郵戳/)
+  const [file]=await Promise.all([p.waitForEvent('download'),p.click('#exportCurrent')])
+  const parts=[]
+  for await(const buf of await file.createReadStream())parts.push(buf)
+  const backup=Buffer.concat(parts).toString('utf8')
+  assert.equal(JSON.parse(backup).adventure.profile.wallet,start.wallet)
+  await p.click('#cancelLoad')
+  assert.deepEqual(await check(),start)
+  await pick(other);await accept()
+  const merged=await check()
+  assert.deepEqual(merged,{wallet:28,amber:5,warehouse:['W02'],medals:{0:3,2:2,4:4},mastery:{zones:40,bosses:6,clears:3},
+   recipe:{parts:3,used:4,made:1,first:{c:1,w:3}},discoveries:2,completed:31,clears:38,post18:[6,9,0,0,1023],
+   expedition:true,rounds18:3,marks18:10,returnBest18:12,durations18:[302,274,320,500],visits18:19,best11:{0:560,1:610},ok:true})
+  await options();await pick(other);await accept()
+  assert.deepEqual(await check(),merged,'double import')
+  await p.reload();await ready();assert.deepEqual(await check(),merged,'reopen')
+  await options();await pick(basic);await accept()
+  const older=await check()
+  for(const k of ['post18','visits18','durations18','best11','marks18','rounds18','returnBest18','recipe','mastery','expedition','medals']){
+   assert.deepEqual(older[k],merged[k],'missing field '+k)
+  }
+  await options();await pick(backup);await accept()
+  const back=await check()
+  assert.deepEqual(back,{...merged,wallet:start.wallet,amber:start.amber,warehouse:start.warehouse})
+  assert.deepEqual(errors,[])
+  console.log('PASS',wk?'WebKit':'Chrome','archive download, cancel, merge, repeat, reload, old save and restore')
+ }finally{await browser.close()}
+}
+main().catch(error=>{console.error(error);process.exitCode=1})

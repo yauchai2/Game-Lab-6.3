@@ -157,6 +157,34 @@ async function readArchive(file){
  pendingArchive=data
  renderGuide()
 }
+// An archive restores one economy. Milestones have no spendable balance.
+// Re-importing a backup must never erase a discovery or grant a second clear.
+function mergeMilestones(p,local){
+ for(const k of ['completed','lessonBits','visits18'])if(local[k])p[k]=(p[k]||0)|local[k]
+ for(const k of ['clears','legacyRank','rounds18','marks18','returnBest18'])if(local[k])p[k]=Math.max(p[k]||0,local[k])
+ for(const k of ['expedition','rescue11','legacyAccess','knowsBag','rangBell'])if(local[k]===true)p[k]=true
+ if(local.post18)p.post18=local.post18.map((mask,i)=>mask|(p.post18?.[i]||0))
+ const faster=(a,b)=>a&&b?Math.min(a,b):a||b||0
+ if(local.durations18)p.durations18=local.durations18.map((time,i)=>faster(time,p.durations18?.[i]))
+ for(let c=0;c<5;c++){
+  if(local.medals?.[c])(p.medals??={})[c]=Math.max(local.medals[c],p.medals?.[c]||0)
+  if(local.best11?.[c]>0&&Number.isSafeInteger(local.best11[c])){
+   if(!p.best11||typeof p.best11!=='object')p.best11={}
+   p.best11[c]=faster(local.best11[c],Number.isSafeInteger(p.best11[c])?p.best11[c]:0)
+  }
+ }
+ for(const [k,row] of Object.entries(local.mastery9||{})){
+  const next=(p.mastery9??={})[k]??={}
+  for(const n of ['zones','bosses','clears'])next[n]=Math.max(next[n]||0,row[n])
+ }
+ for(const [k,row] of Object.entries(local.discover15||{})){
+  const next=(p.discover15??={})[k]??={}
+  next.parts=(next.parts||0)|row.parts
+  for(const n of ['made','used'])next[n]=Math.max(next[n]||0,row[n])
+  if(row.first&&!next.first)next.first=row.first
+ }
+ if(local.discovered8)p.discovered8=Array.from(new Set([...(p.discovered8||[]),...local.discovered8])).slice(0,12)
+}
 function acceptArchive(){
  if(!archiveAllowed()||!pendingArchive)return
  const {adventure,best,crowns,paused,city}=pendingArchive
@@ -186,11 +214,8 @@ function acceptArchive(){
   profile.records=profile.records||{}
   for(const key of wings)if(prior.records[key])profile.records[key]=Math.min(prior.records[key],profile.records[key]||Infinity)
  }
- profile.clears=Math.max(prior.clears,profile.clears)
- if(prior.lessonBits)profile.lessonBits=(profile.lessonBits||0)|prior.lessonBits
+ mergeMilestones(profile,prior)
  Relics.merge(profile,prior)
- profile.completed=(profile.completed||0)|(prior.completed||0)
- profile.legacyRank=Math.max(prior.legacyRank||0,profile.legacyRank||0)
  // Keep local layouts only when all their pieces exist in the imported collection.
  for(const [key,list] of Object.entries(prior.packs)){
   const [role,n]=key.split('.')
@@ -255,16 +280,20 @@ function archiveButtons(){
   const all=[s,...pendingArchive.realms],legacy=pendingArchive.upgrade
   const add=legacy?' 舊版副本轉為騎士，魔導書改為守誓典籍。'+(legacy.converted?legacy.converted+' 件不相容物品折回 '+legacy.refund+' 金幣。':''):''
   const summary=node('span',bar)
+  summary.setAttribute('aria-live','polite')
   const describe=a=>{
    const old=pendingArchive.legacy?'舊檔副本　·　':''
    const affected=Object.keys(s.profile.packs).length?'同名旅裝、':''
-   summary.textContent=old+guild[a.job].name+' · '+Atlas.chapters[a.journey.chapter].name+' 第 '+a.wave+' 區，'+spaces+' 格。將取代當前冒險、'+affected+'天賦點和擴充券，保留已解鎖天賦。'+add
+   summary.textContent=old+guild[a.job].name+' · '+Atlas.chapters[a.journey.chapter].name+' 第 '+a.wave+' 區，'+spaces+' 格。將取代冒險、'+affected+'永久收藏和資源。保留已解鎖天賦、章節、郵戳和最佳紀錄。'+add
   }
   describe(s)
   if(all.length>1){
    const sel=node('select',bar);sel.id='legacyTrip';sel.ariaLabel='選擇一趟舊冒險繼續'
    sel.onchange=()=>describe(all[Number(sel.value)])
    all.forEach((a,j)=>node('option',sel,guild[a.job].name+' · '+Atlas.chapters[a.journey.chapter].name+' '+Dungeons.label(a.wave,a)).value=j)
+  }
+  if(profile.clears||profile.vault?.length||profile.wallet||!home||pausedJourney){
+   button(bar,'備份現況',exportArchive,'soft').id='exportCurrent'
   }
   button(bar,'取消',()=>{dismissArchive();renderGuide()},'soft').id='cancelLoad'
   button(bar,'確認載入',acceptArchive,'danger').id='confirmLoad'
