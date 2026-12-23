@@ -100,7 +100,16 @@ const Homecoming=(()=>{
   }
  }
  function back(){
-  const finale=phase==='victory'&&report?.home18===4&&report.first18
+  // Going home to use a first-clear keepsake should lead to the same
+  // destination as continuing straight from the result. Replays keep their
+  // selection and a suspended journey always retains its own route.
+  const first=phase==='victory'&&report?.first18&&report.home18===journey.chapter
+  const next=journey.chapter+1
+  if(first&&next<Atlas.chapters.length&&!(profile.completed&1<<next)){
+   prefs.selectedChapter=next
+   saveSettings()
+  }
+  const finale=first&&report.home18===4
   Town.back(true)
   if(!atHome())return
   if(profile.lastLetter18){

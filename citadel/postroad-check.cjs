@@ -81,7 +81,21 @@ const {pathToFileURL}=require('node:url')
   }
   const tally=[]
   for(let c=0;c<5;c++){
-   await ev('beginChapter('+c+')')
+   if(!c)await ev('beginChapter(0)')
+   else{
+    assert(await ev('atHome()&&journey.chapter==='+c+'&&prefs.selectedChapter==='+c))
+    if(c===1){
+     await open()
+     assert(await ev('atHome()&&journey.chapter===1&&profile.vault.length===1'))
+     await p.keyboard.press('m')
+     assert(await ev('TownGuide.active'))
+     await p.keyboard.press('c')
+     assert(await ev('chart.chapter===1&&!TownGuide.active'))
+     await p.keyboard.press('Escape')
+    }
+    await p.keyboard.press('Enter')
+    assert(await ev('phase==="fight"&&journey.chapter==='+c+'&&wave===1'))
+   }
    for(let w=1;w<=count[c];w++){
     if(w>1)await ev('take()')
     if(c===1&&w===1||c===2&&w===2)await interrupt(c)

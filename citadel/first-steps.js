@@ -95,6 +95,9 @@ const FirstSteps=(()=>{
     if(t>.67)show('spring',controls('I','點噴泉','A'),'強化裝備')
     else show()
     return {point:CityMap.source,origin:p,mode:'spring',waiting:true}
+   }else if(!pausedJourney&&profile.completed&&!(profile.completed&1<<journey.chapter)&&
+     t>=6.5&&t<9.7&&Math.hypot(p.x-CityMap.spawn.x,p.z-CityMap.spawn.z)<1.45){
+    show('bell',controls('Enter','敲鐘','RB'),'前往'+terrain.book.name)
    }else if(!pausedJourney&&gate.mode==='gate'&&profile.pity?.[journey.chapter+'.'+Dungeons.size()]===2){
     show('guarantee',controls('Enter','敲鐘','RB'),'下次通關有收藏')
    }else if(!profile.clears&&gate.mode==='gate'&&!profile.rangBell){
@@ -113,7 +116,7 @@ const FirstSteps=(()=>{
    return gate
   }
   if(pausedJourney){
-   show('return',controls('Enter','續程','RB'),'繼續'+Atlas.chapters[pausedJourney.journey.chapter].name+'第 '+pausedJourney.wave+' 區')
+   show('return',controls('Enter','續程','RB'),'繼續'+Atlas.chapters[pausedJourney.journey.chapter].name+'　'+Dungeons.label(pausedJourney.wave,pausedJourney))
    return null
   }
   if(t<11&&Spring.ready()&&profile.vault?.length&&!profile.vault.some(i=>i.plus)){
@@ -121,8 +124,8 @@ const FirstSteps=(()=>{
    const f=CityMap.source
    return {point:f,origin:p,mode:'spring',waiting:true}
   }
-  if(t<25&&profile.completed===1){
-   show('depart',controls('M','城門','地圖'),'選擇第二章「'+Atlas.chapters[1].name+'」')
+  if(t<17&&profile.completed&&!(profile.completed&1<<journey.chapter)){
+   show('depart',controls('Enter','敲鐘','RB'),'前往'+terrain.book.name)
    return null
   }
   if(profile.clears!==0){show();return null}
