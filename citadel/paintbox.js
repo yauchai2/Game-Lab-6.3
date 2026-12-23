@@ -350,11 +350,18 @@ ${shadowKernel}
  }`
  const waterVS=vs+`
  attribute vec4 ink;
+ #ifdef CHANNEL18
+ uniform float uChannel;
+ #endif
  void main(){
    vec3 p=position;
    float wobble=sin(p.x*2.+uTime*1.74)+cos(p.z*2.1+uTime*1.31)+sin(4.*p.z+uTime*.74+p.x);
    p.y+=wobble*.017*(1.-ink.y);
+   #ifdef CHANNEL18
+   emit(p,normal,ink.rgb+vec3(1.87*(1.-uChannel),0.,0.),ink.a);
+   #else
    emit(p,normal,ink.rgb,ink.a);
+   #endif
  }`
  const waterFS=light+inkPass+`
  uniform vec3 uWaterA,uWaterB;
@@ -455,6 +462,12 @@ ${shadowKernel}
   const hide=/^(tree|arch|ruin|spire|pillar|wall|crystal|landmark)/.test(key)
   return new T.ShaderMaterial({vertexShader:foliage,fragmentShader:leafFS,uniforms:{...u,uKind:{value:kind},uHide:{value:+hide},uUnderfoot:{value:+/^(block|plank|paver|trim|beam|threshold|bridgeEnd)$/.test(key)}},side:T.DoubleSide})
  }
+ function channel(u){
+  const shader=new T.ShaderMaterial({vertexShader:waterVS,fragmentShader:waterFS,
+   defines:{CHANNEL18:1},uniforms:{...u,uChannel:{value:1}},transparent:true,depthWrite:false,side:T.DoubleSide})
+  shader.forceSinglePass=true
+  return shader
+ }
  function terrain(s,u){
   const T=THREE,{N,H,Q}=Atlas,{ground,water,pool,waveY}=s.samples
   const landMat=new T.ShaderMaterial({vertexShader:terrainVS,fragmentShader:turfFS,uniforms:u,side:T.DoubleSide})
@@ -538,5 +551,5 @@ ${shadowKernel}
   }
   return tiles
  }
- return {vs,light,spellLight,shadowKernel,tex,paintNoise,pigment,form,terrain,tones}
+ return {vs,light,spellLight,shadowKernel,tex,paintNoise,pigment,form,terrain,tones,channel}
 })()

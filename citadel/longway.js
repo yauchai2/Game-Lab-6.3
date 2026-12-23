@@ -26,7 +26,7 @@ const Longway=(()=>{
  function inspect(a){
   const nat=v=>Number.isSafeInteger(v)&&v>=0
   const arr=(k,n,max)=>a[k]===undefined||Array.isArray(a[k])&&a[k].length===n&&a[k].every(x=>nat(x)&&x<max)
-  return arr('durations18',4,1e9)&&arr('post18',5,1024)&&
+  return arr('durations18',4,1e9)&&arr('post18',5,1024)&&(!a.post18||a.post18.every((m,i)=>!(m&~Postroad.masks[i])))&&
    ['visits18','rounds18','marks18'].every(k=>a[k]===undefined||nat(a[k]))&&!(a.visits18>31||a.marks18>12)
  }
  function embark(origin,route){

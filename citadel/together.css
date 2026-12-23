@@ -107,4 +107,7 @@ main[data-homecoming] .lastLetter18:is(:hover,:active,:focus-visible){
 .letters18 section p{margin:6px 0;line-height:1.5;font-size:16px}
 .letters18 section small{color:#77532e;line-height:1.5;clear:both}
 .letters18 button{margin-top:12px}
+.letters18 .post18Done,.letters18 .post18Go{display:block;font-size:14px;color:var(--lake);margin:5px 0 0}
+.letters18 .post18Go{border:0;background:none;min-height:40px;padding:0;text-align:left;box-shadow:none}
+.letters18 .post18Go:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:4px}
 main[data-reading] #finish .endText>small.kept18{font-size:16px;letter-spacing:.02em;color:#acf2d8}

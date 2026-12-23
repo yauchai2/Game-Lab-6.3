@@ -23,12 +23,26 @@ const Postroad=(()=>{
  const colours=['#ffe37a','#96f6ff','#acff9f','#ffbe72','#fff4ad']
  const gestures=['靠近引爆花粉','伴船同行','走近點亮菇燈','帶火到另一座爐','翻滾撞鐘']
  const results=['花粉迸發','平安抵達','林道亮了','爐火相傳','鐘聲破陣']
- const point=(a,b,f)=>({x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f})
+ // Steering, water and the rescue radius all sample this same curve.
+ function course(q,f){
+  const [a,b]=q.spots,x=b.x-a.x,y=b.y-a.y
+  const bend=(q.bend||0)*Math.sin(f*PI)/Math.max(1,Math.hypot(x,y))
+  return {x:a.x+x*f-y*bend,y:a.y+y*f+x*bend}
+ }
  const live=()=>!lab&&!trial&&Techniques.enabled()&&!Lodge.isolated()&&wave<=Dungeons.size()
+ const masks=layouts.map(row=>row.reduce((m,[kind],i)=>kind<5?m|(1<<i):m,0))
+ const chapterPost=(c,r,w)=>r.mode===0?w-1:r.mode===1?[0,1,layouts[c].length-2,layouts[c].length-1][w-1]:-1
+ const collected=(c,r,w)=>chapterPost(c,r,w)>=0&&!!((profile.post18?.[c]||0)&(1<<chapterPost(c,r,w)))
+ const delivered=c=>masks[c]===(profile.post18?.[c]||0)
+ const uniform=()=>masks.every((m,c)=>delivered(c))
+ function record(c){
+  const sites=layouts[c].map((v,i)=>i).filter(i=>masks[c]&(1<<i))
+  const missing=sites.filter(i=>!(profile.post18?.[c]&(1<<i)))
+  return {total:sites.length,count:sites.length-missing.length,missing}
+ }
  function plan(c,r,w){
   if(!w||w>r.size)return null
-  if(r.mode===0)return layouts[c][w-1]
-  if(r.mode===1)return layouts[c][[0,1,layouts[c].length-2,layouts[c].length-1][w-1]]
+  if(r.mode===0||r.mode===1)return layouts[c][chapterPost(c,r,w)]
   return [c,w<=2?0:w<=6?1:2,+!r.bosses.includes(w),objects[c]+'之路']
  }
  function prepare(){
@@ -62,7 +76,16 @@ const Postroad=(()=>{
   q.spots=best
   q.laid=true
   if(!best.length)return
-  if(q.kind===1)q.boat=loc(best[0])
+  if(q.kind===1){
+   q.boat=loc(best[0])
+   for(const bend of [38,-38,19,-19,0]){
+    q.bend=bend
+    if([.17,.33,.5,.67,.83].every(f=>{
+     const p=course(q,f)
+     return walkmap.canWalk(p.x/METRE,p.y/METRE,.75)&&!Dungeons.out(p.x,p.y)
+    }))break
+   }
+  }
   if(q.kind===3){best[0].on=true;q.coal=0}
   stageStats.site18={name:q.name,kind:q.kind,done:false,helpers:0}
  }
@@ -128,7 +151,7 @@ const Postroad=(()=>{
    for(const b of a)stageStats.site18.helpers|=b===hero?1:2
    const old=q.lit
    q.lit=Math.min(1,old+dt*(a.length===2?1.45:1)/(2.25+q.level*.76))
-   q.boat=point(pts[0],pts[1],q.lit)
+   q.boat=course(q,q.lit)
    if(Math.floor(q.lit*3)>Math.floor(old*3))pulse(q,q.boat,154,.43)
    if(q.lit>=1)deliver(q,q.boat)
   }else if(q.kind===2){
@@ -291,7 +314,7 @@ const Postroad=(()=>{
      q.spots.some(p=>!point(p)||p.at!=null&&!finite(p.at,q.age)))return false
   if(!q.spots.length)return !site&&!q.done&&!q.boat
   if(!q.laid||!site||site.kind!==q.kind||q.done!==site.done||q.done&&!finite(q.finish,q.age))return false
-  if(q.kind===1&&(!point(q.boat)||q.spots.length!==2)||q.kind===3&&q.spots.length<2)return false
+  if(q.kind===1&&(!point(q.boat)||q.spots.length!==2||dist(q.spots[0],q.spots[1])<METRE||![undefined,0,19,-19,38,-38].includes(q.bend)||dist(q.boat,course(q,q.lit))>.1)||q.kind===3&&q.spots.length<2)return false
   return v.mobs.every(m=>{
    const e=m.post18
    return !e||m.uid===q.given&&Number.isFinite(e.cast)&&Number.isFinite(e.next)&&
@@ -304,9 +327,10 @@ const Postroad=(()=>{
   if(q.done){
    run.postCount18=(run.postCount18||0)+1
    profile.visits18=(profile.visits18||0)|1<<q.kind
-   if(journey.route.mode===0){
+   const i=chapterPost(q.c,journey.route,wave)
+   if(i>=0){
     profile.post18??=[0,0,0,0,0]
-    profile.post18[q.c]|=1<<(wave-1)
+    profile.post18[q.c]|=1<<i
    }
   }
   if(won&&journey.route.mode===0){
@@ -314,5 +338,5 @@ const Postroad=(()=>{
    report.first18=!(profile.completed&1<<q.c)
   }
  }
- return {stops,layouts,objects,gestures,plan,prepare,step,suggest,draw,strike,settle,checkpoint}
+ return {stops,layouts,objects,gestures,masks,uniform,record,collected,course,plan,prepare,step,suggest,draw,strike,settle,checkpoint}
 })()

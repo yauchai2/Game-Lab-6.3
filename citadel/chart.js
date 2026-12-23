@@ -54,6 +54,20 @@ function commissionText(n){
 const chapterNames=['第一章','第二章','第三章','第四章','第五章']
 const waymarks={chest:'藏寶箱',ward:'守護石碑',trial:'歷練燈塔',spring:'清泉'}
 const waypointText={chest:'消耗一把寶箱銅匙，獲得金幣與虹晶簇',ward:'獲得 23 秒護盾',trial:'過關天賦點 +2',spring:'回復生命，滿血可領金幣'}
+// From a letter, preview the missing stop without boarding or altering the
+// current loadout. If a four-stop route visits the same site, prefer it.
+function postPreview18(n,section){
+ if(!atHome()||pausedJourney||!(profile.completed&1<<n))return
+ const j=[0,1,Dungeons.sizes[n]-2,Dungeons.sizes[n]-1].indexOf(section)
+ const short=n>0&&j!==-1
+ openModal('atlas')
+ chartStart(n)
+ chart.section=(short?j:section)+1
+ chart.selection={...chartRoute(n),mode:short?1:0}
+ chart.expanded=false
+ renderChart()
+ sound('leaf')
+}
 function chartStart(n=journey.chapter){
  chart={chapter:n,section:n===journey.chapter?stageNumber():0,side:n===journey.chapter?currentDetour()?.i:null}
 }
@@ -132,9 +146,11 @@ function chartMap(){
  const extra=active&&!currentDetour()&&phase==='fight'&&chart.section===stageNumber()&&!leg.active&&leg.guide?'　約 '+leg.guide.meters+' m':''
  const r=chartRoute(n),event=v.i&&Postroad.plan(n,r,v.i)
  if(event){
-  const done=r.mode===0&&profile.post18?.[n]&(1<<(v.i-1))
+  const done=Postroad.collected(n,r,v.i)
   const action=event[0]<5?Postroad.gestures[event[0]]:''
-  node('small',focus,(done?'✓ ':'')+(v.boss?site:event[3])+(action?' · '+action:'')+extra)
+  const voyage=atHome()?chart.sail18:Longway.active()
+  const target=voyage&&v.i===12?'逆風郵鯨 · 翻滾回信':(v.boss?site:event[3])+(action?' · '+action:'')
+  node('small',focus,(done?'✓ ':'')+target+extra)
  }else node('small',focus,(!v.i&&n===chart.chapter?commissionText(n):site+'　·　海拔 '+v.h.toFixed(1)+' m')+extra)
  name.style.color=v.boss?'#ad4224':'#126956'
 }

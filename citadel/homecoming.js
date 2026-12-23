@@ -18,6 +18,10 @@ const Homecoming=(()=>{
   const n=Postroad.stops.filter((s,i)=>profile.completed&1<<i).length
   const book=node('details',page,null,'letters18')
   node('summary',book,'家書　'+n+' / 5')
+  if(profile.completed&16){
+   const count=Postroad.layouts.reduce((a,_,i)=>a+Postroad.record(i).count,0)
+   textLine(book,Postroad.uniform()?'31 枚郵戳集齊了。小傢伙戴上了郵差帽。':'郵戳 '+count+' / 31　集齊後，給小傢伙一頂郵差帽。')
+  }
   Postroad.stops.forEach(([title],i)=>{
    if(!(profile.completed&1<<i))return
    const key='H0'+(i+1),entry=node('section',book)
@@ -25,6 +29,14 @@ const Homecoming=(()=>{
    node('b',entry,title)
    textLine(entry,photos[i])
    node('small',entry,db[key].name+'　·　'+db[key].effect)
+   const {count,total,missing}=Postroad.record(i)
+   const line='郵戳 '+count+' / '+total
+   if(!missing.length||pausedJourney)node('span',entry,line+(missing.length?'':'　✓'),'post18Done')
+   else{
+    const step=missing[0],where=Postroad.layouts[i][step][3]
+    const b=button(entry,line+'　·　'+where+'　›',()=>{dialog.close();dialog.remove();postPreview18(i,step)},'post18Go')
+    b.ariaLabel='在地圖查看'+Atlas.chapters[i].name+'尚未取得的郵戳，'+where
+   }
   })
   if(profile.completed&16){
    const best=(profile.durations18||[]).map(Longway.stamp)

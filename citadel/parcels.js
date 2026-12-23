@@ -35,6 +35,17 @@ const Parcels=(()=>{
   b.tube([[-.105,.344,.485],[0,.311,.489],[.08,.337,.487]],[.016,.016,.013],ink,7)
   if(map)envelope(b,-.227,.249,.63,.64,true)
  }
+ function postie(b){
+  friend(b,false)
+  b.scope(Sculpt.transform(-.211,.702,.15,-.19,-.08,.265,.61),()=>{
+   b.rod([0,0,0],[0,.115,0],.349,ink,17,.424)
+   b.orb(0,.167,0,.449,.185,.391,'df3636',18,9)
+   b.orb(0,.052,.291,.407,.05,.347,ink,14,6)
+   b.ring(0,.146,0,.417,.039,brass)
+   b.box(0,.177,.38,.218,.138,.041,cream,.021)
+   b.orb(0,.167,.411,.035,.035,.023,'d62c1d')
+  })
+ }
  function flower(b){
   for(let n=0;n<7;n++)b.leaf(0,.02,0,n*2*PI/7,.81,.274,.08,.194,n%2?'55c149':'aad83f',.18)
   b.rod([0,.05,0],[0,.727,0],.089,'409b41',10,.052)
@@ -45,7 +56,6 @@ const Parcels=(()=>{
   })
  }
  function boat(b){
-  b.orb(0,.102,0,1.069,.095,.655,'74e7ec',19,7)
   b.orb(0,.244,0,.878,.24,.459,'af5e36',20,9,0,0,.82)
   b.orb(0,.37,0,.832,.094,.472,'ffe4a5',18,6)
   b.orb(0,.402,0,.69,.085,.353,'80401f')
@@ -146,9 +156,48 @@ const Parcels=(()=>{
   function slime(t,x,z,map,size=1,f=1){
    const j=Math.max(0,sin(t*3.42)),h=j*j
    const k=1+.071*(1-h)
-   draw('guide'+map,b=>friend(b,map),x,z,.04+.26*h,k*size*f,-.39+.27*sin(t*1.34),.074*cos(t*3.42),1+.14*h-.1*(1-h),.57)
+   const cap=!map&&Postroad.uniform()
+   draw(cap?'postie':'guide'+map,cap?postie:b=>friend(b,map),x,z,.04+.26*h,k*size*f,-.39+.27*sin(t*1.34),.074*cos(t*3.42),1+.14*h-.1*(1-h),.57)
+  }
+  // Reuse one curved, terrain-conforming mesh on this island. Painting it
+  // with the river shader keeps the ground warnings visible through water.
+  let lastCrossing,inlet
+  function channel(q,amount){
+   if(lastCrossing!==q){
+    lastCrossing=q
+    const [a,b]=q.spots,length=dist(a,b)/METRE
+    const cols=Math.ceil((length+4)/.21),rows=20
+    const positions=[],pens=[],indices=[],normal=[]
+    const dx=(b.x-a.x)/METRE/length,dz=(b.y-a.y)/METRE/length
+    for(let i=0;i<=cols;i++){
+     const at=(length+4)*i/cols-2,f=bound(at/length,0,1)
+     const centre=Postroad.course(q,f),offset=at-f*length
+     for(let j=0;j<=rows;j++){
+      const v=(j/rows-.5)*4
+      const x=centre.x/METRE+offset*dx-v*dz,z=centre.y/METRE+offset*dz+v*dx
+      const bank=1.23+.118*cos(f*6+.7)+.083*sin(f*13+v*.8)+.102*sin(j*.6+i*.343)
+      positions.push(x,w.data.height(x,z)+.036,z)
+      pens.push(Math.hypot(offset,v)-bank,1,0,0);normal.push(0,1,0)
+      if(j<rows&&i<cols){
+       const k=i*(rows+1)+j,n=k+rows+1
+       indices.push(k,k+1,n,n,k+1,n+1)
+      }
+     }
+    }
+    const geometry=new THREE.BufferGeometry()
+    for(const [name,data,dim] of [['position',positions,3],['normal',normal,3],['ink',pens,4]])
+     geometry.setAttribute(name,new THREE.Float32BufferAttribute(data,dim))
+    geometry.setIndex(indices)
+    if(inlet){inlet.geometry.dispose();inlet.geometry=geometry}
+    else{
+     inlet=new THREE.Mesh(geometry,Paintbox.channel(w.uniform))
+     inlet.renderOrder=2;w.scene.add(inlet)
+    }
+   }
+   inlet.visible=true;inlet.material.uniforms.uChannel.value=amount
   }
   function place(state){
+   if(inlet)inlet.visible=false
    for(const m of pools.values())m.count=0
    if(!state.hero||modal==='viewer'||trial||lab||typeof Postroad==='undefined')return
    const motion=state.motion!==false,t=motion?state.time:0
@@ -203,24 +252,18 @@ const Parcels=(()=>{
    const scale=appear*(q.done?motion?Math.max(0,1-(q.age-q.finish)*1.55):0:1)
    const build=builders[q.kind]
    if(build&&scale){
+    let heading=0
     if(q.boat){
-     // A narrow stream following real height along the crossing. Each
-     // segment stretches up to the next one even on an inclined bank.
-     const [a,b]=q.spots,dx=(b.x-a.x)/METRE,dz=(b.y-a.y)/METRE,len=Math.hypot(dx,dz)
-     const n=Math.min(32,Math.ceil(len/.49)),dir=Math.atan2(-dz,dx)
-     for(let j=0;j<=n;j++){
-      const f=j/n,x=a.x/METRE+dx*f,z=a.y/METRE+dz*f
-      draw('wake',wake,x,z,.039,scale*(.832+.15*sin(f*5.7+.6)+.035*cos(t*3+j)),dir)
-      if(j%3===0)draw('foam',foam,x+.583*dz/len,z-.583*dx/len,.107,.835*scale,dir)
-      if(j%4===0)draw('foam',foam,x-.671*dz/len,z+.671*dx/len,.118,.56*scale,dir)
-     }
+     channel(q,scale)
+     const [a,b]=[Postroad.course(q,q.lit-.03),Postroad.course(q,q.lit+.03)]
+     heading=Math.atan2(a.y-b.y,b.x-a.x)
     }
     const pts=q.boat?[q.boat]:q.spots
     for(const p of pts){
      const x=p.x/METRE,z=p.y/METRE
      const drift=q.kind===1
      const tilt=drift?.086*sin(t*4.64):p.on&&q.kind===4?.128*sin(t*8):0
-     draw('mark'+q.kind,build,x,z,drift?.15+.074*sin(t*3.3):.021,scale,drift?-.25:.08,tilt,1,.62)
+     draw('mark'+q.kind,build,x,z,drift?.15+.074*sin(t*3.3):.021,scale,drift?heading:.08,tilt,1,.62)
      if(p.on){
       const warm=q.kind===3,level=warm?1.123:q.kind===2?.766:1.452
       if(warm)draw('coal',coal,x,z,1.009+.037*sin(t*4),1.19*scale,t)
@@ -246,8 +289,6 @@ const Parcels=(()=>{
     draw('warden'+q.c,n=>keeper(n,q.c),x,z,h,size*(m.post18.cast>0?1.22:1),.166*sin(t*3))
    }
   }
-  function wake(b){b.orb(0,0,0,.72,.046,1.238,'56d9d8',12,4)}
-  function foam(b){b.orb(0,0,0,.357,.021,.051,'fcfff6',9,4)}
   function coal(b){
    b.orb(0,.11,0,.296,.278,.296,'ff4e12')
    b.orb(.08,.302,0,.187,.264,.15,'ff9f1c')
