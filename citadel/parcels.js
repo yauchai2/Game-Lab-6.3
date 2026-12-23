@@ -153,11 +153,11 @@ const Parcels=(()=>{
    m.setMatrixAt(m.count++,a);m.instanceMatrix.needsUpdate=true
    if(foot)w.shadowFoot(x,z,foot*scale,.72*foot*scale,.86)
   }
-  function slime(t,x,z,map,size=1,f=1){
+  function slime(t,x,z,map,size=1,f=1,greeting=0){
    const j=Math.max(0,sin(t*3.42)),h=j*j
    const k=1+.071*(1-h)
    const cap=!map&&Postroad.uniform()
-   draw(cap?'postie':'guide'+map,cap?postie:b=>friend(b,map),x,z,.04+.26*h,k*size*f,-.39+.27*sin(t*1.34),.074*cos(t*3.42),1+.14*h-.1*(1-h),.57)
+   draw(cap?'postie':'guide'+map,cap?postie:b=>friend(b,map),x,z,.04+.26*h+greeting,k*size*f,-.39+.27*sin(t*1.34),.074*cos(t*3.42)+greeting*.4,1+.14*h-.1*(1-h)+greeting*.25,.57)
   }
   // Reuse one curved, terrain-conforming mesh on this island. Painting it
   // with the river shader keeps the ground warnings visible through water.
@@ -229,8 +229,9 @@ const Parcels=(()=>{
    if(state.city){
     const back=!!(profile.completed&16)
     // A discrete town cameo. This character never follows the player.
-    slime(t,back?99.3:104.235,back?90.12:88.73,!back,1.07)
-    if(back)draw('letter',envelopeAt,99.869,90.275,.109,.57,-.39)
+    const {x,z}=Homecoming.courier
+    slime(t,x,z,!back,1.07,1,Homecoming.greeting())
+    if(back)draw('letter',envelopeAt,x-.47,z+.38,.109,.62,-.39)
     return
    }
    if(ended())return

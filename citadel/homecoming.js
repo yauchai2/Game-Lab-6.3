@@ -13,6 +13,54 @@ const Homecoming=(()=>{
  const lines=['信上沒有地址。','只有一個小小的紅叉。','是我們的家。','歡迎回來。']
  const cuts=[0,2.45,4.96,7.39,10.4]
  const smooth=x=>{x=bound(x,0,1);return x*x*(3-2*x)}
+ // Keep one stationary landmark next to the gate. Use the same point for
+ // the model, touch target and action key. The fountain stays unobstructed.
+ const courier={x:104.235,z:88.73}
+ let greeted=-Infinity,watching=false
+ function available(){
+  return atHome()&&atCamp()&&!modal&&!drag&&!showingPanel()&&!lab&&!trial
+ }
+ function visit(){
+  if(!available())return
+  Town.halt()
+  greeted=elapsed;watching=false
+  if(!profile.completed){
+   sound('letter180')
+   say('地圖上的紅叉，指向城門外的花溪。')
+   return
+  }
+  sound('leaf')
+  Lodge.open()
+  const letter=document.querySelector('dialog.inn8 .letters18')
+  if(!letter)return
+  letter.open=true
+  const entry=letter.querySelector('summary')
+  entry.focus({preventScroll:true})
+  letter.parentElement.scrollTop=0
+ }
+ function near(){
+  return available()&&Math.hypot(Town.where.x-courier.x,Town.where.z-courier.z)<1.19
+ }
+ function hit(p,hover=false){
+  if(hover)watching=false
+  if(!p||!available())return
+  const a=world3D.project(courier.x,courier.z,.59)
+  const dx=(a.x-p.x)/world3D.units,dy=(a.y-p.y)/world3D.units
+  if(dx*dx+dy*dy>=(touchMode()?.75:.66)**2)return
+  if(hover)watching=true
+  const mail=profile.completed
+  return {title:Postroad.uniform()?'小郵差':'地圖史萊姆',label:mail?'讀家書':'看看地圖',run:visit}
+ }
+ function tap(pos){
+  const command=hit(pos.screen)
+  if(command)visit()
+  else Town.tap(pos)
+ }
+ function greeting(){
+  if(!prefs.motion)return 0
+  const t=(elapsed-greeted)/.58
+  return t>=0&&t<1?Math.sin(t*Math.PI)*.76:watching?.15:0
+ }
  function journal(page,dialog){
   if(!profile.completed)return
   const n=Postroad.stops.filter((s,i)=>profile.completed&1<<i).length
@@ -141,5 +189,5 @@ const Homecoming=(()=>{
   label(ctx,lines[moment],0,(short?233:269)+(1-fade)*4,short?16:28,'#fff9df','#123129c0',short?2:4,width)
   ctx.restore()
  }
- return {journal,back,tick,finish,key,get active(){return !!skip}}
+ return {journal,back,tick,finish,key,courier,visit,near,hit,tap,greeting,get active(){return !!skip}}
 })()

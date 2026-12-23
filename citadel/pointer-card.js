@@ -27,7 +27,7 @@
  function info(b,e){
   if(b===field){
    if(!modal&&atCamp()&&atHome()&&!showingPanel()){
-    const hit=townHover.has(e)?townHover.get(e):Town.hit(point(e,'field'),false,true)
+    const hit=townHover.has(e)?townHover.get(e):Homecoming.hit(point(e,'field'))||Town.hit(point(e,'field'),false,true)
     if(hit)return {...hit,foot:prefs.minimal?'':'左鍵'+hit.label+' · 右鍵查看'}
    }
    return null

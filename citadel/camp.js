@@ -31,7 +31,7 @@ function campIdle(moving,dt){
 }
 function visitSite(j){
  if(!atCamp()||modal)return
- if(atHome()){Town.visit();return}
+ if(atHome()){if(Homecoming.near())Homecoming.visit();else Town.visit();return}
  if(j===0){sound('path');visitSky()}
  else if(j===1)start()
  else if(j===2)showBag(true)

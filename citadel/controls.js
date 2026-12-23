@@ -209,7 +209,7 @@ function landscapeUp(e){
   }
   const pos=picker(point(e,'field'))
   if(atCamp()){
-   if(atHome()){Town.tap(pos);return}
+   if(atHome()){Homecoming.tap(pos);return}
    if(TrailUI.walkTap(pos.screen))return
    if(!brushScene(pos,true)){constrain(pos);goal=pos;rustle(pos.x,pos.y);sound('leaf',pos.x)}
   }else if(phase==='fight'){
@@ -248,7 +248,7 @@ field.onpointerdown=e=>{
  const pos=picker(point(e,'field'))
  if(prep()){
   if(atCamp()){
-   if(atHome()){if(e.button===0)Town.tap(pos);return}
+   if(atHome()){if(e.button===0)Homecoming.tap(pos);return}
    if(e.button===0&&!TrailUI.walkTap(pos.screen)&&!brushScene(pos,true)){constrain(pos);goal=pos;rustle(pos.x,pos.y);sound('leaf',pos.x)}
   }else clearSelection()
   return
@@ -277,7 +277,8 @@ field.onpointermove=e=>{
  if(!initialized||modal)return
  if(e.pointerType==='touch'){landscapeDrag(e);return}
  if(atHome()&&atCamp()){
-  const pt=point(e,'field'),hit=Town.hit(pt,true,true)
+  const pt=point(e,'field'),hit=Homecoming.hit(pt,true)||Town.hit(pt,true,true)
+  if(hit?.run===Homecoming.visit)Town.unhover()
   Waywind.hover(pt)
   field.style.cursor=hit?'pointer':''
   townHover.set(e,hit)
@@ -295,7 +296,7 @@ field.onpointermove=e=>{
  field.style.cursor=TrailSigns.hover(pt)||Waywind.hover(pt)?'pointer':''
  combatMouse(e.ctrlKey&&e.buttons===1?2:e.buttons,field.hasPointerCapture(e.pointerId))
 }
-field.onpointerleave=e=>{Town.unhover();Waywind.hover(null);TrailSigns.hover(null);field.style.cursor='';if(e.pointerType!=='touch'&&!e.buttons)cursor=null}
+field.onpointerleave=e=>{Homecoming.hit(null,true);Town.unhover();Waywind.hover(null);TrailSigns.hover(null);field.style.cursor='';if(e.pointerType!=='touch'&&!e.buttons)cursor=null}
 field.onpointerup=field.onpointercancel=field.onlostpointercapture=e=>{
  if(e.pointerType==='touch')landscapeUp(e)
  releaseThumb(e)
