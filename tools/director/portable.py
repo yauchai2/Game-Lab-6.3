@@ -21,6 +21,7 @@ START = """FARBOUND  ·  {version}
 五境郵路
 
 開始冒險
+打開 FARBOUND-Atlas.html 查看城鎮和五章地圖。城內按 M 選「城鎮」可散步，P 回廣場。
 在城內按 Enter 出發。城門旁的史萊姆看守地圖。
 按住空白鍵向前跑，移動鍵改方向。戰鬥中輕按一次翻滾。
 WASD 移動，左鍵或 J 連擊，右鍵施法。K 蓄力，L 格擋。B 背包，Esc 選單。
@@ -30,7 +31,7 @@ WASD 移動，左鍵或 J 連擊，右鍵施法。K 蓄力，L 格擋。B 背包
 同屏
 按 O 選隊友。兩人可以共用一副鍵盤，也可使用手掣。
 隊友用方向鍵移動，逗號攻擊，句號翻滾或按住跑，斜線出招。
-清場後用方向鍵挑選，攻擊鍵確認借招。隊長照常選自己的物品。
+在城內，隊友也可以走過琴鍵、用攻擊鍵搖鈴。清場後用方向鍵挑選，攻擊鍵確認借招。隊長照常選自己的物品。
 倒地時請另一位走近救援。雙方接連打中同一個敵人可以合擊。
 
 進度
@@ -65,6 +66,7 @@ def manual(root):
     """Bundle only files from the current source tree and installed locked dependencies."""
     build.release('index.html',root/'FARBOUND.html',beta=True)
     build.codex(root/'FARBOUND-Codex.html')
+    build.atlas(root/'FARBOUND-Atlas.html')
     out=root/'FARBOUND-Recipes.md'
     subprocess.run(['node',str(APP/'reference.cjs'),str(out)],cwd=APP,check=True)
     text=out.read_text().replace('[返回玩法手冊](Wanderers.md)','[玩法手冊](Readme.txt)')
@@ -141,6 +143,7 @@ def main():
         archive(solo)
         site(room/'site')
         modules(room)
+        shutil.copyfile(solo/'FARBOUND-Atlas.html',room/'FARBOUND-Atlas.html')
         archive(room)
         return
     with TemporaryDirectory(prefix='farbound-') as tmp:

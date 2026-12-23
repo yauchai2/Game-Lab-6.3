@@ -85,7 +85,7 @@ function markSide(p){
 function chartMap(){
  const target=$('journeyMap'),n=chart.chapter,active=n===journey.chapter
  const a=scrolls.get(n)
- if(!target||chart.sail18||chart.ocean18||!a)return
+ if(!target||chart.stroll||chart.sail18||chart.ocean18||!a)return
  const face=vector(hero.dir)
  const player=active?{...toMetres(hero),a:Math.atan2(face.y,face.x)}:null
  const size=world3D.width,other=null
@@ -103,18 +103,7 @@ function chartMap(){
  }
  Cartographer.map(target,mini,a.bg,options)
  // Frame the playable route and keep the inverse transform for both input paths.
- const pts=[...mini.zones,...mini.shrines]
- if(player&&!atHome())pts.push(player)
- const xs=pts.map(p=>p.x/Atlas.W),ys=pts.map(p=>p.z/Atlas.D)
- const span=a=>Math.max(...a)-Math.min(...a)
- const scale=Math.min(1,Math.max(.52,span(xs)+.23,span(ys)+.25))
- const start=a=>Math.max(0,Math.min(1-scale,(Math.max(...a)+Math.min(...a)-scale)/2))
- const left=start(xs),top=start(ys)
- target.frame={left,top,scale}
- if(scale<1){
-  const w=target.width,h=target.height
-  target.getContext('2d').drawImage(target,left*w,top*h,w*scale,h*scale,0,0,w,h)
- }
+ Cartographer.focus(target,mini,atHome()?null:player)
  const focus=$('chartFocus')
  focus.replaceChildren()
  target.ariaLabel=mini.book.name+'旅圖。點選數字查看目的地，點選支路地標設置指引'
@@ -160,6 +149,7 @@ function foldChart(open){
 }
 function renderChart(){
  const box=$('atlas'),n=chart.chapter,active=n===journey.chapter,map=Atlas.chapters[n]
+ if(atHome()&&chart.stroll)return TownGuide.show(box)
  const other=null,route=chartRoute(n),routeKey=JSON.stringify(route)
  if(scrolls.get(n)?.key!==routeKey)scrolls.delete(n)
  box.replaceChildren()
@@ -207,6 +197,13 @@ function renderChart(){
  if(Longway.active()){
   more.title=chart.ocean18?'查看本島地圖':'查看六段航程'
   more.onclick=()=>{chart.ocean18=!chart.ocean18;renderChart();sound('leaf')}
+ }
+ if(atHome()){
+  const local=button(h,'城鎮',()=>{
+   chart.stroll=true;chart.expanded=false
+   renderChart();sound('leaf')
+  },'toTown18')
+  local.title='查看風渡城街道'
  }
  closeIcon(h,leave)
  const links=node('nav',side)

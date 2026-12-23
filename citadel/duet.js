@@ -392,6 +392,11 @@ const Duet=window.Duet=(()=>{
   if(dist(p,owner())>10.1*METRE)place()
   if(p.hp<=0){pose(p,'A07',dt);return}
   move(p,dt,mask,press)
+  if(!field&&atHome()){
+   const q=toMetres(p)
+   TownLife.step(q,1)
+   if(press&16)TownLife.touch(TownLife.closest(q))
+  }
   if(field){
    for(let i=coins.length-1;i>=0;i--)if(elapsed-(coins[i].born??-1)>.19&&dist(coins[i],p)<54)collectCoin(coins.splice(i,1)[0])
   }
@@ -402,6 +407,15 @@ const Duet=window.Duet=(()=>{
   if(Math.hypot(delta.x,delta.z)>11||state.panel)return
   const id=p.id,t=p.t
   state.partner={...q,role:p.role,branch:p.branch,id,t,index:Math.floor(t*20),dir:resolveDir(id,p.dir),flash:p.flash>0}
+  // Keep both travellers on a portrait screen when a landmark eases
+  // the camera sideways. For a long horizontal split, widen a little.
+  if(state.city&&narrow){
+   const visible=Math.min(.42,innerWidth/innerHeight*676/1200)
+   const needed=(Math.abs(delta.x)+2.68)/(state.span*visible)
+   state.zoom=Math.max(state.zoom,needed)
+   const slack=Math.max(0,(state.span*state.zoom*visible-Math.abs(delta.x)-2.68)/2)
+   state.offsetX=bound(state.offsetX||0,-slack,slack)
+  }
   state.offsetX=(state.offsetX||0)+delta.x*.5
   state.offsetZ=(state.offsetZ||0)+delta.z*.5
   state.zoom=Math.max(state.zoom||1,1.02+Math.min(.25,Math.hypot(delta.x,delta.z)*.026))

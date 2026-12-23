@@ -100,6 +100,9 @@ window.Wander=(()=>{
  field.addEventListener('pointerdown',e=>{
   stop()
   if(!initialized||modal||!prefs.minimal||!e.isPrimary||e.button||e.ctrlKey||!freeToInspect()||!onHero(point(e,'field')))return
+  // A foreground interaction can overlap the outer edge of the avatar.
+  // Resolve the same target as the hover label before claiming the tap.
+  if(atHome()&&Homecoming.hit(point(e,'field')))return
   // Walking has its own touch/pinch recogniser. While choosing drops
   // movement is suspended, but the same avatar gestures still work.
   if(e.pointerType!=='touch'||TrailUI.active()){

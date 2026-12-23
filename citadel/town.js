@@ -54,8 +54,11 @@ const Town=(()=>{
  }
  function aim(p){
   const v=map.walk
-  const follow=Footpaths.node(v.nearest(p.x,p.z))
-  to=v.canWalk(p.x,p.z,.456)?p:follow
+  // A click behind a house or on a small strip of beach may select a
+  // disconnected cell. Walk to the near bank of the reachable path.
+  v.way.find(where.x,where.z)
+  to=v.way.landing(p.x,p.z)
+  if(v.way.length(to.x,to.z)<0){to=null;return}
   v.way.find(to.x,to.z);stuck=0
  }
  function interact(id){
@@ -225,6 +228,7 @@ const Town=(()=>{
    if(['A02','C02','C01'].includes(anim.id))playMove('C03')
    if(anim.id==='A01'&&prefs.motion&&(idle+=dt)>6){playMove(wander++%2?'H02':'H03');idle=0}
   }
+  TownLife.step()
   companyStep(dt)
   for(const p of lost())if(distance(where,p)<.921)collect(p)
   for(const p of gleams)p.t+=dt
@@ -284,8 +288,10 @@ const Town=(()=>{
   const w=world3D
   if(!map||w.data!==map.s)ensure()
   Practice.models(map.d)
-  w.frameAt({...where,mode:'camp',time:elapsed,motion:prefs.motion,panel,paused:!!modal,zoom,span:panel?17.67:24,
-   offsetZ:panel?0:-1.138,hero:anim,marketFocus:focus==='shop'||hoverId==='shop',city:{van:map.d.van,people:roles}},frameStep)
+  const state={...where,mode:'camp',time:elapsed,motion:prefs.motion,panel,paused:!!modal,zoom,span:panel?17.67:24,
+   offsetZ:panel?0:-1.138,hero:anim,marketFocus:focus==='shop'||hoverId==='shop',city:{van:map.d.van,people:roles}}
+  if(!panel)TownLife.frame(state)
+  w.frameAt(state,frameStep)
   FirstSteps.frame(w,where)
   w.render();marks();Practice.draw();sync();paintMessage()
  }
@@ -361,6 +367,6 @@ const Town=(()=>{
    }
   }
  }
- return {setup,sync,step,paint,halt(){to=null},lead,guide,tap,hit,unhover,visit,back,ensure,hint,toggleMail,postRoute,get tracking(){return !!track},get where(){return where},get map(){return map},get people(){return roles}}
+ return {setup,sync,step,paint,aim,halt(){to=null},lead,guide,tap,hit,unhover,visit,back,ensure,hint,toggleMail,postRoute,get tracking(){return !!track},get where(){return where},get map(){return map},get people(){return roles}}
 })()
 Town.setup()

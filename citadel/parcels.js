@@ -228,6 +228,7 @@ const Parcels=(()=>{
    }
    if(state.city){
     Courtyard.place(draw,t,builders,motion)
+    TownLife.place(draw,t,motion)
     const back=!!(profile.completed&16)
     // A discrete town cameo. This character never follows the player.
     const {x,z}=Homecoming.courier

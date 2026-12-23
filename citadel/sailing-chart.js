@@ -12,6 +12,10 @@ const SailingChart=(()=>{
   ['#f2edba','#8bc089','#477858']
  ]
  const land=['第一朵花','伴船過淺灘','點亮林道','爐火相傳','翻滾撞鐘']
+ function dot(c,x,y,w,h,col,width=0){
+  c.beginPath();c.ellipse(x,y,w,h,0,0,2*Math.PI)
+  if(width){c.strokeStyle=col;c.lineWidth=width;c.stroke()}else{c.fillStyle=col;c.fill()}
+ }
  function art(c,shape,col,line=0){
   const p=new Path2D(shape)
   if(line){c.strokeStyle=col;c.lineWidth=line;c.stroke(p)}
@@ -133,7 +137,7 @@ const SailingChart=(()=>{
  }
  function paint(target,stops,index,here){
   const c=target.getContext('2d')
-  c.save();c.scale(2,2);c.lineJoin='round';c.lineCap='round'
+  c.save();c.scale(target.width/660,target.height/594);c.lineJoin='round';c.lineCap='round'
   tide(c)
   for(let i=0;i<5;i++)lane(c,i)
   for(let i=0;i<6;i++){
@@ -147,7 +151,8 @@ const SailingChart=(()=>{
    c.translate(0,57)
    c.beginPath();c.roundRect(-w/2,-16,w,32,16)
    c.fillStyle=active?'#ffdf83':blue;c.fill()
-   label(c,text,0,-1,18,active?blue:paper,blue,0,w-14)
+   c.font='1000 18px Travel,sans-serif';c.textAlign='center';c.textBaseline='middle'
+   c.fillStyle=active?blue:paper;c.fillText(text,0,-1,w-14)
    if(i%2){
     c.translate(w*.47,-16);c.rotate(.27)
     const path='M-12 -8L-5 -3L0 -12L6 -3L12 -8L9 7H-9Z'
@@ -215,5 +220,5 @@ const SailingChart=(()=>{
   }
   highlight(selected)
  }
- return {show}
+ return {show,paint,ports,land}
 })()

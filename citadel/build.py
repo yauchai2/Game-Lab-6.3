@@ -80,6 +80,28 @@ def release(src,out,plan=False,skill_lab=False,*,beta=False):
     out.write_text(page)
     print(out.name, out.stat().st_size)
 
+def atlas(out):
+    """A pocket atlas. No storage, fetch or WebGL required."""
+    root=base/'guide'
+    page=(root/'routes.html').read_text()
+    def css(m):
+        return '<style>'+(root/m[1]).read_text()+'</style>'
+    def script(m):
+        text=(root/m[1]).read_text()
+        assert '</script' not in text.lower()
+        return '<script>\n'+text+'\n</script>'
+    page=re.sub(r'<link rel="stylesheet" href="([^"]+)">',css,page)
+    page=re.sub(r'<script src="([^"]+)"></script>',script,page)
+    art={p.stem:'data:image/png;base64,'+base64.b64encode(p.read_bytes()).decode('ascii')
+         for p in sorted((base/'singles').glob('H0[1-5].png'))}
+    if len(art)!=5 or page.count('portTiles={}')!=1:
+        raise ValueError('Missing map illustrations')
+    page=page.replace('portTiles={}','portTiles='+json.dumps(art,separators=(',',':')))
+    page=page.replace('</body>','<!--\n'+licenses().replace('--','- -')+'\n-->\n</body>')
+    assert '<script src=' not in page and 'rel="stylesheet"' not in page
+    out.write_text(page)
+    print(out.name,out.stat().st_size)
+
 def codex(out):
     root=base/'guide'
     page=(root/'index.html').read_text()

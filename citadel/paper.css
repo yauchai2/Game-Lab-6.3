@@ -505,3 +505,16 @@ main[data-reading] #finish .endText>small.playResult{font-size:16px;letter-spaci
 .road9 .bond9 #tryResonance{margin-block:6px}
 .road9 article>details[open]>summary::after{transform:rotate(90deg)}
 .road9 article>details>summary:is(:focus-visible,:hover){color:#087159;text-decoration:underline;text-underline-offset:.18em}
+/* The walking map folds away with the rest of the atlas. */
+#atlas .destinations header .toTown18{height:42px;min-width:0;margin-left:auto;padding:0 13px;border:0;border-radius:24px;color:var(--lake,#0d7767);background:none;box-shadow:none;font-size:17px}
+#atlas .destinations header .toTown18:is(:hover,:focus-visible){background:var(--wash,#c9dec6)}
+#atlas .walkList18{display:grid;gap:3px}
+#atlas .walkList18 button{border:0;border-radius:11px;box-shadow:none;background:transparent;font-size:19px;color:var(--ink,#17463c);gap:13px;justify-content:flex-start;padding:5px 12px;min-height:49px}
+#atlas .walkList18 button[aria-pressed=true]{background:var(--wash,#c9dec6)}
+#atlas .walkList18 button.ink18{color:var(--lake,#0d7767)}
+#atlas .walkList18 i{font-style:normal;font-weight:900;color:white;display:grid;place-items:center;aspect-ratio:1;width:1.68em;border-radius:50%;font-size:.91em}
+#atlas .walks18 .mapInfo{min-height:3.15em;line-height:1.55;white-space:normal}
+.narrow #atlas .walkList18{grid-template-columns:repeat(2,1fr)}
+:is(.narrow,.lowWide) #atlas .walkList18 button{font-size:clamp(21px,calc(14 * var(--unit-px)),28px);min-height:calc(42 * var(--unit-px));gap:9px}
+.lowWide #atlas .walkList18 button{min-height:54px}
+main.lowWide #atlas .destinations header .toTown18{min-width:72px;height:62px;padding-inline:8px;font-size:22px}

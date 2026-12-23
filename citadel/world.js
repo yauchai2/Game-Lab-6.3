@@ -57,7 +57,7 @@ class HillWorld{
   this.scene.add(Paintbox.terrain(s,u))
   const list={...Botany.grow(s.chapter),...Masonry.library(s.chapter)}
   if(typeof Landmarks!=='undefined')Object.assign(list,Landmarks.install(s,d))
-  if(s.city)Object.assign(list,CityKit.library())
+  if(s.city)Object.assign(list,CityKit.library(),Riverside.library())
   this.pieces=[]
   const rand=Atlas.rng(338)
   for(const [key,b] of Object.entries(list)){

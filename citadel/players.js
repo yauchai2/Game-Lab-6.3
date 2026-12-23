@@ -68,7 +68,11 @@ const Players3D=(()=>{
   actor.spellTip=new T.Vector3()
   const transition=PoseBlend.player()
   actor.setPose=(h,x,y,z,clock,animate)=>{
-   const {id,dir,index}=h
+   const {id,index}=h
+   // Some greetings only have four headings. A diagonal offset into a
+   // four-heading clip otherwise turns every joint into NaN during blending.
+   const dirs=model.moves[id].dirs
+   const dir=Object.hasOwn(dirs,h.dir)?h.dir:typeof resolveDir==='function'?resolveDir(id,h.dir):Object.keys(dirs)[0]
    const role=h.role||job,hand=h.branch||discipline().id
    actor.geometry=Tailor.geometry(role,hand)
    // A short follow-through keeps the rod extended while the blast clears it.

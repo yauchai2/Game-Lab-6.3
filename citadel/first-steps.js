@@ -83,6 +83,7 @@ const FirstSteps=(()=>{
   return {mode:'road',origin:p,point:q,route:q.route,site:q.site,waiting:elapsed-quiet>2.3||elapsed-progress>5}
  }
  function city(p){
+  if(TownLife.away()){show();return null}
   if(!cityAt)cityAt=elapsed||.001
   const t=elapsed-cityAt
   if(prefs.minimal){
@@ -257,7 +258,7 @@ const FirstSteps=(()=>{
    target=Town.postRoute()
   }
   if(prefs.tips&&prefs.minimal&&!modal&&!lab&&!trial&&!clearing&&!showingPanel()){
-   if(place&&!target&&!Town.tracking)target=Town.guide()
+   if(place&&!target&&!Town.tracking&&!TownLife.away())target=Town.guide()
    else if(!place&&phase==='fight'&&!target)target=route()
   }
   if(!place&&atCamp()&&!modal&&!lab&&!trial&&bought){target=TrailUI.onward();if(target)target.route=walkmap.way.path}

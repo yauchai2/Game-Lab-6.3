@@ -43,7 +43,8 @@ const Homecoming=(()=>{
  }
  function hit(p,hover=false){
   if(hover)watching=false
-  const toy=Courtyard.hit(p&&available()?p:null,hover)
+  const aim=p&&available()?p:null
+  const prop=TownLife.hit(aim,hover),toy=Courtyard.hit(aim,hover)||prop
   if(!p||!available())return
   const a=world3D.project(courier.x,courier.z,.59)
   const dx=(a.x-p.x)/world3D.units,dy=(a.y-p.y)/world3D.units

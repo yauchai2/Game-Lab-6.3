@@ -281,7 +281,7 @@ function paintField(){
  camera()
  ctx.clearRect(0,0,1200,676)
  if(modal==='viewer'){paintViewer();return}
- if(atHome()){Town.paint();Duet.hud();openLandscape();return}
+ if(atHome()){Town.paint();TownLife.hint();Duet.hud();openLandscape();return}
  const signals=combatSignals(),state=makeFrame(signals)
  Practice.models(island);Wilds.models();Hollows.model();Crossroads.markers()
  world3D.frameAt(state,frameStep)

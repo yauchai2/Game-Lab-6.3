@@ -205,6 +205,37 @@ function sound(type,x){
   play('tinkle',.129,scale[n]-12,.158)
   return
  }
+ if(type.startsWith('pond')){
+  const scale=[0,4,7,9,12],n=Number(type[4])
+  if(!(n in scale))return
+  play('harp',.39,scale[n])
+  play('wood',.101,scale[n]-6)
+  play('tinkle',.168,scale[n]-.7,.023)
+  if(type[5]==='!')for(let i=0;i<5;i++)play('harp',.206,scale[i]+7,.31+i*.121)
+  return
+ }
+ if(type==='pinwheel'){
+  air(.72,389,2711,.19,1.14,0)
+  chord('tinkle',[-1,2,4,7,9,12],.159,.092)
+  return
+ }
+ if(type==='wake18'){
+  play('metal',.203,3);play('chime',.36,8,.057)
+  play('metal',.166,-1,.4);play('chime',.26,4,.417)
+  air(1.123,2124,316,.255,.527,.738)
+  play('harp',.263,-12,1.149);play('harp',.289,-5,1.531)
+  return
+ }
+ if(type==='orange'){
+  air(.381,460,2800,.169,1.11,0);play('wood',.136,9,.051)
+  play('wood',.234,1,.624);play('harp',.194,7,.731);play('tinkle',.129,10,.813)
+  return
+ }
+ if(type==='oven'){
+  play('wood',.272,5);play('wood',.238,7,.197)
+  chord('harp',[0,4,7],.178,.155);play('chime',.099,7,.33)
+  return
+ }
  if(type==='postmark'){
   air(.19,3100,370,.155,1,.033);play('wood',.234,-3)
   chord('tinkle',[7,4,0],.199,.071);return

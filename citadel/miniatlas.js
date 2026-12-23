@@ -292,6 +292,23 @@ const Cartographer=(()=>{
   details(c,s,opts)
   c.restore()
  }
- return {tones,base,details,map,word,brush,star,lozenge,circle,shrine}
+ // Clip the field guide and the in-game map to the same journey. Keep
+ // the transform available to mouse, touch and controller selection.
+ function focus(target,mini,player){
+  const pts=[...mini.zones,...mini.shrines]
+  if(player)pts.push(player)
+  const xs=pts.map(p=>p.x/Atlas.W),ys=pts.map(p=>p.z/Atlas.D)
+  const span=a=>Math.max(...a)-Math.min(...a)
+  const scale=Math.min(1,Math.max(.52,span(xs)+.23,span(ys)+.25))
+  const start=a=>Math.max(0,Math.min(1-scale,(Math.max(...a)+Math.min(...a)-scale)/2))
+  const left=start(xs),top=start(ys)
+  target.frame={left,top,scale}
+  if(scale<1){
+   const w=target.width,h=target.height
+   target.getContext('2d').drawImage(target,left*w,top*h,w*scale,h*scale,0,0,w,h)
+  }
+  return target.frame
+ }
+ return {tones,base,details,map,focus,word,brush,star,lozenge,circle,shrine}
 })()
 
