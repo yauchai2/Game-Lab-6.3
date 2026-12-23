@@ -85,5 +85,11 @@ const WhaleSculpt=(()=>{
   draw('stamp18',b=>envelope(b,0,0,0,1),(p.x+r*(q.x-p.x))/METRE,(p.y+r*(q.y-p.y))/METRE,
    .71+.8*r+1.77*sin(r*PI),1.13+.24*sin(r*PI),.06,2*PI*r)
  }
- return {place}
+ // One static mesh for the vane in town, sculpted from the boss parts.
+ function miniature(b){
+  trunk(b)
+  b.scope(Sculpt.transform(0,0,-.828),()=>tail(b))
+  for(const i of [-1,1])b.scope(Sculpt.transform(i*.86,-.07,.271,0,0,.13*i),()=>fin(b,i))
+ }
+ return {place,miniature}
 })()

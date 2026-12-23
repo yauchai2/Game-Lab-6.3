@@ -43,17 +43,18 @@ const Homecoming=(()=>{
  }
  function hit(p,hover=false){
   if(hover)watching=false
+  const toy=Courtyard.hit(p&&available()?p:null,hover)
   if(!p||!available())return
   const a=world3D.project(courier.x,courier.z,.59)
   const dx=(a.x-p.x)/world3D.units,dy=(a.y-p.y)/world3D.units
-  if(dx*dx+dy*dy>=(touchMode()?.75:.66)**2)return
+  if(dx*dx+dy*dy>=(touchMode()?.75:.66)**2)return toy
   if(hover)watching=true
   const mail=profile.completed
   return {title:Postroad.uniform()?'小郵差':'地圖史萊姆',label:mail?'讀家書':'看看地圖',run:visit}
  }
  function tap(pos){
   const command=hit(pos.screen)
-  if(command)visit()
+  if(command)command.run()
   else Town.tap(pos)
  }
  function greeting(){
