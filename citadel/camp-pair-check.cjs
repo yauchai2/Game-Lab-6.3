@@ -3,6 +3,57 @@
 // Keep actual navigation, clearing, pairing and practice focus.
 const {pathToFileURL}=require('node:url')
 const path=require('node:path'),assert=require('node:assert/strict'),pw=require('playwright')
+// Compare the rendered target face with a second draw at the same instant
+// without that mesh. If the canopy covers it, the two images are identical.
+function visibility(full){
+ const w=world3D,gl=w.gl.getContext(),prop=w.pieces.find(g=>g.key==='strawTarget')
+ const center={...journey.rest},mate=Duet.actor(),lead=loc(hero),friend=loc(mate)
+ const motion=prefs.motion,scale=gl.drawingBufferWidth/1200
+ prefs.motion=false
+ let count=0,minimum=1
+ try{
+  const sites=[]
+  for(let x=-4;x<=4;x++)for(let z=-4;z<=4;z++)for(const side of [-2,2]){
+   if(full||z===-4&&x*side===-8)sites.push([center.x+x,center.z+z,side])
+  }
+  for(const [x,z,dx] of sites){
+   if(!walkmap.canWalk(x,z,.54)||!walkmap.canWalk(x+dx,z-.36,.46))continue
+   journey.rest={x,z}
+   Object.assign(hero,toGame(journey.rest))
+   Object.assign(mate,toGame({x:x+dx,z:z-.36}))
+   Practice.hide();paintField()
+   const straw=island.range15.filter(r=>!r.hidden)
+   const radius=Math.ceil(w.units*.465*scale)
+   function sample(){
+    w.gl.render(w.scene,w.camera)
+    return straw.map(o=>{
+     const pt=w.project(o.x,o.z,.86)
+     const pixels=new Uint8Array(radius*radius*16)
+     gl.readPixels(Math.round(pt.x*scale-radius),Math.round((676-pt.y)*scale-radius),2*radius,2*radius,gl.RGBA,gl.UNSIGNED_BYTE,pixels)
+     return pixels
+    })
+   }
+   const visible=sample()
+   prop.mesh.visible=false
+   const hidden=sample()
+   prop.mesh.visible=true
+   for(let i=0;i<straw.length;i++){
+    const a=visible[i],b=hidden[i]
+    let diff=0
+    for(let k=0;k<a.length;k+=4){
+     if(Math.abs(a[k]-b[k])+Math.abs(a[k+1]-b[k+1])+Math.abs(a[k+2]-b[k+2])>46)diff++
+    }
+    minimum=Math.min(minimum,diff/(4*radius*radius));count++
+   }
+  }
+  return {count,minimum}
+ }finally{
+  prefs.motion=motion;journey.rest=center
+  Object.assign(hero,lead);Object.assign(mate,friend)
+  prop.mesh.visible=true
+  Practice.hide();paintField()
+ }
+}
 function routes(){
  const result={zones:0,placements:0,walks:0,blocked:0}
  const must=(v,n)=>{if(!v)throw Error(n+' at '+[journey.chapter,wave,phase])}
@@ -106,6 +157,9 @@ function routes(){
    Object.assign(Duet.actor(),toGame({x:first.x,z:first.z+.55}))
    Practice.hide();advancePair(60)
   })
+  const seen=await p.evaluate(visibility,!!process.env.FULL)
+  console.log('Targets in view',JSON.stringify(seen))
+  assert(seen.count>=(process.env.FULL?300:4)&&seen.minimum>.4,JSON.stringify(seen))
   for(const [width,height] of [[1440,810],[390,844],[360,900],[844,390]]){
    await p.setViewportSize({width,height})
    await p.waitForFunction('narrow===(innerHeight>innerWidth*1.15)')

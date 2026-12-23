@@ -28,19 +28,25 @@ const Practice=(()=>{
    if(Math.abs(o.x-partner.x)<1.52&&Math.abs(o.z-partner.z)<2.72)return false
    return along(mate,toGame(p),toGame(o))>METRE*1.05
   }
-  const passes=mate?[true,false]:[false]
+  // A walkable spot can still be hidden behind the canopy or a roof.
+  // Evaluate the fixed camera's foreground once per deal, before animating.
+  const trees=island.dressing.filter(t=>Math.abs(t.x-p.x)<8+t.r&&t.z>p.z-8&&t.z<p.z+8+t.r*3)
+  const open=o=>!trees.some(t=>Math.abs(o.x-t.x)<t.r+.43&&t.z-o.z>-.4*t.r&&t.z-o.z<2.62*t.r)
+   &&!island.nearby(o.x,o.z+1.3).some(t=>t.r>.62&&!t.prop?.broken&&Math.abs(o.x-t.x)<t.r+.48&&t.z>o.z&&t.z-o.z<.5+2.8*t.r)
+  const any=()=>true
+  const passes=mate?[o=>clearOfPartner(o)&&open(o),clearOfPartner,open,any]:[open,any]
   const pattern=shot?.preview&&Vanguard.kind()
   if(pattern){
    const shape=Vanguard.group(pattern)
    // Preview the opening line on a bank above the reward pieces. A hit
    // against a target never advances the hero or consumes a skill.
-   for(const avoid of passes)for(const a of [-.78,-2.38,-.35,-2.81,-1.18,-1.79]){
+   for(const fits of passes)for(const a of [-.78,-2.38,-.35,-2.81,-1.18,-1.79]){
     const v=Math.cos(a),w=Math.sin(a),distance=shape[0][0]
     const marks=shape.map(([dx,dy])=>{
      const l=3.35+(dx-distance)/79,b=dy/57
      return {x:p.x+l*v-b*w,z:p.z+l*w+b*v}
     })
-    if(avoid&&!marks.every(clearOfPartner))continue
+    if(!marks.every(fits))continue
     if(!marks.every(o=>Math.abs(o.x-p.x)>1.45&&walkmap.canWalk(o.x,o.z,.42)&&walkmap.direct(p.x,p.z,o.x,o.z,.12)))continue
     for(const [j,o] of marks.entries())seat(rows[j],o.x,o.z,-.32,.75)
     return
@@ -59,12 +65,12 @@ const Practice=(()=>{
    })
   }
   // A narrow island may have only one usable pair.
-  for(const avoid of passes)for(const reserve of [true,false])for(const dry of [true,false])for(const turn of angles){
+  for(const fits of passes)for(const reserve of [true,false])for(const dry of [true,false])for(const turn of angles){
    const a=angle+turn
    const unit=d=>({x:p.x+d*Math.cos(a),z:p.z+d*Math.sin(a)})
    const one=unit(2.33),two=unit(3.86)
    two.x-=.89*Math.sin(a);two.z+=.89*Math.cos(a)
-   if(avoid&&(!clearOfPartner(one)||!clearOfPartner(two)))continue
+   if(!fits(one)||!fits(two))continue
    if(reserve&&(!clear(one)||!clear(two)))continue
    if(dry&&[one,two].some(o=>pondAt(toGame(o))>=0))continue
    if(thief&&[one,two].some(o=>Math.hypot(o.x-thief.x,o.z-thief.z)<1.9))continue
