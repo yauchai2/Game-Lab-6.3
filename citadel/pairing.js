@@ -135,7 +135,9 @@ const Pairing=(()=>{
    ['2P　WASD 移動　J 攻擊　空白鍵翻滾　K 招式','亦可用滑鼠左右鍵攻擊和出招。']
   for(const t of lines)node('p',g,t)
   node('p',g,'按住翻滾接跑。接連擊中同一目標可合擊，靠近倒下的隊友就能救援。')
-  node('p',g,'隊長帶路、整理背包與存檔。二號用方向鍵和攻擊鍵推薦戰利品，隊長四選一，兩人同步成長。')
+  node('p',g,'隊長帶路、選一件放進背包並存檔。2P 在四件中借招，方向鍵挑選、攻擊鍵確認。沒選就跟隨隊長。')
+  node('p',g,'留住最近兩招。同招兩次會強化。')
+  Borrow.names.forEach((name,k)=>node('p',g,name+'　'+Borrow.hints[k]))
  }
  function sheet(){
   if(!Duet.mode)Ferry.close()
@@ -148,6 +150,7 @@ const Pairing=(()=>{
     a.append(GuildHall.bust(r,76))
     node('b',a,(j+1)+'P　'+guild[r].name)
    }
+   if(Borrow.summary())info('借招　'+Borrow.summary(),'pairNote')
    info(current==='host'?'兩部裝置已連線，進度保存在這部主機。':'同屏遊玩中，進度保存在本機。')
    guide(true)
    const ft=node('footer',page)
@@ -303,7 +306,7 @@ const Pairing=(()=>{
  function scene(name,offers,index,yes){
   if(!guest)return
   const pick=name==='pick'
-  const text={pause:'隊長暫停中',pack:'隊長正在整備',victory:'旅途完成',lose:'這趟旅程結束',pick:'選一件推薦給隊長'}
+  const text={pause:'隊長暫停中',pack:'隊長正在整備',victory:'旅途完成',lose:'這趟旅程結束',pick:'2P 借招　·　選一件，不佔背包'}
   notice.textContent=text[name]||''
   notice.hidden=!text[name];options.hidden=!pick
   guestHUD.hidden=!!text[name]
@@ -312,7 +315,10 @@ const Pairing=(()=>{
   for(let i=0;i<4;i++){
    let b=options.children[i]
    if(!b)b=button(options,'',()=>Ferry.choose(i))
-   b.textContent=(i===yes?'✓ ':i+1+'  ')+db[offers[i]].name
+   const k=Borrow.letters(offers[i])
+   b.textContent=(i===yes?'✓ ':i+1+'  ')+Borrow.names[k]
+   node('small',b,db[offers[i]].name)
+   b.title=Borrow.hints[k]
    b.setAttribute('aria-pressed',String(index===i))
   }
  }

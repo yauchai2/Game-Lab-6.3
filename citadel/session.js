@@ -54,6 +54,7 @@ function validate(s){
  const keeps=all.filter(i=>i.id[0]==='H')
  if(keeps.length>1||keeps.some(i=>i.l!==1||s.profile&&!(s.profile.completed&1<<(+i.id[2]-1))))return false
  const draft=s.run
+ if(!Borrow.valid(draft))return false
  if(draft.postCount18!=null&&(!Number.isInteger(draft.postCount18)||draft.postCount18<0||draft.postCount18>Math.min(12,s.wave)))return false
  if(draft.rules15!=null&&draft.rules15!==1||draft.supply15!=null&&!['C02','C04'].includes(draft.supply15))return false
  if(draft.wish15!=null){
@@ -214,6 +215,7 @@ function pay(){
  Pursuit.claim(bought)
  // Award once on the same undoable transaction as the pick (including a socket).
  if(!lab&&!trial&&run.lastPick!==wave){
+  Duet.borrow(bought)
   run.flourish=Math.min(11,(run.flourish||0)+1)
   run.lastPick=wave
  }

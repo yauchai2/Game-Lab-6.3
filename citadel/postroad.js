@@ -278,6 +278,7 @@ const Postroad=(()=>{
  }
  function checkpoint(v,base){
   const q=v.leg.post18,site=v.stageStats.site18
+  if(!Borrow.valid(v.run)||JSON.stringify(base.run.borrow18)!==JSON.stringify(v.run.borrow18))return false
   if((v.run.postCount18||0)!==(base.run.postCount18||0))return false
   if(v.run.tour18&&!Longway.valid({run:v.run,journey:v.route,wave:base.wave,phase:'fight'}))return false
   if(!!v.run.tour18!==!!base.run.tour18||v.route.chapter!==base.journey.chapter)return false

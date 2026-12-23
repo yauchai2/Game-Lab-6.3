@@ -151,6 +151,7 @@ const Duet=window.Duet=(()=>{
   // single break. No recursive hit or second roll of loot is involved.
   if(m.struckBy&&m.struckBy!==side&&elapsedFight-m.struckAt<.86&&rest<=0){
    rest=2.65
+   Borrow.care(mate)
    m.stun=Math.max(m.stun,m.k===3?.14:.55)
    m.breakUntil=Math.max(m.breakUntil||0,elapsedFight+1.15)
    mate.ability=Math.max(0,mate.ability-1)
@@ -236,13 +237,16 @@ const Duet=window.Duet=(()=>{
     p.inv=.77
     for(const m of targets(p,109)){flash(p,m);blow(m,m===v[0]?3.15:1.18)}
    }
+   if(skill.reach>=300&&v[0])c.center=loc(v[0])
+   Borrow.trace(p,c,v,power)
    return
   }
-  const list=v.filter(m=>arc(m)>(skill.reach>=300?.7:-.13))
-  for(const m of list.slice(0,skill.lo)){
+  const list=v.filter(m=>arc(m)>(skill.reach>=300?.7:-.13)).slice(0,skill.lo)
+  for(const m of list){
    if(skill.reach>=300)flash(p,m)
    blow(m,skill.hit,role==='mage'?.12:0)
   }
+  Borrow.trace(p,c,list,power)
   if(!list.length&&skill.reach>=300){
    const end={x:p.x+c.a.x*skill.reach,y:p.y+c.a.y*skill.reach}
    stopAtWall(p,end);flash(p,end)
@@ -259,7 +263,7 @@ const Duet=window.Duet=(()=>{
   if(field&&moving&&!p.roll)speed*=Landplay.stride(v.x,v.y,dt,p)
   if(press&32&&field&&p.dash<=0){
    p.cast=null;p.dash=k.dash;p.inv=.39;p.roll=.37;p.vec=v;p.dir=facing(v.x,v.y)
-   p.t=0;sound('dash',p.x);Keepsakes.dodge(p,hazards.some(a=>exposed(p,a)))
+   p.t=0;sound('dash',p.x);Borrow.roll(p);Keepsakes.dodge(p,hazards.some(a=>exposed(p,a)))
   }
   if(p.roll>0){
    const t=1-p.roll/.37
@@ -290,14 +294,26 @@ const Duet=window.Duet=(()=>{
  }
  const offering=()=>phase==='shop'&&!bought&&offers.length===4&&window.TrailUI?.active()
  function marks(){
-  for(const b of document.querySelectorAll('[data-loot]')){
-   const n=+b.dataset.loot
-   if(mode&&n===pick)b.dataset.mate=n===agreed?'yes':'pick'
-   else delete b.dataset.mate
+  for(const b of document.querySelectorAll('.finds .fieldDrop[data-loot]')){
+   const n=+b.dataset.loot,id=offers[n]
+   if(mode&&n===pick&&id){
+    b.dataset.mate=n===agreed?'yes':'pick'
+    b.dataset.borrow='2P '+Borrow.labelFor(id,run.borrow18?.at(-1)===Borrow.letters(id))+(n===agreed?' ✓':'')
+   }else{delete b.dataset.mate;delete b.dataset.borrow}
   }
+ }
+ function borrow(id){
+  if(!active())return
+  Borrow.award(hand===wave+'|'+offers.join()&&agreed>=0?offers[agreed]:id)
+  agreed=pick=-1;hand='';marks()
+ }
+ function offerKey(){
+  const next=wave+'|'+offers.join()
+  if(hand!==next){hand=next;pick=agreed=-1;marks()}
  }
  function choose(j,confirm=false){
   if(!active()||!offering()||j<0||j>3||!Number.isInteger(j))return
+  offerKey()
   pick=j;if(confirm){agreed=j;sound('socket')}
   marks()
  }
@@ -310,7 +326,7 @@ const Duet=window.Duet=(()=>{
    if(field){
     const life=guild[role].life+Math.round(Math.max(0,hero.max-guild[job].life)*.65)
     p.hp=bound(life-(p.max-p.hp),1,life);p.max=life
-    p.cd=p.dash=p.ability=p.roll=p.warm18=0;p.cast=null;p.inv=.95
+    p.cd=p.dash=p.ability=p.roll=p.warm18=p.guard18=p.ward=0;p.cast=p.echo18=null;p.inv=.95;p.intro=elapsed
    }else{
     if(saveLead)revive(1)
     p.hp=Math.round(Math.min(p.max,Math.max(.61*p.max,p.hp+32)));p.cast=null;p.roll=0
@@ -320,8 +336,7 @@ const Duet=window.Duet=(()=>{
   const press=queued|(mask&~oldMask);oldMask=mask;queued=0
   const offer=offering()
   if(offer){
-   const next=wave+'|'+offers.join()
-   if(hand!==next){hand=next;pick=agreed=-1;marks()}
+   offerKey()
    if(press&15)choose(pick===-1?(press&5?3:0):(4+pick+(press&5?-1:1))%4)
    if(press&16)choose(Math.max(0,pick),true)
    return
@@ -332,6 +347,7 @@ const Duet=window.Duet=(()=>{
   rest=Math.max(0,rest-dt)
   if(field){
    rescue(dt)
+   Borrow.tick(p)
    if(phase!=='fight')return
   }
   // Do not permanently leave a fallen companion behind a locked gate.
@@ -380,12 +396,13 @@ const Duet=window.Duet=(()=>{
       ctx.beginPath();ctx.moveTo(x,y+6);ctx.lineTo(x+50*(1-mate.ability/styles[role].cd),y+6);ctx.stroke()
      }
     }
-    if(n===2||elapsed-mate.appeared<3.1)label(ctx,n+'P',a.x,a.y-4,16,col,'#302819',3)
+    const title=n===2&&phase==='fight'&&elapsed-mate.intro<2.52&&Borrow.summary()
+    if(n===2||elapsed-mate.appeared<3.1)label(ctx,n+'P'+(title?' · '+title:''),a.x,a.y-4,16,col,'#302819',3)
    }
    ctx.restore()
   }
   ctx.restore()
  }
- return {start,stop,active,actor,aim,tick,read,resetKeys,canInvite,frame,hud,tune,down,hurt,danger,drop,rush,strike,leadDown,restore,styles,offering,choose,
+ return {start,stop,active,actor,aim,tick,read,resetKeys,canInvite,frame,hud,tune,down,hurt,danger,drop,rush,strike,leadDown,restore,styles,offering,choose,borrow,
   get mode(){return mode},get role(){return role},get pick(){return pick},get agreed(){return agreed},get rescue(){return help}}
 })()

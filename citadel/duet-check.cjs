@@ -69,6 +69,33 @@ const path=require('node:path'),assert=require('node:assert/strict'),pw=require(
   })
   for(const [role,t] of Object.entries(results[0]))assert(t.every(Boolean),role+' attack, skill, ability, rig '+t)
   assert(results[1]>0)
+  // Every borrowing takes effect in combat and falls out after two more.
+  const effects=await p.evaluate(()=>{
+   const shade=Duet.actor(),v=mobs[0]
+   Object.assign(shade,{x:hero.x+31,y:hero.y,cd:0,cast:null})
+   const a=mob(3,shade.x+56,shade.y),b=mob(3,shade.x+103,shade.y)
+   mobs=[a,b]
+   Borrow.award('W01');Borrow.award('W09')
+   const doubled=Borrow.summary()
+   Borrow.trace(shade,{special:false},[a],20)
+   const split=b.hp<b.max
+   Borrow.award('G01')
+   const before=a.hp
+   Borrow.trace(shade,{special:true},[a],42)
+   Borrow.tick(shade)
+   const delayed=a.hp===before
+   shade.echo18.at=elapsedFight;Borrow.tick(shade)
+   const hit=delayed&&a.hp<before
+   Borrow.award('A02');Borrow.roll(shade)
+   const ward=shade.ward>0
+   Borrow.award('C01');shade.hp=10;Borrow.care(shade)
+   const health=shade.hp
+   const active=Borrow.summary()
+   const logged=stageStats.borrow18
+   mobs=[v];delete run.borrow18
+   return [doubled,split,hit,ward,health,active,logged]
+  })
+  assert.deepEqual(effects,['分叉 ×2',true,true,true,17,'護身 · 回春',[1,1,1,1]])
   const rescue=await ev(String.raw`
   (()=>{
    const p=Duet.actor(),m=mobs[0]
@@ -95,7 +122,12 @@ const path=require('node:path'),assert=require('node:assert/strict'),pw=require(
   await tap('ArrowRight');await ev('frames(2)');await tap(',');await ev('frames(2)')
   assert(await ev('Duet.agreed===0&&!bought'))
   await tap('2');await ev('frames(35)');await tap('Enter');await ev('frames(64)')
-  assert(await ev('!!bought'))
+  assert(await ev('!!bought&&run.borrow18.length===1&&run.borrow18[0]===Borrow.letters(offers[0])'))
+  assert(await ev('(()=>{const snap=snapshot();snap.run.borrow18=[1,3,2];return !validate(snap)})()'))
+  await ev('while(bought&&historyStack.length)undo();frames(30)')
+  assert(await ev('!bought&&!run.borrow18'))
+  await tap('1');await ev('frames(35)');await tap('Enter');await ev('frames(64)')
+  assert(await ev('!!bought&&run.borrow18.length===1&&run.borrow18[0]===Borrow.letters(bought)'))
   await ev("if(atCamp())start(); if(phase==='shop') {showBag(false);start()}frames(65)")
   assert(await ev('phase==="fight"&&wave===2'))
   const down=await p.evaluate(()=>{
@@ -108,6 +140,6 @@ const path=require('node:path'),assert=require('node:assert/strict'),pw=require(
   })
   assert.equal(down,'lose')
   assert.deepEqual(errors,[])
-  console.log('PASS: split keyboard, single and dual controllers, roll, five rigs/attacks/skills, combo, two rescues, interrupted host, choice, new zone, shared defeat')
+  console.log('PASS: split keyboard, single and dual controllers, roll, five rigs/attacks/skills, combo, two rescues, interrupted host, four borrowed effects, separate choices and undo, new zone, shared defeat')
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
