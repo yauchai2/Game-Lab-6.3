@@ -46,6 +46,41 @@ const Duet=window.Duet=(()=>{
   anchor=hero;observed=floor();saveLead=null;help=rest=0;hand='';wasFighting=false
   place()
  }
+ // A seat belongs to the current leg. Pairing again (even in another
+ // class) carries injuries and dodge recovery. Cooldowns count simulation
+ // time, not how long an invitation was open. Never serialize the channel,
+ // player controls, names, addresses or the opponent's active casts.
+ const bounded=(n,max)=>Number.isFinite(n)?bound(n,0,max):0
+ function remember(){
+  if(!active()||phase!=='fight'||!mate||!wasFighting||anchor!==hero)return
+  const p=mate,at=elapsedFight
+  const abilities=jobs.map((k,j)=>k===role?at+p.ability:bounded(leg.seat18?.abilities?.[j],at+8))
+  leg.seat18={at,health:p.hp/p.max,x:p.x,y:p.y,abilities,
+   cd:p.cd,dash:p.dash,inv:p.inv,chill:p.chill,ward:p.ward,guard:p.guard18||0,warm:p.warm18||0}
+ }
+ function provision(p){
+  const life=guild[role].life+Math.round(Math.max(0,hero.max-guild[job].life)*.65)
+  p.hp=bound(life-(p.max-p.hp),1,life);p.max=life
+  p.cd=p.dash=p.ability=p.roll=p.warm18=p.guard18=p.ward=0
+  p.cast=p.echo18=null;p.inv=.95;p.intro=elapsed
+  const slot=leg.seat18
+  if(!slot||!Number.isFinite(slot.health)||slot.at>elapsedFight||!(slot.at>=0))return
+  const delay=elapsedFight-slot.at
+  p.hp=slot.health>0?Math.max(1,Math.round(life*bounded(slot.health,1))):0
+  for(const k of ['cd','dash','inv','chill','ward'])p[k]=bounded(slot[k]-delay,8)
+  p.guard18=bounded(slot.guard,elapsedFight+6);p.warm18=bounded(slot.warm,elapsedFight+6)
+  p.ability=bounded(slot.abilities?.[jobs.indexOf(role)]-elapsedFight,styles[role].cd)
+  if(dist(slot,hero)<METRE*10&&!Dungeons.out(slot.x,slot.y)&&
+     walkmap.canWalk(slot.x/METRE,slot.y/METRE,.42)){p.x=slot.x;p.y=slot.y}
+  if(!p.hp)p.id='A07'
+ }
+ function fallback(){
+  // One emergency hand-off per leg, shared by reload and disconnect. If
+  // a second cable drops while down, leave a dodge window but no free heal.
+  hero.hp=leg.relief18?1:Math.max(hero.hp,Math.ceil(hero.max*.32))
+  hero.inv=1.6;leg.relief18=true;saveLead=null;help=0
+  freeHand();playMove('F08')
+ }
  function tune(m){
   if(!m||m.hp<=0||m.practice||m.crystal||m.carrier)return
   const factor=active()?(m.k===3?1.56:m.elite?1.49:1.34):1
@@ -66,7 +101,8 @@ const Duet=window.Duet=(()=>{
   return true
  }
  function stop(){
-  if(saveLead&&phase==='fight')revive(1)
+  remember()
+  if(saveLead&&phase==='fight')fallback()
   mode='';saveLead=null;mate=anchor=observed=null;help=0;agreed=pick=-1
   resetKeys();freeHand();retune();marks()
  }
@@ -74,7 +110,7 @@ const Duet=window.Duet=(()=>{
   // Input devices and peers never survive reload. A live fight must always
   // be completable alone, even if the other player cannot return.
   saveLead=null;help=0
-  if(v.leadWaiting&&hero.hp<=1){hero.hp=Math.ceil(hero.max*.32);hero.inv=1.6;playMove('F08')}
+  if(v.leadWaiting&&hero.hp<=1)fallback()
   if(mode)recruit()
   retune()
  }
@@ -327,9 +363,7 @@ const Duet=window.Duet=(()=>{
   if(observed!==floor()){observed=floor();place()}
   if(wasFighting!==field){
    if(field){
-    const life=guild[role].life+Math.round(Math.max(0,hero.max-guild[job].life)*.65)
-    p.hp=bound(life-(p.max-p.hp),1,life);p.max=life
-    p.cd=p.dash=p.ability=p.roll=p.warm18=p.guard18=p.ward=0;p.cast=p.echo18=null;p.inv=.95;p.intro=elapsed
+    provision(p)
    }else{
     if(saveLead)revive(1)
     p.hp=Math.round(Math.min(p.max,Math.max(.61*p.max,p.hp+32)));p.cast=null;p.roll=0
@@ -407,6 +441,6 @@ const Duet=window.Duet=(()=>{
   }
   ctx.restore()
  }
- return {start,stop,active,actor,aim,tick,read,resetKeys,canInvite,frame,hud,tune,down,hurt,danger,drop,rush,strike,leadDown,restore,styles,offering,choose,borrow,
+ return {start,stop,remember,active,actor,aim,tick,read,resetKeys,canInvite,frame,hud,tune,down,hurt,danger,drop,rush,strike,leadDown,restore,styles,offering,choose,borrow,
   get mode(){return mode},get role(){return role},get pick(){return pick},get agreed(){return agreed},get rescue(){return help}}
 })()

@@ -168,6 +168,13 @@ async function waitCode(p){
    await guest.keyboard.down('d')
    await host.waitForFunction('Duet.actor()?.dir==="E"')
    await guest.keyboard.up('d')
+   // Release the direction before the dodge key. Check both the roll and
+   // the subsequent forward run, including the receiver's key-up.
+   await host.waitForFunction('Duet.actor()?.id==="A01"||Duet.actor()?.id==="B06"')
+   await guest.keyboard.down('Space')
+   await host.waitForFunction('Duet.actor()?.hold>.52&&Duet.actor()?.roll<=0&&!!Duet.actor()?.forward')
+   await guest.keyboard.up('Space')
+   await host.waitForFunction('Duet.actor()?.hold===0&&!Duet.actor()?.forward')
   }
   await click(guest,'hangup')
   if(light)await guest.waitForFunction('!Pairing.guest&&document.getElementById("together").open&&!Ferry.online')
