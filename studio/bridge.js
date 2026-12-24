@@ -1,0 +1,64 @@
+'use strict'
+// Loaded by localhost Studio only. No listeners or reporting code in distribution files.
+;(()=>{
+ const tab=document.createElement('button')
+ tab.type='button'
+ tab.id='studio-capture'
+ const label='F8　回報'
+ tab.textContent=label
+ tab.title='記錄遊戲場景及位置，回到 Studio 填寫意見'
+ tab.style.cssText='position:fixed;top:5px;left:50%;transform:translateX(-50%);z-index:2147483600;font:700 12px system-ui,sans-serif;padding:6px 13px;min-height:0;min-width:0;height:auto;width:auto;border:1px solid #ffffff80;border-radius:22px;background:#0d3a43cd;color:white;box-shadow:0 2px 8px #09312b25;cursor:pointer;line-height:1.4'
+ document.body.append(tab)
+ const studio=window.opener
+ let busy=false,timer
+ const round=n=>Math.round(n*100)/100
+ async function capture(){
+  if(busy)return
+  if(!studio||studio.closed){
+   tab.textContent='請從 Studio 的「試玩」開啟'
+   return
+  }
+  busy=true;clearTimeout(timer);tab.textContent='記錄中…'
+  try{
+   const ready=typeof initialized!=='undefined'&&initialized&&hero&&journey
+   const ctx={version:document.querySelector('meta[name=application-version]')?.content,
+    build:location.pathname.split('/')[2],screen:innerWidth+' × '+innerHeight,device:navigator.maxTouchPoints?'觸控':'桌面'}
+   let target='feature:intro',canvas
+   if(ready){
+    const home=atHome(),r=journey.route,q=home?Town.where:toMetres(hero),c=terrain.chapter,chapter=Atlas.chapters[c]
+    Object.assign(ctx,{hero:guild[job]?.name,stance:guild[job]?.kit[run.stance]?.name,chapter:home?'風渡城':chapter.name,
+     scene:modal||phase,seed:home?null:String(journey.seed),mode:home?'城鎮':Dungeons.modes[r.mode],route:home?null:r.variant+1,wave:home?null:wave,
+     x:round(q.x),z:round(q.z),hp:round(hero.hp),lastSound:mixer?.lastCue?.id,coop:Duet.active(),items:inventory.map(i=>i.id).join(' ').slice(0,315)})
+    target=home?'survey':chapter.id+'-'+r.mode+'-'+r.variant
+    // The two game canvas layers only. No screen, microphone or save access.
+    if(!window.TownGuide?.active)paintField()
+    const base=document.getElementById('mountains')
+    if(base?.width){
+     canvas=document.createElement('canvas')
+     canvas.width=Math.min(1600,base.width)
+     canvas.height=Math.max(1,Math.round(base.height/base.width*canvas.width))
+     const b=canvas.getContext('2d')
+     for(const scene of [base,document.getElementById('field'),document.getElementById('meters')]){
+      if(scene?.width&&getComputedStyle(scene).display!=='none')b.drawImage(scene,0,0,canvas.width,canvas.height)
+     }
+    }
+   }
+   const media=[]
+   if(canvas)try{
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.91))
+    if(blob){
+     const response=await fetch('/api/media',{method:'POST',headers:{'X-Studio':'1'},body:blob})
+     if(response.ok)media.push(await response.json())
+    }
+   }catch{}
+   studio.postMessage({type:'farbound-report',target,ctx,media},location.origin)
+   tab.textContent=media.length?'已擷取 · 返回 Studio':'已記錄 · 返回 Studio'
+   studio.focus()
+  }catch(e){tab.textContent='記錄未完成，重試';console.warn('Studio capture',e.message)}
+  finally{busy=false;timer=setTimeout(()=>{tab.textContent=label},3200)}
+ }
+ tab.onclick=capture
+ window.addEventListener('keydown',e=>{
+  if(e.code==='F8'&&!e.repeat){e.preventDefault();e.stopImmediatePropagation();capture()}
+ },true)
+})()

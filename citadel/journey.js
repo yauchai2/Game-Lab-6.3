@@ -260,7 +260,7 @@ function enterClearing(){
  journey.pin=null
  if(!Crossing.gateway()){
   if(bossWave&&remaining>0)spawnEnemy(true)
-  const front=Math.min(remaining,FirstSteps.opening()?2:4+Math.floor(Math.min(12,wave)/3))
+  const front=Math.min(remaining,Dungeons.opening()?2:4+Math.floor(Math.min(12,wave)/3))
   const base=landings.length
   for(let i=0;i<front;i++)spawnEnemy()
   if(!bossWave&&Pursuit.enabled())Vanguard.place(landings.slice(base))
@@ -282,7 +282,7 @@ function scouts(){
  const q=destination(),h=toMetres(hero)
  const spot=walkmap.way.steer(h.x,h.z,7)
  const dx=spot.x-h.x,dz=spot.z-h.z,a=Math.atan2(dz,dx)
- const first=FirstSteps.opening()
+ const first=Dungeons.opening()
  for(let j=0;j<(first?1:Math.min(5,2+Math.floor(wave/4)));j++){
   const lateral=j%2?1.25:-1.31
   const d=6+j*1.6
@@ -293,7 +293,7 @@ function scouts(){
 }
 function beginLeg(){
  const p=destination()
- leg={active:false,danger:false,scouted:false,hold:0,interval:0,focus:0,track:0,start:toMetres(hero),isBoss:false,scoutDelay:FirstSteps.opening()?1.38:wave===1?.27:.04}
+ leg={active:false,danger:false,scouted:false,hold:0,interval:0,focus:0,track:0,start:toMetres(hero),isBoss:false,scoutDelay:Dungeons.opening()?1.38:wave===1?.27:.04}
  journey.next=journey.walkTo=null
  walkmap.way.find(p.x,p.z)
  Crossroads.prepare();Hollows.prepare();TrailSigns.prepare()
@@ -377,13 +377,18 @@ function announce(caption,hint){
 // One route describes terrain, combat, saves and the expedition board.
 const Dungeons=(()=>{
  const sizes=[4,6,8,8,10],times=['6–8','9–12','13–17','15–19','19–25']
- const levels=['普通','困難','英雄','傳奇'],modes=['主線','短途','遠征']
+ const modes=['主線','短途','遠征']
+ // Preserve the old wire/save field at the former Hard index. No route, save,
+ // account or AI may set the actual combat curve.
+ const curve=Object.freeze({level:1,life:1.16,power:1.15,extra:2})
+ const level=()=>curve.level
+ const opening=()=>!lab&&!trial&&wave===1&&journey?.chapter===0&&journey.route?.mode===0
  const tiers=[[0],[1,2],[0,2],[1,2],[0,1,2]]
  function restore(c,v={}){
   const mode=[1,2].includes(v?.mode)?v.mode:0
   const n=mode===2?12:mode===1?4:sizes[c]
   return {mode,size:n,variant:[1,2].includes(v?.variant)?v.variant:0,
-   level:[1,2,3].includes(v?.level)?v.level:0,
+   level:level(),
    bosses:({4:[4],6:[3,6],8:[4,8],10:[4,7,10],12:[4,8,12]})[n]}
  }
  const select=c=>restore(c,profile.routes?.[c])
@@ -394,7 +399,6 @@ const Dungeons=(()=>{
   const leg=record?record.run:run,limit=record?record.journey?.route?.size:size()
   return leg?.return18!=null&&n>limit?'無盡 '+(n-limit)+' 區':'第 '+n+' 區'
  }
- const level=()=>lab||trial?0:journey?.route?.level||0
  const boss=(n=wave)=>lab||trial||n>size()?n%4===0:journey.route.bosses.includes(n)
  function tier(){
   if(lab||trial||wave>size())return Math.floor((wave-1)/4)%3
@@ -402,31 +406,31 @@ const Dungeons=(()=>{
   return r.mode===2?j:r.mode===1?2:tiers[journey.chapter][j]??0
  }
  function foes(){
-  if(size()===4&&journey.chapter===0&&wave<=4)return [0,10,18,22,15][wave]+level()*2
-  return Math.min(47,9+2*wave+level()*2)+Number(boss())
+  if(size()===4&&journey.chapter===0&&wave<=4)return [0,10,18,22,15][wave]+curve.extra
+  return Math.min(47,9+2*wave+curve.extra)+Number(boss())
  }
- const vitality=k=>lab||trial?1:(1+.16*level())*(k===3&&wave===size()&&size()<12?[2.45,1.95,1.55,1.5,1.08][journey.chapter]:1)
+ function vitality(k){
+  if(lab||trial)return 1
+  const base=curve.life
+  if(Crossing.opening())return base*(k===3?Crossing.grove.guardianLife:Crossing.grove.patrolLife[wave]||1)
+  return base*(k===3&&wave===size()&&size()<12?[2.45,1.95,1.55,1.5,1.08][journey.chapter]:1)
+ }
  function power(){
   if(lab||trial)return 1
   // Early coasts punish ranged characters twice when they have to move out of the tide.
   if(size()===6&&boss()){
    const scale=wave===6?{knight:1.57,warrior:1.60,mage:1.125,ranger:1.095,assassin:1.48}:
     {knight:1,warrior:1,mage:.91,ranger:.86,assassin:1}
-   const guard=wave===6&&job==='knight'&&run.hardWaves ? .86 : 1
-   return scale[job]*guard*(1+.15*level())
+   return scale[job]*curve.power
   }
   if(size()===8&&wave===8){
-   // Trigger only from observed losses, never from an AI difficulty or account age.
-   const strained=run.hardWaves>=2||run.heavyWaves>=1
-   const cover=job==='knight'?(strained?.625:run.hardWaves?.665:1):job==='warrior'?(strained?.93:1.067):
-    birdCompanion()&&job!=='ranger'?(journey.chapter===2?1.14:1.10):1
-   return (journey.chapter===2?1.54:1.62)*cover*(1+.15*level())
+   return (journey.chapter===2?1.54:1.62)*curve.power
   }
-  if(wave===size()&&size()===10)return ({knight:1.066,warrior:1.025,assassin:.935,ranger:.796,mage:.82})[job]*(1+.15*level())
+  if(wave===size()&&size()===10)return ({knight:1.066,warrior:1.025,assassin:.935,ranger:.796,mage:.82})[job]*curve.power
   if(wave===4&&size()===4&&journey.chapter===0)
-   return ({knight:1.9,warrior:1.94,assassin:1.28,ranger:.96,mage:.80})[job]*(1+.15*level())
+   return ({knight:2.04,warrior:2.04,assassin:1.44,ranger:1.10,mage:.78})[job]*curve.power
   const base=wave!==size()?1:size()===12?.98:[1.32,1.41,1.54,1.62,1][journey.chapter]
-  return base*(1+.15*level())
+  return base*curve.power
  }
  function curate(){
   if(lab||trial)return
@@ -454,9 +458,9 @@ const Dungeons=(()=>{
   profile.medals[c]=Math.max(profile.medals[c]||0,level()+1)
   if(r.mode===2){
    profile.expedition=true
-   const k=run.oath11||0,t=Math.ceil(run.clock11||0),record=profile.best11??={}
+   const k=0,t=Math.ceil(run.clock11||0),record=profile.best11??={}
    if(t)record[k]=Math.min(t,record[k]||Infinity)
-   profile.amber=(profile.amber||0)+(k===1?2:k===2&&t&&t<=720?3:0)
+   profile.amber=(profile.amber||0)+(t&&t<=720?3:0)
   }
   profile.amber=(profile.amber||0)+1+level()+Number(size()===12)*(Village.has(5)?2:1)
   const pity=profile.pity??={},key=c+'.'+size(),fails=pity[key]||0
@@ -490,5 +494,5 @@ const Dungeons=(()=>{
   }
   for(const list of [bolts,droplets])for(let j=list.length-1;j>=0;j--)if(out(list[j].x,list[j].y))list.splice(j,1)
  }
- return {sizes,times,levels,modes,restore,select,size,label,boss,level,tier,foes,vitality,power,curate,settle,boundary,out,tick}
+ return {curve,sizes,times,opening,modes,restore,select,size,label,boss,level,tier,foes,vitality,power,curate,settle,boundary,out,tick}
 })()

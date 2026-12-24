@@ -8,12 +8,12 @@ import subprocess
 import matrix
 
 def tasks():
-    # Independent ranges for each difficulty and route, paired levels. 30k + 10.2k.
-    for start, count, kit, difficulty in [(1000,100,0,0),(2000,10,0,1),(2100,10,0,2),(2200,10,0,3),(2300,4,4,0)]:
+    # Preserve the 40,200 paired seeds across four pilot skill levels on one curve.
+    for start, count, kit in [(1000,100,0),(2000,10,0),(2100,10,0),(2200,10,0),(2300,4,4)]:
         for chapter in range(5):
             for level in range(4):
                 for n in range(0,count,10):
-                    yield (start+chapter*count+n,min(count-n,10),kit,difficulty,chapter,level)
+                    yield (start+chapter*count+n,min(count-n,10),kit,1,chapter,level)
 
 def run(folder, spec):
     offset,count,kit,difficulty,chapter,level=spec
@@ -63,6 +63,6 @@ if __name__=='__main__':
             rows.extend(batch)
             if len(rows)%1500==0:print(len(rows),flush=True)
     summary={'revision':revision,'fps':60}
-    for k,d in [(0,0),(0,1),(0,2),(0,3),(4,0)]:
+    for k,d in [(0,1),(4,1)]:
         summary[f'kit{k}-difficulty{d}']=matrix.summary([r for r in rows if (r['kit'],r['difficulty'])==(k,d)])
     (folder/'report.json').write_text(json.dumps(summary,indent=2)+'\n')

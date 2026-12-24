@@ -10,7 +10,13 @@ const catalogue=[source('../items'),'const db=Object.fromEntries(catalog.items.m
  '({db,guild,jobs})']
 const {db,guild,jobs}=vm.runInNewContext(catalogue.join('\n;\n'))
 const labels=obj=>Object.fromEntries(Object.entries(obj).map(([id,row])=>[id,{name:row.name}]))
+// Keep join.html self-contained and limit it to the cues the host can send.
+const events=vm.runInNewContext(source('ferry').match(/ const effects=(\[[\s\S]*?\])\n const games/)[1])
+const {cues}=vm.runInNewContext(source('foley')+';Foley')
+const takes=new Set(events.flatMap(id=>cues[id].samples))
+const clips=Object.fromEntries([...takes].map(k=>[k,'data:audio/mpeg;base64,'+fs.readFileSync(path.join(root,'foley',k+'.mp3')).toString('base64')]))
 const code=["'use strict'",'const {db,guild,jobs}='+JSON.stringify({db:labels(db),guild:labels(guild),jobs}),
+ source('foley').replace('/*FOLEY_FILES*/{}',JSON.stringify(clips)),
  ...['web/receiver','borrow','ferry','pairing'].map(source),'receiveGuest()'].join('\n;\n')
 if(jobs.length!==5||Object.keys(db).length!==115||/<\/script|localStorage|sessionStorage|indexedDB/i.test(code))throw Error('Unexpected receiver input')
 new vm.Script(code)

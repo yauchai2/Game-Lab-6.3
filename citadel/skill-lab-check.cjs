@@ -17,7 +17,7 @@ try{
  await p.goto(url)
  await p.waitForSelector('#tryFire',{state:'visible'})
  await p.waitForTimeout(540)
- const state=()=>ev('[phase,modal,anim.id,skills[0].i.id,skills[0].casts,skills[0].damage,mixer?.a.state,mixer?.loadErrors,localStorage.length,world3D.gl.getContext().getError()]')
+ const state=()=>ev('[phase,modal,anim.id,skills[0].i.id,skills[0].casts,skills[0].damage,mixer?.state,mixer?.loadErrors,localStorage.length,world3D.gl.getContext().getError()]')
  const shot=n=>process.env.SHOTS&&p.screenshot({path:path.join(process.env.SHOTS,(process.env.WK?'wk':'ch')+n+'.jpg'),quality:93})
  console.log(await state())
  assert.equal((await state())[3],'G02')

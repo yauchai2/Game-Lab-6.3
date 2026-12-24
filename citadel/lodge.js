@@ -197,7 +197,7 @@ const Lodge=(()=>{
  const tales=['花田又有蜜蜂了。蜂農把新蜜送來旅館。','採珠船剛剛靠岸，船長正在碼頭等你。','蕈農帶來了會發光的菌傘，替旅館照亮夜路。','驛站的雪鴞飛回城了，腳上綁著遠方的信。','五座鐘聲在海風中交會，新的遠征航道已經開通。']
  function travelCode(i){
   if(!i?.route||i.w>i.route.size||i.tour18&&!Number.isInteger(i.origin18))return null
-  const {mode,level,variant}=i.route
+  const {mode,variant}=i.route,level=Dungeons.level()
   const value=[i.tour18?'F18':'W9',i.tour18?i.origin18:i.c,i.job,i.stance,i.seed,mode,level,variant,i.school??i.stance].join('-')
   return voyageCode(value)?.[0]
  }
@@ -218,12 +218,12 @@ const Lodge=(()=>{
    fallback.hidden=true
    const m=read()
    if(!m)return
-   const [,c,k,s,seed,mode,level,v,school]=m
+   const [,c,k,s,seed,mode,,,school]=m
    const tour=m[0].startsWith('F18-')
    const path=tour?Longway.order(+c,+seed).map(i=>Longway.names[i]).join(' → '):
     Atlas.chapters[c].name+' · '+Dungeons.modes[mode]
    node('b',summary,path)
-   node('small',summary,(tour?'大航路 · ':'')+Dungeons.levels[level]+' · '+guild[k].name+' · '+Schools.list[k][school??s][0])
+   node('small',summary,(tour?'大航路 · ':'')+guild[k].name+' · '+Schools.list[k][school??s][0])
   }
   code.oninput=refresh;refresh()
   function address(m){
@@ -252,11 +252,11 @@ const Lodge=(()=>{
   const go=button(page,'用此路線啟程',()=>{
    const m=read()
    if(!m)return invalid()
-   const [,c,,,,mode,level]=m,done=profile.completed,medal=profile.medals?.[c]||0
+   const [,c,,,,mode]=m,done=profile.completed
    // Going to a challenge is navigation. Keep the current camp intact first.
    if(!saveOK){msg.textContent='請先備份旅程，避免丟失目前的進度。';return}
-   if(+c&&!(done&1<<(+c-1))||(+mode===1||+level)&&!(done&1<<c)||+mode===2&&!(done&16)||+level>medal||+level>1&&!(done&16)||+level===3&&!profile.expedition){
-    msg.textContent='尚未解鎖這條路線或難度。';return
+   if(+c&&!(done&1<<(+c-1))||+mode===1&&!(done&1<<c)||+mode===2&&!(done&16)){
+    msg.textContent='尚未解鎖這條路線。';return
    }
    const link=address(m)
    if(rookieSlot)link.searchParams.set('slot','rookie')
@@ -344,11 +344,11 @@ const Lodge=(()=>{
   show(0);d.showModal()
  }
  function challenge(m){
-  const [,c,k,s,value,mode,level,variant]=m
+  const [,c,k,s,value,mode,,variant]=m
   job=k;profile=blankSky();profile.clears=2;profile.completed=(1<<Number(c))-1
   if(m[8]!=null)profile.schools9={[k]:+m[8]}
   if(+mode===2)profile.completed=31
-  profile.routes={[c]:{mode:+mode,level:+level,variant:+variant}}
+  profile.routes={[c]:Dungeons.restore(+c,{mode:+mode,variant:+variant})}
   Voyage.set(k,+s);prefs.selectedChapter=+c
   home=false;pausedJourney=null;nextSeed=+value;reset(false,+s)
   run.seed=Number(value)>>>0;run.challenge15=m[0]

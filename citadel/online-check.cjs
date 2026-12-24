@@ -103,7 +103,7 @@ const size=mobile?{width:390,height:844}:{width:1280,height:720}
    }
    else await p.keyboard.press('Enter')
    await p.waitForFunction('phase==="fight"&&mobs.length>0')
-   await p.waitForFunction('mixer?.active&&mixer.clips.brook')
+   await p.waitForFunction('mixer?.active&&mixer.clips[mixer.active]?.started&&Object.values(mixer.clips).some(t=>t.environment&&t.started)')
    await p.waitForFunction('nearest().length&&dist(hero,nearest()[0])<METRE*2.4')
    await pic('start')
    if(mobile)await p.tap('#fightButtons [data-key="KeyJ"]')

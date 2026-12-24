@@ -117,11 +117,15 @@ window.farbound=(()=>{
  const suffix=channel==='beta'?'.Beta':channel==='dev'?'.Dev':''
  /*SAVE_SLOT*/
  const slot=saveSlot(location.search).suffix
- let audio=true,motion=true
+ let audio=true,motion=true,effects=.8
  try{
   for(const v of slot==='.Rookie'?[11]:[11,9,8,7,5]){
    const o=JSON.parse(localStorage.getItem('StarKnight.Voyage.v'+v+suffix+slot+'.Options'))
-   if(o){audio=o.audio!==false;motion=o.motion!==false;break}
+   if(o){
+    audio=o.audio!==false;motion=o.motion!==false
+    if(Number.isFinite(o.effects))effects=Math.max(0,Math.min(1,o.effects))
+    break
+   }
   }
  }catch{}
  if(motion) [axe,rogue,knight,mage,hunt,rear,front,map,logo,letters].forEach((el,i)=>{
@@ -134,24 +138,17 @@ window.farbound=(()=>{
   volume.setAttribute('aria-label',zh?'遊戲聲音':'Game sound')
  }
  sync()
- let context,resolve,started=false
+ /*COVER_FOLEY*/
+ const voice=Foley.pool(1)
+ voice.set(effects)
+ let resolve,started=false
  const ready=new Promise(r=>resolve=r)
- function tone(){
-  if(!audio)return
-  try{
-   context??=new (window.AudioContext||window.webkitAudioContext)()
-   context.resume().catch(()=>{})
-   const now=context.currentTime
-   for(const [n,hz] of [523.25,784,1046.5].entries()){
-    const o=context.createOscillator(),g=context.createGain(),at=now+n*.07
-    o.frequency.value=hz;g.gain.setValueAtTime(.045,at);g.gain.exponentialRampToValueAtTime(.0001,at+.28)
-    o.connect(g).connect(context.destination);o.start(at);o.stop(at+.3)
-   }
-  }catch{}
+ function tone(key='start'){
+  if(audio&&!document.hidden&&typeof Audio==='function')voice.play('cover-'+key)
  }
  volume.onclick=()=>{
   audio=!audio;sync()
-  if(audio)tone();else context?.suspend().catch(()=>{})
+  if(audio)tone('audio');else voice.stop()
  }
  let cover=null,coverCanvas=null
  function classic(){
@@ -164,14 +161,7 @@ window.farbound=(()=>{
   logo.dataset.brand='FARBOUND'
   layout()
  }
- function react(who){
-  if(!audio)return
-  try{
-   context??=new (window.AudioContext||window.webkitAudioContext)()
-   context.resume().catch(()=>{})
-   window.WindChase.responseSound(context,who)
-  }catch{}
- }
+ function react(who){tone(who==='slime'?'slime':'knight')}
  function mount(){
   if(!window.WindChase||params.get('cover')==='classic')return classic()
   try{
@@ -201,7 +191,7 @@ window.farbound=(()=>{
  // Don't carry a held button through a reload, a tab switch or the
  // curtain. Access can be disabled in embedded or non-secure browsers.
  let held=-1
- const resetPad=()=>{held=-1}
+ const resetPad=()=>{held=-1;if(document.hidden)voice.stop()}
  document.addEventListener('visibilitychange',resetPad)
  function titlePad(){
   if(started)return
@@ -235,5 +225,5 @@ window.farbound=(()=>{
   },350)
   resolve()
  }
- return {ready,motion,get audio(){return audio},get context(){return context},get waiting(){return !started}}
+ return {ready,motion,get audio(){return audio},get waiting(){return !started}}
 })()

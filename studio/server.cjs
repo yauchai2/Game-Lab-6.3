@@ -1,0 +1,166 @@
+#!/usr/bin/env node
+'use strict'
+const http=require('node:http'),fs=require('node:fs'),os=require('node:os'),path=require('node:path')
+const {execFile}=require('node:child_process')
+const {openStore,fail,fileRE}=require('./store.cjs')
+const {root,library,game,hex}=require('./library.cjs')
+const F=require('./shared.js')
+const host='127.0.0.1',homeBase=path.join(os.homedir(),'Library/Application Support/FARBOUND')
+const home=process.env.FARBOUND_STUDIO_HOME||path.join(homeBase,'Studio')
+const masters=process.env.FARBOUND_STUDIO_WAV||path.join(homeBase,'Foley-Beta18/wav')
+const types={html:'text/html; charset=utf-8',css:'text/css; charset=utf-8',js:'text/javascript; charset=utf-8',png:'image/png',jpg:'image/jpeg',webp:'image/webp',svg:'image/svg+xml',woff2:'font/woff2',mp3:'audio/mpeg',wav:'audio/wav',mp4:'video/mp4'}
+const staticNames=['index.html','studio.css','shared.js','ui.js','app.js','views.js','editor.js','actions.js','mark.svg','bridge.js']
+const loopURL=port=>'http://'+host+':'+port
+function startServer(dir=home){
+ const lib=library(dir)
+ // The WAV set is private and optional. Never offer a stale take after the
+ // game ships a different recording under the same ID.
+ const takeCache=new Map()
+ function masterFor(id){
+  if(!/^[a-z0-9-]+$/.test(id))return false
+  const wav=path.join(masters,id+'.wav')
+  const pair=[path.join(game,'foley',id+'.mp3'),path.resolve(masters,'../mp3',id+'.mp3')]
+  try{
+   const stats=[wav,...pair].map(p=>fs.lstatSync(p))
+   if(!stats.every(s=>s.isFile())||stats[1].size!==stats[2].size)return false
+   const key=stats.map(s=>s.ino+'-'+s.size+'-'+s.ctimeMs).join('/')
+   if(takeCache.get(id)?.key!==key){
+    const same=fs.readFileSync(pair[0]).equals(fs.readFileSync(pair[1]))
+    takeCache.set(id,{key,same})
+   }
+   return takeCache.get(id).same
+  }catch{return false}
+ }
+ function availableMasters(){
+  if(!fs.existsSync(masters))return []
+  return fs.readdirSync(masters).filter(f=>f.endsWith('.wav')).map(f=>f.slice(0,-4)).filter(masterFor)
+ }
+ const store=openStore(dir,{reference:lib.reference})
+ function serveFile(req,res,file,immutable=false){
+  if(!fs.existsSync(file)||!fs.lstatSync(file).isFile())fail('找不到檔案',404)
+  const bytes=fs.statSync(file).size
+  res.setHeader('Content-Type',types[path.extname(file).slice(1)]||'application/octet-stream')
+  if(immutable)res.setHeader('Cache-Control','private, max-age=31536000, immutable')
+  res.setHeader('Accept-Ranges','bytes')
+  const range=req.headers.range?.match(/^bytes=(\d*)-(\d*)$/)
+  let start=0,end=bytes-1
+  if(range){
+   if(range[1]){start=Number(range[1]);if(range[2])end=Math.min(end,Number(range[2]))}
+   else if(range[2])start=Math.max(0,bytes-Number(range[2]))
+   if(start>end){res.writeHead(416,{'Content-Range':'bytes */'+bytes});res.end();return}
+   res.statusCode=206
+   res.setHeader('Content-Range','bytes '+start+'-'+end+'/'+bytes)
+  }
+  res.setHeader('Content-Length',end-start+1)
+  if(req.method==='HEAD')return res.end()
+  const stream=fs.createReadStream(file,{start,end})
+  stream.on('error',()=>res.destroy());res.on('close',()=>stream.destroy())
+  stream.pipe(res)
+ }
+ const server=http.createServer(async(req,res)=>{
+  const origin=loopURL(server.address().port)
+  const json=(v,status=200)=>{
+   res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(v))
+  }
+  try{
+   res.setHeader('Cache-Control','no-store')
+   res.setHeader('X-Content-Type-Options','nosniff')
+   res.setHeader('X-Frame-Options','DENY')
+   res.setHeader('Referrer-Policy','same-origin')
+   res.setHeader('Cross-Origin-Resource-Policy','same-origin')
+   if(req.headers.host!==new URL(origin).host||req.headers.origin&&req.headers.origin!==origin||
+       req.headers['sec-fetch-site']==='cross-site'&&req.headers['sec-fetch-mode']!=='navigate')fail('只限本機 Studio',403)
+   const u=new URL(req.url,origin),route=u.pathname
+   if(!route.startsWith('/play/'))res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'; font-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+   if(req.method==='POST'){
+    if(req.headers.origin!==origin||req.headers['x-studio']!=='1')fail('請在 Studio 內操作',403)
+    const max=route==='/api/media'?6*1024*1024:route==='/api/merge'?180*1024*1024:512*1024
+    if(+req.headers['content-length']>max)fail('檔案過大',413)
+    let size=0
+    const chunks=[]
+    for await(const chunk of req){size+=chunk.length;if(size>max)fail('檔案過大',413);chunks.push(chunk)}
+    const buf=Buffer.concat(chunks)
+    if(route==='/api/media'){
+     const sharp=require('../citadel/node_modules/sharp')
+     const img=await Promise.resolve().then(()=>sharp(buf,{limitInputPixels:48000000}).metadata()).catch(()=>null)
+     if(!img||!['png','webp','jpeg'].includes(img.format)||!(img.width*img.height<=48000000)||img.pages>1)fail('請選擇有效的靜態 PNG、JPEG 或 WebP 圖片。')
+     return json({file:store.upload(buf)})
+    }
+    if(!req.headers['content-type']?.startsWith('application/json'))fail('請傳送 JSON',415)
+    let data
+    try{data=JSON.parse(buf)}catch{fail('資料格式不符')}
+    if(!data||typeof data!=='object')fail('資料格式不符')
+    if(route==='/api/note')return json(store.post(data))
+    if(route==='/api/merge')return json(store.merge(data))
+    if(route==='/api/refresh'){await lib.refresh(true);return json(lib.state)}
+    fail('找不到此功能',404)
+   }
+   if(!['HEAD','GET'].includes(req.method))fail('無法執行此操作',405)
+   if(route==='/api/state'){
+    lib.refresh()
+    return json({app:'FARBOUND Studio',...lib.state,project:root,inbox:path.resolve(dir),rev:store.read().rev,masters:availableMasters()})
+   }
+   if(route==='/api/notes')return json(store.read())
+   if(route==='/api/backup'){
+    res.setHeader('Content-Disposition','attachment; filename="FARBOUND-Studio-'+new Date().toISOString().slice(0,10)+'.json"')
+    return json(store.backup())
+   }
+   if(route==='/api/markdown'){
+    res.setHeader('Content-Type','text/markdown; charset=utf-8')
+    res.setHeader('Content-Disposition','attachment; filename="FARBOUND-Notes.md"')
+    return res.end(F.markdown(store.read().notes,lib.data))
+   }
+   const parts=route.slice(1).split('/'),[key,stamp,name]=parts
+   if(key==='data'&&hex(stamp)&&parts.length===2)return json(lib.list(stamp))
+   if(key==='maps'&&hex(stamp)&&parts.length===3&&/^[a-z0-9-]+\.webp$/.test(name))
+    return serveFile(req,res,await lib.image(stamp,name.slice(0,-5)),true)
+   if(key==='media'&&parts.length===2&&fileRE.test(stamp))return serveFile(req,res,path.join(dir,'media',stamp),true)
+   if(key==='items'&&parts.length===2&&/^[A-Z]\d{2,4}\.png$/.test(stamp))return serveFile(req,res,path.join(game,'singles',stamp))
+   if(key==='fx'&&parts.length===2&&/^[a-z0-9-]+\.(mp3|wav)$/.test(stamp)){
+    const wav=stamp.endsWith('.wav'),mp3=path.join(game,'foley',stamp.replace(/\.wav$/,'.mp3'))
+    if(!fs.existsSync(mp3)||wav&&!masterFor(stamp.slice(0,-4)))fail('未收錄此聲音',404)
+    return serveFile(req,res,wav?path.join(masters,stamp):mp3)
+   }
+   if(route==='/travel.css')return serveFile(req,res,path.join(game,'vendor','interface.css'))
+   if(key==='play'&&hex(stamp)){
+    if(parts.length===3&&(!name||name==='index.html')){
+     const folder=await lib.play(stamp)
+     const html=fs.readFileSync(path.join(folder,'index.html'),'utf8')
+     res.setHeader('Content-Type',types.html)
+     return res.end(html.replace('</body>','<script src="/bridge.js"></script></body>'))
+    }
+    const root=path.join(lib.location(stamp),'preview')
+    if(parts.length===3&&name==='join.html')return serveFile(req,res,path.join(root,name))
+    if(parts.length===4&&name==='assets'&&/^[\w-]+\.[0-9a-f]{16}\.(?:js|bin|mp4|mp3|jpg|png|webp|woff2)$/.test(parts[3]))
+     return serveFile(req,res,path.join(root,name,parts[3]),true)
+   }
+   if(route==='/'||parts.length===1&&staticNames.includes(key))return serveFile(req,res,path.join(__dirname,key||'index.html'))
+   fail('找不到此頁',404)
+  }catch(e){
+   if(res.headersSent)return res.destroy()
+   if(!e.status)console.error('Studio ·',String(e.message).slice(0,180))
+   json({error:e.status?e.message:'本機資料暫時無法使用，請檢查 Studio 終端。'},e.status||500)
+  }
+ })
+ return {lib,store,server,listen:port=>new Promise((ok,no)=>{
+  server.once('error',no)
+  server.listen(port,host,()=>{server.removeListener('error',no);lib.refresh();ok(loopURL(server.address().port))})
+ }),close:()=>{server.close();server.closeAllConnections()}}
+}
+if(require.main===module){
+ const port=Number(process.env.FARBOUND_STUDIO_PORT||8118),app=startServer()
+ const launch=async()=>{
+  let url=loopURL(port)
+  try{url=await app.listen(port)}catch(err){
+   if(err.code!=='EADDRINUSE')throw err
+   const state=await fetch(url+'/api/state',{signal:AbortSignal.timeout(2000)}).then(r=>r.json()).catch(()=>null)
+   if(state?.app!=='FARBOUND Studio')throw Error('此連接埠正在使用，請指定另一個 FARBOUND_STUDIO_PORT。')
+   if(state.project!==root||state.inbox!==path.resolve(home))throw Error('另一個 FARBOUND 工作區正在使用這個連接埠。請先確認該工作區。')
+   console.log('Studio 已經開啟。')
+  }
+  console.log('FARBOUND Studio · '+url+'/')
+  if(process.argv.includes('--open'))execFile('open',[url+'/'])
+ }
+ launch().catch(e=>{console.error(e.message);process.exitCode=1})
+}
+module.exports={startServer,home}

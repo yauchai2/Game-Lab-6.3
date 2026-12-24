@@ -100,6 +100,7 @@ def write_site(dest, channel="play"):
     banks={'soundBank':assignment((here/'../grove/score/music.js').read_text(),'window.soundBank'),
            'realmMusic':assignment((here/'realm-music.js').read_text(),'window.realmMusic')}
     banks['realmMusic']['town']=assignment((here/'town-music.js').read_text(),'window.realmMusic.town')
+    banks['soundBank']=build.music_only(banks['soundBank'])
     for bank in banks.values():
         for name,value in bank.items():
             if len(value)<50000:
@@ -114,7 +115,10 @@ def write_site(dest, channel="play"):
     code+=['const {model,Gallery,Wardrobe,figures3D,realmFigures}=window.travelModels\ndelete window.travelModels']
     for entry in build.list_sources('index.html'):
         if entry.suffix=='.js' and entry.name not in skip:
-            code.append(entry.read_text())
+            source=entry.read_text()
+            if entry.name=='foley.js':
+                source=source.replace('/*FOLEY_FILES*/{}',build.recordings(publish))
+            code.append(source)
     game="'use strict'\n;\n"+'\n;\n'.join(code)
     path=publish('city','js',game.encode())
     subprocess.run(['node','--check',str(dest/path)],check=True)

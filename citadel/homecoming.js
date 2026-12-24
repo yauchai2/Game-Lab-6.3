@@ -89,13 +89,13 @@ const Homecoming=(()=>{
    }
   })
   if(profile.completed&16){
-   const best=(profile.durations18||[]).map(Longway.stamp)
+   const best=Longway.stamp(profile.durations18?.[Dungeons.level()])
    const log=profile.rounds18?'歸航 '+profile.rounds18+' 次 · 最多送達 '+(profile.marks18||0)+' / 12':'在旅圖按「冒險」，選五境大航路。帶著同一個背包走遍五境。'
    if(profile.returnBest18)textLine(book,'無盡回程 · 最遠 '+profile.returnBest18+' 區')
    node('b',book,'五境大航路')
    textLine(book,log)
    if(profile.rounds18)textLine(book,'逆風郵鯨的信，從來沒有寄失。牠只是繞了一大圈，想再看看大家。')
-   best.forEach((t,i)=>{if(t)node('small',book,Dungeons.levels[i]+'　'+t)})
+   if(best)node('small',book,'最快回航　'+best)
    button(book,'重看結局',()=>{dialog.close();dialog.remove();show()},'teal').id='replay18'
   }
  }

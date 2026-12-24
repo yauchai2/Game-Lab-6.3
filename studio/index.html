@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <meta name="theme-color" content="#fffefa">
+ <link rel="icon" href="mark.svg">
+ <link rel="stylesheet" href="travel.css">
+ <link rel="stylesheet" href="studio.css">
+ <title>FARBOUND Studio</title>
+ <script src="shared.js" defer></script><script src="ui.js" defer></script><script src="app.js" defer></script>
+ <script src="views.js" defer></script><script src="editor.js" defer></script><script src="actions.js" defer></script>
+</head>
+<body>
+ <header>
+  <button id="menu" class="bare" title="目錄" aria-label="目錄"></button>
+  <a class="brand" href="/" aria-label="FARBOUND Studio 首頁"><img src="mark.svg" alt=""><b>FARBOUND</b><span>Studio</span></a>
+  <div class="spacer"></div>
+  <span id="sync" class="sync" role="status">正在同步</span>
+  <button id="find" class="bare" title="搜尋所有項目及意見　⌘ K" aria-label="全域搜尋"></button>
+  <button id="play" class="outline" disabled>試玩</button>
+  <button id="handoff" class="primary" disabled>交給 Codex</button>
+ </header>
+ <div id="status" hidden></div>
+ <div class="layout">
+  <nav aria-label="工作區" id="rail"></nav><div id="shade" hidden></div>
+  <main id="main" tabindex="-1"><div class="waiting"><img src="mark.svg" alt=""><h2>正在讀取 FARBOUND</h2><span>首次開啟時會繪製城鎮和各章地圖。</span></div></main>
+  <aside aria-label="意見編輯器" id="inspector" hidden></aside>
+ </div>
+ <dialog id="sheet"></dialog>
+ <div id="toast" hidden role="status"></div>
+ <input type="file" accept="image/png,image/jpeg,image/webp" multiple id="attach" hidden>
+ <input type="file" accept="application/json,.json" id="restore" hidden>
+</body>
+</html>

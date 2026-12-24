@@ -70,9 +70,6 @@ function start(){
  delete run.supply15
  const ward=(!trial&&!lab&&wave===1&&Village.has(0)?12:0)+(Road.expedition()===0?20:0)+(run.friend9?14:0)+(run.spareWard?30:0)+12*count('A08')+(bonus('dawn')?50:0)
  delete run.spareWard
- if(!lab&&!trial&&wave===10&&Dungeons.size()===10&&run.wind11>=1&&!run.bird){
-  grantShield(26,40);say('順風加護 · 護盾 +26')
- }
  if(ward)grantShield(hero.shield+ward,Math.max(hero.guard||0,bonus('dawn')?8:6))
  skills=orderedSpells().map(i=>({...stats(i),zones:[],cd:0,casts:0,damage:0,healed:0,absorbed:0}))
  mobs=[];landings=[];fx=[];coins=[];hazards=[];tasks=[];enemyIndex=0
@@ -114,7 +111,7 @@ function spawnEnemy(boss=false,px,py,greeter=false,forcedType=null){
   enemy.preview=true
   if(!enemy.elite){enemy.elite=true;enemy.hp=enemy.max=Math.round(enemy.max*1.55)}
  }
- if(boss&&wave>=8)enemy.cast=run.oath11===2?.2:.65
+ if(boss&&wave>=8)enemy.cast=.65
  if(stageStats.pursuit)Scout.enlist(enemy)
  Duet.tune(enemy)
  const pause=Math.min(5,landings.filter(a=>a.age<=0).length)*.057
@@ -168,24 +165,12 @@ const damageTaken={
  knight:[1.12,1.13,1.17],warrior:[1.035,1,.92],
  mage:[.81,.80,.78],ranger:[.92,.82,.89],assassin:[1.02,1.09,1.01]
 }
-// Four costly waves bring a rescue. Shield and range change typical exposure.
-// The weapon coefficients are fixed. Prior injuries earn assistance separately.
 const skyExposure={
  knight:[1.01,.956,1.095],warrior:[1.09,1.01,1.02],
  mage:[.826,.842,.88],ranger:[.92,.856,.96],assassin:[1.055,.96,1.08]
 }
 const regionalImpact=[1,.95,.94,1,.95]
-const strain={
- knight:[.15,.10,.055],warrior:[.27,.245,.47],
- mage:[.36,.34,.35],ranger:[.255,.42,.18],assassin:[.42,.31,.36]
-}
-// The two eight-zone routes offer only seven prior fights to assess
-// attrition. Count repeated chips on shield and heavy weapons as well.
-const eightZoneStrain={knight:[.135,.095,.042],warrior:[.13,.15,.47]}
 const lightArmour=()=>['mage','ranger','assassin'].includes(job)
-function birdCompanion(){
- return !lab&&!trial&&wave<=12&&run.bird===true
-}
 function finishWave(){
  $('toast').hidden=true
  if(lab)return labResult(true)
@@ -195,24 +180,9 @@ function finishWave(){
  gold+=base
  // Supper remains available after automatic recovery.
  const rest=(wave>=9?12:27)+(bossWave?26:0)+(bonus('harvest')?20:0)
- if(!lab&&!trial&&Dungeons.size()===10){
-  const load={knight:.17,warrior:.84,mage:.88,ranger:.66,assassin:1.27}
-  run.wind11=(run.wind11||0)+stageStats.taken/hero.max/load[job]
- }
- // Judge repeat losses at normal-difficulty damage. Otherwise choosing
- // Legendary by itself makes the second life easier to earn than on Heroic.
- const injuries=stageStats.taken/(1+.15*Dungeons.level())
- if(!lab&&!trial&&wave<=7&&injuries>=hero.max*(lightArmour()?.33:.39)){
-  run.heavyWaves=(run.heavyWaves||0)+1
-  if(run.heavyWaves>=2)run.bird=true
- }
- const threshold=Dungeons.size()===8&&eightZoneStrain[job]||strain[job]
- if(!lab&&!trial&&wave<=11&&injuries>=hero.max*threshold[run.stance??0]){
-  run.hardWaves=(run.hardWaves||0)+1
-  if(run.hardWaves>=4)run.bird=true
- }
- const floor=lab||trial||wave<3?0:Dungeons.boss(wave+1)?1:
-  birdCompanion()&&wave<12?.95:wave<=8?.80:wave<12?.55:0
+ // Recovery depends only on the zone, never on past damage or failures.
+ const floor=lab||trial||wave<3?0:wave===3&&Crossing.opening()?Crossing.grove.restFloor:Dungeons.boss(wave+1)?1:
+  wave<=8?.80:wave<12?.55:0
  let heal=gainHealth(Math.max(rest,Math.ceil(hero.max*floor)-hero.hp))
  const supper=hero.hp<hero.max*.6&&automatic('C03')&&consumeItem('C03')
  if(supper)heal+=gainHealth(Math.round(hero.max*.3))
@@ -350,7 +320,7 @@ function hit(m,value,color='#ffb32a',slow=0,s=null,source=profession().utility[a
   if(hero.streak>=3&&hero.streak%3===0){effect('combo',hero.x,hero.y-110,.62,{str:hero.streak+' 連破',color:'#ffe284'});sound('pick')}
 
   if(!trial&&!lab&&wave<=12&&!m.crystal&&stageStats.kills%5===0&&hero.hp>0&&hero.hp<hero.max*.55){
-   healPlayer(birdCompanion()?43:wave<=8?30:17)
+   healPlayer(bossWave&&Crossing.opening()?Crossing.grove.escortHeal:wave<=8?30:17)
    sparkle(hero.x,hero.y-40,'#94ef64',8)
   }
   if(!m.crystal&&hero.hp<hero.max&&Relics.has('leaf')&&elapsedFight>=hero.leafProc){
@@ -411,10 +381,9 @@ function attackPlayer(m,areaHit=0,ice=false,ram=false,zone=null){
  if(phase!=='fight'||h.inv>0||!areaHit&&m.cool>0)return
  if(!areaHit)m.cool=m.k===3?1.2:1.05
  const finale=wave===Dungeons.size()&&wave>=8&&!trial&&!lab
- // Spread out chained hits in the cloud arena. The safety net
- // grants a rescue without prolonging invulnerability on consecutive hits.
+ // Spread out chained hits in the cloud arena.
  const summit=finale&&wave===10
- h.inv=summit?(lightArmour()?.60:.52):birdCompanion()?(lightArmour()?.65:.57):finale&&lightArmour()?.50:wave>=9?.34:.38
+ h.inv=summit?(lightArmour()?.60:.52):finale&&lightArmour()?.50:wave>=9?.34:.38
  const blocking=guardActive()
  const dir=facing(m.x-h.x,m.y-h.y)
  const face=vector(h.dir)
@@ -430,8 +399,7 @@ function attackPlayer(m,areaHit=0,ice=false,ram=false,zone=null){
  // Late elites punish standing still. Manual block resolves before this hit.
  const impact=!lab&&!trial&&wave>=9&&wave<=11&&m.elite?1+.18*(wave-8):1
  const region=wave===12&&terrain.chapter===3&&!lab&&!trial?.82:wave>=8&&wave<=12&&!lab&&!trial?regionalImpact[terrain.chapter]:1
- const aid=summit&&birdCompanion()?({knight:.81,warrior:.83,ranger:1.02,mage:1.08,assassin:.90})[job]:birdCompanion()?(lightArmour()?.77:job==='warrior'?.94:.85):1
- const dmg=Math.max(1,Math.round((FirstSteps.opening()&&!stageStats.taken?.5:1)*(Road.activeRoad(2)&&!trial&&!lab?1.12:1)*(Road.expedition()===2?1.15:1)*Dungeons.power()*(run.oath11===1&&!trial&&!lab?1.18:1)*(summit&&!birdCompanion()?(run.wind11>=1?.925:m.k===3&&m.hp<m.max*.36?1.63:1.13):1)*region*impact*exposure*aid*(veil?.5:1)*(areaHit||((m.k===3?(wave===4?13:18):7)+wave*.94)*(ram?1.3:m.elite?1.14:1))-h.defense))
+ const dmg=Math.max(1,Math.round((Road.activeRoad(2)&&!trial&&!lab?1.12:1)*(Road.expedition()===2?1.15:1)*Dungeons.power()*(summit?(m.k===3&&m.hp<m.max*.36?1.63:1.13):1)*region*impact*exposure*(veil?.5:1)*(areaHit||((m.k===3?(wave===4?13:18):7)+wave*.94)*(ram?1.3:m.elite?1.14:1))-h.defense))
  // The final boss also pierces passive wards in melee. Manual guards still work.
  const blockable=finale&&m.k===3?Math.ceil(dmg*(areaHit?.16:.39)):areaHit&&m.k===3&&wave>=8?Math.ceil(dmg*.55):dmg
  const absorbed=Math.min(blockable,h.shield),lost=Math.min(h.hp,dmg-absorbed)
@@ -454,10 +422,6 @@ function attackPlayer(m,areaHit=0,ice=false,ram=false,zone=null){
  if(lost||!ward)sound(lost?'hurt':'guard',h.x)
  screenPulse=lost?.29:0
  if(h.hp<=0){
-  if(birdCompanion()&&!run.rescue&&!run.revived&&!active('C05')){
-   run.rescue=true;h.hp=Math.ceil(h.max*.95);h.inv=2
-   playMove('F08',dir);say('旅途守護 · 每趟一次');sound('forge');renderUI();return
-  }
   if(!run.revived&&consumeItem('C05')){
    run.revived=true;h.hp=Math.ceil(h.max*.25);h.inv=1
    playMove('F08',dir);say('不死鳥之羽 · 再戰');sound('forge');renderUI();return
@@ -494,8 +458,8 @@ function startRush(m){
  stopAtWall(m,end);constrain(end)
  m.visible15=null
  m.charge={start,end,aim:a,t:0,wind:m.omen===0?.67:m.k===3?.92:.75}
- if(m.guardian15||m.chargeLesson){m.charge.wind=1;m.charge.lesson=true;stageStats.gate.rush++}
- if(!lab&&!trial&&!profile.clears&&wave===1&&!leg.taughtRush){
+ if(m.guardian15||m.chargeLesson){m.charge.wind=Crossing.grove.wind;m.charge.lesson=true;stageStats.gate.rush++}
+ if(Dungeons.opening()&&!leg.taughtRush){
   leg.taughtRush=true
   m.charge.wind+=.35
  }
@@ -606,7 +570,7 @@ function updateEnemy(m,dt){
   const f=dt*pace[m.k]*Seasons.profile().tempo[m.k]*(m.enraged?1.35:1)*Math.min(1.8,1+wave*.035)*(m.slow>0?1-m.rate:1)/r
   walkEnemy(m,h,f*Wilds.pace(m),r)
  }else if(m.cool<=0){
-  const duration=m.k===3?(wave===4?.78:.54):m.elite?.35:FirstSteps.opening()?.78:wave<=4?.55:.42
+  const duration=m.k===3?(wave===4?.78:.54):m.elite?.35:Dungeons.opening()?.78:wave<=4?.55:.42
   m.visible15=null;m.swing15=duration;m.wind={left:duration,duration,pair:h!==hero,aim:direction(h.x-m.x,h.y-m.y)}
  }
  for(const other of mobs){
@@ -647,7 +611,7 @@ function update(dt){
  journeyStep(dt)
  landEnemies(dt)
  if(leg.active&&remaining>0&&(spawn-=dt)<=0&&!Crossing.reinforce()){
-  const train=FirstSteps.opening()
+  const train=Dungeons.opening()
   const crowd=mobs.length+landings.length
   if(train&&crowd>=4)spawn=.31
   else{

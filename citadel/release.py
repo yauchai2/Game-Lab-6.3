@@ -23,7 +23,7 @@ def sources():
     patterns=('*.css','*.html','*.js','*.cjs','*.py','*.md','package.json','package-lock.json',
               'vendor/three.js','vendor/three.LICENSE','vendor/interface.css','vendor/ChironGoRoundTC-OFL.txt','vendor/Nunito-OFL.txt','vendor/Phosphor-LICENSE.txt','common/*.js','atelier/*.py','atelier/*.cjs',
               'fixtures/Citadel-v4.json','guide/check.cjs','guide/field.jpg','guide/*.html','guide/*.css','guide/*.js',
-              'web/type_assets.py','web/*.css','web/*.html','web/*.js','web/*.cjs')
+              'foley/*.mp3','web/type_assets.py','web/*.css','web/*.html','web/*.js','web/*.cjs')
     for glob in patterns:
         files.extend(f for f in build.base.glob(glob) if not f.name.startswith('.'))
     files=sorted({Path(os.path.abspath(f)) for f in files})

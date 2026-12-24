@@ -1151,18 +1151,5 @@ function mountCover(canvas,settings={}){
  }catch(e){dispose();throw e}
  return {react,stop,dispose,get stars(){return stage.stars},get reduced(){return opt.reduced}}
 }
-function responseSound(a,who){
- if(!a)return
- const slime=who==='slime',time=a.currentTime
- const notes=slime?[[0,570,1160,.107],[.071,840,1350,.114]]:[[0,310,498,.123],[.097,588,759,.152]]
- for(const [dt,start,end,length] of notes){
-  const osc=a.createOscillator(),gain=a.createGain(),t=time+dt
-  osc.type='sine';osc.frequency.setValueAtTime(start,t)
-  osc.frequency.exponentialRampToValueAtTime(end,t+length*.62)
-  gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(.043,t+.01)
-  gain.gain.exponentialRampToValueAtTime(.0001,t+length)
-  osc.connect(gain).connect(a.destination);osc.start(t);osc.stop(t+length+.012)
- }
-}
-host.WindChase={createStage,mountCover,responseSound}
+host.WindChase={createStage,mountCover}
 })(window)

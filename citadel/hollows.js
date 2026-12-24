@@ -158,17 +158,8 @@ const Village=(()=>{
  const has=i=>!!(profile.village11&1<<i)
  function panel(page,refresh){
   if(profile.completed&16){
-   const choices=node('details',page,null,'oath11')
-   node('summary',choices,'十二區遠征 · '+oaths[profile.oath11||0])
-   oaths.forEach((title,i)=>{
-    const best=profile.best11?.[i]
-    const b=button(choices,title+(best?' · 最快 '+best+' 秒':''),()=>{
-     if(!atHome())return
-     profile.oath11=i;saveGame();refresh();page.querySelector('.oath11').open=true
-    },'soft')
-    b.setAttribute('aria-pressed',String(i===(profile.oath11||0)))
-   })
-   node('small',choices,'只影響下趟十二區遠征。計時包含移動，整備和暫停不計。')
+   const best=profile.best11?.[0]
+   node('small',page,'十二區遠征 · 12 分鐘內通關多 3 琥珀，整備和暫停不計。'+(best?'　最快 '+best+' 秒':''))
   }
   const box=node('details',page,null,'village11')
   node('summary',box,'風渡城建設　'+works.filter((_,i)=>has(i)).length+' / 6　·　金幣 '+(profile.wallet||0))
@@ -183,6 +174,5 @@ const Village=(()=>{
    node('small',box,perk)
   })
  }
- const oaths=['標準','破甲 · 受傷 +18%，勝利多 2 琥珀','疾行 · 首領快攻，720 秒內勝利多 3 琥珀']
- return {panel,has,oaths}
+ return {panel,has,works}
 })()
