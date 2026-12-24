@@ -42,7 +42,7 @@ function slash(power,reach,angle,mode='slash'){
   afterStrike(mode,power,d,[])
   return
  }
- effect(mode,h.x,h.y-44,.29,{angle:Math.atan2(d.y,d.x),reach,color:mode==='spin'?'#52edf5':'#ffae16'})
+ effect(mode,h.x,h.y-44,.29,{angle:Math.atan2(d.y,d.x),reach,action:anim.id,role:job,arm:discipline().id,spread:angle,rootY:h.y,color:mode==='spin'?'#52edf5':'#ffae16'})
  for(let m of nearest()){
   const delta=dist(m,h)
   if(delta<reach+(m.k===3?27:7)&&clearShot(h,m,.09)&&((m.x-h.x)*d.x+(m.y-h.y)*d.y>=delta*Math.cos(angle)-1)){

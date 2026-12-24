@@ -134,7 +134,7 @@ const Resonance=(()=>{
    ring(pos,r);for(const m of nearby(pos,r))mark(m,mul,kind,pos)
   }
   const flash=(from,to,bolt=false)=>{
-   effect(bolt?'bolt':'missile',from.x,from.y-31,.22,{tx:to.x,ty:to.y-31,flight:.11,color})
+   effect(bolt?'bolt':'missile',from.x,from.y-31,.22,{tx:to.x,ty:to.y-31,flight:.11,color,lift:31,targetLift:31})
   }
   const blade=(from,aim,mul,w=35,kind='')=>{
    const to=loc(aim);stopAtWall(from,to,.14)
@@ -213,7 +213,7 @@ const Resonance=(()=>{
    }
    case 'mage2':{
     const q=spot(p,d,0,[0,-94,94][i])
-    effect('missile',q.x+26,q.y-226,.24,{tx:q.x,ty:q.y,flight:.13,color:'#ffc05c'})
+    effect('missile',q.x+26,q.y-226,.24,{tx:q.x,ty:q.y,flight:.13,color:'#ffc05c',lift:226,targetLift:0})
     pulse(q,i?85:98,i?.74:1.45)
     if(i<2)return .18
     break

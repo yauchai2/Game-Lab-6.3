@@ -18,9 +18,12 @@ try{
  if(await p.locator('#venture').count())await p.click('#venture')
  await p.waitForFunction('typeof initialized!=="undefined"&&initialized&&!!hero&&!document.querySelector("#arrival")')
  await ev("prefs.audio=false;prefs.motion=true;frameStep=1/60;profile.completed=31;profile.clears=25;prefs.selectedChapter=0;home=false;modal='';")
- for(const id of ['G02','G03','G05','G07','G08','G11','G01','G04','G06','G12','G24','G27']){
+ for(let index=1;index<=27;index++){
+  const id='G'+String(index).padStart(2,'0')
   const result=await p.evaluate(id=>{
-   job=id==='G27'?'assassin':id==='G07'?'warrior':id==='G24'||id==='G08'?'ranger':'mage';Voyage.set(job,0)
+   job=jobs.find(key=>guild[key].signature.includes(id))||
+    (id==='G07'?'warrior':['G08','G09','G10'].includes(id)?'ranger':'mage')
+   Voyage.set(job,0)
    reset(false);start();finishWave()
    const a=Voyage.arrange([Voyage.arm(job,0),id,'C07'])
    if(!a)throw Error('no place for '+id)
@@ -35,7 +38,8 @@ try{
    const t=mobs[0],d=direction(t.x-hero.x,t.y-hero.y,id==='G27'?188:dist(hero,t))
    const origin=loc(hero)
    action(0,d)
-   const key={G02:29,G03:14,G05:25,G07:102,G08:27,G11:34,G01:13,G04:14,G06:51,G12:34,G24:44,G27:28}[id]
+   const key={G02:29,G03:14,G05:25,G07:102,G08:27,G11:34,G01:13,G04:14,G06:51,G12:34,G24:44,G27:28,
+    G09:21,G10:21,G13:21,G14:35,G15:21,G16:33,G17:25,G18:23,G19:26,G20:34,G21:25,G22:21,G23:43,G25:21,G26:35}[id]
    let mirror=false,light=0
    for(let i=0;i<key;i++){
     update(1/60);paintField()
@@ -71,6 +75,6 @@ try{
   assert((id==='G08'?result.healed>0:id==='G07'?result.absorbed>0:after[0]>0)&&after[1]&&!after[2]&&!after[3])
  }
  assert.deepEqual(errors,[])
- console.log('PASS twelve equipped spells, repeated support tests and full practice restoration')
+ console.log('PASS all 27 equipped spells, repeated support tests and full practice restoration')
 }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

@@ -198,9 +198,7 @@ const Weather=(()=>{
     }else if(k<1.5){
      a*=1.-smoothstep(.04,1.,r2);
     }else if(k<2.5){
-     vec2 q=abs(p);
-     float crossF=1.-smoothstep(.012,.081,q.x*q.y+.026*r2);
-     a*=(1.-r2)*crossF;
+     a*=(1.-smoothstep(.015,.48,r2))*(1.-r2);
     }else if(k<3.5){
      a*=1.-smoothstep(.25,1.,r2);
     }else if(k<4.5){

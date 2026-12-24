@@ -104,7 +104,7 @@ function elementAt(id,p,r=65,s=null){
   if(electric&&!journey.marks.some(o=>o.channel===2&&Math.hypot(x-o.x,z-o.z)<r)){
    markTerrain(x,z,r+.38,2,.84)
    for(let m of mobs)if(m.hp>0&&pondAt(m)===pool){
-    effect('bolt',p.x,p.y,.32,{tx:m.x,ty:m.y-32,color:'#9befff'})
+    effect('bolt',p.x,p.y,.32,{tx:m.x,ty:m.y-32,color:'#9befff',lift:0,targetLift:32})
     m.stun=Math.max(m.stun,.55)
     hit(m,15+wave*2,'#baffff',0,s,'淺灘導電')
    }

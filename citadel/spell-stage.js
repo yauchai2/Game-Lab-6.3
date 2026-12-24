@@ -6,6 +6,7 @@ const SpellStage=(()=>{
  const mix=(a,b,u)=>a+(b-a)*u,sat=x=>Math.min(1,Math.max(0,x)),soft=x=>(x=sat(x),x*x*(3-2*x))
  const noise=i=>{const k=Math.sin(i*91.771+23.2)*43758.54;return k-Math.floor(k)}
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+ const moving=()=>prefs.motion&&!reduced.matches
  const traces=[]
  let serial=0,world,quiet
  const palette={G02:0xff7024,G03:0x50caff,G05:0x33f5da,G07:0x59b9ff,G08:0x81ec32,G11:0x4bddff,
@@ -40,7 +41,7 @@ const SpellStage=(()=>{
  }
  // Take the point on the rig at the release key, independent of rendering rate.
  function muzzle(){
-  if(!owns(anim?.spell)||!['E01','E02','E03'].includes(anim.id))return at(hero,1.12)
+  if(!anim?.spell||!['E01','E02','E03'].includes(anim.id))return at(hero,1.12)
   const index=anim.id==='E02'?7:5
   const tip=vec(),d=Knight.sample(anim.id,anim.dir,index,0,job,discipline().id,tip,anim.spell.i.id)
   const k=Players3D.heroScale,s=k*3.43/256
@@ -66,6 +67,9 @@ const SpellStage=(()=>{
    trails.set(p,v)
   }
   return v
+ }
+ function emerge(p){
+  if(!p.orbit&&p.id===anim?.spell?.i.id&&p.scale===1)trails.set(p,{muzzle:muzzle()})
  }
  function launch(p,index){
   const v=trail(p)
@@ -195,17 +199,14 @@ const SpellStage=(()=>{
      c.rgb*=fire;
      c*=1.-smoothstep(.81,1.,w);
     }else if(mode<9.5){
-     // Fold the plane into six sectors. Each tapered arm has a single
-     // crystal barb, a blue bevel, and a small bright facet near its tip.
-     vec2 p=abs(uv);
-     p=p.y>p.x*.57735?abs(mat2(.5,-.8660254,.8660254,.5)*p):p;
-     float spine=p.y-.075-.064*smoothstep(.62,.89,p.x);
-     float barb=max(abs(p.y-.77*(p.x-.34))-.059,abs(p.x-.517)-.207);
-     float d=max(min(spine,barb),r-.91+.64*p.y);
-     d=min(d,r-.223);
-     float aa=min(.108,.62*fwidth(d));
-     c.rgb*=mix(vec3(.31,.82,1.),vec3(.995,1.,1.),1.-smoothstep(-.088,.007,d));
-     c*=1.-smoothstep(-aa,.036+aa,d);
+     // A small tilted fleck of ice with a blue underside and a bright
+     // bevel. Avoid a radial symbol on top of each individual shard.
+     vec2 p=vec2(uv.x+.15*uv.y,uv.y);
+     float d=max(abs(p.y)-.88,abs(p.x)*1.45+abs(p.y+.09)*.72-.72);
+     float aa=clamp(.53*fwidth(d),.018,.12);
+     vec3 base=mix(vec3(.19,.58,1.),vec3(.78,.98,1.),smoothstep(-.55,.74,p.y-.6*p.x));
+     c.rgb*=mix(base,vec3(.97,1.,1.),1.-smoothstep(.03,.19,abs(p.x+.04)));
+     c*=1.-smoothstep(-aa,aa,d);
     }else if(mode<10.5){
      float s=1.-smoothstep(.16,1.,r);
      c.rgb*=.91+.13*uv.y;
@@ -243,9 +244,10 @@ const SpellStage=(()=>{
  })
  const mesh=new T.Mesh(geometry,mat)
  mesh.frustumCulled=false;scene.add(mesh)
- let count=0
+ let count=0,opacity=1
  function vertex(x,y,z,c,a,cover,u,v,kind){
   const i=count++*stride
+  a*=opacity
   data[i]=x;data[i+1]=y;data[i+2]=z
   data[i+3]=(c>>16)*a/255;data[i+4]=((c>>8)&255)*a/255;data[i+5]=(c&255)*a/255
   data[i+6]=a*cover;data[i+7]=u;data[i+8]=v;data[i+9]=kind
@@ -265,7 +267,7 @@ const SpellStage=(()=>{
   quad(p,length,width,angle,c,a,.83,2)
  }
  function light(p,energy,hue=energy<0?0x9147ff:0xff5e08){
-  energy=Math.abs(energy)
+  energy=Math.abs(energy)*opacity*(brush.busy?.62:1)*(brush.danger?.8:1)
   if(quiet||energy<.02)return
   const {uSpells:l,uSpellCount:n,uSpellHue:c}=world.uniform
   let i=n.value
@@ -449,8 +451,8 @@ const SpellStage=(()=>{
   if(power>.003){
    const r=k*(arc?.31:.55)*(.68+.53*Math.sin(PI*sat(t/.19)))
    const wt=soft(t/.065)
-   for(let j=0;j<(arc?5:9);j++){
-    const a=j*2.4+seed,d=r*(.79+noise(j+seed)*.64)
+   for(let j=0;j<(arc?2:3);j++){
+    const a=1.4+(noise(j+seed)-.5)*1.35,d=r*(.6+noise(j+seed)*.49)
     flare(p,a,d,.067*k,arc?0xfdfaff:0xfff377,power)
    }
    if(!arc){
@@ -459,21 +461,21 @@ const SpellStage=(()=>{
    }
    glow(p,.81*k,arc?0xf0dcff:0xffffb0,power*.46)
   }
-  const number=miss?10:arc?13:31
+  const number=miss?4:arc?8:15
   for(let j=0;j<number;j++){
    const h=seed*79+j*11.82,d=noise(h),e=noise(h+2),w=noise(h+3)
    const age=sat((u-.07*w)/(.65+.35*e))
    if(!age||age===1)continue
    const s=1-(1-age)**2.85,angle=TAU*(j+.78*d)/number
-   const dx=Math.cos(angle),dy=Math.sin(angle)
-   const distance=k*(arc?1.32:2.17)*(.54+.60*e)
+   const dx=Math.cos(angle),dy=arc?Math.sin(angle):.36+.73*Math.sin(angle)
+   const distance=k*(arc?1.16:1.74)*(.54+.60*e)
    const q=p.clone().addScaledVector(east,dx*distance*s)
     .addScaledVector(up,dy*distance*s+.42*age-.64*age*age)
     .addScaledVector(eye,(w-.5)*s*1.65)
    if(q.y<world.data.height(q.x,q.z)+.025)continue
    const fade=(1-soft((age-.39)/.61))*(arc?.8+.2*Math.sin(t*45+h):1)
    const radius=k*(arc?.042:.053)*(.58+.64*d)*(1-.58*age)
-   const size=k*(arc?.21:.48)*(.68+.52*e)*(1-age)**1.16
+   const size=k*(arc?.18:.28)*(.68+.52*e)*(1-age)**1.16
    const a=Math.atan2(dy+.17-.41*age,dx)
    glow(q,4.52*radius,hue,.42*fade)
    flare(q,a,size+radius,radius*1.32,arc?0xc785ff:0xff9d28,fade)
@@ -495,16 +497,69 @@ const SpellStage=(()=>{
   vertex(c.x,c.y,c.z,0xffffff,alpha,cover,x1,y0,kind)
   vertex(d.x,d.y,d.z,0xffffff,alpha,cover,x1,y1,kind)
  }
- const draw={vec,mix,sat,soft,noise,traces,add,at,muzzle,center,quad,glow,flare,light,band,point,patch,eye,up,east,reduced}
+ const draw={areaOpacity:k=>{opacity=k},vec,mix,sat,soft,noise,traces,add,at,muzzle,center,quad,glow,flare,light,band,point,patch,eye,up,east,reduced}
  const area=createAreaSpells(draw),mirror=createMirrorStep(draw)
+ const brush=createCombatBrush(draw)
+ const guildArt=createGuildArt(brush)
+ let flights,impacts,finishers
+ const zone=id=>id==='G02'||id==='G05'||id==='G12'||guildArt.owns(id)
+ const drawsBolt=p=>projectile(p)||flights?.supports(p)
+ function eventArt(f){
+  const t=sat(f.t/f.life)
+  switch(f.type){
+   case 'missile':
+    if(f.style==='G09'||f.style==='G10')flights.petShot(f)
+    else flights.shard(f)
+    break
+   case 'rain':flights.rain(f);break
+   case 'cry':case 'refraction':guildArt.zoneHit(f,t);break
+   case 'pull':guildArt.zoneHit(f,t);break
+   case 'ray':drawChannel(brush,f,t);break
+   case 'fold':guildArt.fold(f,t);break
+   case 'finisher':finishers.draw(f,t);break
+   default:return impacts.draw(f,t)
+  }
+  return true
+ }
+ const painted=new WeakSet()
+ function battleArt(){
+  flights??=createFlightArt(brush)
+  impacts??=createImpactArt(brush)
+  finishers??=createFinisherArt(brush,impacts)
+  brush.busy||=count>capacity*.58
+  if(droplets.length)paintDrops(brush)
+  for(const p of bolts)if(flights.supports(p)){
+   brush.rewind();flights.fly(p,trails.get(p)?.muzzle)
+  }
+  for(const s of skills){
+   if(guildArt.owns(s.i.id))for(const z of s.zones){
+    opacity=brush.fieldGain
+    brush.rewind();guildArt.field(s,z)
+    opacity=1
+   }
+   if(s.zone?.pets){brush.rewind();guildArt.summon(s)}
+   if(s.mine){brush.rewind();guildArt.sealGem(s)}
+  }
+  if(hero.trace&&!clearing){brush.rewind();guildArt.returnGate(hero.trace)}
+  if(hero.bloom){brush.rewind();guildArt.spring(hero.bloom)}
+  if(hero.school?.marks?.length)Schools.draw(brush)
+  if(hero.shield>0&&!elements.guarded()){brush.rewind();impacts.barrier()}
+  brush.rewind();finishers.windup()
+  brush.rewind();impacts.motion()
+  for(const f of fx){
+   brush.rewind()
+   if(eventArt(f))painted.add(f)
+  }
+ }
  const elements=createElementSpells({...draw,...area.surface,section,wardTouch,wardPhase})
  function charge(){
-  if(quiet||!owns(anim?.spell))return
+  if(quiet||!anim?.spell||!['E01','E02','E03'].includes(anim.id))return
   const release=anim.id==='E02'?7:5
   if(anim.index>=release)return
   const actor=world.players.hero
   const p=actor.spellTip.clone().multiplyScalar(actor.scale.x).add(actor.position)
   const u=soft(anim.t*20/release),id=anim.spell.i.id,arc=id==='G04'
+  if(!owns(anim.spell))return guildArt.windup(p,id,u)
   if(id==='G27')return mirror.charge(p,u)
   if(elements.charge(id,p,u))return
   const hue=palette[id],cold=id==='G12'||id==='G24'
@@ -518,13 +573,21 @@ const SpellStage=(()=>{
   }
  }
  function prepare(w){
-  count=0;world=w;quiet=!prefs.motion||reduced.matches
+  count=0;opacity=1;world=w;quiet=!moving()
   w.uniform.uSpellCount.value=0
   if(phase!=='fight')return
   eye.set(0,w.sn,w.cs);up.set(0,w.cs,-w.sn)
-  area.prepare(quiet)
+  // Preserve clean space for a hostile tell. Reduce broad area fills
+  // before projectiles, hit frames or the silhouette of the caster.
+  let fields=0
+  for(const s of skills)fields+=s.zones?.length||0
+  brush.quiet=quiet
+  brush.danger=hazards.length>0||mobs.some(m=>m.wind||m.charge||m.draw)
+  brush.busy=bolts.length>9||fx.length>96||fields>=5||traces.length>38
+  brush.fieldGain=(brush.danger?.61:1)*Math.max(.49,1/Math.sqrt(Math.max(1,fields*.62)))
+  area.prepare(quiet,brush.fieldGain)
+  elements.prepare(quiet,brush.fieldGain)
   mirror.prepare(quiet)
-  elements.prepare(quiet)
   charge()
   for(const f of traces){
    if(f.kind==='gate')gate(f)
@@ -533,6 +596,7 @@ const SpellStage=(()=>{
   }
   for(const p of bolts)if(projectile(p))flight(p)
   for(const f of traces)if(f.kind==='hit')burst(f)
+  battleArt()
  }
  function render(w){
   if(!count)return
@@ -543,5 +607,92 @@ const SpellStage=(()=>{
   gl.autoClear=false
   try{gl.render(scene,w.camera)}finally{gl.autoClear=clear}
  }
- return {owns,spark,area,mirror,elements,projectile,reset,tick,launch,link,track,strike,finish,prepare,render,retire(){geometry.dispose();mat.dispose()}}
+ return {owns,spark,area,mirror,elements,moving,reduced:()=>reduced.matches,projectile,drawsBolt,zone,painted:f=>painted.has(f),reset,tick,launch,emerge,link,track,strike,finish,prepare,render,retire(){geometry.dispose();mat.dispose()}}
 })()
+
+// Small, immediate-mode brushes for the world-space combat pass. All widths
+// and heights are metres. Scratch points live only until the next rewind:
+// never retain one on an attack, an actor, a save or a delayed callback.
+function createCombatBrush(draw){
+ const {vec,band,patch,sat,soft,noise,flare,quad,glow,eye,up,east}=draw
+ const {sin,cos,PI}=Math
+ const pool=[],line=[]
+ let cursor=0
+ function v(x=0,y=0,z=0,w=1){
+  const p=pool[cursor]??=vec()
+  cursor++;p.w=w
+  return p.set(x,y,z)
+ }
+ function world(x,z,h=.08){return v(x,terrain.height(x,z)+h,z)}
+ function foot(p,h=.08,back=0){return world(p.x/METRE,(p.y+back)/METRE,h)}
+ function offset(o,a,r,h=0){return v(o.x+cos(a)*r,o.y+h,o.z+sin(a)*r)}
+ function floor(o,a,r,h=.08){return world(o.x+cos(a)*r,o.z+sin(a)*r,h)}
+ function screen(o,a,r){return v().copy(o).addScaledVector(east,cos(a)*r).addScaledVector(up,sin(a)*r)}
+ function color(css,fallback=0xffc666){
+  if(typeof css!=='string'||css[0]!=='#')return fallback
+  const hex=css.slice(1,7)
+  return hex.length===3?parseInt(hex.replace(/./g,'$&$&'),16):parseInt(hex,16)
+ }
+ function stroke(n,sample,width,c,alpha,core=0,cover=1){
+  if(alpha<.005||width<=0)return
+  const mark=cursor
+  for(let i=0;i<=n;i++)line[i]=sample(i/n,i)
+  line.length=n+1
+  band(line,width,c,alpha,cover)
+  if(core)band(line,width*.34,core,alpha,.82)
+  cursor=mark
+ }
+ // Two independent lips on a curled strip. The inner edge falls away
+ // and the blade catches the light along a much thinner outer bevel.
+ function crescent(o,a,sweep,r,width,h,rise,c,edge,alpha,n=16,slant=0){
+  if(alpha<.005||r<=0)return
+  const mark=cursor
+  let prev,bevel,lip
+  for(let i=0;i<=n;i++){
+   const u=i/n,b=a+sweep*u,k=Math.sin(PI*u),d=r*(1-.12*(1-u)**2)
+   const height=h+rise*(u-.5)+slant*k
+   const w=width*Math.pow(k,.66)*(.46+.78*u)
+   const p=offset(o,b,d-w,height-w*.33),q=offset(o,b,d-w*.22,height),s=offset(o,b,d,height+w*.08)
+   if(i){
+    patch(prev,bevel,p,q,c,c,alpha*.05,alpha*.86,.86)
+    patch(bevel,lip,q,s,edge,edge,alpha,alpha*.86,.88)
+   }
+   prev=p;bevel=q;lip=s
+  }
+  cursor=mark
+ }
+ // Faceted dart, shard or leaf. Ridges and back faces remain legible
+ // in silhouette, including on bright sand and snow.
+ function facet(p,q,r,dark,lit,alpha,waist=.4){
+  if(alpha<.005||r<=0)return
+  const mark=cursor
+  const axis=v().subVectors(q,p),side=v().crossVectors(axis,eye).setLength(r)
+  if(side.lengthSq()<1e-9)side.copy(east).multiplyScalar(r)
+  const m=v().lerpVectors(p,q,waist),ridge=v().copy(m).addScaledVector(eye,r*.48)
+  const a=v().addVectors(m,side),b=v().subVectors(m,side)
+  patch(p,a,ridge,q,dark,lit,alpha,alpha)
+  patch(p,b,ridge,q,lit,0xfffeec,alpha*.95,alpha)
+  cursor=mark
+ }
+ function debris(o,r,seed,t,c,accent,alpha,n=7){
+  if(draw.quiet||alpha<.01)return
+  for(let i=0;i<n;i++){
+   const a=i*2.4+seed,k=noise(i+seed),u=sat(t*(1.1+.53*k))
+   if(u>=1)continue
+   const p=floor(o,a,r*(.19+(.5+.32*k)*(2-u)*u),.13+4*u*(1-u)*(.31+.69*k))
+   const f=alpha*(1-soft((u-.57)/.43))
+   facet(p,screen(p,a+u*7,.09+.2*k),.028+.034*k,c,accent,f)
+  }
+ }
+ function rim(o,r,c,alpha,h=.09,n=36,width=.025){
+  stroke(n,u=>floor(o,u*2*PI,r,h),width,c,alpha)
+ }
+ function step(o,r,age,c,alpha){
+  if(age>=1||alpha<.012)return
+  const u=draw.quiet?1:1-(1-age)**3
+  const d=r*(.25+.75*u)
+  for(let i=0;i<3;i++)crescent(o,i*2*PI/3+.33*u,1.97,d,r*(.045+.17*(1-u)),.1,.07,c,0xfff4d7,alpha*(1-age),12)
+ }
+ return Object.assign(draw,{v,world,foot,offset,floor,screen,color,stroke,crescent,facet,debris,rim,step,
+  rewind(){cursor=0},allocated:()=>pool.length})
+}

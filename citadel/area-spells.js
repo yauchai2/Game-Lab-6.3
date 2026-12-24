@@ -28,9 +28,9 @@ function createAreaSpells(draw){
   sheet(o,18,0,()=>[[0,.052,0x361d23,alpha],[r*.78,.053,0x45252a,alpha*.82],[r,.055,0x451f1d,0]])
  }
  function spark(p,angle,r,c,a){
-  glow(p,r*1.92,c,a*.44)
-  flare(p,angle,r,r*.103,c,a)
-  flare(p,angle+PI*.5,r*.72,r*.084,0xffffff,a)
+  glow(p,r*1.29,c,a*.34)
+  flare(p,angle,r*.65,r*.127,c,a*.85)
+  quad(p,r*.145,r*.105,angle,0xfffeed,a,.86,5)
  }
  // Spherical Voronoi cells form one rotating basalt shell. Intersections of
  // three bisectors give shared corners, with glowing seams and bevels inset
@@ -418,10 +418,16 @@ function createAreaSpells(draw){
   else if(traces.filter(f=>f.kind===kind).length<10)add(kind,.69,{m,p:at(m,0),r:m.k===3?1.33:.86})
  }
  const paints={fall,impactWave,frostWave,rime:frostContact,leaving,volley,gustWave,vortex}
- function prepare(reduced){
+ function prepare(reduced,gain){
   quiet=reduced
+  draw.areaOpacity(gain)
   for(const s of skills)if(s.i.id==='G12')for(const z of s.zones)disc(z,s.t-z.life)
-  for(const f of traces)if(f.t<f.life)paints[f.kind]?.(f)
+  for(const f of traces)if(f.t<f.life&&paints[f.kind]){
+   // Give the airborne rock and arrows full opacity above a faded field.
+   draw.areaOpacity(['volley','leaving','fall'].includes(f.kind)?1:gain)
+   paints[f.kind](f)
+  }
+  draw.areaOpacity(1)
  }
  return {
   prepare,contact,surface:{ground,sheet,spark},

@@ -14,7 +14,7 @@ function enemyModel(m,death=0){
   [1.014,1.016,.98],[1.04,1.1,1.04],[.95,1,1.12],[.96,1.035,1.13],[1.08,1,1.042]
  ][terrain.chapter]
  const response=Contact.recoil(m)
- const brace=m.charge?.lesson&&!m.flow&&prefs.motion&&!death?Math.min(1,m.charge.t/.53):0
+ const brace=m.charge?.lesson&&!m.flow&&SpellStage.moving()&&!death?Math.min(1,m.charge.t/.53):0
  const reaction=brace?{x:(response?.x||0)-d.x*.21*brace,z:(response?.z||0)-d.y*.21*brace,squash:.09*brace}:response
  return {...v,k,reaction,whale18:Postwhale.here(m),yaw:lean(d)+death*1.9,walk:m.walk||0,ready:!!wind||m.chant>0,
   frozen:m.frozen>0,flash:m.flash>0,glint:m.response?.elemental,wet:m.wet>0||m.slow>0,ghost:death?1-death:0,
@@ -22,12 +22,12 @@ function enemyModel(m,death=0){
   scale:Players3D.size(terrain.chapter,k)*(m.elite?1.16:1)*(1-death*death*.77),flying:t+.58*Math.sin(PI*death)}
 }
 function makeFrame(signals){
- const actors=[]
+ const actors=[],moving=SpellStage.moving()
  TrailSigns.models(actors)
  // The incoming body has no contact, hit or targeting presence until landing.
  if(phase==='fight')for(const a of landings){
   if(a.age<=a.warning)continue
-  const p=prefs.motion?bound((a.age-a.warning)/a.show,0,1):1
+  const p=moving?bound((a.age-a.warning)/a.show,0,1):1
   const next=enemyModel(a.enemy),fall=Math.min(1,p/.69)
   next.scale*=Math.max(.025,1-(1-fall)**3)
   next.flying=(1-fall*fall)*(a.enemy.k===3?2.89:1.68)
@@ -38,7 +38,7 @@ function makeFrame(signals){
  for(const m of mobs)if(m.hp>0&&!m.crystal)actors.push(enemyModel(m))
  if(phase==='fight')for(const p of allies())if(p.hp>0){
   const k=p.id==='G09'?4:5,d=p.target&&p.target.hp>0?{x:p.target.x-p.x,y:p.target.y-p.y}:vector(hero.dir)
-  actors.push({...toMetres(p),k,scale:Players3D.size(terrain.chapter,k)*(p.giant?1.84:1)*(prefs.motion?Math.max(.024,1-(1-bound((elapsed-p.born)/.33,0,1))**3):1),walk:p.flap%12,yaw:lean(d),ready:p.reach>0,flash:p.hit>0})
+  actors.push({...toMetres(p),k,scale:Players3D.size(terrain.chapter,k)*(p.giant?1.84:1)*(moving?Math.max(.024,1-(1-bound((elapsed-p.born)/.33,0,1))**3):1),walk:p.flap%12,yaw:lean(d),ready:p.reach>0,flash:p.hit>0})
  }
  const {uHit,uFlare}=world3D.uniform
  let lit=false
@@ -47,7 +47,7 @@ function makeFrame(signals){
   const f=fx[j]
   if(f.type==='vanish')actors.push(enemyModel(f.body,f.t/f.life))
   else if(f.type==='spark'&&SpellStage.spark(f.color))continue
-  else if(!lit&&prefs.motion&&['contact','burst','thrust','slash','spark','spin','heavy','reverse','finisher'].includes(f.type)){
+  else if(!lit&&moving&&['contact','burst','thrust','slash','spark','spin','heavy','reverse','finisher'].includes(f.type)){
    lit=true
    const p=toMetres(f),col=typeof f.color==='string'&&/^#[a-f0-9]{6}$/i.test(f.color)?f.color:'#ffc066'
    uHit.value.set(p.x,terrain.height(p.x,p.z)+.95,p.z)
@@ -57,7 +57,8 @@ function makeFrame(signals){
  const mode=phase==='fight'?(leg.isBoss?'boss':leg.danger||trial?'combat':'travel'):'camp'
  const panel=showingPanel()&&!window.Pouch?.owns()
  const framing=narrow&&!panel?1.68:1
- return {...toMetres(hero),mode,time:elapsed,motion:prefs.motion,grey:phase==='lose',zoom:bound(prefs.zoom,.7,1.59)*framing,
+ return {...toMetres(hero),mode,time:elapsed,motion:moving,grey:phase==='lose',zoom:bound(prefs.zoom,.7,1.59)*framing,
+  ghosts:phase==='fight'&&moving?fx:null,
   panel,slice:fieldSlice(panel),paused:!!modal,hero:anim&&{...anim,lights:signals?.lights,flash:hero.flash>0},
   sites:null,actors,marketFocus:panel||campHover===2,goods:offers,paid:bought}
 }
@@ -107,7 +108,7 @@ function paintDeparture(){
     dot(ctx,0,0,48,48,'#fff89a',1.46)
     for(let n=0;n<6;n++){
      ctx.beginPath();ctx.arc(0,0,41,.08,.78);ctx.strokeStyle='#fffbcc';ctx.lineWidth=2.2;ctx.stroke()
-     star(ctx,47,0,5,c,4);ctx.rotate(TAU/6)
+     dot(ctx,47,0,2,2,c);ctx.rotate(TAU/6)
     }
    }
    ctx.restore()
@@ -115,7 +116,7 @@ function paintDeparture(){
     const y=-69+4*Math.sin(t*3)
     dot(ctx,0,y,25,25,'#193e65aa')
     dot(ctx,0,y,25,25,'#f8ffdb',2)
-    star(ctx,0,y,21,'#98ffe1',4);star(ctx,0,y,11,'#ffefaf',4)
+    for(const s of [-1,1])line(ctx,{x:s*11,y:y+5},{x:0,y:y-7},'#98ffe1',5)
    }
    for(let n=0;n<8;n++){
     const u=(n*.37+.57*t)%1,a=t*1.49+2.4*n
@@ -184,7 +185,7 @@ function paintDiscovery(){
   }
   const color={chest:'#ffb334',ward:'#9d66ff',spring:'#40ecff',trial:'#ff81cd'}[s.kind]
   shine(ctx,p.x,q,14,color)
-  star(ctx,p.x,q,8,'#fff49e',4)
+  dot(ctx,p.x,q,3,3,'#fff49e')
   if(s.kind==='chest'&&Math.hypot(world3D.x-s.x,world3D.z-s.z)<8){
    ctx.save()
    ctx.globalAlpha=active('C07')?1:.88
@@ -293,7 +294,7 @@ function paintField(){
  ItemStage.render(world3D)
  SpellStage.render(world3D)
  syncSites()
- Wilds.draw();Postroad.draw();Postwhale.draw();Keepsakes.draw();Schools.draw();Crossroads.draw();Hollows.draw();Practice.draw();TrailSigns.paint();Duet.hud()
+ Wilds.draw();Postroad.draw();Postwhale.draw();Keepsakes.draw();Crossroads.draw();Hollows.draw();Practice.draw();TrailSigns.paint();Duet.hud()
  if(ended())return
  if(atCamp()&&lab)paintDeparture()
  if(!lab&&!trial)window.TrailUI?.frame()
@@ -309,7 +310,7 @@ function paintField(){
    for(let j=-3;j<=3;j++){
     const a=j*PI/7
     const x=f.x+Math.sin(a)*(23+u*91),y=f.y-36-Math.cos(a)*(20+113*u)
-    star(ctx,x,y,9-4*u,'#fff4a7',4)
+    dot(ctx,x,y,2.5,4.8-2*u,'#fff4a7')
    }
    ctx.restore()
   }
@@ -327,7 +328,6 @@ function paintField(){
  if(trial?.point)atObject(trial.point,paintTrail)
  if(phase==='fight'&&!clearing){
   if(!Sight.draw())atObject(hero,paintTarget,true)
-  if(hero.trace)atObject(hero.trace,paintTrace)
  }
  for(const m of mobs)if(m.hp>0&&m.draw&&!m.crystal)paintBeeCue(m)
  if(phase==='fight')for(const drop of Relics.ground)atObject(drop,paintRelic)
@@ -343,19 +343,13 @@ function paintField(){
   shine(ctx,-8,-7,5+4*Math.sin(u*2),'#ffcc00')
  })
  for(const s of skills){
-  if(!['G02','G05','G12'].includes(s.i.id))for(const z of s.zones)atObject(z.center,p=>paintZone(s,p,z.color,z.r))
-  if(s.mine)atObject(s.mine.center,()=>paintSigil(s))
+  if(!SpellStage.zone(s.i.id))for(const z of s.zones)atObject(z.center,p=>paintZone(s,p,z.color,z.r))
   if(s.zone?.center)atObject(s.zone.center,p=>paintZone(s,p,s.zone.color))
  }
- if(hero.bloom&&phase==='fight')atObject(hero.bloom.p,p=>{
-  dot(ctx,p.x,p.y,106,65,'#6fff9037');dot(ctx,p.x,p.y,106,65,'#a9f589d9',2)
-  drawSprite(ctx,images.R04,p.x-23,p.y-37,46,46)
-  shine(ctx,p.x+13,p.y-28,6+hero.bloom.life,'#a7ff47')
- })
  if(goal)atObject(goal,p=>dot(ctx,p.x,p.y,13,7,'#fffacd',2))
  atObject(hero,()=>{
   // The 3D release already includes the charge, so skip the stock sword glint.
-  const ward=SpellStage.elements.guarded(),casting=SpellStage.owns(anim?.spell)
+  const ward=SpellStage.elements.guarded(),casting=!!anim?.spell&&anim.spell.form!=='T09'
   if(!casting&&!ward)return paintPlayer(signals)
   if(!casting&&signals?.swing)paintBladePath()
   const points=actorPoints()
@@ -364,15 +358,9 @@ function paintField(){
    poseGlints(anim.id,anim.index,points,1)
    SpellStage.elements.gesture(points)
   }
-  if(hero.shield>0&&!ward){
-   dot(ctx,hero.x,hero.y-54,66,67,'#70eeff24')
-   dot(ctx,hero.x,hero.y-54,66,67,'#ceffffbd',2)
-   shine(ctx,points[2].x,points[2].y,14,'#25edff')
-  }
  })
  for(const o of mobs)if(o.hp>0&&!o.crystal)paintState(o)
- for(const p of bolts)if(!SpellStage.projectile(p))atObject(p,paintBolt)
- if(droplets.length)paintDrops()
+ for(const p of bolts)if(!SpellStage.drawsBolt(p))atObject(p,paintBolt)
  paintFX()
  for(const f of fx)if(f.type==='fetch')flyRelic(f)
  for(const a of hazards)if(a.inner&&(!a.stamps18||!prefs.minimal||prefs.tips&&a.m.castCount===1)&&!hazards.some(b=>b!==a&&exposed(a,b))){

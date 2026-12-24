@@ -64,12 +64,59 @@ body>main,body>#surround,body>dialog,body>aside,body>div:not(#spellRoom){display
  #spellRoomTools{gap:4px}
  #spellRoomTools button{padding:5px 6px}
 }
+#spellRoomHeader{gap:8px}
+#tryPage{color:#fff7d5;background:#1b392fef;border:1px solid #ffeab596;border-radius:18px;font:800 15px Travel,'PingFang TC',sans-serif;padding:5px 9px;max-width:205px;min-height:35px}
+#tryPage:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#spellRoom #tryBatch[hidden]{display:none}
+#spellRoomHeader button{font-size:14px;padding:4px 10px}
+#spellRoomNav[data-count="6"]{grid-template-columns:repeat(6,minmax(0,1fr))}
+#spellRoomNav[data-count="7"],#spellRoomNav[data-count="8"]{grid-template-columns:repeat(4,minmax(0,1fr));max-width:736px}
+@media(orientation:landscape){
+ #spellRoomNav[data-count="7"]{grid-template-columns:repeat(8,minmax(0,1fr))}
+ #spellRoomNav[data-count="7"] button{grid-column:span 2}
+ #spellRoomNav[data-count="7"] button:nth-child(5){grid-column:2/span 2}
+}
+@media(max-width:1130px){#spellRoomHeader b{display:none}}
+@media(max-width:857px){
+ #spellRoomHeader{gap:5px}
+ #tryPage{font-size:13px;max-width:162px;padding:4px 6px;min-height:32px}
+ #spellRoomHeader button{padding:4px 8px;min-height:31px;font-size:13px}
+ #spellRoomTitle{gap:5px}
+}
+@media(orientation:landscape) and (max-width:720px){
+ #spellRoomTitle{width:97vw}
+ #tryPage{font-size:11px;max-width:148px;min-height:28px}
+ #spellRoomHeader button,#spellRoomTools button{font-size:11px;min-height:28px;padding:3px 5px}
+ #spellRoomHeader,#spellRoomTools{gap:3px}
+}
+@media(orientation:landscape) and (max-width:590px){
+ #tryPage{max-width:148px}
+ #spellRoomTools button,#spellRoomHeader button{font-size:10px;padding:3px}
+ #spellRoomNav img{display:none}
+}
+@media(orientation:portrait) and (max-width:960px){
+ #spellRoomTitle{flex-direction:column;gap:9px}
+ #spellRoomNav[data-count]{grid-template-columns:repeat(3,minmax(0,1fr));max-width:545px}
+ #spellRoomHeader,#spellRoomTools{justify-content:center}
+ #spellRoomNav[data-count="7"] button:last-child{grid-column:2}
+}
+@media(orientation:portrait) and (max-width:450px){
+ #spellRoomNav[data-count] img{width:23px;height:23px}
+ #spellRoomNav[data-count] button{font-size:clamp(11px,3.15vw,14px)}
+}
+@media(orientation:portrait) and (max-width:372px){
+ #spellRoomNav[data-count] img{display:none}
+ #spellRoomTools button{padding-inline:4px}
+}
 @media(prefers-reduced-motion:reduce){#spellRoom button{transition:none}}
 </style>
-<div id="spellRoom"><div id="spellRoomTitle"><div id="spellRoomHeader"><b>FARBOUND</b><span>花溪遺跡 · 試招場</span></div>
+<div id="spellRoom"><div id="spellRoomTitle"><div id="spellRoomHeader"><b>試招場</b>
+<select id="tryPage" aria-label="選擇試招分類"></select>
+<button id="tryPause" title="暫停或繼續（P）" aria-pressed="false">暫停</button>
+<button id="tryStep" title="暫停並前進 1/60 秒（.）">逐幀</button></div>
 <div id="spellRoomTools">
 <button id="tryBatch" aria-pressed="false" title="依次施放第二批六招（B）">第二批連播</button>
-<button id="tryAll" aria-pressed="false" title="依次施放十二招（A）">全部連播</button>
+<button id="tryAll" aria-pressed="false" title="依次播放本頁（A）">本頁連播</button>
 <button id="trySlow" aria-pressed="false" title="切換速度（S）">速度 ×1</button>
 <button id="trySound" aria-pressed="false" title="切換音效（M）">音效 開</button>
 </div></div>
@@ -92,9 +139,70 @@ body>main,body>#surround,body>dialog,body>aside,body>div:not(#spellRoom){display
 'use strict'
 window.skillLab=(()=>{
  let ready=false,slow=false,on=true,time=0,lastTime,origin,w,requested=null
- const buttons=[...document.querySelectorAll('#spellRoomNav [data-id]')]
- const lineUp=buttons.map(el=>el.dataset.id)
+ const first=[...document.querySelectorAll('#spellRoomNav [data-id]')]
+ const pages=[
+  ['精選技能',first.map(el=>el.dataset.id)],
+  ['召喚・騎士・戰士',['G09','G10','G13','G14','G15','G16','G17','G18']],
+  ['法師・遊俠・刺客',['G19','G20','G21','G22','G23','G25','G26']],
+  ['近戰武器',['W00','W01','W10','W11','W12','W40','W42']],
+  ['遠攻武器',['W02','W20','W21','W22','W30','W31','W32','W41']],
+  ['職業奧義',['U0','U1','U2','U3','U4','UR']],
+  ['移動與攻防',['A04','A05','D01','D04','D08','D06','C08','A03','E07','B01','D07','F01']],
+  ['敵方預警',['P01','P02','P03','P04','P05','P06','P07','P08']],
+  ['寶石與連攜',['T01','T02','T03','T04','T05','T06','T07','T08','T09','T11','T12','X01']],
+  ['職業身法',['Y10','Y11','Y12','Y20','Y21','Y22','Y30','Y31','Y32','Y40','Y41','Y42']],
+  ['天賦與流派',['H0','H1','H2','H3','H4','L1','L2','L3']]
+ ]
+ // T10 is rehearsed as the meteor variant on the finisher page.
+ const host={T01:'G01',T02:'G04',T03:'G06',T04:'G02',T05:'G07',T06:'G09',T09:'G01',X01:'G02',H2:'G01',L1:'G04',L2:'G08',L3:'G11'}
+ const pathKeys={L1:'storm',L2:'spring',L3:'tide'}
+ const moveOf=id=>id[0]==='Y'?['E07','D08','A03'][+id[2]]:id
+ const actions={A04:'第一斬',A05:'反手斬',D01:'第三斬',D04:'蓄力重斬',D08:'旋斬',D06:'盾擊',C08:'翻滾',A03:'突刺',E07:'跳斬',
+  B01:'格擋',D07:'精準反擊',F01:'受擊',UR:'隕石連落',P01:'地火',P02:'潮環',P03:'冰道',P04:'交叉封路',P05:'近身揮擊',P06:'衝鋒',P07:'遠程射擊',P08:'精準反彈',X01:'熾雷風暴'}
+ const aimEast={x:1,y:0,range:5*METRE}
+ let buttons=first,lineUp=pages[0][1],page=0,paused=false
+ const melee=[[1.82,.21],[-1.7,1.37],[1.3,-2.23]]
+ const distance=[[4.54,.05],[6.17,0],[7.68,-.84]]
+ const close=id=>['G17','G26','T02','T05','T06','T07','H0','H1','H4','L2','L3'].includes(id)||id[0]==='Y'&&id[2]==='1'||id[0]==='U'&&id!=='UR'||pages[3][1].includes(id)||pages[6][1].includes(id)
+ function togglePause(value){
+  paused=value;lastTime=performance.now()
+  $('tryPause').textContent=paused?'繼續':'暫停'
+  $('tryPause').setAttribute('aria-pressed',paused)
+ }
+ function showPage(n){
+  page=n;lineUp=pages[n][1];$('tryPage').value=String(n)
+  const nav=$('spellRoomNav')
+  $('tryBatch').hidden=n!==0
+  if(n)nav.dataset.count=String(lineUp.length)
+  else delete nav.dataset.count
+  buttons=n?lineUp.map((id,i)=>{
+   const weapon=id[0]==='W'?discipline(role(id),Number(id[2])):null
+   const icon=weapon?.items[0]||(id[0]==='G'||id[0]==='T'?id:host[id])
+   const type=guild[role(id)]
+   const title=id[0]==='Y'?type.name+'・'+type.utility[+id[2]]:id[0]==='H'?type.trait:
+    actions[id]||cuts[id]?.[0]||paths[pathKeys[id]]?.[0]||weapon?.name||db[id]?.name||type.finisher
+   const key='1234567890−='[i]
+   const el=document.createElement('button')
+   el.dataset.id=id;el.title=title+'（'+key+'）'
+   if(icon&&images[icon]){
+    const img=document.createElement('img');img.alt='';img.src=images[icon].src;el.append(img)
+   }
+   const k=document.createElement('kbd');k.textContent=key
+   el.append(title,k);return el
+  }):first
+  nav.replaceChildren(...buttons)
+  for(const el of buttons){
+   if(!n)el.querySelector('img').src=images[el.dataset.id].src
+   el.onclick=()=>play(el.dataset.id)
+  }
+ }
  const places={
+  L1:[[1.42,.1],[3.07,-.51],[5.11,.54]],L2:[],L3:[[1.52,.25],[1.62,-1.31],[-1.88,1.13]],
+  T03:[[4.87,.84],[6.11,-1],[7.2,.62]],
+  T02:[[-2.38,1.22],[1.77,-1.96],[2.37,1.31]],T04:[[1.22,.3],[2.91,.64],[4.15,-.72]],T08:[[3.19,.35],[4.32,-1.4]],T12:[[3.51,.88]],
+  G16:[[1.5,0],[3.38,.9],[5.22,-.7]],G19:[[5,0],[5.85,1.35],[6.44,-1.34]],G21:[[.76,1.25],[4.65,.6]],
+  E07:[[2.96,.1],[4.8,1.2],[4.97,-1.47]],A03:[[2.06,.12],[3.71,-.28]],C08:[[2.85,1.04]],B01:[[1.25,0]],D07:[[1.25,0]],F01:[[1.25,0]],
+  P01:[[5.41,-.71]],P02:[[6.62,-1.01]],P03:[[5.87,-1.08]],P04:[[6.48,-2.11]],P05:[[1.09,0]],P06:[[5.16,-.32]],P07:[[4.7,0]],P08:[[4.7,0]],
   G02:[[5.23,-.91],[6.9,1.01],[9.17,-.32]],G03:[[6.68,0],[8.95,-1.62]],
   G05:[[-1.22,.92],[1.22,-.86],[2.61,1.06]],G07:[[3.26,.51]],G08:[],
   G11:[[-1.91,1.20],[1.64,-1.47],[1.87,1.37]],
@@ -104,11 +212,24 @@ window.skillLab=(()=>{
  }
  let current='G02',cycle=false,batchOnly=false,age=-1,attacked=false
  const durations={G02:5.06,G03:3.15,G05:3.86,G07:5.48,G08:2.45,G11:2.51,
+  L1:2.86,L2:5.04,L3:2.84,
+  T02:3.46,T03:2.88,T04:4.95,T05:3.55,T06:3.44,T09:2.74,X01:4.91,
+  G09:3.52,G10:3.52,G14:4.92,G16:2.1,G20:4.46,G23:4.92,G25:3.87,G26:4.92,D04:2.82,
   G01:2.36,G04:2.32,G06:3.11,G12:6.87,G24:2.78,G27:2.73}
- const role=id=>id==='G27'?'assassin':id==='G07'?'warrior':id==='G24'||id==='G08'?'ranger':'mage'
+ function role(id){
+  if(host[id])return role(host[id])
+  if(id==='T07')return 'assassin'
+  if(id==='UR')return 'mage'
+  if(id[0]==='W'||id[0]==='U'||id[0]==='Y'||id[0]==='H')return jobs[+id[1]]
+  if(id[0]!=='G')return 'knight'
+  if(id==='G07')return 'warrior'
+  if(['G08','G09','G10'].includes(id))return 'ranger'
+  return guildOwner(id)
+ }
+ const guildOwner=id=>jobs.find(key=>guild[key].signature.includes(id))||'mage'
  function autoplay(v){
   cycle=v
-  for(const [el,active,title] of [[$('tryBatch'),v&&batchOnly,'第二批連播'],[$('tryAll'),v&&!batchOnly,'全部連播']]){
+  for(const [el,active,title] of [[$('tryBatch'),v&&batchOnly,'第二批連播'],[$('tryAll'),v&&!batchOnly,'本頁連播']]){
    el.textContent=active?'停止連播':title
    el.setAttribute('aria-pressed',active)
   }
@@ -116,21 +237,35 @@ window.skillLab=(()=>{
  function playlist(second){
   if(cycle&&batchOnly===second)return autoplay(false)
   batchOnly=second
-  play(second?'G02':'G01',true)
+  if(second&&page)showPage(0)
+  play(second?'G02':lineUp[0],true)
  }
  function setScene(id){
+  const targetPage=pages.findIndex(([,ids])=>ids.includes(id))
+  if(targetPage<0)return
+  if(targetPage!==page)showPage(targetPage)
   current=id;requested=null;time=0;age=-1;job=role(id);attacked=false
   for(const el of buttons)el.setAttribute('aria-current',el.dataset.id===id)
   Object.assign(hero,origin,{hp:60,max:110,firstHeal:false,shield:0,shieldMax:0,shieldFrom:null,guard:0,paths:{},school:null,chargePips:0,glide:null,bloom:null,ray:null,river:false,flash:0,inv:0,dir:'E'})
-  run.stance=0;run.radiance=0;fx=[];tasks=[];bolts=[];landings=[];hazards=[];mobs=[];clearing=combo=cameraKick=hitPause=screenPulse=0
+  Object.assign(hero,{lastSwing:-2,blockTime:-3,boonFlash:0,lastTalent:-2,readyUntil:-1,trace:null,charged:false,notices:{},undertow:0,cometUntil:0,shade:false,rupture:false,fold:false,moon:false,wards15:[],dash:0,spin:0,leap:0,lunge:0,charge:0,focus:0,rollStart:null})
+  run.stance=id[0]==='W'?Number(id[2]):0;run.radiance=0;fx=[];tasks=[];bolts=[];droplets=[];landings=[];hazards=[];mobs=[];clearing=combo=cameraKick=hitPause=screenPulse=0
   cursor=null;virtualAim=null;clearActions();Contact.reset()
-  const list=places[id]
-  mobs=list.map(([x,y])=>Object.assign(mob(2,hero.x+x*47,hero.y+y*47),{hp:1200,max:1200,walk:0,flash:0}))
-  const create=key=>{
-   const i=make(key)
-   return {...stats(i,[i]),zones:[],cd:0,casts:0,damage:0,healed:0,absorbed:0}
+  const list=places[moveOf(id)]||(close(id)?melee:distance)
+  mobs=list.map(([x,y])=>Object.assign(mob(id==='P07'||id==='P08'?10:2,hero.x+x*47,hero.y+y*47),{hp:1200,max:1200,walk:0,flash:0}))
+  const fixture=(i,bag=[i])=>({...stats(i,bag),zones:[],cd:0,casts:0,damage:0,healed:0,absorbed:0})
+  const create=key=>fixture(make(key))
+  skills=id[0]==='G'?[create(id)]:[]
+  if(id==='X01'){
+   // The open bottom-right cell of the L fits the left tip of the arc.
+   const fire=make('G02'),arc=make('G04',1,0),pair=[fire,arc]
+   fire.mate=arc.uid;arc.mate=fire.uid
+   skills=pair.map(i=>fixture(i,pair))
+  }else if(host[id]){
+   const item=make(host[id])
+   if(id[0]==='T')item.cut=id
+   if(pathKeys[id])hero.paths[pathKeys[id]]=true
+   skills=[fixture(item)]
   }
-  skills=[create(id)]
   if(id==='G08'){
    const sprouts=create('G09')
    skills.push(sprouts)
@@ -140,9 +275,90 @@ window.skillLab=(()=>{
   }
   playMove('A01','SE')
  }
+ // Only fixtures live here. Animation events, collision tests, contacts,
+ // projectiles, camera projections and all rendering belong to the game.
+ function warn(id){
+  const m=mobs[0],x=hero.x+2.7*METRE,y=hero.y
+  m.cool=0
+  if(id==='P07'||id==='P08'){m.cast=0;hoverBee(m,0);return}
+  if(id==='P06'){startRush(m);return}
+  if(id==='P05'){m.wind={aim:{x:-1,y:0},duration:.86,left:.86};return}
+  const a={x,y,r:135,inner:0,life:1.44,t:0,m,damage:11,el:'flame',tone:'#e7380e',rim:'#fff3a6',color:'#ff6328'}
+  if(id==='P02')hazards.push({...a,x:hero.x,r:178,inner:76,el:'surf',tone:'#006d97',rim:'#d6ffff',color:'#42dff8'})
+  else if(id==='P01')hazards.push(a)
+  else{
+   const lane={...a,el:'ice',ice:true,r:47,start:{x:x-222,y:y+37},end:{x:x+222,y:y-37},tone:'#1163d6',rim:'#ccffff',color:'#5ac8ff'}
+   hazards.push(lane)
+   if(id==='P04')hazards.push({...lane,start:{x:x-92,y:y-164},end:{x:x+92,y:y+164},life:1.83})
+  }
+ }
  function trigger(){
   requested=null;age=0
-  action(0,{x:1,y:0,range:(current==='G27'?4:['G06','G24','G02','G03'].includes(current)?6:5)*METRE})
+  const id=current,aim={...aimEast,range:(id==='G27'?4:['G06','G24','G02','G03','T01','T03'].includes(id)?6:5)*METRE}
+  if(id[0]==='H'){
+   hero.chargePips=maxPips();hero.readyUntil=elapsedFight+1.8
+   action(id==='H2'?0:'KeyJ',aim)
+  }
+  else if(id[0]==='Y')action(['KeyQ','KeyE','KeyF'][+id[2]],aim)
+  else if(id==='T09'){keys.cast0=true;virtualAim=aim;action(0,aim)}
+  else if(id[0]==='G'||host[id])action(0,aim)
+  else if(id==='T07'){hero.shade=true;playAimed('D01',aim)}
+  else if(id==='T08'||id==='T12'){hero.rupture=id==='T08';hero.fold=id==='T12';action('Space',aim)}
+  else if(id==='T11'){hero.moon=true;action('KeyJ',aim)}
+  else if(id[0]==='W')action('KeyJ',aim)
+  else if(id[0]==='U'){hero.river=id==='UR';run.radiance=maxEnergy;action('KeyR',aim)}
+  else if(id[0]==='P')warn(id)
+  else if(id==='D04'){keys.KeyK=true;virtualAim=aim;action('KeyK',aim)}
+  else if(id==='B01'||id==='D07'){keys.KeyL=true;virtualAim=aim;action('KeyL',aim)}
+  else if(id==='F01'){mobs[0].cool=0;attackPlayer(mobs[0])}
+  else if(id==='A03'||id==='C08'||id==='D08'||id==='E07')action(({A03:'KeyF',C08:'Space',D08:'KeyE',E07:'KeyQ'})[id],aim)
+  else playAimed(id,aim)
+ }
+ function demonstration(dt){
+  if(age<0||current[0]==='G')return
+  const m=mobs[0]
+  hero.flash=Math.max(0,hero.flash-dt);hero.inv=Math.max(0,hero.inv-dt)
+  hero.guard=Math.max(0,hero.guard-dt)
+  if(hero.shield>0&&!hero.guard)expireShield(hero)
+  if(current==='T09'&&hero.ray){
+   const turn=Math.sin((age-.38)*3.9)*.131
+   virtualAim={x:Math.cos(turn),y:Math.sin(turn),range:aimEast.range}
+  }
+  if(!attacked&&age>=.96){
+   if(current==='T03'||current==='T05'){action(0,aimEast);attacked=true}
+   if(current==='T06'){action('KeyJ',aimEast);attacked=true}
+   if(current==='T12'&&hero.trace){action('Space',aimEast);attacked=true}
+   if(current==='X01'){action(1,aimEast);attacked=true}
+   if(current==='L1'||current==='L3'){action(current==='L1'?'Space':'KeyF',aimEast);attacked=true}
+  }
+  if(current==='D04'&&age>1.04)keys.KeyK=false
+  if(current==='D07'||current==='B01'){
+   if(!attacked&&age>=(current==='D07'?.17:.55)){
+    attacked=true;m.cool=0;attackPlayer(m);keys.KeyL=false
+   }
+  }
+  if(['C08','E07','A03','D02','D03','B02'].includes(anim.id))moveHero(dt)
+  if(current[0]!=='P')return
+  if(current==='P07'||current==='P08'){
+   if(m.draw)hoverBee(m,dt)
+   const drop=droplets[0]
+   if(current==='P08'&&drop&&!drop.back&&!attacked&&dist(drop,hero)<drop.speed*.27){
+    attacked=true;keys.KeyL=true;virtualAim=aimEast;action('KeyL',aimEast)
+   }
+   if(drop)tickDrops(dt)
+   if(drop?.back)keys.KeyL=false
+   return
+  }
+  if(m.charge)moveRush(m,dt)
+  if(m.wind)updateEnemy(m,dt)
+  for(const a of hazards){
+   a.t+=dt
+   if(a.t>=a.life){
+    Seasons.erupt(a)
+    if(exposed(hero,a))attackPlayer(m,a.damage,a.ice,false,a)
+   }
+  }
+  hazards=hazards.filter(a=>a.t<a.life)
  }
  function step(dt){
   elapsed+=dt;elapsedFight+=dt;time+=dt
@@ -152,6 +368,7 @@ window.skillLab=(()=>{
   for(const m of mobs){m.flash-=dt;m.slow=Math.max(0,(m.slow||0)-dt)}
   if(requested&&time>=requested)trigger()
   if(age>=0)age+=dt
+  demonstration(dt)
   const walk=current==='G12'&&age>=.8&&age<3.3,retreat=current==='G24'&&age>=.61&&age<1.06
   const wind=current==='G05'&&age>=29/60&&age<129/60,back=current==='G02'&&age>=52/60&&age<107/60
   if(walk||retreat||wind||back){
@@ -176,7 +393,7 @@ window.skillLab=(()=>{
    }
   }
   if(anim.id==='A01')hero.dir=anim.dir='SE'
-  if(cycle&&age>=durations[current]){
+  if(cycle&&age>=(durations[current]??(current[0]==='P'?2.82:current[0]==='U'?2.64:1.96))){
    const next=lineUp.indexOf(current)+1
    if(next===lineUp.length)autoplay(false)
    else play(lineUp[next],true)
@@ -186,18 +403,19 @@ window.skillLab=(()=>{
   w.snap=true;paintField()
  }
  function play(id,all=false){
-  if(!ready)return
-  autoplay(all)
+  if(!ready||!pages.some(([,ids])=>ids.includes(id)))return
+  autoplay(all);togglePause(false)
   prefs.audio=on
   if(on)initSound()
-  const change=job!==role(id)
+  const actor=world3D.players.hero
+  const change=job!==role(id)||run.stance!==(id[0]==='W'?Number(id[2]):0)||actor.scale.x<Players3D.heroScale*.96
   setScene(id)
   requested=change?.41:.26
   lastTime=performance.now()
  }
  function animate(now){
-  if(!document.hidden){
-   let dt=frameStep=Math.min(.075,Math.max(0,(now-lastTime)*.001))*(slow?.32:1)
+  if(!document.hidden&&!paused){
+   let dt=frameStep=Math.min(.075,Math.max(0,(now-lastTime)*.001))*(slow?.25:1)
    while(dt>.000001){const delta=Math.min(dt,1/60);step(delta);dt-=delta}
    draw()
   }
@@ -210,19 +428,28 @@ window.skillLab=(()=>{
    reset(false);start();Object.assign(hero,toGame(destination()));enterClearing();leg.scouted=true
    hero.x-=2.4*47;origin=loc(hero);w=world3D
    const base=w.frameAt.bind(w),anchor=toMetres(origin),level=terrain.height(anchor.x,anchor.z)+.82
-   w.frameAt=(state,dt)=>base({...state,span:20,zoom:1,panel:false,
-    offsetX:({G27:1.87,G05:.71,G07:1.1,G08:0,G11:0,G12:1.2}[current]??3)+anchor.x-state.x,offsetZ:anchor.z-.78-state.z,
+   w.frameAt=(state,dt)=>base({...state,span:20,zoom:1,panel:false,slice:1,
+    offsetX:({G27:1.87,G05:.71,G07:1.1,G08:0,G11:0,G12:1.2,G21:2,G16:2.46,UR:4.52,C08:2.3,T08:2.18,T12:2.18,T04:2,A03:1.92,E07:2.39,P02:0,P05:.45,P06:1.96,L2:0,L3:1.49}[moveOf(current)]??(close(current)?.55:3))+anchor.x-state.x,offsetZ:anchor.z-.78-state.z,
     aimHeight:level-terrain.height(state.x,state.z)},dt)
    $('spellRoomViewport').append($('mountains'),$('field'))
    $('field').setAttribute('aria-label','花溪遺跡試招場')
    const initial=location.hash.slice(1).toUpperCase()
-   setScene(lineUp.includes(initial)?initial:'G02')
+   pages.forEach(([name,ids],i)=>$('tryPage').add(new Option(name+' · '+ids.length,String(i))))
+   showPage(0)
+   setScene(pages.some(([,ids])=>ids.includes(initial))?initial:'G02')
    for(let i=0;i<15;i++){elapsed+=.08;draw()}
-   for(const el of buttons){el.querySelector('img').src=images[el.dataset.id].src;el.onclick=()=>play(el.dataset.id)}
+   $('tryPage').onchange=e=>{
+    autoplay(false);showPage(Number(e.target.value));togglePause(false)
+    setScene(lineUp[0]);draw()
+   }
+   $('tryPause').onclick=()=>togglePause(!paused)
+   $('tryStep').onclick=()=>{
+    togglePause(true);frameStep=1/60;step(frameStep);draw()
+   }
    $('tryAll').onclick=()=>playlist(false)
    $('tryBatch').onclick=()=>playlist(true)
    $('trySlow').onclick=e=>{
-    slow=!slow;e.currentTarget.textContent=slow?'速度 ×0.32':'速度 ×1';e.currentTarget.setAttribute('aria-pressed',slow)
+    slow=!slow;e.currentTarget.textContent=slow?'速度 ×0.25':'速度 ×1';e.currentTarget.setAttribute('aria-pressed',slow)
    }
    $('trySound').onclick=e=>{
     on=!on;prefs.audio=on;if(on)initSound();mixSound()
@@ -235,9 +462,10 @@ window.skillLab=(()=>{
  }
  addEventListener('keydown',e=>{
   if(!ready||e.metaKey||e.ctrlKey||e.altKey)return
+  if(e.target===$('tryPage')&&['Enter','Space','ArrowUp','ArrowDown','Home','End'].includes(e.code))return
   const el=({Digit1:buttons[0],Digit2:buttons[1],Digit3:buttons[2],Digit4:buttons[3],Digit5:buttons[4],Digit6:buttons[5],
-   Digit7:buttons[6],Digit8:buttons[7],Digit9:buttons[8],Digit0:buttons[9],Minus:buttons[10],Equal:buttons[11],KeyA:$('tryAll'),KeyB:$('tryBatch'),KeyS:$('trySlow'),KeyM:$('trySound')})[e.code]
-  if(el&&!e.repeat){e.preventDefault();el.focus({preventScroll:true});el.click()}
+   Digit7:buttons[6],Digit8:buttons[7],Digit9:buttons[8],Digit0:buttons[9],Minus:buttons[10],Equal:buttons[11],KeyA:$('tryAll'),KeyB:$('tryBatch'),KeyP:$('tryPause'),Period:$('tryStep'),KeyS:$('trySlow'),KeyM:$('trySound')})[e.code]
+  if(el&&!e.repeat){e.preventDefault();if(!el.hidden)el.focus({preventScroll:true});el.click()}
   e.stopImmediatePropagation()
  },true)
  return {init,play,step,draw,setScene,trigger}

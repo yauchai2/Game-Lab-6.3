@@ -13,7 +13,7 @@ function pulseRay(s,a,context,scale=1){
   const passed=victims.map(m=>m.uid)
   for(const m of victims)shot(s,m,.65*scale,context)
   if(victims.length&&s.b+context.extra>0)relay(s,victims.at(-1),scale*.65,context,passed)
-  effect('ray',start.x,start.y,.262,{tx:end.x,ty:end.y-36,color,scale})
+  effect('ray',start.x,start.y,.262,{tx:end.x,ty:end.y-36,color,scale,lift:origin.y-start.y})
  }
  sound('ray',origin.x)
 }
@@ -45,22 +45,36 @@ function tickRay(dt){
   if(r.s.echo)later(.4,()=>pulseRay(r.s,a,r.context,.4))
  }
 }
-function rayFlash(f,t){
- const theta=Math.atan2(f.ty-f.y,f.tx-f.x),length=Math.hypot(f.ty-f.y,f.tx-f.x)
- ctx.save();ctx.translate(f.x,f.y);ctx.rotate(theta)
- ctx.globalAlpha=Math.max(0,.98-t*t)*f.scale
- const fill=ctx.createLinearGradient(0,0,length,0)
- fill.addColorStop(0,f.color+'44');fill.addColorStop(.09,f.color);fill.addColorStop(.8,f.color+'cb');fill.addColorStop(1,f.color+'00')
- line(ctx,{x:0,y:0},{x:length,y:0},fill,21-10*t)
- line(ctx,{x:0,y:0},{x:length*.96,y:0},'#fffece',6-5*t)
- if(prefs.motion){
-  for(let j=0;j<6;j++){
-   const u=(t*.25+j*.158)%1
-   for(const sign of [-1,1])line(ctx,{x:u*length,y:sign*(11-7*t)},{x:u*length+20,y:sign*9},f.color,2)
-   if(j%2)shine(ctx,u*length,0,13-8*t,f.color)
-  }
+function drawChannel(b,f,t){
+ // Each pulse owns the sampled weapon socket and wall-clipped destination.
+ // Keep the saturated outer band visible against sand, grass and snow.
+ const {foot,stroke,v,quad,glow,soft,color}=b
+ const a=foot(f,Math.max(.35,(f.lift??37)/37),f.lift??37)
+ const end=foot({x:f.tx,y:f.ty},.97,36)
+ const c=color(f.color),w=f.scale,k=(1-soft((t-.44)/.56))*w
+ const radius=(b.quiet?.126:.19+.061*(1-t))*Math.sqrt(w)
+ const point=u=>{
+  const p=v().lerpVectors(a,end,u)
+  p.w=.3+.7*soft(u/.073)*(1-.44*soft((u-.87)/.13))
+  return p
  }
- shine(ctx,0,0,18-13*t,f.color);ctx.restore()
+ stroke(16,point,radius,c,k*.94,0xfffbe6)
+ if(b.quiet||b.busy)return
+ for(let j=0;j<2;j++)stroke(24,u=>{
+  const p=point(u),phase=u*10.52-t*5.9+j*PI
+  p.addScaledVector(b.up,Math.sin(phase)*radius*1.46)
+  p.addScaledVector(b.eye,Math.cos(phase)*radius*1.27)
+  p.w=Math.sin(PI*u);return p
+ },.034,c,k,0xfff2bf)
+ for(let j=0;j<4;j++){
+  const u=(j*.25+t*.68)%1
+  stroke(3,x=>{
+   const p=point(Math.min(1,u+x*.079))
+   p.w=x;return p
+  },.063,0xffffff,k*Math.sin(u*PI))
+ }
+ glow(a,.76,c,.61*k)
+ quad(a,.127,.127,0,0xfffcad,k,1,5)
 }
 const maxEnergy=5
 function gainEnergy(n=1){
@@ -136,80 +150,150 @@ function releaseUltimate(){
   strike(center,role==='ranger'?278:208,role==='ranger'?.9:1,role)
  }
 }
-function drawUltimate(f,t){
- const pulse=prefs.motion?t:.65,r=f.r*(.58+.42*(1-(1-pulse)**3))
- const c=ctx,col=f.tint,ink='#fffce8',sn=world3D.sn
- c.save();c.translate(f.x,f.y);c.scale(1,sn)
- const g=c.createRadialGradient(0,0,0,0,0,r)
- g.addColorStop(0,col+'0c');g.addColorStop(.64,col+'28')
- g.addColorStop(.935,col+'b3');g.addColorStop(1,col+'05')
- dot(c,0,0,r,r,g)
- dot(c,0,0,r*.933,r*.933,ink,3.2-1.8*t)
- c.lineJoin=c.lineCap='round'
- const strip=(vertices,width,colour)=>{
-  c.beginPath()
-  for(const [x,y] of vertices)c.lineTo(x*r,y*r)
-  c.strokeStyle=colour;c.lineWidth=width;c.stroke()
- }
- if(f.style==='knight'){
-  c.rotate(-PI/2+(pulse-.5)*.32)
-  const q=Array.from({length:11},(_,j)=>{
-   const a=j*PI/5,v=j%2?.47:.84
-   return [v*Math.cos(a),v*Math.sin(a)]
-  })
-  strip(q,9,col);strip(q,2.2,ink)
-  for(let j=0;j<5;j++){
-   star(c,r*.84,0,17-t*8,'#ffe987',5);shine(c,r*.84,0,14,'#ffb72b');c.rotate(TAU/5)
-  }
- }else if(f.style==='warrior'){
-  // Stationary cracks open under the advancing orange front.
-  for(let j=0;j<10;j++){
-   c.rotate(TAU/10)
-   const y=.075*Math.cos(5.4*j),x=.638+.09*Math.sin(j*2.74)
-   const steps=[[.121,y*.41],[.391,-y],[.488,y],[x,y*.45],[.801,-y],[.925,y*.36]]
-   strip(steps,10-6*t,'#c43112ba');strip(steps,4-t*2,'#ffe989')
-   strip([[x,y*.45],[x+.024,y-.107],[x+.131,y-.199]],2.9,ink)
-   shine(c,x*r,y*r,10*(1-t),'#ff4708')
-  }
- }else if(f.style==='mage'){
-  c.rotate(.343*pulse)
-  for(let j=0;j<6;j++){
-   c.rotate(PI/3)
-   for(const s of [-1,1]){
-    strip([[.175,0],[.402,.126*s],[.679,0],[.849,.12*s],[.734,.29*s]],3,'#c2f8ff')
-    strip([[.451,.189*s],[.592,0],[.891,0]],2,ink)
+// One visible front per resolved strike. The frost, shock, ward, arrow
+// and two opposed cuts all share the damage event's centre and radius.
+function createFinisherArt(b,impacts){
+ const {v,foot,floor,offset,soft,sat,crescent,facet,patch,quad,glow,light,noise,stroke}=b
+ const {sin,cos,PI}=Math
+ function windup(){
+  if(anim?.id!=='E08'||!anim.star||anim.index>=13)return
+  const u=sat(anim.t*20/13),s=b.quiet?.64:soft(u)
+  const p=foot(hero,1.08),k=(b.quiet?.47:.93)*soft(u*4.4)*(b.danger?.67:1)
+  const c=hero.river?0xb16bf4:b.color(profession().glow)
+  const d=anim.aim||vector(hero.dir),a=Math.atan2(d.y,d.x)
+  const radius=1.94-1.15*s
+  light(p,.45*s*k,c)
+  glow(p,.6+.6*s,c,.54*k)
+  if(hero.river){
+   for(let j=0;j<4;j++){
+    const q=offset(p,a,(j-1.5)*.67,.29+s*(.92+.33*j))
+    facet(offset(q,a,-.16,-.49),q,.094,0xc872fa,0xffe6fe,k,.77)
    }
-   shine(c,r*.856,0,14,'#9dadff')
+   return
   }
-  dot(c,0,0,.604*r,.604*r,'#f1ffff',2.4)
- }else if(f.style==='ranger'){
-  c.rotate(.387*pulse)
-  for(let j=0;j<18;j++){
-   c.rotate(TAU/18)
-   const x=.91-(j%3)*.081
-   strip([[x-.41,0],[x-.071,0]],4.3,col)
-   strip([[x-.39,.029],[x-.31,0],[x-.39,-.029]],2,ink)
-   strip([[x-.148,-.039],[x,0],[x-.148,.039]],3.2,ink)
-   if(j%3)shine(c,r*x,0,11,'#befe54')
-  }
- }else if(f.style==='assassin'){
-  c.scale(f.echo?-1:1,1);c.rotate(-1.19+pulse*2.45)
-  for(let j=0;j<3;j++){
-   c.rotate(TAU/3)
-   c.beginPath();c.moveTo(-.37*r,-.13*r)
-   c.quadraticCurveTo(.313*r,-.694*r,.772*r,.308*r)
-   c.quadraticCurveTo(.45*r,-.866*r,-.37*r,-.13*r)
-   c.fillStyle=f.echo?'#acffff':'#fff0ff';c.fill()
-   c.beginPath();c.arc(0,0,r*.806,-1.662,-.19)
-   c.strokeStyle=col;c.lineWidth=5;c.stroke()
-  }
- }else{
-  for(let j=0;j<8;j++){
-   c.rotate(PI/4)
-   strip([[.376,.089],[.632,.062],[.89,-.114]],2.8,ink)
-   shine(c,r*.75,0,16,col)
+  switch(job){
+   case 'warrior':
+    for(let j=0;j<8;j++){
+     const angle=j*2.399,h=noise(j+7),q=floor(p,angle,radius*(.84+.31*h),.09+s*(.2+.62*h))
+     facet(q,offset(q,angle-.6,.15,.13+.22*h),.074+.06*h,0x9f4020,0xffc055,k,.46)
+    }
+    crescent(p,a+1.19,4.93,radius,.142,-.94,.15,0xb74307,0xffc741,k,24)
+    break
+   case 'mage':
+    for(let i=0;i<5;i++){
+     const angle=i*2.399+s*2.81,q=offset(p,angle,radius,.17*sin(angle*2)+.23*s)
+     facet(offset(q,angle,0,-.22),offset(q,angle-.67,.27,.46),.121,0x345bd1,0x83fffe,k)
+     crescent(p,angle-.95,.88,radius,.093,.21*sin(angle*2)+.15*s,.32,0x3e6aff,0xd2ffff,k)
+    }
+    break
+   case 'ranger':
+    for(let i=0;i<2;i++){
+     const angle=a+i*PI+2.83*s
+     crescent(p,angle-2.27,2.27,radius,.228,-.18,.87,0x25945f,0xeaff91,k,18)
+     const q=offset(p,angle,radius,.27)
+     facet(q,offset(q,angle+PI/2,.48,.2),.118,0x0d875b,0xf1ffac,k)
+    }
+    break
+   case 'assassin':
+    for(let side of [-1,1])crescent(p,a-.86*side,side*2.25,radius,.26,side*.34,side*1.19,side<0?0x3bd4ed:0xcf2188,0xffe8ff,k)
+    break
+   default:
+    for(let side of [-1,1]){
+     const q=floor(p,a+side*1.43,radius*.76,.12)
+     crescent(q,a+side*1.72,-side*2.56,.68,.24,.41+.58*s,1.51,0xe67a0b,0xfff3a4,k)
+    }
   }
  }
- c.restore()
+ function rampart(o,r,t,k){
+  const reach=r*(.32+.68*(1-(1-t)**5))
+  for(let i=0;i<8;i++){
+   const a=TAU*i/8,h=(.5+.68*sin(PI*t))*(.74+.26*cos(a))
+   for(let j=0;j<5;j++){
+    const face=s=>{
+     const angle=a+(s-.5)*.696
+     const p=floor(o,angle,reach*.95,.075)
+     const q=floor(o,angle,reach,.091+h*(1-.51*Math.abs(2*s-1)))
+     return [p,q]
+    }
+    const [p,q]=face(j/5),[d,e]=face((j+1)/5)
+    patch(p,q,d,e,0xe77809,0xffbf26,.19*k,.61*k,.92)
+    patch(q,offset(q,a,.04,.066),e,offset(e,a,.04,.066),0xffc32b,0xfff9c8,.96*k,k)
+   }
+   const p=floor(o,a,reach*.968,.3)
+   facet(p,offset(p,a,.13,h*.65),.109,0xff8607,0xffeda9,k)
+  }
+ }
+ function glacier(o,r,t,k){
+  const n=b.busy?9:16
+  for(let i=0;i<n;i++){
+   const a=TAU*(i+.19*noise(i))/n,x=noise(i+7)
+   const u=soft((t-.11*x)/.24),h=u*(.55+1.51*x)*(1-soft((t-.56)/.44))
+   const p=floor(o,a,r*(.64+.25*x),.06),q=offset(p,a,.37*u,h)
+   facet(p,q,.207+.13*x,0x504ac1,0x67ecff,k,.32)
+   if(!b.quiet){
+    const tail=offset(p,a+1.42,.165)
+    facet(tail,offset(tail,a-.36,.38,h*.61),.11,0x567ffc,0xa7fdff,k,.23)
+    quad(offset(q,a,.14,h*t),.064,.09,a,0xe6ffff,k,.88,5)
+   }
+  }
+  for(let j=0;j<3;j++)crescent(o,j*TAU/3+t*1.1,1.75,r*.68,.21,.06+.72*t,.48,0x508def,0xd5fbff,k)
+ }
+ function feathers(o,r,t,k){
+  // Two sweeping currents carry the volley out from the bow. Each shaft
+  // has a short, curved wake and its own landing point and fletching.
+  for(let j=0;j<2;j++){
+   const hand=j*PI+.31,arc=hand+3.17*t
+   const reach=r*(.39+.59*(1-(1-t)**3))
+   crescent(o,arc-2.31,2.49,reach,.42,.52,.76,0x25b47f,0xd5ff77,k*.89,24,.16)
+   if(!b.busy)crescent(o,arc-1.75,1.71,reach*.95,.13,.87,.49,0x68d24a,0xf3ffcf,k*.68)
+   const n=b.busy?4:7
+   for(let i=0;i<n;i++){
+    const h=noise(i+11*j+4),u=sat((t-i*.024-.075*h)/.72)
+    const f=(1-soft((u-.75)/.25))*k*soft(u/.14)
+    if(f<.019)continue
+    const sample=x=>{
+     const a=hand-i*.44+2.27*x+.11*h
+     const d=r*(.31+(.46+.205*h)*(1-(1-x)**2))
+     return floor(o,a,d,.145+.23*(1-x)+(.89+1.17*h)*sin(x*PI))
+    }
+    const p=sample(u),before=sample(Math.max(0,u-.066))
+    const dir=v().subVectors(p,before).normalize()
+    const tip=v().copy(p).addScaledVector(dir,.18),tail=v().copy(p).addScaledVector(dir,-1.05)
+    facet(v().copy(p).addScaledVector(dir,-.26),tip,.152,0x00806f,0xdaff7b,f,.21)
+    facet(tail,p,.062,0x176248,0xffffcf,f,.63)
+    for(const s of [-1,1]){
+     const vane=v().copy(tail).addScaledVector(b.up,s*.123)
+     facet(vane,v().copy(tail).addScaledVector(dir,.45),.071,0x199d68,0xe5ff86,f,.27)
+    }
+    if(!b.busy)stroke(10,x=>{
+     const q=sample(Math.max(0,u-.24*(1-x)))
+     q.w=sin(x*PI);return q
+    },.105,0x47d792,f*.76,0xfffdd3)
+   }
+  }
+ }
+ function draw(f,t){
+  const o=foot(f),r=f.r/METRE,c=b.color(f.tint)
+  const k=(1-soft((t-.53)/.47))*(b.danger?.57:1)*(b.quiet?.63:1)
+  const u=b.quiet?.38:t
+  b.step(o,r,sat(u*1.48),c,k)
+  light(o,k*(1-soft(t/.37)),c)
+  switch(f.style){
+   case 'knight':rampart(o,r,u,k);break
+   case 'warrior':impacts.fracture(o,r,u,.39,8,k);break
+   case 'mage':glacier(o,r,u,k);break
+   case 'ranger':feathers(o,r,u,k);break
+   case 'assassin':{
+    const sign=f.echo?-1:1
+    for(let i=0;i<3;i++){
+     const a=i*TAU/3+sign*(1-(1-u)**3)*2.26
+     crescent(o,a,sign*2.43,r*(.64+.3*u),.68,.96,1.32*sign,f.echo?0x33bae3:0xd32783,0xffedff,k,21,-.3)
+     crescent(o,a+.09,sign*2.32,r*(.7+.3*u),.12,1.08,1.28*sign,0xaa45ff,0xeaffff,k,15,-.3)
+    }
+    break
+   }
+   case 'river':b.debris(o,r,11,u,0xa460ff,0xffcbff,k,12);break
+  }
+ }
+ return {draw,windup}
 }
-

@@ -19,7 +19,7 @@ const Courts=(()=>{
   return map
  }
  function draw(c,ch,i){
-  const rand=Atlas.rng(14890+ch*109+i),ang=t=>[Math.cos(t),Math.sin(t)]
+  const rand=Atlas.rng(14890+ch*109+i)
   const choice=t=>t[Math.floor(rand()*t.length)]
   const boss=i!==3
   function rep(n,fn){
@@ -42,13 +42,18 @@ const Courts=(()=>{
    path(color,w)
   }
   function gem(x,y,w,h,color){line([[x-w,y],[x,y-h],[x+w,y],[x,y+h]],color,0)}
-  function ray(n,x,y,r,s,color){
-   c.beginPath()
-   for(let j=0;j<2*n;j++){
-    const [u,v]=ang(pi*j/n-pi/2)
-    c.lineTo(x+u*(j%2?s:r),y+v*(j%2?s:r))
-   }
-   c.closePath();path(color)
+  function ripple(x,y,r,a,b,color,w){
+   c.beginPath();c.arc(x,y,r,a,b);path(color,w)
+  }
+  function leaf(x,y,k,a,color){
+   c.save();c.translate(x,y);c.rotate(a);c.scale(k,k)
+   c.beginPath();c.moveTo(-1,0);c.bezierCurveTo(-.67,-.74,.34,-.37,1,0)
+   c.bezierCurveTo(.38,.43,-.59,.61,-1,0);path(color);c.restore()
+  }
+  function swell(x,y,k,color,w){
+   c.save();c.translate(x,y);c.scale(k,k)
+   c.beginPath();c.moveTo(-47,3);c.bezierCurveTo(-20,19,-18,-18,5,-5)
+   c.bezierCurveTo(24,6,33,9,47,-2);path(color,w);c.restore()
   }
   function stoneRing(r,width,parts,shades,mortar,offset){
    c.save();c.rotate(offset)
@@ -62,8 +67,7 @@ const Courts=(()=>{
    c.restore()
   }
   function fountain(){
-   // Salvaged sandstone laid in courses of increasing width. The broken
-   // outer frieze recalls the carved rosette on the knight's wooden shield.
+   // Worn sandstone, olive-leaf inlays and traces of an old waterline.
    const olive='#808559',cream='#ffe5a5',dark='#99704a',rust='#b87447'
    box(-500,-500,1000,1000,'#a88d66')
    const shades=['#c99e74','#dfb48b','#d2a87f','#dbb387','#c8996c','#e1ba93','#d8a982']
@@ -78,7 +82,7 @@ const Courts=(()=>{
     c.save();c.translate(428,0);c.rotate(-.18)
     if(j%3===0){
      round(21,olive);round(18,'#a37c4b')
-     ray(5,0,0,16,8.2,cream)
+     leaf(-4,2,12,-.62,cream);leaf(5,4,9,.17,cream)
     }else{
      line([[-12,-30],[12,-7],[-12,24]],j%2?rust:olive,6)
      line([[-5,-30],[17,-8],[-7,27]],cream,2.5)
@@ -86,14 +90,16 @@ const Courts=(()=>{
     c.restore()
    })
    round(145,'#bc85411a');round(124,'#ad703e66',7);round(115,'#ffe1a047',4)
-   rep([5,6,8,5][i],()=>{
-    c.beginPath();c.moveTo(123,0);c.bezierCurveTo(160,-45,220,-52,283,0)
-    c.bezierCurveTo(217,41,169,42,123,0)
-    path('#94663c33',6);line([[150,0],[221,0],[269,0]],'#88622d27',4)
-    gem(323,0,22,9,'#9e713d35')
+   c.save();c.rotate(.31*i)
+   rep(3,()=>{
+    ripple(0,0,230,.12,1.59,'#91613c2f',5)
+    leaf(172,166,45,.28,'#8e773833')
+    leaf(136,201,36,1.08,'#8066332c')
    })
-   ray(i===1?6:5,0,0,102,47,'#a56c384a')
-   ray(i===1?6:5,0,0,89,39,'#ffecb540')
+   c.restore()
+   ripple(-6,3,68,.27,4.94,'#ad693e56',9)
+   ripple(-6,3,72,.27,4.94,'#fff4bc66',4)
+   round(24,'#9a724936',0,18,-8)
   }
   function tide(){
    const trim='#f9cc7f',dark='#7e4936',gold='#de9139'
@@ -127,20 +133,24 @@ const Courts=(()=>{
     c.bezierCurveTo(435,1,402,4,418,23);c.quadraticCurveTo(435,44,414,47)
     path('#ffedb5b8',4.3)
    })
-   const arms=i===1?6:8
-   rep(arms,j=>{
-    const r=j%2?196:277
-    line([[64,-32],[r,0],[64,33]],'#76402e37',0)
-    line([[64,-30],[r,0],[64,1]],'#ffe6ad52',0)
-    if(j%2===0){round(26,dark,0,423,0);round(22,trim,0,423,0);ray(4,423,0,19,7,'#388b8a')}
+   rep(i===1?6:8,()=>{
+    round(26,dark,0,423,0);round(22,trim,0,423,0)
+    round(16,'#347788',0,423,0);round(7,'#8bc8bc',0,423,0)
+    round(3,'#fff5db',0,418,-4)
    })
+   // Timber planks remain visible across the centre of the deck.
+   for(const j of [-1,1]){
+    swell(0,j*194,3.49,'#6f403027',2.9)
+    swell(3,j*194-5,3.49,'#ffe6ad44',1.95)
+   }
    round(84,dark+'55',7.2);round(91,trim+'76',4)
    round(342,'#fff4be71',4);round(332,'#844c3767',3)
    if(i===1){
     round(257,dark,7);round(248,trim,10);round(237,blues[0],9)
     rep(50,()=>round(4.2,'#93664b',0,248,0))
    }
-   ray(5,0,0,64,31,trim+'70')
+   swell(0,-9,1.2,dark+'77',9);swell(0,-12,1.2,trim+'b5',7)
+   swell(0,15,.88,trim+'96',6)
   }
   function night(){
    // An enormous bioluminescent cap, scalloped at the gills.
@@ -171,7 +181,8 @@ const Courts=(()=>{
     }
    })
    for(let t of [108,377,389,459])round(t,glow+(t===389?'a3':'48'),t===389?6.5:3)
-   ray(lobes,0,0,111,57,glow+'2e')
+   round(54,glow+'23',0,-14,3);round(22,glow+'54',0,44,-31)
+   ripple(-14,3,48,3.6,4.85,glow+'44',4)
   }
   function polar(){
    // A frozen pool with frost glints and separate subsurface fracture planes.
@@ -192,22 +203,19 @@ const Courts=(()=>{
    })
    round(399,glacier+'86',15);round(396,snow+'a0',9)
    stoneRing(466,45,20,['#b2dbeb','#cbf0ff','#accce3','#c5e9f2'],'#74afda',.31)
-   rep(6,j=>{
-    const l=[248,303,287,213][i]
-    for(let k=0;k<2;k++){
-     const shade=k?snow+'68':glacier+'42',w=k?6:13
-     line([[46,0],[l,0]],shade,w)
-     for(let a of [1,-1])for(let d of [.53,.766]){
-      line([[l*d,0],[l*d+48,54*a]],shade,w)
-     }
-    }
-    gem(l+3,0,25,17,snow+'77');gem(392,0,27,14,glacier);gem(392,0,19,8,snow)
-    line([[59,0],[52,30],[30,50]],snow+'8a',6)
-   })
+   // Irregular planes radiate from different edges of the pool. The
+   // thinner hairline faults leave the centre clear for charge lanes.
+   for(const side of [-1,1]){
+    const chain=[[-361,side*128],[-241,side*169],[-114,side*151],[-68,side*211],[57,side*228],[128,side*197],[234,side*239]]
+    line(chain,glacier+'28',8);line(chain,snow+'78',3.4)
+    line([chain[2],[-97,side*104],[-54,side*68]],snow+'6b',2.6)
+    line([chain[5],[152,side*247],[133,side*288]],glacier+'36',5)
+   }
+   rep(6,()=>{gem(392,0,27,14,glacier);gem(392,0,19,8,snow)})
    rep(36,j=>gem(436,0,15,j%3===0?10:6,'#68a3c0b3'))
   }
   function solar(){
-   // Rings of an astrolabe. Each sanctuary has a different constellation.
+   // Blue ceramic and brass with a recessed wind pattern in the marble.
    const gold='#ce9244',edge='#f9d583',deep='#456589',bright='#ffe8a8'
    box(-500,-500,1000,1000,'#a78c6d')
    round(323,'#bdb0a4')
@@ -223,20 +231,25 @@ const Courts=(()=>{
    rep(16,j=>{
     if(j%2===0){
      round(27,gold,0,386,0);round(23,'#738da7',0,386,0)
-     ray(4,386,0,24,8,bright)
+     ripple(386,0,15,.72,5.86,bright,4.3);round(6,edge,0,386,0)
     }else{
      line([[385,-44],[401,0],[385,44],[369,0]],edge,3.3,true)
      gem(385,0,10,19,bright)
     }
    })
-   const length=[218,251,291,214][i]
-   rep(12,j=>{
-    const r=j%2?length*.68:length
-    line([[44,-34],[r,0],[44,34]],'#c990494d',0)
-    line([[44,-33],[r,0],[44,0]],'#e8a54b66',0)
-    gem(325,0,15,9,'#9c772682')
-   })
-   round(92,gold+'a5');round(82,edge+'ce');round(66,'#b48957ba');ray(6,0,0,52,23,bright)
+   c.save();c.rotate(i*.41)
+   for(const s of [-1,1]){
+    const wind=(y,color,w)=>{
+     c.beginPath();c.moveTo(-217,s*(148+y))
+     c.bezierCurveTo(-84,s*(219+y),103,s*(68+y),178,s*(126+y))
+     c.bezierCurveTo(229,s*(166+y),166,s*(223+y),131,s*(184+y))
+     c.bezierCurveTo(117,s*(164+y),143,s*(142+y),157,s*(163+y));path(color,w)
+    }
+    wind(0,'#ad712432',14);wind(-3,'#f9ca7659',6)
+   }
+   c.restore()
+   round(84,gold+'60');round(77,edge+'86');round(64,'#e0d5bd')
+   ripple(0,0,43,1.22,5.91,gold+'87',6);round(14,bright,0,29,19)
    c.rotate(i*.41)
    c.save();c.scale(1,.78);round(271,gold+'7a',5.1);c.restore()
   }

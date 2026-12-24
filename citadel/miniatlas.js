@@ -31,11 +31,12 @@ function mapPainter(Atlas,surface){
   c.closePath();c.fill()
   if(edge){c.strokeStyle=edge;c.lineWidth=w;c.stroke()}
  }
- function star(c,x,y,r,ink,prongs=4){
-  polygon(c,Array.from({length:prongs*2},(_,j)=>{
-   const a=j*Math.PI/prongs,s=r*(j%2?.43:1)
-   return [x+Math.sin(a)*s,y-Math.cos(a)*s]
-  }),ink)
+ function trialBlade(c,x,y,r,ink){
+  c.save();c.translate(x,y);c.rotate(.62);c.scale(r,r)
+  polygon(c,[[0,-1.07],[.255,-.68],[.213,.43],[-.213,.43],[-.255,-.68]],ink)
+  lozenge(c,0,.39,1.19,.29,.13,'#fff9d9')
+  lozenge(c,0,.7,.27,.71,.12,ink)
+  c.restore()
  }
  function word(c,text,x,y,k,color){
   c.font='850 '+k+'px Travel,sans-serif'
@@ -216,7 +217,7 @@ function mapPainter(Atlas,surface){
    lozenge(c,0,0,3.87,2.87,.62,'#ffeb85')
    lozenge(c,0,-.22,4,.39,.13,ink)
    lozenge(c,0,.2,.65,1.02,.12,ink)
-  }else star(c,0,0,2.29,'#ffe791')
+  }else trialBlade(c,0,0,2.29,'#ffe791')
   c.restore()
  }
 
@@ -378,7 +379,7 @@ function mapPainter(Atlas,surface){
   ink.restore()
   return target.frame
  }
- return {tones,base,details,map,focus,word,brush,star,lozenge,circle,shrine}
+ return {tones,base,details,map,focus,word,brush,star:trialBlade,lozenge,circle,shrine}
 }
 const Cartographer=mapPainter(Atlas,(w,h)=>{
  const c=document.createElement('canvas');c.width=w;c.height=h;return c

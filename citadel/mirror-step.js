@@ -37,8 +37,8 @@ function createMirrorStep(draw){
   }
  }
  function glint(p,a,r,k){
-  flare(p,a,r,.105*r,pearl,k)
-  flare(p,a+PI*.5,r*.71,.094*r,pearl,k)
+  flare(p,a,r*.85,.132*r,pearl,k)
+  quad(p,.11*r,.087*r,a,pearl,k,1,5)
   glow(p,r*.77,petal,k*.56)
  }
  function charge(p,u){

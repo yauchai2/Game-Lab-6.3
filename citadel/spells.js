@@ -81,7 +81,7 @@ function fieldCenters(s){
 function missile(from,m,color,style,onImpact){
  const tx=m.x,ty=m.y-37
  const flight=bound(Math.hypot(tx-from.x,ty-from.y)/1250,.085,.24)
- const trail={type:'missile',x:from.x,y:from.y,t:0,life:flight+.09,flight,lock:m,tx,ty,style,color}
+ const trail={type:'missile',x:from.x,y:from.y,t:0,life:flight+.09,flight,lock:m,tx,ty,style,color,lift:m===hero?38:style==='star'?50:style==='G03'?42:31}
  fx.push(trail)
  later(flight,()=>{
   trail.tx=m.x;trail.ty=m.y-37;trail.lock=null
@@ -125,7 +125,7 @@ function pulse(s,center,scale=1,r=s.r,lane=0,beat=0){
  }
  if(id==='G12')SpellStage.area.frost(center,r,scale,lane,beat)
  else if(id==='G02'||id==='G05'||id==='G11')SpellStage.elements.pulse(id,center,r,scale,lane,beat)
- else if(s.t&&prefs.motion)effect('fieldPulse',center.x,center.y,.62,{r,color})
+ else if(s.t&&prefs.motion&&!['G14','G20','G23','G26'].includes(id))effect('fieldPulse',center.x,center.y,.62,{r,color})
  for(const m of nearest(center)){
   if(dist(m,center)>r)continue
   hit(m,s.v*scale,color,s.slow,s)

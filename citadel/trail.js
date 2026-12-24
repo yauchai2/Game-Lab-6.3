@@ -131,7 +131,7 @@ function paintTrail(){
   const q=relativeScreen(p,{x,y},spot)
   ctx.globalAlpha=.35;ctx.setLineDash([3,14]);ctx.lineDashOffset=-u*37
   line(ctx,prev,q,'#fefec4',3);ctx.setLineDash([])
-  dot(ctx,q.x,q.y,20,11,'#fffcc9',2);star(ctx,q.x,q.y,8,'#fffcc9',4)
+  dot(ctx,q.x,q.y,20,11,'#fffcc9',2);dot(ctx,q.x,q.y,4,3,'#fffcc9')
   prev=q
  }
  ctx.globalAlpha=1
@@ -142,7 +142,7 @@ function paintTrail(){
  ctx.save();ctx.scale(1,world3D.sn);ctx.rotate(u*1.1)
  dot(ctx,0,0,51,51,'#1728447d')
  dot(ctx,0,0,50,50,col,5);dot(ctx,0,0,39,39,'#fff8ca',2)
- for(let j=0;j<6;j++){ctx.rotate(PI/3);star(ctx,50,0,7,col,4)}
+ for(let j=0;j<6;j++){ctx.rotate(PI/3);line(ctx,{x:45,y:0},{x:55,y:0},col,3)}
  ctx.restore()
  const h=-52+Math.sin(u*3.4)*5
  ctx.save();ctx.translate(0,h)

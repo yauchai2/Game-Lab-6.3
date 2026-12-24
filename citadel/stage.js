@@ -60,10 +60,12 @@ function point(e,layer='ui'){
  return {x:(e.clientX-r.left)*k,y:(e.clientY-r.top)*k}
 }
 function camera(){
- if(prefs.motion&&cameraKick>0&&Contact.offset()){
-  const [x,y]=Contact.offset()
+ const moving=SpellStage.moving()&&cameraKick>0
+ const shift=moving&&Contact.offset()
+ if(shift){
+  const [x,y]=shift
   main.style.setProperty('--jolt',x+'px '+y+'px')
- }else if(prefs.motion&&cameraKick>0)main.style.setProperty('--jolt',Math.sin(elapsed*144)*cameraKick*2.8+'px '+Math.sin(elapsed*113)*cameraKick*2+'px')
+ }else if(moving)main.style.setProperty('--jolt',Math.sin(elapsed*144)*cameraKick*2.8+'px '+Math.sin(elapsed*113)*cameraKick*2+'px')
  else main.style.removeProperty('--jolt')
 }
 const layers=['background_back','background_part_2','background_part_3','layer_1_back','layer_1_front','layer_2_back_back','layer_2_back_front','layer_2_front','layer_3_back_back','layer_3_back_front_back','layer_3_back_front_front','layer_3_front']
@@ -102,10 +104,14 @@ function shine(c,x,y,r,color='#ff9c00'){
  if(!tex){
   tex=document.createElement('canvas');tex.width=tex.height=96
   const g=tex.getContext('2d')
-  g.translate(48,48);g.shadowColor=color;g.shadowBlur=18;g.fillStyle='white'
-  g.beginPath();g.moveTo(0,-25)
-  for(let j=0;j<4;j++){g.quadraticCurveTo(0,0,25,0);g.rotate(PI/2)}
-  g.closePath();g.fill();g.fill()
+  // A small pool of light rather than a repeated four-point emblem.
+  const halo=g.createRadialGradient(48,48,0,48,48,47)
+  halo.addColorStop(0,'#fffef4')
+  halo.addColorStop(.12,'#fffbe3')
+  halo.addColorStop(.4,color)
+  halo.addColorStop(1,'transparent')
+  g.globalAlpha=.66;g.fillStyle=halo;g.fillRect(0,0,96,96)
+  g.globalAlpha=.91;dot(g,48,48,7,7,'#fffee8')
   gleams.set(color,tex)
  }
  const w=r*1.92;c.drawImage(tex,x-w,y-w,w*2,w*2)
@@ -166,7 +172,7 @@ function hud(){
  const fight=phase==='fight'&&modal!=='backpack',camp=atCamp()
  const cx=showingPanel()?342:narrow?343:600
  meter.save()
- if(fight&&screenPulse>0){
+ if(fight&&screenPulse>0&&SpellStage.moving()){
   const fog=meter.createRadialGradient(narrow?320:600,340,220,narrow?320:600,340,660)
   fog.addColorStop(0,'#ce230400');fog.addColorStop(1,'#d72915')
   meter.globalAlpha=screenPulse;meter.fillStyle=fog;meter.fillRect(0,0,1200,676);meter.globalAlpha=1
