@@ -33,6 +33,16 @@ async function run(){
   await p.waitForSelector('#note-text')
   const original=app.lib.data,fire=original.byId.get('G01'),field=fire.fields[0]
   const chosen=field.value+7,change=field.value+2
+  const track=app.lib.recording('music-town',original.stamp)
+  const versions=path.join(home,'cache','known.json')
+  const before=fs.readFileSync(versions,'utf8')
+  fs.renameSync(track,track+'.offline')
+  await app.lib.refresh(true)
+  assert.equal(app.lib.state.error,'')
+  assert.equal(app.lib.data.stamp,original.stamp)
+  assert.equal(fs.readFileSync(versions,'utf8'),before)
+  assert.ok(fs.readFileSync(track).equals(fs.readFileSync(track+'.offline')))
+  console.log('PASS rebuild a missing score recording without changing the game revision')
   const proposal=(r,values=[],point=null)=>app.store.post({action:'new',data:{
    kind:point?'location':values.length?'tune':'comment',priority:'normal',target:F.ref(r,original.version,original.stamp),
    text:'QA · 版本核對',point,values

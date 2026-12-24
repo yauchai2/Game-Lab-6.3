@@ -61,6 +61,33 @@ def recordings(publish=None, *, cover=False):
         else 'data:audio/mpeg;base64,'+base64.b64encode(p.read_bytes()).decode()) for p in paths},
         separators=(',',':'))
 
+def score_files(publish=None, *, title=False):
+    """Keep cover music out of the gameplay bundle and vice versa."""
+    # Fail the build for a missing cue or an accidental extra take rather
+    # than publishing a dead source URL or unreviewed audio.
+    expected={'title','rival','setback','homecoming','postwhale'}
+    expected.update(f'realm{ch}-boss' for ch in range(1,5))
+    expected.update(f'realm{ch}-battle' for ch in range(2,5))
+    paths=sorted((base/'score').glob('*.mp3'))
+    actual={p.stem for p in paths}
+    if actual!=expected:
+        raise ValueError('Unexpected score inventory: '+', '.join(sorted(expected^actual)))
+    files={}
+    for path in paths:
+        name=path.stem.replace('-','_')
+        if (name=='title')!=title:
+            continue
+        data=path.read_bytes()
+        if len(data)<32768:
+            raise ValueError('Incomplete score file '+path.name)
+        files[name]=(publish('score_'+name,'mp3',data) if publish
+                     else 'data:audio/mpeg;base64,'+base64.b64encode(data).decode())
+    return files
+
+def realm_tracks(bank,extra):
+    # Existing editions stay in the source bank, never both in a download.
+    return {name:song for name,song in bank.items() if name not in extra}
+
 def music_only(bank):
     return {key:bank[key] for key in ('camp','battle','boss','clear')}
 
@@ -73,6 +100,7 @@ def title_screen(page, publish=None,*,compact=False):
     script=(folder/'screen.js').read_text().replace('/*TITLE_ASSETS*/{}',json.dumps(urls))
     cover=(base/'foley.js').read_text().replace('/*FOLEY_FILES*/{}',recordings(publish,cover=True))
     script=script.replace('/*COVER_FOLEY*/',cover)
+    script=script.replace("/*TITLE_SONG*/'score/title.mp3'",json.dumps(score_files(publish,title=True)['title']))
     script=script.replace('/*SAVE_SLOT*/',(base/'save-slot.js').read_text())
     # The renderer is needed at the title, before the main game wakes up.
     # In either distribution include the vendored copy exactly once.
@@ -108,10 +136,16 @@ def release(src,out,plan=False,skill_lab=False,*,beta=False,packed=None):
         template=template.replace(tag,(base/'skill-lab.html').read_text()+tag)
         template=template.replace('<title>FARBOUND</title>', '<title>FARBOUND · 花溪遺跡試招場</title>')
         template=template.replace('</head>','<script>const rehearsalStorage={getItem(){return null},setItem(){},removeItem(){}}</script></head>')
+    extra=score_files()
     def script(m):
         code=(base/m[1]).read_text()
+        if m[1]=='realm-music.js':
+            bank=json.loads(code.split('window.realmMusic=',1)[1].strip().rstrip(';'))
+            code='window.realmMusic='+json.dumps(realm_tracks(bank,extra))
         if m[1]=='foley.js':
             code=code.replace('/*FOLEY_FILES*/{}',recordings())
+        if m[1]=='score.js':
+            code=code.replace('/*SCORE_FILES*/{}',json.dumps(extra))
         if m[1]=='../grove/score/music.js':
             bank=json.loads(code.split('window.soundBank=',1)[1].strip().rstrip(';'))
             code='window.soundBank='+json.dumps(music_only(bank))

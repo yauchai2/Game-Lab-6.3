@@ -4,7 +4,7 @@ const Feedback=(()=>{
  const priorities={normal:'一般',high:'重要',urgent:'緊急'}
  const states={open:'待處理',doing:'處理中',verify:'待驗收',done:'已完成',parked:'擱置'}
  const kinds={comment:'一般意見',location:'位置問題',tune:'調整數值',issue:'回報錯誤',remove:'建議移除',add:'新增內容',design:'改變玩法',look:'美術與動畫',copy:'修改文字',sound:'聲音調整'}
- const groups={maps:'地圖',skills:'技能',items:'裝備與物品',jobs:'角色',build:'合成與成長',world:'世界與敵人',audio:'音效',system:'其他設定'}
+ const groups={maps:'地圖',skills:'技能',items:'裝備與物品',jobs:'角色',build:'合成與成長',world:'世界與敵人',audio:'音樂與音效',system:'其他設定'}
  const status={same:'與現版一致',current:'已更新版本',changed:'內容有變',different:'原值有變',missing:'已移除或改名',matched:'現值符合建議'}
  const pending=s=>!['parked','done'].includes(s)
  const display=v=>v===false?'關閉':v===true?'開啟':v==null?'未指定':String(v)

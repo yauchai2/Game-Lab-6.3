@@ -8,6 +8,7 @@ const F=require('./shared.js')
 const host='127.0.0.1',homeBase=path.join(os.homedir(),'Library/Application Support/FARBOUND')
 const home=process.env.FARBOUND_STUDIO_HOME||path.join(homeBase,'Studio')
 const masters=process.env.FARBOUND_STUDIO_WAV||path.join(homeBase,'Foley-Beta18/wav')
+const scoreWav=process.env.FARBOUND_STUDIO_SCORE_WAV||path.join(homeBase,'Score-Beta18/wav')
 const types={html:'text/html; charset=utf-8',css:'text/css; charset=utf-8',js:'text/javascript; charset=utf-8',png:'image/png',jpg:'image/jpeg',webp:'image/webp',svg:'image/svg+xml',woff2:'font/woff2',mp3:'audio/mpeg',wav:'audio/wav',mp4:'video/mp4'}
 const staticNames=['index.html','studio.css','shared.js','ui.js','app.js','views.js','editor.js','actions.js','mark.svg','bridge.js']
 const loopURL=port=>'http://'+host+':'+port
@@ -16,11 +17,15 @@ function startServer(dir=home){
  // The WAV set is private and optional. Never offer a stale take after the
  // game ships a different recording under the same ID.
  const takeCache=new Map()
- function masterFor(id){
+ function trackFiles(id){
+  const music=id.startsWith('music-'),stem=music?id.slice(6):id,dir=music?scoreWav:masters
+  return {wav:path.join(dir,stem+'.wav'),reference:path.resolve(dir,'../mp3',stem+'.mp3')}
+ }
+ function masterFor(id,build){
   if(!/^[a-z0-9-]+$/.test(id))return false
-  const wav=path.join(masters,id+'.wav')
-  const pair=[path.join(game,'foley',id+'.mp3'),path.resolve(masters,'../mp3',id+'.mp3')]
+  const {wav,reference}=trackFiles(id)
   try{
+   const pair=[id.startsWith('music-')?lib.recording(id,build):path.join(game,'foley',id+'.mp3'),reference]
    const stats=[wav,...pair].map(p=>fs.lstatSync(p))
    if(!stats.every(s=>s.isFile())||stats[1].size!==stats[2].size)return false
    const key=stats.map(s=>s.ino+'-'+s.size+'-'+s.ctimeMs).join('/')
@@ -32,8 +37,8 @@ function startServer(dir=home){
   }catch{return false}
  }
  function availableMasters(){
-  if(!fs.existsSync(masters))return []
-  return fs.readdirSync(masters).filter(f=>f.endsWith('.wav')).map(f=>f.slice(0,-4)).filter(masterFor)
+  const ids=(dir,prefix)=>fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith('.wav')).map(f=>prefix+f.slice(0,-4)):[]
+  return [...ids(masters,''),...ids(scoreWav,'music-')].filter(id=>masterFor(id))
  }
  const store=openStore(dir,{reference:lib.reference})
  function serveFile(req,res,file,immutable=false){
@@ -117,9 +122,11 @@ function startServer(dir=home){
    if(key==='media'&&parts.length===2&&fileRE.test(stamp))return serveFile(req,res,path.join(dir,'media',stamp),true)
    if(key==='items'&&parts.length===2&&/^[A-Z]\d{2,4}\.png$/.test(stamp))return serveFile(req,res,path.join(game,'singles',stamp))
    if(key==='fx'&&parts.length===2&&/^[a-z0-9-]+\.(mp3|wav)$/.test(stamp)){
-    const wav=stamp.endsWith('.wav'),mp3=path.join(game,'foley',stamp.replace(/\.wav$/,'.mp3'))
-    if(!fs.existsSync(mp3)||wav&&!masterFor(stamp.slice(0,-4)))fail('未收錄此聲音',404)
-    return serveFile(req,res,wav?path.join(masters,stamp):mp3)
+    const id=stamp.slice(0,-4),wav=stamp.endsWith('.wav'),build=u.searchParams.get('b')
+    if(build&&!hex(build))fail('版本不正確',400)
+    const mp3=id.startsWith('music-')?lib.recording(id,build):path.join(game,'foley',id+'.mp3')
+    if(!fs.existsSync(mp3)||wav&&!masterFor(id,build))fail('未收錄此聲音',404)
+    return serveFile(req,res,wav?trackFiles(id).wav:mp3)
    }
    if(route==='/travel.css')return serveFile(req,res,path.join(game,'vendor','interface.css'))
    if(key==='play'&&hex(stamp)){
@@ -127,7 +134,8 @@ function startServer(dir=home){
      const folder=await lib.play(stamp)
      const html=fs.readFileSync(path.join(folder,'index.html'),'utf8')
      res.setHeader('Content-Type',types.html)
-     return res.end(html.replace('</body>','<script src="/bridge.js"></script></body>'))
+     // Register F8 before the title's keyboard capture listener.
+     return res.end(html.replace(/<body\b[^>]*>/i,open=>open+'<script src="/bridge.js"></script>'))
     }
     const root=path.join(lib.location(stamp),'preview')
     if(parts.length===3&&name==='join.html')return serveFile(req,res,path.join(root,name))

@@ -23,6 +23,10 @@
    const ready=typeof initialized!=='undefined'&&initialized&&hero&&journey
    const ctx={version:document.querySelector('meta[name=application-version]')?.content,
     build:location.pathname.split('/')[2],screen:innerWidth+' × '+innerHeight,device:navigator.maxTouchPoints?'觸控':'桌面'}
+   // Capture only the playing score and position, never the audio signal.
+   const score=ready&&mixer,theme=score&&(score.accent||score.active),track=score&&score.clips[theme]
+   const seconds=track?.started&&track.target&&!track.player.paused?track.player.currentTime:window.farbound?.musicTime
+   if(Number.isFinite(seconds))Object.assign(ctx,{music:theme||'title',musicSecond:round(seconds)})
    let target='feature:intro',canvas
    if(ready){
     const home=atHome(),r=journey.route,q=home?Town.where:toMetres(hero),c=terrain.chapter,chapter=Atlas.chapters[c]

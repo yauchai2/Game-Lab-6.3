@@ -49,11 +49,18 @@ function itemCard(r){
    audio.ariaLabel=sample
    audio.onplay=()=>stopAudio(audio)
    const length=span('minor')
-   audio.onloadedmetadata=()=>{if(Number.isFinite(audio.duration))length.textContent=audio.duration.toFixed(2)+' 秒'}
+   const context=S.doc?.context
+   const seek=r.id==='music:'+context?.music&&context?.build===stamp()?context?.musicSecond:null
+   audio.onloadedmetadata=()=>{
+    if(!Number.isFinite(audio.duration))return
+    length.textContent=audio.duration.toFixed(2)+' 秒'
+    // Give the reviewer a short lead-in, only for the exact preview build.
+    if(Number.isFinite(seek)&&seek>2&&seek<audio.duration)audio.currentTime=seek-2
+   }
    const row=div('row',el('b','minor',sample),length,div('spacer'))
    for(const ext of S.masters.includes(sample)?['wav','mp3']:['mp3']){
     const link=el('a','file',ext.toUpperCase(),icon('download',14))
-    link.href='/fx/'+sample+'.'+ext;link.download=sample+'.'+ext;row.append(link)
+    link.href='/fx/'+sample+'.'+ext+'?b='+stamp();link.download=sample+'.'+ext;row.append(link)
    }
    result.append(div('listenrow',row,audio))
   }
@@ -191,7 +198,7 @@ function changesBox(doc,r){
  return box
 }
 function contextCard(ctx){
- const labels={screen:'畫面',hero:'角色',stance:'架式',scene:'狀態',chapter:'位置',mode:'模式',route:'路線',x:'X',z:'Z',hp:'生命',wave:'戰區',device:'裝置',version:'版號',build:'版本識別',lastSound:'最近音效',seed:'地圖種子',items:'背包',coop:'雙人'}
+ const labels={screen:'畫面',hero:'角色',stance:'架式',scene:'狀態',chapter:'位置',mode:'模式',route:'路線',x:'X',z:'Z',hp:'生命',wave:'戰區',device:'裝置',version:'版號',build:'版本識別',lastSound:'最近音效',music:'配樂',musicSecond:'播放秒數',seed:'地圖種子',items:'背包',coop:'雙人'}
  return block('試玩記錄 · '+(ctx.chapter||'封面'),div('facts',...Object.entries(ctx).filter(([,v])=>v!=null&&v!=='').map(([k,v])=>div('row',span('minor',labels[k]||k),el('b','',F.display(v))))),false)
 }
 function mediaList(data,editable=true){
@@ -248,6 +255,8 @@ function form(d,r){
   box.append(contextCard(d.context))
   const focus=button('指定技能、裝備或其他項目',()=>searchAll(true),'text small','search')
   const shortcuts=div('row wrap',focus)
+  const music=S.byId.get('music:'+d.context.music)
+  if(music&&music.id!==d.target.id)shortcuts.append(button('配樂 · '+music.name,()=>rebase(music),'text small','audio'))
   const last=S.byId.get('fx:'+d.context.lastSound)
   if(last&&last.id!==d.target.id)shortcuts.append(button('最近音效 · '+last.name,()=>rebase(last),'text small','audio'))
   box.append(shortcuts)

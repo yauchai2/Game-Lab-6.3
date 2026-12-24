@@ -187,7 +187,7 @@ function playTake(k,b){
  b.classList.add('is-playing');b.replaceChildren(icon('stop',16))
  a.volume=.75
  a.onended=()=>{if(S.playing===a)stopAudio()}
- a.play().catch(e=>{if(S.playing===a){stopAudio();toast('未能播放這段音效。')}})
+ a.play().catch(e=>{if(S.playing===a){stopAudio();toast('未能播放這段聲音。')}})
 }
 function picture(r,small=false){
  if(r.icon){

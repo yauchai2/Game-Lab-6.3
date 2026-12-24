@@ -103,6 +103,34 @@ function readGame(){
   }
  }
  row('boss:postwhale','world','首領','逆風郵鯨','五境大航路　·　回航戰',{source:'citadel/postwhale.js'})
+ const songs=[
+  ['title','追上那張地圖','封面','在封面與騎士、史萊姆互動或開啟聲音時播放。'],
+  ['town','風渡城','城鎮','返回城鎮及廣場。'],
+  ['rival','強敵現身','登場','每場首領戰首次接敵時，短樂句接入該章首領曲。'],
+  ['setback','稍歇再出發','戰敗','戰敗後播放一次，再淡入放輕的探索曲。'],
+  ['clear','凱旋','通關','完成旅程時播放一次。'],
+  ['homecoming','最後一封信','結局','第五章初次回城及重看結局。'],
+  ['postwhale','逆風郵鯨 · 回信','回航首領','五境大航路的第十二區。低弦描出海浪，圓號和低音管在風中應答。']
+ ]
+ const arrangements={
+  realm1_boss:'「橫行的船長」　小提琴和木琴在碼頭上交替踏步。',
+  realm2_battle:'「孢子捉迷藏」　撥弦和木琴在林下追逐。',
+  realm2_boss:'「月蛾的舞步」　木管迴旋。月蛾藏入霧氣時，音樂短暫放輕。',
+  realm3_battle:'「踏雪」　短弓推進，雙簧管在山脊上揚起。',
+  realm3_boss:'「極光之下」　低弦和圓號踏出巨獸的步伐。',
+  realm4_battle:'「乘風」　輕快的長笛和弦樂穿過雲橋。',
+  realm4_boss:'「日輪」　高低聲部互相追趕，銅管和定音鼓帶出決戰。'
+ }
+ const scenes={camp:'探索',battle:'戰鬥',boss:'首領'}
+ const uses={camp:'抵達、趕路及整備。',battle:'進入交戰範圍。',boss:'首領出現後的戰鬥。'}
+ for(const {id,role,ch,once} of Score.catalogue(Atlas.chapters)){
+  const book=Atlas.chapters[ch],sample='music-'+id.replaceAll('_','-')
+  const [,name,scene,detail]=songs.find(t=>t[0]===id)||[id,book.name+' · '+scenes[role],scenes[role],arrangements[id]||uses[role]]
+  const source=id==='title'?'citadel/title/screen.js':'citadel/score.js'
+  row('music:'+id,'audio','配樂',name,detail,{
+   samples:[sample],tags:[scene,once?'單次':'循環'],
+   links:book?['chapter:'+book.id]:id==='postwhale'?['boss:postwhale']:[],map:book?book.id+'-0-0':undefined,source})
+ }
  for(const [event,{samples,gain,gap,priority}] of Object.entries(Foley.cues)){
   row('fx:'+event,'audio','動作',event,'',{samples,fields:[field('gain','相對音量',+(gain*100).toFixed(3),'%'),field('gap','重播間隔',gap,'毫秒'),field('priority','播放優先級',priority)],source:'citadel/foley.js'})
  }

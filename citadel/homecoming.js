@@ -126,7 +126,7 @@ const Homecoming=(()=>{
   if(skip||!atHome()||!(profile.completed&16)||lab||trial||modal||drag)return
   Town.ensure()
   Town.halt();Pairing.release();freeHand();clearActions()
-  modal='homecoming'
+  modal='homecoming';mixSound()
   age=0;pressed=pad()
   skip=button(main,'',finish,'lastLetter18')
   skip.ariaLabel='略過結局'
@@ -144,7 +144,7 @@ const Homecoming=(()=>{
   modal=''
   Pairing.release();freeHand();clearActions()
   world3D.snap=world3D.dirty=true
-  renderUI();paintField()
+  renderUI();paintField();mixSound()
  }
  function key(e){
   if(!skip)return false

@@ -1,5 +1,5 @@
 'use strict'
-// Build the guest as a self-contained page. Only the public labels for
+// Build the guest as a standalone viewer. Only the public labels for
 // roles/items cross the build boundary. Gameplay never runs in the viewer.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm')
 const root=path.join(__dirname,'..')
@@ -10,13 +10,14 @@ const catalogue=[source('../items'),'const db=Object.fromEntries(catalog.items.m
  '({db,guild,jobs})']
 const {db,guild,jobs}=vm.runInNewContext(catalogue.join('\n;\n'))
 const labels=obj=>Object.fromEntries(Object.entries(obj).map(([id,row])=>[id,{name:row.name}]))
-// Keep join.html self-contained and limit it to the cues the host can send.
-const events=vm.runInNewContext(source('ferry').match(/ const effects=(\[[\s\S]*?\])\n const games/)[1])
-const {cues}=vm.runInNewContext(source('foley')+';Foley')
-const takes=new Set(events.flatMap(id=>cues[id].samples))
-const clips=Object.fromEntries([...takes].map(k=>[k,'data:audio/mpeg;base64,'+fs.readFileSync(path.join(root,'foley',k+'.mp3')).toString('base64')]))
+// Reuse public MP3 paths. Loading the viewer should not download the score.
+const {foley,music}=process.argv[2]==='--alphabet'?{foley:{},music:{}}:JSON.parse(fs.readFileSync(0,'utf8'))
+for(const url of [...Object.values(foley),...Object.values(music)]){
+ if(!/^assets\/[a-z0-9_-]+\.[a-f0-9]{16}\.mp3$/.test(url)||!fs.existsSync(path.join(process.argv[2],url)))throw Error('Missing guest audio')
+}
 const code=["'use strict'",'const {db,guild,jobs}='+JSON.stringify({db:labels(db),guild:labels(guild),jobs}),
- source('foley').replace('/*FOLEY_FILES*/{}',JSON.stringify(clips)),
+ source('foley').replace('/*FOLEY_FILES*/{}',JSON.stringify(foley)),
+ source('score').replace('/*SCORE_FILES*/{}',JSON.stringify(music)),
  ...['web/receiver','borrow','ferry','pairing'].map(source),'receiveGuest()'].join('\n;\n')
 if(jobs.length!==5||Object.keys(db).length!==115||/<\/script|localStorage|sessionStorage|indexedDB/i.test(code))throw Error('Unexpected receiver input')
 new vm.Script(code)

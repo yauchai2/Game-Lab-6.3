@@ -169,19 +169,40 @@ const Foley=(()=>{
  add('cover-knight','satchel',.38)
  add('cover-start','smallbell',.37)
  add('cover-audio','tap',.37)
+ // Keep native elements made during the user's start gesture. The online
+ // build loads the world later, so the cover hands over its unused voices.
+ const shelf=typeof window==='undefined'?[]:window.farbound?.shelf||[]
+ function prepare(n=24){
+  if(typeof Audio!=='function')return
+  while(shelf.length<n)shelf.push(new Audio())
+ }
+ function take(){return shelf.pop()||new Audio()}
+ function release(a,short=false){
+  a.onplaying=a.onpause=a.onerror=a.onended=null
+  a.pause();a.loop=false
+  // A short clip can be reused as-is. A forced load() on every eviction
+  // makes WebKit stall while it tears down the previous decoder.
+  if(!short&&a.removeAttribute){a.removeAttribute('src');a.load()}
+  if(shelf.length<24)shelf.push(a)
+ }
  // Native media playback only. No oscillator, generated buffer or transposition.
  function pool(limit=10,onError=()=>{}){
   const active=new Set(),idle=new Map(),until=Object.create(null),next=Object.create(null)
   let level=1,last=-1,serial=0
-  function giveBack(v){
+  const stats={blocked:0,late:0,busy:0}
+  function giveBack(v,retire=false){
    if(!active.delete(v))return
    const a=v.player
    a.onended=a.onerror=a.onplaying=null
    a.pause()
-   if(!a.error){
-    idle.delete(v.key)
-    idle.set(v.key,a)
-    if(idle.size>18)idle.delete(idle.keys().next().value)
+   if(a.error||retire){release(a);return}
+   const earlier=idle.get(v.key)
+   if(earlier)release(earlier,true)
+   idle.delete(v.key)
+   idle.set(v.key,a)
+   if(idle.size>limit){
+    const key=idle.keys().next().value
+    release(idle.get(key),true);idle.delete(key)
    }
   }
   function volume(v){
@@ -198,12 +219,16 @@ const Foley=(()=>{
    if(now-last<28&&priority===0)return
    if(active.size>=limit){
     const oldest=[...active].sort((a,b)=>a.priority-b.priority||a.stamp-b.stamp)[0]
-    if(oldest.priority>priority)return
+    if(oldest.priority>priority){stats.busy++;return}
     giveBack(oldest)
    }
    until[id]=now+gap;last=now
    next[id]=(index+1)%samples.length
-   const player=idle.get(key)||new Audio(source(key))
+   // During a fresh gesture a new player can open the clip directly. Keep
+   // the prepared voices available for attacks and music between gestures.
+   const cached=idle.get(key)
+   const fresh=!cached&&typeof navigator!=='undefined'&&navigator.userActivation?.isActive
+   const player=cached||(fresh?new Audio(source(key)):take())
    idle.delete(key)
    const v={player,key,gain:gain*scale/(1+.10*active.size),priority,stamp}
    active.add(v)
@@ -211,21 +236,23 @@ const Foley=(()=>{
    player.onended=()=>giveBack(v)
    player.onerror=()=>{if(active.has(v)){onError(key);giveBack(v)}}
    player.onplaying=()=>{
-    if(active.has(v)&&performance.now()-now>480&&priority<3)giveBack(v)
+    if(active.has(v)&&performance.now()-now>480&&priority<3){stats.late++;giveBack(v)}
    }
    try{
-    if(player.currentTime)player.currentTime=0
+    if(!cached&&!fresh)player.src=source(key)
+    if(cached&&player.currentTime&&!player.ended)player.currentTime=0
     player.play().catch(e=>{
      if(!active.has(v))return
-     if(e.name!=='NotAllowedError'&&e.name!=='AbortError')onError(key)
-     giveBack(v)
+     if(e.name==='NotAllowedError')stats.blocked++
+     else if(e.name!=='AbortError')onError(key)
+     giveBack(v,true)
     })
    }catch{onError(key);giveBack(v)}
    return key
   }
   function stop(){for(const v of active)giveBack(v)}
   function set(value){level=Math.min(1,Math.max(0,value));if(!level)stop();else active.forEach(volume)}
-  return {play,stop,set,get count(){return active.size}}
+  return {play,stop,set,stats,get count(){return active.size}}
  }
- return {cues,source,beds,environments,pool}
+ return {cues,source,beds,environments,pool,shelf,prepare,take,release}
 })()

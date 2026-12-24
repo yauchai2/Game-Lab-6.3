@@ -61,7 +61,19 @@ async function create(output,only){
    seen.add(r.id)
    if(r.source&&!fs.existsSync(path.resolve(base,'..',r.source)))r.source=''
    if(r.icon&&!fs.existsSync(path.join(base,'singles',r.icon+'.png')))delete r.icon
-   const assets=r.samples?.map(s=>digestFile('foley/'+s+'.mp3'))||[]
+   // Resolve the game's own bank so Studio auditions the exact same mix.
+   // A map-only render does not need to export the music a second time.
+   const music=r.id.startsWith('music:')
+   if(music&&only)continue
+   if(music){
+    const url=await p.evaluate(id=>Score.source(id),r.id.slice(6))
+    const bytes=/^score\/[a-z0-9-]+\.mp3$/.test(url)?fs.readFileSync(path.join(base,url)):
+     url?.startsWith('data:audio/mpeg;base64,')?Buffer.from(url.split(',')[1],'base64'):null
+    if(!bytes?.length)throw Error('Missing score '+r.id)
+    r.recording=stamp(bytes)
+    fs.writeFileSync(path.join(output,r.recording+'.mp3'),bytes,{mode:0o600})
+   }
+   const assets=music?[r.recording]:r.samples?.map(s=>digestFile('foley/'+s+'.mp3'))||[]
    if(r.icon)assets.push(digestFile('singles/'+r.icon+'.png'))
    r.signature=stamp({r,assets})
   }

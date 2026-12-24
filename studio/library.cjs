@@ -54,30 +54,45 @@ function library(home){
   if(!running.has(key))running.set(key,fn().finally(()=>running.delete(key)))
   return running.get(key)
  }
+ // Older Studio processes could export the new catalogue while leaving
+ // the recordings in their temporary directory. Repair the current index
+ // in place without making its own revision appear to be its predecessor.
+ function hasMusic(data){
+  return data?.byId.has('music:title')&&data.rows.every(r=>!r.id.startsWith('music:')||
+   hex(r.recording)&&fs.existsSync(path.join(cache,r.recording+'.mp3')))
+ }
  async function refresh(force=false){
   if(busy||!force&&Date.now()-last<4000)return
   busy=true;last=Date.now()
   try{
    const ver=current()
-   if(latest?.stamp===ver.stamp){error='';return}
+   const match=latest?.stamp===ver.stamp
+   if(match&&hasMusic(latest)){error='';return}
    pending=ver.stamp
    const dir=location(ver.stamp)
    fs.mkdirSync(dir,{recursive:true,mode:0o700})
-   if(!fs.existsSync(path.join(dir,'catalogue.json'))){
+   if(match||!fs.existsSync(path.join(dir,'catalogue.json'))||!hasMusic(load(ver.stamp))){
     const work=fs.mkdtempSync(path.join(dir,'read-'))
     await exec(process.execPath,[path.join(__dirname,'catalogue.cjs'),work],{timeout:95000,cwd:root})
     if(current().stamp!==ver.stamp){last=0;return}
     const data=JSON.parse(fs.readFileSync(path.join(work,'catalogue.json'),'utf8'))
     const {stdout}=await exec('git',['rev-parse','--short=10','HEAD'],{cwd:root}).catch(()=>({stdout:''}))
-    for(const name of fs.readdirSync(work))if(name.endsWith('.webp'))fs.renameSync(path.join(work,name),path.join(dir,name))
+    // Identical music is stored once across revisions, including the
+    // original embedded chapter arrangements.
+    for(const name of fs.readdirSync(work)){
+     if(name.endsWith('.webp'))fs.renameSync(path.join(work,name),path.join(dir,name))
+     if(/^[0-9a-f]{16}\.mp3$/.test(name))fs.renameSync(path.join(work,name),path.join(cache,name))
+    }
     const record=path.join(work,'catalogue.json')
     atomic(record,JSON.stringify({...ver,commit:stdout.trim(),...data}))
     fs.renameSync(record,path.join(dir,'catalogue.json'))
    }
    latest=load(ver.stamp)
-   previous=known[0]
-   known.unshift(ver.stamp)
-   atomic(revisions,JSON.stringify(known.slice(0,16)))
+   if(known[0]!==ver.stamp){
+    previous=known[0]
+    known.unshift(ver.stamp)
+    atomic(revisions,JSON.stringify(known.slice(0,16)))
+   }
    error=''
   }catch(e){
    error='遊戲索引未能更新，請檢查本機遊戲和 Chrome，再重試。'
@@ -128,6 +143,12 @@ function library(home){
   const row=snapshot.byId.get(id)
   if(row)return {...row,sourceVersion:snapshot.version}
  }
- return {refresh,list,image,play,location,reference,get data(){return latest},get state(){return {stamp:latest?.stamp||'',version:latest?.version||'',busy:!!pending,error}}}
+ function recording(sample,build){
+  const data=build&&build!==latest?.stamp?load(build):latest
+  const r=data?.rows.find(row=>row.recording&&row.samples?.[0]===sample)
+  if(!r||!hex(r.recording))fail('找不到這首配樂',404)
+  return path.join(cache,r.recording+'.mp3')
+ }
+ return {refresh,list,image,play,recording,location,reference,get data(){return latest},get state(){return {stamp:latest?.stamp||'',version:latest?.version||'',busy:!!pending,error}}}
 }
 module.exports={root,game,library,fingerprinter,hex}

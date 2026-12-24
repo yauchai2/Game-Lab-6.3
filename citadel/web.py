@@ -101,6 +101,8 @@ def write_site(dest, channel="play"):
            'realmMusic':assignment((here/'realm-music.js').read_text(),'window.realmMusic')}
     banks['realmMusic']['town']=assignment((here/'town-music.js').read_text(),'window.realmMusic.town')
     banks['soundBank']=build.music_only(banks['soundBank'])
+    extra=build.score_files(publish)
+    banks['realmMusic']=build.realm_tracks(banks['realmMusic'],extra)
     for bank in banks.values():
         for name,value in bank.items():
             if len(value)<50000:
@@ -113,11 +115,14 @@ def write_site(dest, channel="play"):
     skip={'three.js','knight.js','wardrobe.js','figures.js','visitors.js','music.js','realm-music.js','town-music.js'}
     code=[f'window.{key}={compact(value)}' for key,value in banks.items()]
     code+=['const {model,Gallery,Wardrobe,figures3D,realmFigures}=window.travelModels\ndelete window.travelModels']
+    recordings=build.recordings(publish)
     for entry in build.list_sources('index.html'):
         if entry.suffix=='.js' and entry.name not in skip:
             source=entry.read_text()
             if entry.name=='foley.js':
-                source=source.replace('/*FOLEY_FILES*/{}',build.recordings(publish))
+                source=source.replace('/*FOLEY_FILES*/{}',recordings)
+            if entry.name=='score.js':
+                source=source.replace('/*SCORE_FILES*/{}',compact(extra))
             code.append(source)
     game="'use strict'\n;\n"+'\n;\n'.join(code)
     path=publish('city','js',game.encode())
@@ -127,7 +132,9 @@ def write_site(dest, channel="play"):
     page=re.sub(r'<script src="([^"]+)"></script>\s*','',page)
     meta='<meta name="application-version" content="'+release+'">\n'
     meta+=f'<meta name="farbound-channel" content="{channel}">\n'
-    subprocess.run(['node',str(web/'crew.cjs'),str(dest)],check=True)
+    # Share the exact same hashed files, fetched on demand by a guest who opts in.
+    guest_audio={'foley':json.loads(recordings),'music':{**banks['soundBank'],**banks['realmMusic'],**extra}}
+    subprocess.run(['node',str(web/'crew.cjs'),str(dest)],check=True,input=compact(guest_audio),text=True)
     meta+='<meta name="farbound-guest" content="join.html">\n'
     meta+='<meta name="description" content="和五位冒險者一起出發。自由移動、閃避和戰鬥，在背包拼出專屬招式，探索五個國度。">\n'
     page=page.replace('</head>',meta+'</head>')

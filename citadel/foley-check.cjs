@@ -29,7 +29,7 @@ for(const id of ids){
  if(b.toString('ascii',0,3)==='ID3')h=10+((b[6]<<21)|(b[7]<<14)|(b[8]<<7)|b[9])
  assert.ok(b[h]===255&&(b[h+1]&254)===250&&((b[h+2]>>2)&3)===1&&(b[h+3]>>6)!==3,id)
 }
-for(const file of ['sound.js','foley.js','element-sound.js','spell-sound.js','web/receiver.js','title/screen.js','title/chase.js']){
+for(const file of ['sound.js','score.js','foley.js','element-sound.js','spell-sound.js','web/receiver.js','title/screen.js','title/chase.js']){
  assert.doesNotMatch(read(file),/\b(?:AudioContext|webkitAudioContext|createOscillator|createBufferSource|createPeriodicWave|OscillatorNode)\b/,file)
 }
 const failures=[]
@@ -57,12 +57,12 @@ document.hidden=true
 assert.equal(p.play('tap'),undefined)
 document.hidden=false
 p.play('tap')
-players.at(-1).onerror()
+players.find(a=>!a.paused&&a.src.endsWith('/tap.mp3')).onerror()
 assert.deepEqual(failures,['tap'])
 assert.equal(p.count,0)
 p.play('heavy')
 now+=500
-players.at(-1).onplaying()
+players.find(a=>!a.paused).onplaying()
 assert.equal(p.count,0)
 console.log('PASS',entries.length,'cues,',ids.size,'stereo sources, rate limits, priority, staleness, volume and interruption')
 require('./scene-fixture.cjs')(async page=>{
