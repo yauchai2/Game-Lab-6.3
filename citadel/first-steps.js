@@ -71,7 +71,7 @@ const FirstSteps=(()=>{
  // The opening scout stops within reach. The player can take a first swing
  // without reading under attack, or simply run past to meet the full patrol.
  function inviting(m){
-  return m.greeter&&opening()&&!leg.active&&!stageStats.damage&&!done('attack')&&
+  return m.greeter&&Dungeons.opening()&&!leg.active&&!stageStats.damage&&
    Math.hypot(hero.x/METRE-leg.start.x,hero.y/METRE-leg.start.z)<6.3
  }
  function route(){

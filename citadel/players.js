@@ -209,7 +209,7 @@ const Players3D=(()=>{
      p[(8+k)*12+11]+=.154*Math.sin(Math.PI*life)
     }
    }
-   uniforms.wet.value=m.frozen?1:m.wet?.35:0;uniforms.flash.value=m.flash?(m.glint?.29:1):0
+   uniforms.wet.value=m.frozen?1:m.wet?.35:0;uniforms.flash.value=m.flash?(m.glint?.29:.53):0
    uniforms.ghost.value=m.ghost||0;uniforms.danger.value=m.danger||0
    const grade=m.hue||[1.015,1.01,1]
    uniforms.hue.value.fromArray(grade)
@@ -226,11 +226,11 @@ const Players3D=(()=>{
   const {scene,uniform:u}=world,hero=knight(u)
   scene.add(hero)
   let reflection,partner
-  function reflect(f,h){
+  const echoes=[]
+  function silhouette(){
    // One depth prepass makes the entire articulated model translucent as
    // a unit. Back faces, the inside of the hood and covered limbs stay hidden.
-   if(!reflection){
-    const a=reflection=knight(u)
+   const a=knight(u)
     a.layers.set(0);a.renderOrder=91
     Object.assign(a.material,{transparent:true,forceSinglePass:true,depthWrite:false,depthFunc:T.EqualDepth})
     const shell=new T.Mesh(a.geometry,new T.RawShaderMaterial({
@@ -240,7 +240,31 @@ const Players3D=(()=>{
     }))
     shell.frustumCulled=false;shell.renderOrder=90
     a.add(shell);scene.add(a)
+    return a
+  }
+  function replayGhosts(list){
+   let n=0
+   // The translucent striker must use the same articulated mesh and held
+   // weapon as the real attack. Reuse depth shells instead of a 2D portrait.
+   if(list)for(let i=list.length-1;i>=0&&n<4;i--){
+    const f=list[i]
+    if(f.type!=='ghost'||!model.moves[f.id])continue
+    const t=f.t/f.life,alpha=.59*Math.sin(Math.PI*Math.sqrt(t))
+    if(alpha<.028)continue
+    const a=echoes[n]??=silhouette()
+    const k=Math.max(0,Math.min(f.index-4+f.t*14,model.moves[f.id].n-1))
+    const x=f.x/METRE,z=f.y/METRE
+    a.visible=true;n++
+    a.setPose({role:job,branch:discipline().id,id:f.id,dir:f.dir,t:k/20,index:Math.floor(k)},x,world.data.height(x,z),z)
+    a.children[0].geometry=a.geometry
+    a.material.uniforms.uMirror.value.set(.48+.37*t,alpha)
+    a.material.uniforms.uThread.value.set(1.1,.32,1.68)
+    world.shadowFoot(x,z,.61,.33,.36*alpha)
    }
+   for(let j=n;j<echoes.length;j++)echoes[j].visible=false
+  }
+  function reflect(f,h){
+   reflection??=silhouette()
    const t=f.t,clamp=x=>Math.min(1,Math.max(0,x)),ease=x=>(x=clamp(x),x*x*(3-2*x))
    const key=7+2.1*ease(t/.132),glaze=ease((t-.057)/.076),alpha=1-.21*glaze-.79*ease((t-.218)/.352)
    const pose={role:f.role,branch:f.branch,dir:f.dir,id:'E02',t:key/20,index:Math.floor(key),spell:{i:{id:'G27'}}}
@@ -290,6 +314,7 @@ const Players3D=(()=>{
    hero.visible=!!h
    hero.material.uniforms.uMirror.value.set(0,1)
    if(reflection)reflection.visible=false
+   replayGhosts(state.ghosts)
    if(h){
     const amt=arrive('lead',(h.role||job)+'/'+(h.branch||discipline().id),state,.02,.367)
     hero.scale.setScalar(heroScale*amt)

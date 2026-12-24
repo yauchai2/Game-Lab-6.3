@@ -4,6 +4,10 @@
 
 開發從 [協作入口](AGENTS.md) 開始，參閱 [目錄架構](docs/engineering/ARCHITECTURE.md)、[決定紀錄](docs/coordination/DECISIONS.md)、[介面契約](docs/coordination/INTERFACES.md)、[驗證](docs/testing/README.md) 與 [發布](docs/coordination/RELEASE-PLAN.md)。遊戲入口位於 citadel/index.html。尚未整合的遊戲修改不隨工程工具發布。
 
+## 本機試玩與回饋
+
+雙擊根目錄的 `FARBOUND Studio.command`，或在專案根目錄執行 `node studio/server.cjs --open`。在 [Studio](http://127.0.0.1:8118/) 標記地圖、填寫數值建議或試聽音效。從 Studio 試玩時按 F8 可附上遊戲場景和位置。詳見 [操作與交接說明](studio/README.md)。
+
 ## Beta 18 · 五境郵路
 
 本分支為本機候選版。上方連結指向現有網站，網站版本以各自的部署紀錄為準。

@@ -84,7 +84,7 @@ const Schools=(()=>{
   const a=hero.school
   if(!a)return
   const end=loc(to);stopAtWall(from,end)
-  effect('bolt',from.x,from.y-28,.26,{tx:end.x,ty:end.y-28,color:a.c})
+  effect('bolt',from.x,from.y-28,.26,{tx:end.x,ty:end.y-28,color:a.c,lift:28,targetLift:28})
   for(const m of units(from,dist(from,end)+width))if(along(m,from,end)<width)hit(m,a.p*mult,a.c,0,null,info()[0])
  }
  function fan(p,d,circle=false){
@@ -236,20 +236,63 @@ const Schools=(()=>{
   }
   a.marks=a.marks.filter(z=>z.until>now)
  }
- function draw(){
+ // School procs use the same world-space pass as the equipped spells.
+ // Read the running timer rather than advancing it with the render clock.
+ function draw(b){
   const a=hero.school
-  if(!a||phase!=='fight')return
+  if(!a?.marks?.length)return
+  const {foot,floor,offset,screen,facet,stroke,quad,rim,glow,soft,noise,crescent}=b
+  const tone=b.color(a.c),t=b.quiet?0:elapsedFight
+  const alpha=b.danger?.51:.93
   for(const z of a.marks){
-   const spirit=z.type==='spirit',p=projectPoint(spirit?hero:z.p,spirit?2.3:.08)
-   if(!p)continue
-   ctx.save();ctx.strokeStyle=a.c;ctx.lineWidth=2.5;ctx.globalAlpha=.79
-   if(spirit)shine(ctx,p.x+20,p.y+(prefs.motion?5*Math.sin(elapsed*6):0),13,a.c)
-   else{
-    const r=world3D.units*(z.type==='well'?156:z.type==='trap'?76:105)/METRE
-    ctx.beginPath();ctx.ellipse(p.x,p.y,r,r*world3D.sn,0,0,TAU);ctx.fillStyle=a.c+'29';ctx.fill();ctx.stroke()
-    label(ctx,({fall:'☄',trap:'✧',well:'◎',fire:'♨'})[z.type],p.x,p.y,18,a.c,'#532c46',3)
+   b.rewind()
+   if(z.type==='spirit'){
+    const p=offset(foot(hero,2.36),.35,.62,Math.sin(t*4)*.149)
+    glow(p,.63,tone,alpha*.63)
+    quad(p,.149,.17,0,tone,alpha,1,5)
+    quad(p,.074,.099,0,0xfffcd4,alpha,.91,5)
+    if(!b.quiet)stroke(9,u=>screen(p,t*4+u*3.7,.31),.027,tone,alpha)
+    continue
    }
-   ctx.restore()
+   const o=foot(z.p),r=({trap:76,well:156,fire:104,pillar:144,fall:112}[z.type]||105)/METRE
+   rim(o,r,tone,alpha,.084,32,.046)
+   if(z.type==='well'){
+    for(let i=0;i<3;i++)stroke(16,u=>{
+     const p=floor(o,t*2+i*TAU/3+u*3.48,r*(1-.91*u),.12+.19*u)
+     p.w=Math.sin(PI*u);return p
+    },.165,tone,alpha,0xbeedff)
+   }else if(z.type==='trap'){
+    // Two curved jaws make the trigger area distinct from the wider
+    // pulse on detonation. Keep the hairline trip cord between the tips.
+    for(let i=0;i<2;i++){
+     const a=PI*i-.71
+     crescent(o,a,2.45,r*.84,.24,.096,.08,0x4d663a,tone,alpha)
+     for(let j=0;j<4;j++){
+      const x=a+.34+j*.52,q=floor(o,x,r*.76,.12)
+      facet(q,floor(o,x,r*.58,.39),.081,tone,0xfff4ac,alpha)
+     }
+    }
+    stroke(2,u=>offset(o,-.74,(u-.5)*r*1.48,.103),.023,0xffe5ab,alpha)
+   }else if(z.type==='fire'){
+    for(let i=0;i<(b.busy?5:9);i++){
+     const x=i*2.4,d=r*(.34+.43*noise(i))
+     stroke(7,u=>{
+      const p=floor(o,x+u*.44,d,.12+u*(.65+.27*Math.sin(t*7+i)))
+      p.w=(1-u)*(.77+.42*Math.sin(u*PI));return p
+     },.19,0xf15217,alpha,0xffda54)
+    }
+   }else{
+    const u=b.quiet?.91:1-soft((z.at-elapsedFight)/.55)
+    rim(o,r*(.24+.64*u),0xffe2a7,alpha,.09,26,.026)
+    if(z.type==='fall'){
+     const p=offset(o,-.16,(1-u)*1.36,.35+2.76*(1-u))
+     quad(p,.27,.27,0,0xffffff,alpha,1,3)
+     facet(p,offset(p,-.16,.41,1.16),.139,0xff7135,0xffe891,alpha)
+    }else for(let i=0;i<3;i++){
+     const q=floor(o,i*TAU/3,r*.21)
+     facet(q,offset(q,i*TAU/3,.18,.22+u*(.61+.62*noise(i))),.165,0x3b91ef,0xe8ffff,alpha)
+    }
+   }
   }
  }
  function choice(){

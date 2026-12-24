@@ -84,7 +84,7 @@ def report(out):
     sources = {}
     def sample(name,n=15):
         spec=json.loads((out/name/'sample.json').read_text())
-        require(spec['runner']==runner and spec['fps']==60 and spec['difficulty']==0,
+        require(spec['runner']==runner and spec['fps']==60 and spec['difficulty']==1,
                 'different runner or timing '+name)
         group=name.split('-')[0]
         require(spec['src']==sources.setdefault(group,spec['src']), 'mixed sources '+name)

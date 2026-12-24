@@ -3,10 +3,18 @@
 // The leg and the enemies hold the timers, so resuming cannot repeat a wave.
 const Crossing=(()=>{
  const opening=()=>!lab&&Techniques.enabled()&&journey.chapter===0&&Dungeons.size()===4&&wave<=4
+ // The same beats, warning times and rewards for new and returning players.
+ // The first clearing stays quiet. Each later room reuses a tell from the last.
+ const grove={
+  pairs:[0,0,2,3],breath:[0,0,1.95,1.76],patrolLife:[1,1,1.15,1.18],guardianLife:3.15,escortHeal:12,restFloor:.82,
+  watch:1.5,wind:1,lock:.35,swing:.85,fire:1.32,fireFast:1.20,
+  radius:104,damage:21,rest:.90,cadence:4.10,fastCadence:3.38
+ }
  const reversed=()=>!!(profile.completed&1)&&Adventure8.dice(702)()<.5
  function gateway(){
   if(!opening())return false
-  const gate=stageStats.gate={lines:0,rush:0,evaded:0,wall:0,sweeps:0,breaks:0,burst:0}
+  stageStats.gate={lines:0,rush:0,evaded:0,wall:0,sweeps:0,breaks:0,burst:0}
+  leg.patrol=0
   if(wave===1){
    line('pair')
    spawn=2.1
@@ -22,7 +30,8 @@ const Crossing=(()=>{
    spawnEnemy(true)
    const m=landings.at(-1)?.enemy
    if(m){
-    m.guardian15=true;m.watch15=1.5;m.sprint=0;m.cast=99
+    m.guardian15=true;m.watch15=grove.watch;m.sprint=0;m.cast=99
+    m.nextSeal=elapsedFight+grove.cadence
     m.next15='rush'
    }
    leg.reserve15=Math.min(2,remaining)
@@ -47,22 +56,32 @@ const Crossing=(()=>{
    const m=landings.at(-1).enemy
    m.line15=kind
    if(kind==='vanguard'){
-    m.elite=true;m.hp=m.max=Math.round(m.max*1.65)
+    m.elite=true;m.hp=m.max=Math.round(m.max*1.85)
     m.sprint=.15;m.chargeLesson=true;m.cast=99
+   }
+   if(kind==='front'&&type===3){
+    m.preview=true;m.hp=m.max=Math.round(m.max*1.72)
    }
    if(kind==='flanks'){
     const a=landings.at(-1)
     a.warning=.95
     a.entry15=castSpot(m,{x:v.x,y:v.y},123)
    }
-   if(kind==='rear'&&type===10){m.stand15=1.4;m.cast=1.45}
+   if(kind==='rear'&&type===10){m.stand15=1.15;m.cast=1.18}
   }
  }
  function reinforce(){
   if(!opening())return false
   if(leg.lines15&&stageStats.gate.lines<2){
    if(mobs.length+landings.length>1){spawn=.28;return true}
-   line(leg.lines15[1]);spawn=3.4;return true
+   line(leg.lines15[1]);spawn=2.38;return true
+  }
+  // Swap a few isolated spawns for predictable, avoidable formations.
+  // Draw from the existing budget. Never wait behind a surviving scout.
+  if(!Number.isInteger(leg.patrol))leg.patrol=0 // Resumed from a previous edition.
+  if(leg.patrol<grove.pairs[wave]&&remaining>=3&&remaining<=(wave===2?12:20)-leg.patrol*6&&mobs.length+landings.length<=3){
+   const kind=wave===2?(leg.patrol?'rear':'front'):['flanks','front','rear'][leg.patrol]
+   leg.patrol++;line(kind);spawn=grove.breath[wave];return true
   }
   if(wave===4){
    const m=mobs.find(o=>o.guardian15)||landings.find(o=>o.enemy.guardian15)?.enemy
@@ -88,7 +107,8 @@ const Crossing=(()=>{
   if(m.cracks15<3){sparkle(m.x,m.y-61,'#ffda81',3);return}
   m.cracks15=0;m.breakUntil=elapsedFight+1.65;m.rest15=elapsedFight+6
   m.stun=Math.max(m.stun,1.65);m.wind=m.flow=m.charge=null
-  m.open15=m.breakUntil;m.chase15=0
+  m.open15=m.breakUntil;m.chase15=0;m.sealUntil=0;m.chant=0
+  m.nextSeal=Math.max(m.nextSeal||0,m.open15+1.5)
   hazards=hazards.filter(a=>a.m!==m)
   droplets=droplets.filter(p=>p.m!==m)
   stageStats.gate.breaks++
@@ -103,7 +123,7 @@ const Crossing=(()=>{
  function lock(m,c){
   if(!c.lesson||c.locked)return
   Object.assign(c,aim(m))
-  if(c.t>=c.wind-.35){
+  if(c.t>=c.wind-grove.lock){
    c.locked=true
    if(prefs.motion){
     sparkle(m.x,m.y-60,'#ffc465',3)
@@ -121,6 +141,24 @@ const Crossing=(()=>{
  function recover(m,seconds){
   m.cool=seconds;m.stun=Math.max(m.stun,seconds);m.open15=Math.max(m.open15||0,elapsedFight+seconds)
  }
+ function seal(m,h){
+  // Lock once to the ground. The guardian stands still during the read,
+  // then exposes its guard. No invisible follow-up or tracking during rolls.
+  const [tone,rim,color]=Seasons.palette.flame
+  const life=m.enraged?grove.fireFast:grove.fire
+  const mark={m,el:'flame',ice:false,tone,rim,color,t:0,life,inner:0,damage:grove.damage,r:grove.radius}
+  hazards.push({...mark,...loc(h)})
+  if(m.enraged){
+   const v=direction(h.x-m.x,h.y-m.y)
+   for(const sign of [-1,1]){
+    const x=h.x+sign*155*v.x,y=h.y+sign*155*v.y
+    if(walkmap.canWalk(x/METRE,y/METRE,.15))hazards.push({...mark,x,y,r:83})
+   }
+  }
+  m.chant=life;m.sealUntil=elapsedFight+life;m.nextSeal=elapsedFight+(m.enraged?grove.fastCadence:grove.cadence)
+  stageStats.gate.seals=(stageStats.gate.seals||0)+1
+  sound('alert',m.x)
+ }
  function guard(m,dt){
   const h=Duet.aim(m)
   if(m.stand15>0){m.stand15-=dt;return true}
@@ -130,10 +168,16 @@ const Crossing=(()=>{
    }
   }
   if(!m.guardian15)return false
+  if(!Number.isFinite(m.nextSeal))m.nextSeal=elapsedFight+grove.cadence
   if(m.watch15>0){m.watch15-=dt;return true}
   if(!m.enraged&&m.hp<=m.max*.5){
    m.enraged=true;spawn=0
+   m.nextSeal=Math.max(m.nextSeal||0,elapsedFight+1.25)
    sparkle(m.x,m.y-72,'#ff8c42',11)
+  }
+  if(m.sealUntil){
+   if(m.sealUntil>elapsedFight)return true
+   m.sealUntil=0;recover(m,grove.rest);m.next15='rush';return true
   }
   if(m.charge){moveRush(m,dt);return true}
   if(m.wind){
@@ -149,8 +193,11 @@ const Crossing=(()=>{
    return true
   }
   const r=dist(m,h)||1
+  if(elapsedFight>=m.nextSeal&&m.cool<=0&&r<470&&clearShot(m,h,.14)&&!hazards.some(a=>a.t<a.life&&a.m!==m)){
+   seal(m,h);return true
+  }
   if(r<=touchRange(m)&&m.cool<=0){
-   m.visible15=null;m.swing15=.85;m.wind={left:.85,duration:.85,pair:h!==hero,aim:direction(h.x-m.x,h.y-m.y)}
+   m.visible15=null;m.swing15=grove.swing;m.wind={left:grove.swing,duration:grove.swing,pair:h!==hero,aim:direction(h.x-m.x,h.y-m.y)}
    stageStats.gate.sweeps++
   }else if(r>112&&r<380&&m.cool<=0&&(m.next15==='rush'||m.chase15>1.8)&&clearShot(m,h,.3)){
    m.chase15=0;startRush(m)
@@ -181,5 +228,5 @@ const Crossing=(()=>{
   if(hero.steps15)hero.steps15.queue=[]
   hero.inv=Math.max(hero.inv,1.1)
  }
- return {opening,reversed,gateway,reinforce,pillars,posture,lock,wall,recover,guard,stagger,finish}
+ return {grove,opening,reversed,gateway,reinforce,pillars,posture,lock,wall,recover,guard,stagger,finish}
 })()

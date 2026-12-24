@@ -465,6 +465,7 @@ Promise.all([...pending,window.farbound?.ready]).then(async()=>{
  initialized=true;loadGame(true)
  if(window.skillLab){window.skillLab.init();return}
  if(window.farbound){
+  window.farbound.handoff()
   prefs.audio=window.farbound.audio;saveSettings();initSound();mixSound()
  }
  FieldTools.restore()

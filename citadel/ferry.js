@@ -12,11 +12,21 @@ const Ferry=window.Ferry=(()=>{
  let brush=null,session=null,song=null
  const effects=['coin','win','forge','alert','snap','impact-crystal','impact-edge','impact-string','impact-guard','impact-weight','hurt','dash','guard','stagger','crash','topple','lose','socket','gateBell','plip','keepsake','postmark','rescue18','letter180','letter181','letter182','letter183','letter184','lettersHome','pulseAlert',
   'pinwheel','oven','orange','wake18',...[0,1,2,3,4].flatMap(i=>['pond'+i,'pond'+i+'!'])]
+ // Keep the original indices stable for older guests. Extended cues are
+ // validated by name against each device's own list, never as media URLs.
+ const songs=['camp','battle','boss','clear','town','setback','homecoming','postwhale']
+ const beds=['harbor','stream','falls']
+ const knownCue=name=>typeof name==='string'&&Object.hasOwn(Foley.cues,name)&&!name.startsWith('cover-')
  const games=['wind','baker','tree','bell','pad']
  function cue(name){
   if(!session?.host||!open(session)||modal&&modal!=='homecoming')return
   const i=effects.indexOf(name)
-  if(i===-1)return
+  if(i===-1){
+   if(!knownCue(name)||name==='hover'||name==='tap')return
+   const next=session.effectNext??=Object.create(null),time=now()
+   if(time<next[name])return
+   next[name]=time+Foley.cues[name].gap
+  }
   // A volley can produce dozens of hits. Limit that burst without muting
   // another player's town interaction, a rescue, or a victory on this tick.
   if(name.startsWith('impact-')||name==='coin'||name==='plip'||name==='snap'){
@@ -24,7 +34,7 @@ const Ferry=window.Ferry=(()=>{
    if(t-(session.effectAt??-Infinity)<65)return
    session.effectAt=t
   }
-  send(session,['effect',i])
+  send(session,['effect',i<0?name:i])
  }
  const supported=()=>typeof RTCPeerConnection==='function'&&typeof view.captureStream==='function'
  const open=s=>s===session&&!!s&&(s.lan?s.joined&&s.pipe.readyState===1:s.pipe?.readyState==='open')
@@ -33,6 +43,7 @@ const Ferry=window.Ferry=(()=>{
   const s=session
   if(!s)return
   session=null;song=null
+  if(!s.host)mixSound()
   clearTimeout(s.timeout);clearTimeout(s.lost);clearInterval(s.timer)
   s.gather?.()
   s.pipe?.close()
@@ -113,8 +124,10 @@ const Ferry=window.Ferry=(()=>{
     brush.drawImage(view,0,0)
     s.stream?.getVideoTracks()[0]?.requestFrame?.()
    }
-   const music=scene[0]==='pause'?-1:atHome()?4:phase==='victory'?3:phase==='fight'&&leg.danger?(leg.isBoss?2:1):0
-   send(s,['track',terrain.chapter,music])
+   const {ch,role,quiet}=soundScene()
+   const music=scene[0]==='pause'?-1:songs.indexOf(role)
+   const levels=fieldLevels()
+   send(s,['track',ch,music,wave,beds.map(id=>Math.round((levels[id]||0)*100)),quiet?1:0])
   }else send(s,['keys',s.bits,1,Math.round(1000*innerWidth/Math.max(1,innerHeight))])
  }
  function receive(s,text){
@@ -136,11 +149,17 @@ const Ferry=window.Ferry=(()=>{
     else Duet.resetKeys()
    }
    if(kind==='mark'&&Number.isInteger(a)&&a>=0&&a<4&&!modal&&Duet.mode==='host')Duet.choose(a,true)
-  }else if(kind==='effect'&&Number.isInteger(a)&&effects[a])sound(effects[a])
-  else if(kind==='track'&&Number.isInteger(a)&&a>=0&&a<5&&Number.isInteger(b)&&b>=-1&&b<=4){
-   if(song?.tag!==a+':'+b){
-    const start=['camp','battle','boss','clear','town'][Math.max(0,b)]
-    song={tag:a+':'+b,ch:a,name:b>=0&&b<3&&a?'realm'+a+'_'+start:start,quiet:b===-1}
+  }else if(kind==='effect'){
+   if(Number.isInteger(a)&&effects[a])sound(effects[a])
+   else if(knownCue(a))sound(a)
+  }else if(kind==='track'&&Number.isInteger(a)&&a>=0&&a<5&&Number.isInteger(b)&&b>=-1&&b<songs.length){
+   if(c!==undefined&&(!Number.isSafeInteger(c)||c<0))return
+   if(d!==undefined&&(!Array.isArray(d)||d.length!==3||!d.every(n=>Number.isInteger(n)&&n>=0&&n<=100)))return
+   if(e!==undefined&&e!==0&&e!==1)return
+   if(song?.tag!==text){
+    const role=songs[b]||(song?.ch===a?song.role:'camp')
+    const levels=Object.fromEntries(beds.map((id,i)=>[id,(d?.[i]||0)/100]))
+    song={tag:text,ch:a,role,token:c??0,quiet:b===-1||e===1,levels}
     mixSound()
    }
   }else if(kind==='scene'){

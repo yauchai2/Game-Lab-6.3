@@ -479,7 +479,7 @@ const Sight=(()=>{
    ctx.beginPath();ctx.arc(0,0,24,-PI/2,t*TAU-PI/2)
    ctx.strokeStyle='#5a2919';ctx.lineWidth=6;ctx.stroke()
    ctx.strokeStyle='#ffeab3';ctx.lineWidth=3;ctx.stroke()
-   star(ctx,0,0,13,'#ffac38',4)
+   dot(ctx,0,0,7,7,'#ffac38');dot(ctx,0,0,3,3,'#fff5c3')
    ctx.restore();return false
   }
   const view=survey(anim.aim)

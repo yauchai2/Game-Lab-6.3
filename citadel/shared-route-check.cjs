@@ -29,7 +29,7 @@ require('./scene-fixture.cjs')(async(p,capture)=>{
    Town.back(true);Lodge.open()`)
  await p.locator('.inn8 nav button').nth(2).click()
  const field=p.getByRole('textbox',{name:'旅程碼'})
- assert.match(await field.inputValue(),/^F18-3-\w+-\d-893035-2-0-2-\d$/)
+ assert.match(await field.inputValue(),/^F18-3-\w+-\d-893035-2-1-2-\d$/)
  await field.fill('F18-7')
  await p.getByText('用此路線啟程').click()
  assert.match(await p.locator('dialog.inn8 [role=status]').textContent(),/檢查旅程碼/)

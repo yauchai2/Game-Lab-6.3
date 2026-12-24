@@ -108,14 +108,6 @@ function createElementSpells(draw){
  // charge gauge and action cues without painting a second 2D shield.
  function gesture(points){
   const id=anim.id
-  if(id==='E08'&&anim.index<13){
-   const t=anim.index/13
-   shine(ctx,points[3].x,points[3].y,9+24*t,'#ffbc00')
-   for(let j=0;j<10;j++){
-    const a=tau*j/10+t*1.86
-    shine(ctx,points[3].x+cos(a)*119*(1-t),points[3].y+sin(a)*82*(1-t),6+5*t,'#ffcb24')
-   }
-  }
   if(id==='D02'||id==='D03'){
    const p=hero.charge||0
    ctx.save();ctx.translate(hero.x,hero.y);ctx.scale(1,.49)
@@ -180,26 +172,30 @@ function createElementSpells(draw){
   }
   const run=sat((t-.015)/.294),end=soft((u-.42)/.58),alpha=soft(u/.14)*(1-end)*(.7+.3*k)
   if(alpha<.002)return
-  const fold=soft(run),l=mix(.12,.959,fold),n=k<1?10:15
+  const fold=soft(run),n=k<1?5:8
   sheet(p,n*3,seed,()=>[[.03,.09,0xffda39,.24*fold*alpha],[r*.7,.095,0xff5b0b,.48*alpha],[r,.096,0xffac16,.35*alpha]],.75)
   for(let j=0;j<n;j++){
-   const a=(j+noise(j+1)*.16)*tau/n+seed+u*.27,line=[]
-   for(let i=0;i<=9;i++){
-    const x=i/9,d=r*(.994-(x*(1-end*.32)+end*.32)*l)
-    const h=.108+k*(.07+.23*sin(x*PI)+.19*(1-fold))
-    const b=a-.058*sin(x*PI)-.027*x*x
-    line.push(point(ground(p,b,d,h),sin(x*PI)**.69*(1.54-1.08*x)))
+   // Open arcs curl back from the burning rim on different beats.
+   // Avoid spokes converging on a flash in the centre.
+   const a=(j+noise(j+1)*.48)*tau/n+seed+u*.72,line=[]
+   const billow=.38+.74*noise(j+16),heat=soft((run-.21*noise(j+7))/.79)
+   for(let i=0;i<=12;i++){
+    const x=i/12,v=x+(1-x)*end*.6
+    const d=r*(.98-(.26+.37*noise(j+36))*v*heat)
+    const h=.135+k*(.09+billow*(.51+.39*heat)*sin(v*PI)+.21*v)
+    const b=a-.59*v-.32*v*v+.084*sin(PI*2*v)
+    line.push(point(ground(p,b,d,h),sin(x*PI)**.68*(1.52-1.29*x)))
    }
-   band(line,r*.135,0xffffff,alpha,.93,14)
+   band(line,r*.125,0xffffff,alpha*(.54+.46*heat),.96,14)
    if(k===1){
-    const q=ground(p,a-.19,r*(.94-.58*fold),.23+.58*noise(j+2)*u)
-    flare(q,Math.atan2(up.z*sin(a),cos(a)),.23,.035,ivory,.91*alpha)
-    glow(line[2],.49,0xff8a18,.33*alpha)
+    const q=ground(p,a-.19,r*(.86-.27*fold),.31+1.03*noise(j+2)*u)
+    flare(q,1.09+.42*sin(a),.157,.042,ivory,.86*alpha)
+    glow(line[4],.48,0xff8a18,.32*alpha)
    }
   }
   const flash=fold*alpha,v=raised(p,.22)
-  glow(v,1.39*k,0xffa925,.47*flash)
-  spark(v,.027,.76*k,ivory,.84*flash)
+  glow(v,1.21*k,0xffa925,.28*flash)
+  quad(v,.19*k,.12*k,0,0xffdb63,.44*flash,1,5)
   light(v,.91*k*alpha,0xff6e14)
  }
  function scorch(f){
@@ -520,25 +516,25 @@ function createElementSpells(draw){
   const q=at(body,heroMark?1.54:body.giant?1.42:.91)
   q.addScaledVector(eye,heroMark?.79:.55)
   const grow=soft(t/.112),fade=1-soft((t-.29)/.31),alpha=grow*fade
-  const radius=k*(.73+.45*grow)*(1-soft((t-.31)/.36)*.38)
+  // A single seed catches, opens in two and lifts clear of the shoulder.
+  // Both halves grow from the same stem, including on a moving companion.
+  const open=quiet?1:soft((t-.054)/.273)
+  const seed=spot(q,0,(-.19+.42*open)*k,.074)
   if(alpha>0){
-   glow(q,1.39*k,0xccff49,(quiet?.17:.35)*alpha)
-   for(const a of [.794,-.794]){
-    flare(q,a,radius*1.06,k*.193,0xffbd34,.89*alpha)
-    flare(q,a,radius,k*.126,0xfffba8,.97*alpha)
-    flare(q,a,radius*.899,k*.078,0xffffff,.97*alpha)
-   }
-   light(q,.28*k*alpha,0xd6ff70)
+   glow(seed,1.12*k,0xb4ff38,(quiet?.14:.31)*alpha)
+   const size=k*(.19-.077*open)
+   quad(seed,size,size*1.17,.41,0x67a329,alpha,.94,5)
+   quad(spot(seed,.016,.031,.019),size*.74,size*.83,.41,0xfcff94,alpha,1,5)
+   light(seed,.21*k*alpha,0xcdff6e)
   }
-  if(quiet)return
-  for(const sign of [-1,1]){
-   const u=sat((t-.137)/.977),open=soft(u/.46),d=.189+.526*open
-   if(!u||u>=1)continue
-   const a=PI/2-sign*(.26+.59*open+.34*sin(7*u))
-   const pos=spot(q,sign*k*d,.076+k*(.493+1.086*u),-.071)
-   const size=k*(.57+.26*open)*sin(PI*u)**.42
-   leaf(pos,a,size,sign*(.23+.58*sin(u*5)),1-soft((u-.55)/.45),true)
-   if(u>.47)spark(pos,a,.145*k,ivory,sin((u-.47)/.53*PI))
+  for(const side of [-1,1]){
+   const u=quiet?.35:sat((t-.043)/1.074),a=PI*.5-side*(.21+.81*open+.17*sin(8*u))
+   const size=k*(side<0?.68:.89)*open*(1-.64*u)
+   const drift=soft((u-.25)/.75)
+   const pos=spot(seed,.48*size*cos(a)+k*side*.58*drift,.48*size*sin(a)+1.43*k*drift,.016)
+   const opacity=grow*(1-soft((u-.53)/.47))*(quiet?fade:1)
+   if(opacity>.01&&size>.001)leaf(pos,a,size,side*(.17+.32*sin(u*6)),opacity,true)
+   if(!quiet&&u>.47)quad(pos,.045*k,.074*k,a,ivory,sin((u-.47)/.53*PI),.87,5)
   }
  }
  function mend(bodies,r,scale){
@@ -665,8 +661,9 @@ function createElementSpells(draw){
  }
  const paints={fireFlower,scorch,splinter,cold,nocked,windHit,windBeat,lastMotes,scatter,garden,flourish,tide,surf,
   mist:f=>vapor(f.pts,f.time+f.t,f.k,1-f.t/f.life)}
- function prepare(reduce){
+ function prepare(reduce,gain){
   quiet=reduce
+  draw.areaOpacity(gain)
   for(const s of skills)if(s.i.id==='G02'||s.i.id==='G05'){
    for(const z of s.zones){
     const t=s.t-z.life
@@ -674,7 +671,11 @@ function createElementSpells(draw){
     else whirl(at(z.center,0),z.r/METRE,t,z.scale<1?.68:1,(.39+.61*soft(t/.12))*sat(z.life/.19),t%1)
    }
   }
-  for(const f of traces)if(f.t<f.life)paints[f.kind]?.(f)
+  for(const f of traces)if(f.t<f.life&&paints[f.kind]){
+   draw.areaOpacity(['fireFlower','windBeat','tide','garden'].includes(f.kind)?gain:1)
+   paints[f.kind](f)
+  }
+  draw.areaOpacity(1)
   if(guarded())ward()
  }
  return {prepare,charge,contact,pulse,fade,guarded,gesture,wardStart,wardImpact,wardEnd,mend,push,slide,dart,

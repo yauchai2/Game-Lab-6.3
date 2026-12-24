@@ -54,7 +54,11 @@ const Retrace=(()=>{
  function invitation(){
   if(challenge8||!Pursuit.enabled())return ''
   const s=profile.trails16?.[key()]
-  if(!valid(s)||s.code!==['W9',journey.chapter,job,run.stance,journey.seed,journey.route.mode,journey.route.level,journey.route.variant,Schools.at()].join('-'))return ''
+  if(!valid(s))return ''
+  // Compare the route without rewriting the old echo slot or its replay key.
+  const parts=s.code.split('-')
+  parts[6]=Dungeons.level()
+  if(parts.join('-')!==['W9',journey.chapter,job,run.stance,journey.seed,journey.route.mode,Dungeons.level(),journey.route.variant,Schools.at()].join('-'))return ''
   if(!run.record.some(r=>r.pursuit?.taken===s.taken&&r.pursuit.id===s.other))return ''
   return '旅人小屋 · 配方可試先拿'+Pursuit.gearName(s.other)
  }

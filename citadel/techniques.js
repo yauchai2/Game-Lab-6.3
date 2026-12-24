@@ -283,7 +283,7 @@ const Techniques=(()=>{
     break
    }
    case 'thunderHit':
-    effect('bolt',q.x,q.y-210,.29,{tx:q.x,ty:q.y-34,color:f.color})
+    effect('bolt',q.x,q.y-210,.29,{tx:q.x,ty:q.y-34,color:f.color,drop:true,lift:210,targetLift:34})
     line(c,p,q,(ring?82:57)*(n>=8?1.32:1))
     break
    case 'arrow':

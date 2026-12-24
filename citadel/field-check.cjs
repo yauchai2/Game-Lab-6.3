@@ -9,7 +9,12 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
  await p.addInitScript(()=>{const raf=requestAnimationFrame;window.requestAnimationFrame=fn=>fn.name==='loop'?0:raf(fn)})
  const run=s=>p.evaluate(s)
  const url=process.env.URL||pathToFileURL(path.resolve(__dirname,'index.html')).href
- async function loaded(){await p.waitForFunction('typeof initialized!=="undefined"&&initialized&&!!hero');await p.waitForTimeout(180)}
+ async function loaded(){
+  // Packaged games start at the cover, including reloads and slot switches.
+  if(await p.locator('#venture').count())await p.locator('#venture').tap()
+  await p.waitForFunction('typeof initialized!=="undefined"&&initialized&&!!hero&&!document.querySelector("#arrival")')
+  await p.waitForTimeout(180)
+ }
  await p.goto(url);await loaded()
  await run('prefs.music=.19;saveSettings();Object.assign(Town.where,Town.map.walk.push(103,93));FieldTools.save()')
  const town=await run('[Town.where.x,Town.where.z,prefs.music]')

@@ -42,7 +42,7 @@ const TownModel=(()=>{
   }
   const plinth=pedestal('eaac57','fffae5','ffffff')
   const mint=pedestal('157f87','23d8c4','a3fff6')
-  mint.visible=false
+  mint.visible=plinth.visible=false
   const lamp=beads(studio.time)
   const view=new T.OrthographicCamera(-42,42,H/2,-H/2,.1,260)
   const project=([x,v,y=0])=>{
@@ -66,6 +66,7 @@ const TownModel=(()=>{
   }
   function position(point,mate){
    takeOff(body);takeOff(buddy)
+   plinth.visible=true
    lead=point
    body=Players3D.miniature(world)
    markers.add(body)

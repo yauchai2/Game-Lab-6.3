@@ -128,7 +128,7 @@ function flourish(e,d,power,n){
    const point=castSpot(f.from,a,rune&&!q.ring?bound(d.range||q.reach,92,q.reach):q.reach*(q.ring?.82:1))
    effect(rune?'rune':'fissure',point.x,point.y,.42,{r:q.r,color:f.color,aftershock:rune?null:q.type})
    later(rune?.19:.084,()=>{
-    if(rune)effect('bolt',point.x,point.y-208,.2,{tx:point.x,ty:point.y-34,color:f.color})
+    if(rune)effect('bolt',point.x,point.y-208,.2,{tx:point.x,ty:point.y-34,color:f.color,drop:true,lift:208,targetLift:34})
     impactCircle(f,point,q.r,value)
    })
   }else{
@@ -278,7 +278,7 @@ function moveDart(p,prev){
 }
 function swingHits(e,d,reach,angle,power,each,mode='slash'){
  const origin=e.from
- effect(mode,origin.x,origin.y-44,.29,{angle:Math.atan2(d.y,d.x),reach,color:e.color})
+ effect(mode,origin.x,origin.y-44,.29,{angle:Math.atan2(d.y,d.x),reach,color:e.color,action:e.action,arm:e.type,spread:angle,rootY:origin.y})
  strikeScene(origin,d,reach,angle)
  let contacted=false
  for(const m of nearest(origin)){
@@ -305,7 +305,7 @@ function primaryAttack(e,d,base,reach,arc,mode){
   case 'lance':{
    melee()
    const to=castSpot(p,d,ch?252:218)
-   effect('streak',p.x,p.y,.28,{tx:to.x,ty:to.y,color:e.color})
+   effect('streak',p.x,p.y,.28,{tx:to.x,ty:to.y,color:e.color,arm:f})
    strikeScene(p,d,reach+60,.27)
    for(const m of nearest(p))if(along(m,p,to)<(ch?61:44)+(m.k===3?16:0)&&clearShot(p,m)){
     attackTouch(e,m,base*(dist(m,p)>94?1.35:1));shove(m,p,19,.14)
@@ -344,7 +344,7 @@ function primaryAttack(e,d,base,reach,arc,mode){
    const r=ch?116:90
    effect('rune',to.x,to.y,.62,{r,color:e.color})
    for(const t of [.21,.48])later(t,()=>{
-    effect('bolt',to.x+12,to.y-203,.23,{tx:to.x,ty:to.y,color:e.color})
+    effect('bolt',to.x+12,to.y-203,.23,{tx:to.x,ty:to.y,color:e.color,drop:true,lift:203,targetLift:0})
     impactCircle(e,to,r,base*.82,0,.1)
     sound('G04',to.x)
    })
@@ -381,7 +381,7 @@ function primaryAttack(e,d,base,reach,arc,mode){
 function performArm(power,reach,angle,mode){
  const h=hero,d=anim.aim||vector(anim.dir),kit=discipline(),p=loc(h)
  if(journey.chapter===3)Wilds.cover(p,{x:p.x+d.x*300,y:p.y+d.y*300},true)
- const e={key:kit.name,main:true,from:p,type:kit.id,heavy:mode==='heavy',charge:anim.id==='D04',third:anim.id==='D01',second:anim.id==='A05',color:profession().glow}
+ const e={key:kit.name,main:true,from:p,action:anim.id,type:kit.id,heavy:mode==='heavy',charge:anim.id==='D04',third:anim.id==='D01',second:anim.id==='A05',color:profession().glow}
  if(!['slash','reverse','heavy'].includes(mode)){
   if(mode==='spin'&&['mage','ranger','assassin'].includes(job)){
    e.main=false
@@ -396,7 +396,7 @@ function performArm(power,reach,angle,mode){
    if(job==='mage'||job==='assassin'){
     h.inv=Math.max(h.inv,.31)
     const end=blinkSpot(h,d,69)
-    effect('fold',h.x,h.y-43,.33,{tx:end.x,ty:end.y-43})
+    effect('fold',h.x,h.y-43,.33,{tx:end.x,ty:end.y-43,role:job})
     Object.assign(h,end)
    }
    if(job==='ranger'){

@@ -192,6 +192,23 @@ async function waitCode(p){
  if(server){
   url=(await server.listen(0))[0]
   for(const name of ['README.md','package.json','assets/private.bin'])assert.equal((await fetch(url+name)).status,404)
+  // Verify the same byte probes and seeks made by the browser media engine.
+  const asset=fs.readdirSync(path.join(process.argv[3],'assets')).find(k=>k.startsWith('score_rival.')&&k.endsWith('.mp3'))
+  assert(asset)
+  const file=url+'assets/'+asset
+  const head=await fetch(file,{method:'HEAD'})
+  assert.equal(head.headers.get('accept-ranges'),'bytes')
+  const size=Number(head.headers.get('content-length'))
+  assert(size>100)
+  const track=Buffer.from(await (await fetch(file)).arrayBuffer())
+  assert.equal(track.length,size)
+  for(const [range,start,end] of [['0-1',0,1],['-16',size-16,size-1],[(size-9)+'-',size-9,size-1],['9-'+size,9,size-1]]){
+   const data=await fetch(file,{headers:{Range:'bytes='+range}})
+   assert.equal(data.status,206)
+   assert.equal(data.headers.get('content-range'),'bytes '+start+'-'+end+'/'+size)
+   assert(track.subarray(start,end+1).equals(Buffer.from(await data.arrayBuffer())))
+  }
+  assert.equal((await fetch(file,{headers:{Range:'bytes='+size+'-'}})).status,416)
  }
  const a=await open(),b=await open()
  try{
@@ -329,9 +346,26 @@ async function waitCode(p){
   await guest.waitForFunction(()=>document.querySelector('.guestNotice').hidden)
   if(light){
    await click(guest,'voice')
+   await guest.waitForFunction(()=>{
+    const t=mixer?.clips?.town
+    return t?.started&&!t.player.paused&&t.player.currentTime>.06&&mixer.clips.meadow?.started
+   })
+   // A cue outside the original 44 must travel even when the host is muted.
+   await guest.evaluate(()=>{
+    const play=mixer.effects.play
+    mixer.effects.play=(id,...rest)=>{
+     const result=play(id,...rest)
+     if(result&&id==='step-snow')window.heardStep=result
+     return result
+    }
+   })
+   await host.evaluate(()=>sound('step-snow'))
+   await guest.waitForFunction(()=>window.heardStep)
    await guest.evaluate(()=>{sound('postmark');sound('alert')})
    await click(guest,'voice')
-   assert(await guest.evaluate(()=>!prefs.audio&&typeof profile==='undefined'))
+   assert(await guest.evaluate(()=>!prefs.audio&&typeof profile==='undefined'&&mixer.effects.count===0&&
+    Object.values(mixer.clips).every(t=>t.player.paused)&&!mixer.loadErrors.length))
+   console.log('Guest music, ambience, extended cues, independent mute')
    if(process.env.ROTATE)await streetGames(host,guest)
    if(await guest.locator('.pairStick').isVisible()){
     await touchFit(guest,2)
@@ -435,7 +469,7 @@ async function waitCode(p){
    console.log('Reconnected on the same leg with the same injuries, role and borrowed move')
   }
   await click(guest,'hangup')
-  if(light)await guest.waitForFunction('!Pairing.guest&&document.getElementById("together").open&&!Ferry.online')
+  if(light)await guest.waitForFunction('!Pairing.guest&&document.getElementById("together").open&&!Ferry.online&&mixer?.state==="paused"&&!Object.keys(mixer.clips).length')
   await host.waitForFunction('!Duet.mode')
   await click(host,'continue')
   await host.waitForFunction(process.env.NEXT_ROOM?"!modal&&phase==='fight'&&!Duet.mode":"!modal&&phase==='shop'&&TrailUI.active()")

@@ -420,14 +420,14 @@ const Pairing=(()=>{
   video.play?.().catch(()=>{})
   const back=btn(page,'hangup','離開',close,'guestExit')
   back.ariaLabel='結束連線'
-  const audio=btn(page,'voice',prefs.audio?'靜音':'開啟音效',()=>{
+  const audio=btn(page,'voice',prefs.audio?'靜音':'開啟聲音',()=>{
    prefs.audio=!prefs.audio
    if(prefs.audio)initSound()
    if(!receiver)saveSettings()
    mixSound()
-   audio.textContent=prefs.audio?'靜音':'開啟音效'
+   audio.textContent=prefs.audio?'靜音':'開啟聲音'
   },'guestExit left')
-  audio.ariaLabel='切換遊戲音效'
+  audio.ariaLabel='切換遊戲聲音'
   notice=node('p',page,'2P　'+guild[role].name,'guestNotice')
   notice.role='status'
   options=node('nav',page,null,'suggestions');options.hidden=true

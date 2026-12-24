@@ -117,11 +117,16 @@ window.farbound=(()=>{
  const suffix=channel==='beta'?'.Beta':channel==='dev'?'.Dev':''
  /*SAVE_SLOT*/
  const slot=saveSlot(location.search).suffix
- let audio=true,motion=true
+ let audio=true,motion=true,effects=.8,music=.60
  try{
   for(const v of slot==='.Rookie'?[11]:[11,9,8,7,5]){
    const o=JSON.parse(localStorage.getItem('StarKnight.Voyage.v'+v+suffix+slot+'.Options'))
-   if(o){audio=o.audio!==false;motion=o.motion!==false;break}
+   if(o){
+    audio=o.audio!==false;motion=o.motion!==false
+    if(Number.isFinite(o.music))music=Math.max(0,Math.min(1,o.music))
+    if(Number.isFinite(o.effects))effects=Math.max(0,Math.min(1,o.effects))
+    break
+   }
   }
  }catch{}
  if(motion) [axe,rogue,knight,mage,hunt,rear,front,map,logo,letters].forEach((el,i)=>{
@@ -134,24 +139,44 @@ window.farbound=(()=>{
   volume.setAttribute('aria-label',zh?'遊戲聲音':'Game sound')
  }
  sync()
- let context,resolve,started=false
+ /*COVER_FOLEY*/
+ const titleSong=/*TITLE_SONG*/'score/title.mp3'
+ // No media downloads on an untouched title. A direct start gets just the
+ // button sound instead of playing the first few notes and cutting them off.
+ let theme=null,leaving=false
+ function playTheme(){
+  if(leaving||started||!audio||!music||document.hidden||typeof Audio!=='function')return
+  if(!theme){
+   theme=Foley.take();theme.loop=true;theme.volume=.52*music
+   theme.src=titleSong
+  }
+  if(theme.paused)theme.play().catch(()=>{})
+ }
+ function handoff(){
+  leaving=true
+  document.removeEventListener('visibilitychange',resetPad)
+  if(!theme)return
+  const a=theme,level=a.volume
+  theme=null
+  let step=0
+  function fade(){
+   if(a.paused||document.hidden||++step>=10){Foley.release(a);return}
+   a.volume=level*(1-step/10)
+   setTimeout(fade,32)
+  }
+  fade()
+ }
+ const voice=Foley.pool(1)
+ voice.set(effects)
+ let resolve,started=false
  const ready=new Promise(r=>resolve=r)
- function tone(){
-  if(!audio)return
-  try{
-   context??=new (window.AudioContext||window.webkitAudioContext)()
-   context.resume().catch(()=>{})
-   const now=context.currentTime
-   for(const [n,hz] of [523.25,784,1046.5].entries()){
-    const o=context.createOscillator(),g=context.createGain(),at=now+n*.07
-    o.frequency.value=hz;g.gain.setValueAtTime(.045,at);g.gain.exponentialRampToValueAtTime(.0001,at+.28)
-    o.connect(g).connect(context.destination);o.start(at);o.stop(at+.3)
-   }
-  }catch{}
+ function tone(key='start'){
+  if(audio&&!document.hidden&&typeof Audio==='function')voice.play('cover-'+key)
  }
  volume.onclick=()=>{
   audio=!audio;sync()
-  if(audio)tone();else context?.suspend().catch(()=>{})
+  if(audio){playTheme();tone('audio')}
+  else{voice.stop();theme?.pause()}
  }
  let cover=null,coverCanvas=null
  function classic(){
@@ -164,14 +189,7 @@ window.farbound=(()=>{
   logo.dataset.brand='FARBOUND'
   layout()
  }
- function react(who){
-  if(!audio)return
-  try{
-   context??=new (window.AudioContext||window.webkitAudioContext)()
-   context.resume().catch(()=>{})
-   window.WindChase.responseSound(context,who)
-  }catch{}
- }
+ function react(who){playTheme();tone(who==='slime'?'slime':'knight')}
  function mount(){
   if(!window.WindChase||params.get('cover')==='classic')return classic()
   try{
@@ -194,6 +212,7 @@ window.farbound=(()=>{
  function key(e){
   if(started)return
   if(e.key==='Tab')return
+  if(!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&e.key!=='Enter'&&e.key!==' ')playTheme()
   e.stopImmediatePropagation()
   if(!e.repeat&&e.code==='KeyF'&&!e.metaKey&&!e.ctrlKey&&!e.altKey)cover?.react('slime')
   if(!e.repeat&&(e.key==='Enter'||e.key===' ')){e.preventDefault();(document.activeElement===volume?volume:start).click()}
@@ -201,7 +220,11 @@ window.farbound=(()=>{
  // Don't carry a held button through a reload, a tab switch or the
  // curtain. Access can be disabled in embedded or non-secure browsers.
  let held=-1
- const resetPad=()=>{held=-1}
+ const resetPad=()=>{
+  held=-1
+  if(document.hidden){voice.stop();theme?.pause()}
+  else if(theme)playTheme()
+ }
  document.addEventListener('visibilitychange',resetPad)
  function titlePad(){
   if(started)return
@@ -225,8 +248,8 @@ window.farbound=(()=>{
  root.oncontextmenu=e=>e.preventDefault()
  start.onclick=()=>{
   if(started)return
+  if(audio)Foley.prepare()
   started=true;cover?.stop();tone();root.inert=true;root.classList.add('depart')
-  document.removeEventListener('visibilitychange',resetPad)
   resize.disconnect();window.removeEventListener('keydown',key,true)
   stage.inert=!!document.getElementById('arrival')
   setTimeout(()=>{
@@ -235,5 +258,5 @@ window.farbound=(()=>{
   },350)
   resolve()
  }
- return {ready,motion,get audio(){return audio},get context(){return context},get waiting(){return !started}}
+ return {ready,motion,titleSong,handoff,shelf:Foley.shelf,get musicTime(){return theme&&!theme.paused?theme.currentTime:null},get audio(){return audio},get waiting(){return !started}}
 })()

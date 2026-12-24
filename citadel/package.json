@@ -1,13 +1,18 @@
 {
   "name": "wanderers",
   "private": true,
-  "version": "18.0.0-beta.3",
+  "version": "18.0.0-beta.4",
   "engines": {
     "node": ">=20"
   },
   "scripts": {
     "build": "python3 -B build.py && node reference.cjs",
     "web": "python3 -B web.py",
+    "studio": "node ../studio/server.cjs --open",
+    "test:studio": "node ../studio/store-check.cjs && node ../studio/maps-check.cjs && node ../studio/check.cjs && node ../studio/sync-check.cjs",
+    "test:foley": "node foley-check.cjs",
+    "test:score": "node score-check.cjs",
+    "test:rule": "node one-rule-check.cjs && node crossing-check.cjs && node recovery15-check.cjs",
     "test": "node city-check.cjs && node voyage-check.cjs && node expedition-check.cjs && node route-check.cjs && node pointer-check.cjs && node menu-check.cjs && node adventure8-check.cjs && node migration8-check.cjs && node journeys9-check.cjs && node journey11-check.cjs",
     "test:safety": "node clock-check.cjs && node save-safety-check.cjs && node archive-check.cjs && node bag-random-check.cjs",
     "test:vintage": "node relic-vintage-check.cjs && node intro-vintage-check.cjs && node pilot-check.cjs --strict-fusion",

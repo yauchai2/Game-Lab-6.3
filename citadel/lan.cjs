@@ -56,7 +56,24 @@ function makeServer(dir,{lan=false,rooms=true}={}){
   const target=path.join(root,file)
   if(!fs.existsSync(target)||target!==fs.realpathSync(target))return res.writeHead(404).end()
   const length=fs.statSync(target).size
-  res.writeHead(200,{'Content-Type':types[file.split('.').pop()],'Content-Length':length,'Cache-Control':'public, max-age=3600'})
+  const ext=file.split('.').pop()
+  const headers={'Content-Type':types[ext],'Content-Length':length,'Cache-Control':'public, max-age=3600'}
+  // Native players probe a few bytes before requesting an MP3 or movie.
+  // Keep seeks on the same origin, with the same allowlist as a full GET.
+  if(ext==='mp3'||ext==='mp4'){
+   headers['Accept-Ranges']='bytes'
+   const range=req.method==='GET'&&req.headers.range?.match(/^bytes=(\d*)-(\d*)$/)
+   if(range&&(range[1]||range[2])){
+    const start=range[1]?Number(range[1]):Math.max(0,length-Number(range[2]))
+    const end=range[1]&&range[2]?Math.min(length-1,Number(range[2])):length-1
+    if(start>end)return res.writeHead(416,{'Content-Range':'bytes */'+length}).end()
+    headers['Content-Length']=end-start+1
+    headers['Content-Range']='bytes '+start+'-'+end+'/'+length
+    res.writeHead(206,headers)
+    return fs.createReadStream(target,{start,end}).on('error',()=>res.destroy()).pipe(res)
+   }
+  }
+  res.writeHead(200,headers)
   if(req.method==='HEAD')return res.end()
   fs.createReadStream(target).on('error',()=>res.destroy()).pipe(res)
  })

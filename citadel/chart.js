@@ -33,9 +33,6 @@ function routeMenu(side,n){
  if(choices.length>1)option('路線',choices,'mode')
  Lodge.chart(bar,n,r.size)
  if(cleared){
-  const medals=profile.medals?.[n]||1
-  const limit=medals>=3&&profile.expedition?3:medals>=2&&profile.completed&16?2:1
-  option('難度',Dungeons.levels.slice(0,limit+1).map((a,j)=>[j,a]),'level')
   option('路線變化',[[0,'原路'],[1,'東徑'],[2,'西徑']],'variant')
  }else node('span',bar,'首次通關必得永久收藏')
 }
@@ -208,7 +205,7 @@ function renderChart(){
  const sea=chart.ocean18||chart.sail18
  node('h2',h,sea?'五境大航路':map.name)
  const more=button(h,'章節',()=>foldChart(!chart.expanded),'turnRealm')
- more.title='其他章節與難度'
+ more.title='其他章節與路線'
  if(Longway.active()){
   more.title=chart.ocean18?'查看本島地圖':'查看六段航程'
   more.onclick=()=>{chart.ocean18=!chart.ocean18;renderChart();sound('leaf')}

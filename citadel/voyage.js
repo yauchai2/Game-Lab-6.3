@@ -207,7 +207,7 @@ const Voyage=(()=>{
   return true
  }
  const unlock=n=>n<=2?'累計通過 '+n+' 區':'完成第 '+(n-2)+' 章'
- return {unlock,slot,growth,has,promote,rank,allow,ready,stance,set,stock,valid,validProfile,layout,standard,arm,plant,commit,arrange,copy}
+ return {steps,unlock,slot,growth,has,promote,rank,allow,ready,stance,set,stock,valid,validProfile,layout,standard,arm,plant,commit,arrange,copy}
 })()
 
 

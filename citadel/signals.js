@@ -3,7 +3,7 @@
 // The guard arc uses the exact same readiness test as incoming attacks.
 function combatSignals(){
  if(phase!=='fight'||clearing||trial)return null
- const h=hero,t=prefs.motion?elapsed:0
+ const h=hero,t=SpellStage.moving()?elapsed:0
  const block=guardActive(),guardTime=Math.max(0,perfectSpan-(elapsedFight-h.blockTime))
  const gold=block&&guardTime>0,third=combo===2&&elapsedFight-h.lastSwing<1.18
  const swing=['A04','A05','D01','D04','A03','D07','D08'].includes(anim.id)
@@ -74,11 +74,11 @@ function paintCombatSignals(signals,p){
 // This adds a narrow contact trail behind the pose, distinct from the reach cue.
 const sweepTimes={A04:[3],A05:[4],A03:[3],D01:[6],D04:[4],D07:[4],D08:[3,9]}
 function paintBladePath(){
- if(!prefs.motion||!sweepTimes[anim.id])return
+ if(!SpellStage.moving()||!sweepTimes[anim.id]||!['sword','daggers','axe','crescent'].includes(discipline().id))return
  const f=Knight.available?anim.t*20:anim.index
  const hit=sweepTimes[anim.id].find(j=>f>=j-1.2&&f<=j+3.1)
  if(hit==null)return
- const c=hero.moon?'#63a9ff':anim.id==='D08'?'#3bcfff':anim.id==='D07'?'#4decd9':'#ff9e18'
+ const c=hero.moon?'#63a9ff':anim.id==='D08'?'#3bcfff':anim.id==='D07'?'#4decd9':profession().glow
  const q=bound((hit+3.1-f)*.85,0,1)*bound((f-hit+1.2)*1.6,0,1)
  const k=heroWidth/512
  const pivot={x:hero.x-256*k,y:hero.y-352*k}

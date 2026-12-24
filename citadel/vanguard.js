@@ -59,16 +59,15 @@ const Vanguard=(()=>{
   if(!spots)return
   stageStats.formation16=key
   front.sort((a,b)=>(a.k===4)-(b.k===4))
-  const fast=Dungeons.level()>0
   front.forEach((m,j)=>{
    Object.assign(m,spots[j])
    m.order16=key;m.seat16=j
    // No instant attack while joining the line. A committed warning,
    // freeze, weapon stagger or other interruption always takes priority.
    if(key==='shield'&&j>0||key==='trail'&&j===1||key==='back'&&j>0)
-    m.stand15=fast?.32:.64
+    m.stand15=.32
    if(key==='column'&&m.k===4)m.cast=1.48
-   let aim,delay=.08,life=fast?.44:.64
+   let aim,delay=.08,life=.44
    if(key==='cross'&&j<2)aim=point(hero,axis,125,j===0?43:-43)
    if(key==='converge'&&j<2)aim=point(hero,axis,22,j===0?-43:43)
    if(key==='wide'&&j>0)aim=point(hero,axis,216,j===1?-176:176)

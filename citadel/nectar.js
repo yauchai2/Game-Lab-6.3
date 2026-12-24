@@ -53,7 +53,7 @@ function tickDrops(dt){
    if(p.back){
     p.owner.stun=Math.max(p.owner.stun,.8);p.owner.draw=null
     hit(dest,Math.round(1.45*hero.power+41),'#4fe5fd',0,null,Seasons.profile().shot+'反彈')
-    effect('burst',dest.x,dest.y-31,.32,{r:57,color:'#6efaff'})
+    effect('burst',dest.x,dest.y-31,.32,{r:57,color:'#6efaff',lift:31})
     p.finished=true
    }else{
     const h=hero,source={x:h.x-p.a.x*80,y:h.y-p.a.y*80,k:4,type:10,visible15:p.owner.visible15,cool:0,elite:p.owner.elite}
@@ -86,7 +86,7 @@ function paintBeeCue(m){
  for(let j=1;j<=steps;j++)points.push(projectPoint({x:m.x+(edge.x-m.x)*j/steps,y:m.y+(edge.y-m.y)*j/steps},1.05))
  ctx.save()
  ctx.setLineDash([7,7])
- if(prefs.motion)ctx.lineDashOffset=-t*22
+ if(SpellStage.moving())ctx.lineDashOffset=-t*22
  ctx.beginPath()
  for(const v of points)ctx.lineTo(v.x,v.y)
  ctx.strokeStyle=Seasons.profile().ink+'e3';ctx.lineWidth=4.5;ctx.stroke()
@@ -98,20 +98,38 @@ function paintBeeCue(m){
  shine(ctx,p.x,p.y,6+9*f,Seasons.profile().light)
  ctx.restore()
 }
-function paintDrops(){
+// Enemy rounds have a closed rim, a shaded belly and a reflected glint.
+// The return is cyan and has two short wakes. Rebuild from the distance
+// travelled in this direction, so a reflection cannot bridge across a turn.
+function paintDrops(b){
+ const profile=Seasons.profile()
  for(const p of droplets){
-  const x=p.x,y=p.y-39,hot=p.back?'#10a3d2':Seasons.profile().ink,tint=p.back?'#63f5ff':Seasons.profile().light
-  ctx.save()
-  anchorCoords(p)
-  dot(ctx,x,p.y,10,4,'#4728104a')
-  ctx.translate(x,y);ctx.rotate(Math.atan2(p.a.y*world3D.sn,p.a.x))
-  const trail=ctx.createLinearGradient(-60,0,0,0)
-  trail.addColorStop(0,tint+'00');trail.addColorStop(1,tint+'cc')
-  ctx.fillStyle=trail;ctx.beginPath();ctx.moveTo(-61,0);ctx.lineTo(-3,-10);ctx.lineTo(-3,10);ctx.closePath();ctx.fill()
-  dot(ctx,0,0,13,13,hot);dot(ctx,0,0,11,11,tint)
-  dot(ctx,0,0,13,13,'#fff8dd',1.5)
-  if(p.back)shine(ctx,0,0,8,'#fdfff6')
-  else{dot(ctx,5,-4,3,2.5,'#fffbe4');dot(ctx,-8,1,1.8,2,'#fff289')}
-  ctx.restore()
+  b.rewind()
+  const r=p.back?.29:.265,angle=Math.atan2(p.a.y,p.a.x)
+  const travel=Math.max(0,(p.back?1400:p.scout?477:494)-p.left)
+  const len=Math.min(b.quiet?.45:p.back?1.72:1.18,travel/METRE)
+  const o=b.foot(p,1.05),c=p.back?0x1285c8:b.color(profile.ink)
+  const lit=p.back?0x63fdff:b.color(profile.light)
+  const base=b.foot(p)
+  b.quad(base,r*.98,r*.43,0,0x492b22,.39,1,10)
+  if(len>.005){
+   b.stroke(6,u=>{
+    const q=b.offset(o,angle,-len*(1-u))
+    q.w=u**.83;return q
+   },.175,c,.83,lit)
+   if(p.back&&!b.quiet)for(const side of [-1,1]){
+    b.stroke(7,u=>{
+     const q=b.offset(o,angle,-len*(1-u))
+     q.y+=side*.29*Math.sin(PI*u);q.w=Math.sin(PI*u)
+     return q
+    },.042,0xd6fffe,.97)
+   }
+  }
+  b.quad(o,r*1.22,r*1.22,0,0x51203a,.82,1,5)
+  b.quad(o,r*1.14,r*1.14,0,0xfff8dc,.99,1,5)
+  b.quad(o,r,r,0,c,1,1,5)
+  b.quad(b.screen(o,1.42,r*.116),r*.87,r*.78,0,lit,.93,1,5)
+  b.quad(b.screen(o,2.19,r*.53),r*.277,r*.197,.62,0xfffee1,1,1,5)
+  if(!b.quiet)b.glow(o,r*2.42,lit,.26)
  }
 }
