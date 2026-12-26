@@ -26,6 +26,9 @@ dialog.pair18::backdrop{background:#0d352eb0;backdrop-filter:blur(5px);-webkit-b
 .pair18 details{border-top:1px solid var(--line);margin-top:15px;color:var(--quiet)}
 .pair18:not(.watching) *{touch-action:pan-y}
 .pair18 summary{cursor:pointer;padding:14px 0 6px;color:var(--lake)}
+.pair18 .pairRoutes{display:flex;padding:4px;background:var(--wash);border-radius:30px;margin:16px 0 8px}
+.pair18 .pairRoutes button{flex:1;min-width:0;line-height:1.15;padding:.5em .25em;font-size:.94em;background:transparent}
+.pair18 .pairRoutes [aria-pressed=true]{background:var(--page);color:var(--lake);box-shadow:0 1px 4px #062e2524,inset 0 0 0 1px #006c5852}
 .pair18 footer{margin-top:16px}
 .pair18 footer button{flex:1;padding:.6em .8em;min-width:0}
 .pair18 .partyFaces{gap:4px;margin:18px -4px 0}
@@ -76,13 +79,13 @@ dialog.pair18.watching{
  display:block;position:absolute;inset:-8%;width:116%;height:116%;opacity:.57;
  filter:blur(16px);pointer-events:none
 }
-.pair18.watching>:is(video,img){
+.pair18.watching>:is(video,.pairFrame){
  display:block;position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);
  width:min(100vw,177.78dvh);height:min(100dvh,calc(100vw/var(--field-width,.836)));
  object-fit:cover;touch-action:none
 }
-.pair18.watching:not(.seeingMap):not(.watchingEnd)>:is(video,img){transition:height .28s ease-out}
-.pair18.watching.watchingEnd>:is(video,img){width:100vw;height:100dvh;object-fit:contain}
+.pair18.watching:not(.seeingMap):not(.watchingEnd)>:is(video,.pairFrame){transition:height .28s ease-out}
+.pair18.watching.watchingEnd>:is(video,.pairFrame){width:100vw;height:100dvh;object-fit:contain}
 .pair18.seeingMap .fieldTone{display:none}
 .pair18 .guestExit{position:absolute;right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));min-height:38px;font-size:14px;opacity:.8}
 .pair18 .guestExit.left{right:auto;left:max(10px,env(safe-area-inset-left))}
@@ -112,11 +115,11 @@ dialog.pair18.watching{
  --chartH:min(100dvh,calc(100vw/var(--map-ratio)));
  background:linear-gradient(#07383e,#03687c 50%,#07383e)
 }
-.pair18.watching.seeingMap :is(video,img){
+.pair18.watching.seeingMap :is(video,.pairFrame){
  position:absolute;inset:50% auto auto 50%;width:var(--chartW);height:var(--chartH);
  transform:translate(-50%,-50%);object-fit:fill;pointer-events:none
 }
-.pair18.watching.seeingMap.tallFeed :is(video,img){
+.pair18.watching.seeingMap.tallFeed :is(video,.pairFrame){
  width:var(--chartH);height:var(--chartW);transform:translate(-50%,-50%) rotate(90deg)
 }
 .pair18.seeingMap .guestNotice{
@@ -151,6 +154,19 @@ dialog.pair18.watching{
  .pair18 .pairStick::after{content:'';width:52%;aspect-ratio:1;border-radius:50%;background:#fffde4ac;transform:translate(var(--dx,0%),var(--dy,0%))}
 }
 @media(max-width:480px){dialog.pair18{font-size:15px}.pair18 footer{gap:6px}.pair18 footer button{font-size:.93em}}
+/* On a short display the first action must fit without scrolling. Keep
+   the normal 44px touch targets and the full keyboard-scrollable form. */
+@media(max-height:480px){
+ dialog.pair18:not(.watching){max-width:min(94vw,640px);font-size:15px;padding-block:8px}
+ .pair18:not(.watching) h2{font-size:1.26em}
+ .pair18 .pairNote,.pair18 .crewLink{line-height:1.36;min-height:0;margin:5px 0;padding:0}
+ .pair18 .pairRoutes,.pair18 details,.pair18 footer{margin-block:6px 0}
+ .pair18 summary{padding:9px 0}
+ .pair18 .pairQuiet{line-height:1.32}
+ .pair18 .pairRoutes{padding:3px}
+ .pair18 .codeBox{margin-top:5px;padding:6px 9px}
+ .pair18 .pairStatus{margin:5px 0}
+}
 @media(prefers-reduced-motion:reduce){.pair18 *{transition:none!important;animation:none!important}}
 
 /* One tap anywhere dismisses the ending. Keep the scene on the canvases

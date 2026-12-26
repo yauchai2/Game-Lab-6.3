@@ -40,9 +40,13 @@ dialog.pair18::backdrop{background:var(--page);backdrop-filter:none;-webkit-back
 .pair18 header h2{letter-spacing:.02em}
 .pair18 .guestKey{user-select:none;-webkit-user-select:none}
 .pair18 button.icon{font-size:1.4em;line-height:1}
-@media(max-height:540px){
+@media(max-height:680px){
  .pair18:not(.watching)::before{height:auto;background:none;margin-bottom:.5em;font-size:19px}
  dialog.pair18:not(.watching){padding-block:0}
+}
+@media(max-height:390px){
+ .pair18:not(.watching)::before{display:none}
+ dialog.pair18:not(.watching){max-height:calc(100dvh - max(10px,env(safe-area-inset-top)) - max(10px,env(safe-area-inset-bottom)));padding-inline:max(18px,env(safe-area-inset-left),env(safe-area-inset-right))}
 }
 </style>
 </head>

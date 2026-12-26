@@ -136,25 +136,33 @@ ${shadowKernel}
     w.xz=m[3].xz+(w.xz-m[3].xz)*(1.-.064*s);
    }
    float t=uTime,wind=ink.a;
-   float gust=sin(t*.94+w.x*.75+w.z*.47)+.44*sin(t*2.17+w.z*2.4-w.x*.34);
-   float f=wind*(.72+.18*sin(1.7*w.y+t))*gust;
-   #ifdef BARLEY
-    float age=uGust.z-distance(w.xz,uGust.xy)*.054;
-    float billow=smoothstep(0.,.21,age)*(1.-smoothstep(.21,.67,age));
-    // All parts of each ear bend about the base, including the dry cap.
-    float tip=smoothstep(.11,.92,position.y);
-    f=.62*f+.28*tip*billow;
-    w.y-=.085*tip*billow;
+   // Rigid tiles and buildings have zero wind. Keep the previous path
+   // for foliage, and for every wheat vertex during a passing gust.
+   #ifndef BARLEY
+   if(wind!=0.){
    #endif
-   w.x+=f;
-   w.z+=f*.43;
-   w.y+=wind*.27*cos(t*2.4+w.x*2.+w.y*.3);
-   vec2 to=w.xz-uHero.xz;
-   float l=dot(to,to);
-   if(wind>.0&&l<2.2&&w.y<uHero.y+.8){
-    float r=wind*(1.-smoothstep(.14,1.78,l));
-    w.xz+=r*to*4.;w.y-=r*1.74;
+    float gust=sin(t*.94+w.x*.75+w.z*.47)+.44*sin(t*2.17+w.z*2.4-w.x*.34);
+    float f=wind*(.72+.18*sin(1.7*w.y+t))*gust;
+    #ifdef BARLEY
+     float age=uGust.z-distance(w.xz,uGust.xy)*.054;
+     float billow=smoothstep(0.,.21,age)*(1.-smoothstep(.21,.67,age));
+     // All parts of each ear bend about the base, including the dry cap.
+     float tip=smoothstep(.11,.92,position.y);
+     f=.62*f+.28*tip*billow;
+     w.y-=.085*tip*billow;
+    #endif
+    w.x+=f;
+    w.z+=f*.43;
+    w.y+=wind*.27*cos(t*2.4+w.x*2.+w.y*.3);
+    vec2 to=w.xz-uHero.xz;
+    float l=dot(to,to);
+    if(wind>.0&&l<2.2&&w.y<uHero.y+.8){
+     float r=wind*(1.-smoothstep(.14,1.78,l));
+     w.xz+=r*to*4.;w.y-=r*1.74;
+    }
+   #ifndef BARLEY
    }
+   #endif
    grainUV=position.xz;
    vec3 pigment=ink.rgb*variety;
    #ifdef BARLEY
@@ -348,7 +356,9 @@ ${shadowKernel}
  }
  void main(){
    if(uPass>.5){gl_FragColor=vec4(1.);return;}
-   if(uChapter==4.&&vK>5.26)discard;
+   #ifdef CLOUD_CLIFFS
+   if(vK>5.26)discard;
+   #endif
    vec2 p=vW.xz,uv=loc(p);
    vec4 surface=texture2D(uFields,uv);
    vec4 dye=texture2D(uContact,uv);
@@ -370,82 +380,89 @@ ${shadowKernel}
    blade.x+=blade.y*(bd.y-.5)*1.5;
    float grain=(1.-smoothstep(.04,.224,length(blade*vec2(1.,.39))))*smoothstep(.48,.72,bd.x);
    lawn+=vec3(.043,.042,.008)*grain;
-   vec3 soil=mix(uEarth,uSand,.34*med.g+.63*coarse.b);
-   vec2 grit=stones(p*3.35+med.rg*.48);
-   float fleck=(1.-smoothstep(.015,.071,grit.x))*smoothstep(.41,.6,med.r);
-   soil*=.981+.056*med.b+.057*(fine.b-.45)-.072*fleck+.056*(grit.y-.4);
-   vec3 hue=mix(lawn,soil,path);
-   vec2 q=mat2(.85,.53,-.53,.85)*p*mix(1.,.815,uCity);
-   q.y*=1.38;
-   q.x+=floor(q.y)*.51;
-   q+=.112*(med.xy-.5);
-   vec2 g=fract(q);
-   vec2 b=min(g,1.-g);
-   float joint=min(b.x,b.y);
-   vec2 seed=hash2(floor(q));
-   vec3 pave=uPave*(.86+.15*seed.x+.108*med.r+.055*(fine.g-.5));
-   pave=mix(pave*.68,pave,smoothstep(.002,.044,joint));
-   pave+=.05*(1.-smoothstep(.009,.082,b.y))*step(g.y,.5);
-   float moss=(1.-smoothstep(.031,.115,joint))*smoothstep(.5,.72,scatter);
-   if(plaza>.005){
-     vec4 puck=vec4(0.);
-     for(int j=0;j<5;j++){
-      vec4 mark=uArenas[j];
-      vec2 rel=(p-mark.xy)/mark.z;
-      if(dot(rel,rel)<1.24)puck=vec4(rel,mark.w,1.);
-     }
-     if(puck.w>.5){
-      float d=length(puck.xy);
-      vec2 offset=vec2(mod(puck.z,2.),floor(puck.z*.5))*.5+.25;
-      vec2 tuv=offset+clamp(puck.xy+vec2(med.rg-.5)*.003,-.993,.993)*.25;
-      vec3 stamp=texture2D(uCourt,tuv,-.43).rgb;
-      float glaze=.942+med.b*.052+.052*(fine.g-.5)+.071*(scatter-.5);
-      if(uChapter==3.){
-       vec3 waves=brush(p*.069+vec2(.01,-.016)*uTime*uMotion);
-       glaze+=.085*(waves.g-.48);
+   // The nine-neighbour grit test matters only where a dirt path is
+   // exposed. Keep the same blend at both feathered pavement edges.
+   vec3 hue=lawn;
+   if(path>0.&&plaza<1.){
+    vec3 soil=mix(uEarth,uSand,.34*med.g+.63*coarse.b);
+    vec2 grit=stones(p*3.35+med.rg*.48);
+    float fleck=(1.-smoothstep(.015,.071,grit.x))*smoothstep(.41,.6,med.r);
+    soil*=.981+.056*med.b+.057*(fine.b-.45)-.072*fleck+.056*(grit.y-.4);
+    hue=mix(lawn,soil,path);
+   }
+   if(plaza>0.){
+    vec2 q=mat2(.85,.53,-.53,.85)*p*mix(1.,.815,uCity);
+    q.y*=1.38;
+    q.x+=floor(q.y)*.51;
+    q+=.112*(med.xy-.5);
+    vec2 g=fract(q);
+    vec2 b=min(g,1.-g);
+    float joint=min(b.x,b.y);
+    vec2 seed=hash2(floor(q));
+    vec3 pave=uPave*(.86+.15*seed.x+.108*med.r+.055*(fine.g-.5));
+    pave=mix(pave*.68,pave,smoothstep(.002,.044,joint));
+    pave+=.05*(1.-smoothstep(.009,.082,b.y))*step(g.y,.5);
+    float moss=(1.-smoothstep(.031,.115,joint))*smoothstep(.5,.72,scatter);
+    if(plaza>.005&&uCity<.5){
+      vec4 puck=vec4(0.);
+      for(int j=0;j<5;j++){
+       vec4 mark=uArenas[j];
+       vec2 rel=(p-mark.xy)/mark.z;
+       if(dot(rel,rel)<1.24)puck=vec4(rel,mark.w,1.);
       }
-      if(uChapter==2.)glaze+=.11*sin(d*17.-uTime*1.24)*smoothstep(.6,.96,d)*uMotion;
-      float w=1.-smoothstep(.898,1.032,d+(scatter-.55)*.136);
-      float quiet=1.-smoothstep(.374,.89,d);
-      vec3 chalk=mix(stamp,vec3(dot(stamp,vec3(.265,.602,.133))),.116);
-      vec3 court=mix(chalk*glaze,uPave*.89,.147+.322*quiet);
-      float release=smoothstep(.62,.732,d)*(1.-smoothstep(.753,.983,d));
-      if(length(p-uCourtLight.xy)<uCourtLight.z*.72)court+=release*vec3(.167,.125,.046)*uCourtLight.w;
-      pave=mix(pave,court,w);
-      moss*=(1.-w*.94);
-     }
+      if(puck.w>.5){
+       float d=length(puck.xy);
+       vec2 offset=vec2(mod(puck.z,2.),floor(puck.z*.5))*.5+.25;
+       vec2 tuv=offset+clamp(puck.xy+vec2(med.rg-.5)*.003,-.993,.993)*.25;
+       vec3 stamp=texture2D(uCourt,tuv,-.43).rgb;
+       float glaze=.942+med.b*.052+.052*(fine.g-.5)+.071*(scatter-.5);
+       if(uChapter==3.){
+        vec3 waves=brush(p*.069+vec2(.01,-.016)*uTime*uMotion);
+        glaze+=.085*(waves.g-.48);
+       }
+       if(uChapter==2.)glaze+=.11*sin(d*17.-uTime*1.24)*smoothstep(.6,.96,d)*uMotion;
+       float w=1.-smoothstep(.898,1.032,d+(scatter-.55)*.136);
+       float quiet=1.-smoothstep(.374,.89,d);
+       vec3 chalk=mix(stamp,vec3(dot(stamp,vec3(.265,.602,.133))),.116);
+       vec3 court=mix(chalk*glaze,uPave*.89,.147+.322*quiet);
+       float release=smoothstep(.62,.732,d)*(1.-smoothstep(.753,.983,d));
+       if(length(p-uCourtLight.xy)<uCourtLight.z*.72)court+=release*vec3(.167,.125,.046)*uCourtLight.w;
+       pave=mix(pave,court,w);
+       moss*=(1.-w*.94);
+      }
+    }
+    if(uCity>.5){
+     vec2 v=p-vec2(100.,92.576);
+     float r=length(v);
+     float phi=atan(v.x,v.y+.0001);
+     float a=mod(phi+.39269908,.78539816)-.39269908;
+     vec2 l=abs(vec2(sin(a),cos(a)))*r;
+     float gold=1.-smoothstep(.039,.073,min(abs(r-3.19),abs(r-2.554)));
+     float band=(1.-smoothstep(.244,.286,abs(r-2.873)));
+     float inset=1.-smoothstep(.053,.095,abs(l.x)+abs(r-2.871)*.731-.086);
+     // Rounded petal mosaic in the plaza, fitted between two brass inlays.
+     float petal=1.-smoothstep(.89,1.,length((l-vec2(0.,1.469))*vec2(2.37,1.18)));
+     float heart=1.-smoothstep(.49,.558,r);
+     vec3 glaze=mix(vec3(1.,.756,.419),vec3(.58,.729,.711),band);
+     glaze=mix(glaze,vec3(1.08,.926,.627),step(2.45,r)*inset);
+     glaze=mix(glaze,vec3(1.066,.769,.341),gold);
+     glaze=mix(glaze,vec3(.97,.794,.487),petal*(1.-heart));
+     float rim=1.-smoothstep(.025,.099,abs(r-.517));
+     glaze=mix(glaze,vec3(.556,.762,.737),rim);
+     pave=mix(pave,vec3(.984,.833,.678)*(.93+.18*seed.x+.08*(fine.y-.5)),.39);
+     // A broad pale landing under the party. Inlaid brass is confined to
+     // the perimeter. The opening faces the bell, even on a return visit.
+     float quiet=1.-smoothstep(1.7,3.7,r);
+     float outward=smoothstep(.945,.977,dot(v/max(.001,r),vec2(.811,-.585)));
+     float decor=max(gold,band)*(1.-outward);
+     pave=mix(pave,vec3(.928,.823,.672)*(.969+.05*seed.x+.035*med.r),.74*quiet);
+     pave=mix(pave,glaze*(.927+.087*med.g),.64*decor+.086*petal+.052*rim);
+     float shaft=(1.-smoothstep(.6,1.36,abs(v.x-6.16)))*(1.-smoothstep(1.5,3.8,abs(v.y+5.376)));
+     pave=mix(pave,vec3(1.,.877,.574),shaft*.62);
+     moss*=.156;
+    }
+    hue=mix(hue,mix(pave,lawn,moss),plaza);
    }
-   if(uCity>.5){
-    vec2 v=p-vec2(100.,92.576);
-    float r=length(v);
-    float phi=atan(v.x,v.y+.0001);
-    float a=mod(phi+.39269908,.78539816)-.39269908;
-    vec2 l=abs(vec2(sin(a),cos(a)))*r;
-    float gold=1.-smoothstep(.039,.073,min(abs(r-3.19),abs(r-2.554)));
-    float band=(1.-smoothstep(.244,.286,abs(r-2.873)));
-    float inset=1.-smoothstep(.053,.095,abs(l.x)+abs(r-2.871)*.731-.086);
-    // Rounded petal mosaic in the plaza, fitted between two brass inlays.
-    float petal=1.-smoothstep(.89,1.,length((l-vec2(0.,1.469))*vec2(2.37,1.18)));
-    float heart=1.-smoothstep(.49,.558,r);
-    vec3 glaze=mix(vec3(1.,.756,.419),vec3(.58,.729,.711),band);
-    glaze=mix(glaze,vec3(1.08,.926,.627),step(2.45,r)*inset);
-    glaze=mix(glaze,vec3(1.066,.769,.341),gold);
-    glaze=mix(glaze,vec3(.97,.794,.487),petal*(1.-heart));
-    float rim=1.-smoothstep(.025,.099,abs(r-.517));
-    glaze=mix(glaze,vec3(.556,.762,.737),rim);
-    pave=mix(pave,vec3(.984,.833,.678)*(.93+.18*seed.x+.08*(fine.y-.5)),.39);
-    // A broad pale landing under the party. Inlaid brass is confined to
-    // the perimeter. The opening faces the bell, even on a return visit.
-    float quiet=1.-smoothstep(1.7,3.7,r);
-    float outward=smoothstep(.945,.977,dot(v/max(.001,r),vec2(.811,-.585)));
-    float decor=max(gold,band)*(1.-outward);
-    pave=mix(pave,vec3(.928,.823,.672)*(.969+.05*seed.x+.035*med.r),.74*quiet);
-    pave=mix(pave,glaze*(.927+.087*med.g),.64*decor+.086*petal+.052*rim);
-    float shaft=(1.-smoothstep(.6,1.36,abs(v.x-6.16)))*(1.-smoothstep(1.5,3.8,abs(v.y+5.376)));
-    pave=mix(pave,vec3(1.,.877,.574),shaft*.62);
-    moss*=.156;
-   }
-   hue=mix(hue,mix(pave,lawn,moss),plaza);
    float beach=uChapter==1.?1.-smoothstep(.5,.99,surface.b):shore;
    hue=mix(hue,uSand*(.93+.12*fine.g),beach*(uChapter==1.?.95:.58));
    hue=mix(hue,uEarth*.63,smoothstep(.29,.67,1.-n.y));
@@ -462,7 +479,8 @@ ${shadowKernel}
    }
    if(uChapter==3.)lit=mix(lit,vec3(.502,.666,.802),.135);
    if(uChapter==2.)lit*=vec3(.85,.856,.945);
-   if(uChapter==4.){
+   #ifdef CLOUD_CLIFFS
+   {
     vec2 sc=vec2(p.x-p.y*.24,vW.y*.66+p.y*.51);
     vec3 srf=brush(sc*.043);
     vec3 rock=mix(vec3(.48,.347,.565),vec3(.994,.69,.368),.7*srf.y+.31*srf.b);
@@ -471,6 +489,7 @@ ${shadowKernel}
     lit=mix(lit,vec3(.74,.83,1.),.91*smoothstep(.81,4.71,vK));
     if(vK>3.9&&hash2(gl_FragCoord.xy).x<smoothstep(3.9,5.26,vK))discard;
    }
+   #endif
    vec2 foot=(p-uFeetOrigin)/uFeetWidth+.5;
    if(max(abs(foot.x-.5),abs(foot.y-.5))<.5){
     float c=texture2D(uFeet,foot).a;
@@ -652,7 +671,7 @@ ${shadowKernel}
  }
  function terrain(s,u){
   const T=THREE,{N,H,Q}=Atlas,{ground,water,pool,waveY}=s.samples
-  const landMat=new T.ShaderMaterial({vertexShader:terrainVS,fragmentShader:turfFS,uniforms:u,side:T.DoubleSide})
+  const landMat=new T.ShaderMaterial({vertexShader:terrainVS,fragmentShader:turfFS,uniforms:u,side:T.DoubleSide,defines:s.chapter===4?{CLOUD_CLIFFS:1}:{}})
   const riverMat=new T.ShaderMaterial({vertexShader:waterVS,fragmentShader:waterFS,uniforms:u,transparent:true,side:T.DoubleSide})
   riverMat.forceSinglePass=true
   const tiles=new T.Group(),size=40

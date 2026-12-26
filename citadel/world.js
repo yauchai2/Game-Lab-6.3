@@ -21,7 +21,9 @@ class HillWorld{
   d.texture.minFilter=d.texture.magFilter=T.NearestFilter
   d.depthTexture=new T.DepthTexture(this.shadowSize,this.shadowSize,T.UnsignedIntType)
   this.footCanvas=document.createElement('canvas');this.footCanvas.width=this.footCanvas.height=320
-  this.foot=this.footCanvas.getContext('2d')
+  // This small alpha mask crosses from Canvas2D into WebGL. A CPU-backed
+  // source avoids synchronising two GPU contexts in the middle of a draw.
+  this.foot=this.footCanvas.getContext('2d',{willReadFrequently:true})
   this.feet=new T.CanvasTexture(this.footCanvas)
   this.feet.generateMipmaps=false;this.feet.flipY=false;this.feet.minFilter=T.LinearFilter
   this.x=0;this.z=0;this.y=0;this.zoom=1;this.width=20;this.heroPos=new T.Vector3()
@@ -414,6 +416,8 @@ class HillWorld{
  render(){
   const {uniform:u,gl,scene,camera,depth,sun,focus}=this
   gl.info.reset()
+  // Stage the mask before binding either render target.
+  gl.initTexture(this.feet)
   const span=Math.max(15,this.width*.81)
   const quantum=span*2/this.shadowSize
   const tx=Math.round(this.x/quantum)*quantum,tz=Math.round(this.z/quantum)*quantum
