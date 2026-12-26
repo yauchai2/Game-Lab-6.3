@@ -7,6 +7,8 @@
 - `npm --prefix citadel run test:journey` 驗證目前五章和大航路的單人、同屏旅程。可指定 `SRC` 為遊戲 HTML 絕對路徑或使用 `URL`。用 `CASES=05 PLAYERS=2` 僅測同屏首章和大航路。舊 `playtest.cjs` 可用 `test:journey:vintage` 對照舊版固定十二波的原型，不適用本版。
 - `npm --prefix citadel run test:scenes` 以獨立使用者資料和本機伺服器，同時打開 Studio 常規試玩與指定片段，檢查回報及存檔隔離。加 `FULL=1` 會逐一載入章節各路線及城鎮標記。
 
+[Beta 19 · 風渡城與五境的重拍、效能及驗收](BETA-19.md)
+
 [Beta 18.1 · 回信與實地重現](BETA-18-1.md)
 
 [Beta 18 · 群島、郵路、雙人及離線遊戲](BETA-18.md)
