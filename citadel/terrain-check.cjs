@@ -87,6 +87,26 @@ require('./scene-fixture.cjs')(async(p,capture)=>{
     ok(show.length===run.encounter.nodes.length&&show.every(p=>p.biome15===g.kind),'prop set '+c+'-'+j)
    }
   }
+  // Immunity must filter out bad effects only. A dodge through shelter
+  // still grants the companion their own ward, even with the leader down.
+  g=arena15(2,1)
+  ok(Duet.start('couch','mage'),'second player joins')
+  const ally=Duet.actor()
+  cap=run.encounter.nodes[0]
+  Object.assign(ally,loc(cap),{ward:0,roll:.35,inv:.39})
+  Object.assign(hero,loc(cap))
+  expireShield(hero);at15(.31)
+  ok(ally.ward===2.5&&hero.shield===12,'simultaneous shelter in a roll')
+  ally.ward=0;at15(.41);ok(!ally.ward,'same mushroom only once')
+  at15(4.9);ok(!ally.chill,'roll through spore blast')
+  at15(7.2+3.5)
+  ally.inv=ally.roll=0;at15(7.2+4.9)
+  ok(ally.chill>0,'unprotected spore blast')
+  ally.ward=0;expireShield(hero)
+  ok(Duet.down(mobs[0],9,false,null,'S'),'leader down')
+  Landplay.attack(ally,{x:1,y:0},8,PI,true)
+  ok(cap.gone&&ally.ward===3&&!hero.shield,'companion handles broken mushroom alone')
+  Duet.stop()
   // Legacy in-flight trips retain the previous circle hazards.
   prefs.selectedChapter=3;reset(false,0);phase='shop';wave=1;delete run.rules15
   start();enterClearing();Wilds.tick(.01)

@@ -109,21 +109,25 @@ const Landplay=(()=>{
   if(!sign)return 1
   return 1+.27*sign*bound((axis(g,hero).u-axis(g,p).u)/Math.max(1,dist(hero,p)),-1,1)
  }
+ const leading=()=>hero.hp>0&&!window.Duet?.leadDown?.()
  function guarded(){
-  return hero.inv>0||anim.id==='C08'||hero.immune>0
+  return !leading()||hero.inv>0||anim.id==='C08'||hero.immune>0
  }
  function chill(t){
   hero.chill=Math.max(t,hero.chill)
   if(prefs.motion)sparkle(hero.x,hero.y,'#adf3ff',5)
  }
+ // Dodging keeps an ally safe from hazards, but must not prevent them
+ // picking up the ward on the same patch of ground.
  function partner(){
   const p=window.Duet?.actor()
-  return p?.hp>0&&!p.roll&&!p.inv&&!(p.warm18>elapsedFight)?p:null
+  return p?.hp>0?p:null
  }
+ const vulnerable=p=>p&&!p.roll&&!p.inv&&!(p.warm18>elapsedFight)
  function tide(g){
   if(g.phase<1.35||g.phase>=5.91)return
   const p=partner()
-  if(p&&!g.mateSweep&&wet(g,p)){g.mateSweep=true;p.chill=Math.max(p.chill,.38)}
+  if(vulnerable(p)&&!g.mateSweep&&wet(g,p)){g.mateSweep=true;p.chill=Math.max(p.chill,.38)}
   if(!g.swept&&wet(g,hero)&&!guarded()){
    g.swept=true;stageStats.land.tide++;chill(.38)
   }
@@ -145,7 +149,9 @@ const Landplay=(()=>{
   }else{
    for(const m of mobs)if(m.k!==3&&dist(m,p)<168)m.stun=Math.max(1.15,m.stun)
    burstVisual(p,162,'#a9ffba')
-   if(dist(hero,p)<171&&!hero.shield){grantShield(20,3);stageStats.land.shelter++}
+   if(leading()&&dist(hero,p)<171&&!hero.shield){grantShield(20,3);stageStats.land.shelter++}
+   const ally=partner()
+   if(ally&&dist(ally,p)<171)ally.ward=Math.max(ally.ward,3)
    sound('resonance',p.x)
   }
  }
@@ -159,14 +165,14 @@ const Landplay=(()=>{
    if(peer&&state.ready&&!peer.ward&&dist(peer,p)<p.r&&p.wardAt18!==g.cycle){
     peer.ward=2.5;p.wardAt18=g.cycle
    }
-   if(state.ready&&!p.cool&&d<p.r&&!hero.shield){
+   if(state.ready&&!p.cool&&d<p.r&&leading()&&!hero.shield){
     grantShield(12,2.5);p.cool=period;stageStats.land.shelter++
    }
    if(!state.burst){p.burst=false;continue}
    if(p.burst)continue
    p.burst=true
    if(prefs.motion)burstVisual(p,132,'#e794fe')
-   if(peer&&dist(peer,p)<=132&&!peer.ward)peer.chill=Math.max(peer.chill,.52)
+   if(vulnerable(peer)&&dist(peer,p)<=132&&!peer.ward)peer.chill=Math.max(peer.chill,.52)
    if(d<=132&&!guarded()&&!hero.shield){stageStats.land.burst++;chill(.52)}
    for(const m of mobs)if(m.k!==3&&dist(m,p)<=132)m.stun=Math.max(.57,m.stun)
   }
@@ -186,7 +192,7 @@ const Landplay=(()=>{
   if(!row||row.f<.77)return
   const inside=p=>Math.abs(axis(g,p).v-row.v)<=row.half
   const peer=partner()
-  if(peer&&inside(peer)&&!(g.mateIce&1<<row.i)){
+  if(vulnerable(peer)&&inside(peer)&&!(g.mateIce&1<<row.i)){
    g.mateIce|=1<<row.i
    if(!shade(g,peer,nodes))peer.chill=Math.max(peer.chill,.55)
   }
