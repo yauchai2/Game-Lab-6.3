@@ -107,7 +107,38 @@ async function main(){
   assert.deepEqual(await countPost(),complete,'complete record after loading pre-postal progress')
   assert.deepEqual((await check()).durations18,merged.durations18)
   assert(await p.evaluate(()=>Postroad.uniform()&&saveOK))
+  const incoming=await p.evaluate(()=>{
+   const key=job+'.'+run.stance
+   window.testKitKey=key
+   const page=school=>({school,pins:{},layout:Voyage.copy(Voyage.layout())})
+   profile.kits18={[key]:{pins:{},pages:[0,1,2].map(page)}}
+   saveGame()
+   const file=JSON.parse(makeArchive())
+   file.adventure.profile.kits18[key].pages=[2,3,4].map(page)
+   const data=JSON.stringify(file)
+   if(!saveOK||!inspectArchive(data))throw Error('Missing archive fixture')
+   return data
+  })
+  const pages=()=>p.evaluate(()=>profile.kits18[testKitKey].pages.map(t=>t.school))
+  await options();await pick(incoming)
+  assert.match(await p.locator('#extraKits').innerText(),/多出 2 套/)
+  await p.selectOption('#kitPriority','local')
+  assert.deepEqual(await pages(),[0,1,2])
+  await p.click('#cancelLoad')
+  assert.deepEqual(await pages(),[0,1,2])
+  await pick(incoming)
+  assert.equal(await p.locator('#kitPriority').inputValue(),'file')
+  await p.selectOption('#kitPriority','local')
+  await accept()
+  assert.deepEqual(await pages(),[0,1,2])
+  await options();await pick(incoming);await accept()
+  assert.deepEqual(await pages(),[2,3,4])
+  await options();await pick(incoming)
+  assert.equal(await p.locator('#kitPriority').count(),0)
+  await accept()
+  assert.deepEqual(await pages(),[2,3,4])
   assert.deepEqual(errors,[])
+  console.log('PASS conflict preview, cancellation, both kit priorities and a repeated import')
   console.log('PASS',wk?'WebKit':'Chrome','archive download, cancel, merge, repeat, reload, old save, 14 merged and 31 restored postmarks after tab close')
  }finally{await browser.close()}
 }

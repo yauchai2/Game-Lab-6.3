@@ -84,8 +84,8 @@ const Relics=(()=>{
    Object.keys(q).every(a=>a==='id'||a==='stamp'||a==='wave')&&Number.isInteger(q.wave)&&q.wave>0&&
    Number.isSafeInteger(q.wave)&&typeof q.id==='string'&&canWear(q.id,k)&&(q.stamp?markOK(q)&&validCode(toKey(q)):q.stamp===undefined&&supplies.includes(q.id)))
  }
- function merge(p,prior){
-  if(typeof TravelKits!=='undefined')TravelKits.merge(p,prior)
+ function merge(p,prior,localFirst=false){
+  if(typeof TravelKits!=='undefined')TravelKits.merge(p,prior,localFirst)
   if(!prior.relics)return
   const now=read(p),old=read(prior)
   const kept=[...new Set([...old.kept,...now.kept])]

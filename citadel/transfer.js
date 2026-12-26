@@ -2,7 +2,7 @@
 // Offline portability for file:// and private browsing. A backup contains only
 // this game's prepared chapters, shared chart and crowns. Never enumerate
 // localStorage or transfer other tabs' or other games' settings.
-let pendingArchive=null,readSerial=0
+let pendingArchive=null,readSerial=0,keepLocalKits=false
 function makeArchive(){
  if(!prep()||trial||lab)return null
  const realms=[]
@@ -134,7 +134,7 @@ function archiveAllowed(){
  return modal==='guide'&&Settings.view==='files'&&prep()&&!lab&&!trial&&!restarting
 }
 function dismissArchive(){
- readSerial++;pendingArchive=null
+ readSerial++;pendingArchive=null;keepLocalKits=false
 }
 // A battle travels as a suspended journey in a normal town archive. The
 // recipient goes through the same preview, confirmation and resume screens.
@@ -215,7 +215,7 @@ function acceptArchive(){
   Object.assign(adventure,alt)
  }
  if(!Checkpoints.authorizeImport())return say('未能安全載入，請保留備份並重新整理')
- const prior=profile
+ const prior=profile,localFirst=keepLocalKits
  home=pendingArchive.home!==false;job=adventure.job
  dismissArchive();prefs.selectedChapter=adventure.journey.chapter;reset(false)
  profile=adventure.profile;pausedJourney=paused||null
@@ -235,7 +235,7 @@ function acceptArchive(){
   for(const key of wings)if(prior.records[key])profile.records[key]=Math.min(prior.records[key],profile.records[key]||Infinity)
  }
  mergeMilestones(profile,prior)
- Relics.merge(profile,prior)
+ Relics.merge(profile,prior,localFirst)
  // Keep local layouts only when all their pieces exist in the imported collection.
  for(const [key,list] of Object.entries(prior.packs)){
   const [role,n]=key.split('.')
@@ -324,12 +324,24 @@ function archiveButtons(){
    summary.textContent=old+guild[a.job].name+' · '+Atlas.chapters[a.journey.chapter].name+' 第 '+a.wave+' 區，'+spaces+' 格。'+resume+'將取代冒險、'+affected+'永久收藏和資源。保留已解鎖天賦、章節、郵戳和最佳紀錄。'+add
   }
   describe(s)
+  const overflow=TravelKits.conflicts(s.profile,profile)
+  if(overflow){
+   const label=node('span',bar,'每種架式只能記住 '+TravelKits.capacity+' 套。合併後多出 '+overflow+' 套。')
+   label.id='extraKits'
+   const pick=node('select',bar)
+   pick.id='kitPriority';pick.ariaLabel='配搭超額時優先保留'
+   pick.setAttribute('aria-describedby',label.id)
+   node('option',pick,'先保留匯入的配搭').value='file'
+   node('option',pick,'先保留本機的配搭').value='local'
+   pick.value=keepLocalKits?'local':'file'
+   pick.onchange=()=>{keepLocalKits=pick.value==='local'}
+  }
   if(all.length>1){
    const sel=node('select',bar);sel.id='legacyTrip';sel.ariaLabel='選擇一趟舊冒險繼續'
    sel.onchange=()=>describe(all[Number(sel.value)])
    all.forEach((a,j)=>node('option',sel,guild[a.job].name+' · '+Atlas.chapters[a.journey.chapter].name+' '+Dungeons.label(a.wave,a)).value=j)
   }
-  if(profile.clears||profile.vault?.length||profile.wallet||!home||pausedJourney){
+  if(overflow||profile.clears||profile.vault?.length||profile.wallet||!home||pausedJourney){
    button(bar,'備份現況',exportArchive,'soft').id='exportCurrent'
   }
   button(bar,'取消',()=>{dismissArchive();renderGuide()},'soft').id='cancelLoad'

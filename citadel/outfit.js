@@ -49,15 +49,27 @@ const TravelKits=(()=>{
  }
  // Restore older backups without losing local templates. Never transfer
  // socket instructions onto an unrelated pack from the imported trip.
- function merge(p,prior){
+ function combined(first,second){
+  const pages=[]
+  for(const o of [...first,...second])if(!pages.some(q=>same(q,o)))pages.push(o)
+  return pages
+ }
+ // Count only unique designs that would be displaced, not shared copies.
+ function conflicts(p,prior){
+  let n=0
+  for(const [k,local] of Object.entries(prior.kits18||{}))
+   n+=Math.max(0,combined(p.kits18?.[k]?.pages||[],local.pages).length-capacity)
+  return n
+ }
+ function merge(p,prior,localFirst=false){
   if(!prior.kits18)return
   p.kits18??={}
   for(const [k,local] of Object.entries(prior.kits18)){
    const incoming=p.kits18[k]
    const pins=incoming?.pins||(p.packs[k]?{}:local.pins)
-   const pages=incoming?.pages.slice()||[]
-   for(const o of local.pages)if(pages.length<capacity&&!pages.some(q=>same(q,o)))pages.push(o)
-   p.kits18[k]={pins,pages}
+   let pages=combined(incoming?.pages||[],local.pages)
+   if(pages.length>capacity&&localFirst)pages=combined(local.pages,incoming.pages)
+   p.kits18[k]={pins,pages:pages.slice(0,capacity)}
   }
  }
  const signature=record=>JSON.stringify([record.school,Voyage.copy(record.layout),Object.entries(record.pins).sort()])
@@ -90,7 +102,7 @@ const TravelKits=(()=>{
   inventory=mount(inventory,pins)
   run.boot18=true
  }
- return {capacity,valid,merge,same,record,read,write,mount,pinsFor,allowed,depart}
+ return {capacity,valid,merge,conflicts,same,record,read,write,mount,pinsFor,allowed,depart}
 })()
 
 const Outfit=(()=>{
