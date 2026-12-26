@@ -142,13 +142,16 @@ const Postroad=(()=>{
   s.done=true;s.seconds=+q.age.toFixed(2)
   if(q.kind===0)pulse(q,p,212+q.level*32,1.24+q.level*.25)
   if(q.kind===1||q.kind===3){
-   grantShield(Math.max(hero.shield,18+wave),Math.max(hero.guard,5))
+   if(!Duet.leadDown()&&hero.hp>0){
+    if(hero.shield<18+wave)extendShield(18+wave-hero.shield,Math.max(hero.guard,5))
+    else hero.guard=Math.max(hero.guard,5)
+   }
    const ally=Duet.actor()
    if(ally?.hp>0)ally.ward=Math.max(ally.ward,5)
    if(q.kind===3){
     for(const a of team()){a.chill=0;a.inv=Math.max(.35,a.inv)}
-    hero.immune=Math.max(hero.immune,3.6)
-    if(ally)ally.warm18=elapsedFight+3.6
+    if(!Duet.leadDown()&&hero.hp>0)hero.immune=Math.max(hero.immune,3.6)
+    if(ally?.hp>0)ally.warm18=Math.max(ally.warm18||0,elapsedFight+3.6)
    }
   }
   if(q.kind===2||q.kind===4){
@@ -157,7 +160,7 @@ const Postroad=(()=>{
    if(other)other.ability=Math.max(0,other.ability-3)
   }
   if(q.kind===4){
-   for(const m of mobs)if(m.hp>0&&m.k===3)m.breakUntil=elapsedFight+2.85
+   for(const m of mobs)if(m.hp>0&&m.k===3)m.breakUntil=Math.max(m.breakUntil||0,elapsedFight+2.85)
   }
   effect('combo',p.x,p.y-82,.98,{str:results[q.kind],color:colours[q.kind]})
   sound('letter18'+q.kind,p.x)
@@ -270,6 +273,11 @@ const Postroad=(()=>{
  // first if wounded. Leave a travelling companion to tend their own boat.
  function suggest(){
   const q=leg?.post18
+  const s=present(q)
+  if(s&&hero.hp>hero.max*.33&&!Duet.leadDown()&&hero.dash<=0&&!hero.ray&&!hero.trace&&anim.id!=='C08'&&
+     q.age-s.at>.24&&s.at+s.life-q.age>.38&&dist(hero,s)<211&&clearShot(hero,s,.27)){
+   return {toward:direction(s.x-hero.x,s.y-hero.y),roll:dist(hero,s)<155}
+  }
   if(!q?.laid||q.done||!leg.active||!q.spots.length||q.age>11.5||q.age<.38||
      hero.hp<.46*hero.max||hero.ray||Duet.leadDown()||hero.trace||anim.id==='C08')return null
   const c=q.kind
@@ -282,6 +290,67 @@ const Postroad=(()=>{
   const toward=direction(site.x-hero.x,site.y-hero.y)
   return {toward:d>37?toward:null,roll:c===4&&d<166&&hero.dash<=0}
  }
+ // The chapter's final delivery earns one chance to practise the whale's
+ // return dodge. Put it on an actual attack, within one roll of the target.
+ // With no clean approach we let a later cast offer the same opportunity.
+ function offer(m,origin,from){
+  const q=leg?.post18
+  if(!q?.done||q.seal18||q.c<1||q.kind!==q.c||q.age-q.finish<.5||!live()||Lodge.isolated()||
+     run.return18!=null||run.tour18||journey.route.mode===2||wave!==Dungeons.size()||m.hp>=m.max*.62)return
+  const cast=hazards.slice(from).filter(h=>h.m===m)
+  if(!cast.length)return
+  const aim=Math.atan2(origin.y-m.y,origin.x-m.x),points=[]
+  for(let i=0;i<24;i++){
+   const a=aim+(i%2?1:-1)*Math.ceil(i/2)*TAU/24
+   for(const r of [142,116,160]){
+    const p={x:origin.x+r*Math.cos(a),y:origin.y+r*Math.sin(a)}
+    if(dist(m,p)<112||!cast.some(h=>h.life>=1.25&&exposed(p,h)))continue
+    if(Dungeons.out(p.x,p.y)||!walkmap.canWalk(p.x/METRE,p.y/METRE,.58)||!clearShot(origin,p,.24))continue
+    const free=Math.min(dist(p,m)-112,...q.spots.map(s=>dist(s,p)-93))
+    // Prefer a mark with time to react and room to see the letter.
+    const life=Math.min(1.82,...cast.filter(h=>exposed(p,h)).map(h=>h.life))
+    if(life<1.25)continue
+    points.push({p,life,score:Math.min(70,free)+life*63-Math.abs(r-142)})
+   }
+  }
+  const best=points.sort((a,b)=>b.score-a.score)[0]
+  if(!best)return
+  for(const h of cast)h.seal18=m.castCount
+  q.seal18={...best.p,at:q.age,life:best.life,cast:m.castCount,boss:m.uid}
+ }
+ const matches=(s,h)=>h.m?.uid===s.boss&&h.seal18===s.cast
+ function present(q){
+  const s=q?.seal18
+  if(!s||s.sent!=null||q.age>=s.at+s.life)return null
+  return hazards.some(h=>matches(s,h)&&h.m.hp>0&&h.t<h.life&&exposed(s,h))?s:null
+ }
+ function reply(q){
+  const s=present(q)
+  if(!s||q.age-s.at<.12)return
+  const sender=team().find(p=>(p===hero?anim.id==='C08':p.roll>0)&&within(p,s,84))
+  const m=mobs.find(m=>m.uid===s.boss&&m.hp>0)
+  if(!sender||!m)return
+  s.sent=q.age;s.by=hand(sender);s.to=loc(m)
+  hazards=hazards.filter(h=>!matches(s,h))
+  m.chant=0;m.stun=Math.max(.8,m.stun)
+  m.cast=Math.max(m.cast,1.85)
+  m.sprint=Math.max(m.sprint,1.64)
+  m.breakUntil=Math.max(m.breakUntil||0,elapsedFight+1.95)
+  effect('nova',s.x,s.y,.31,{r:101,inner:70,color:colours[q.c]})
+  effect('combo',m.x,m.y-142,.84,{str:'回信！',color:'#ffef9c'})
+  sound('postmark',s.x)
+ }
+ function validSeal(v,base,q,r,point){
+  const s=q?.seal18,marked=v.hazards.filter(h=>h?.seal18!=null)
+  if(!s)return !marked.length
+  if(!q.done||q.c<1||q.c!==q.kind||base.wave!==r.size||r.mode===2||v.run.tour18||v.run.return18!=null||
+    !point(s)||!Number.isInteger(s.boss)||s.boss<1||!Number.isInteger(s.cast)||s.cast<1||
+    !Number.isFinite(s.at)||s.at<q.finish||s.at>q.age||!Number.isFinite(s.life)||s.life<1.25||s.life>1.82)return false
+  if(s.sent!=null)return Number.isFinite(s.sent)&&s.sent>=s.at&&s.sent<=q.age&&s.sent<s.at+s.life&&
+   [1,2].includes(s.by)&&point(s.to)&&!marked.length
+  return s.by==null&&s.to==null&&marked.every(h=>matches(s,h)&&h.m.k===3&&v.mobs.includes(h.m)&&
+   Number.isFinite(h.t)&&h.t>=0&&Number.isFinite(h.life)&&h.life>0&&h.t<h.life)
+ }
  function step(dt){
   const q=leg?.post18
   if(!q||phase!=='fight'||!leg.active||!live())return
@@ -289,6 +358,7 @@ const Postroad=(()=>{
   if(!q.laid)lay(q)
   if(q.relay&&q.relay.sent==null)PostRelay.step(q,team())
   work(q,dt);guard(q,dt)
+  if(q.seal18)reply(q)
  }
  // Measure exposure from the first visit to the object, never the arena clock.
  // Presentation-only state cannot change the save, simulation or random stream.
@@ -313,9 +383,9 @@ const Postroad=(()=>{
   ctx.save()
   ctx.lineCap='round'
   const pos=(p,y=0)=>world3D.project(p.x/METRE,p.y/METRE,y)
-  function ring(p,d,color,frac=1){
+  function ring(p,d,color,frac=1,width=2.3){
    const b=pos(p,.045)
-   ctx.strokeStyle=color;ctx.lineWidth=2.3
+   ctx.strokeStyle=color;ctx.lineWidth=width
    ctx.beginPath();ctx.ellipse(b.x,b.y,d*s,d*s*world3D.sn,0,-PI*.5,TAU*frac-PI*.5);ctx.stroke()
   }
   const m=mobs.find(p=>p.hp>0&&p.uid===q.given&&p.post18?.cast>0)
@@ -325,6 +395,14 @@ const Postroad=(()=>{
    if(prefs.tips)label(ctx,'重擊打斷',b.x,b.y,16,'#fff8c1','#532716',4)
   }
   if(q.relay)PostRelay.draw(q,pos,ring,m)
+  const seal=present(q)
+  if(seal){
+   ring(seal,84,'#247376')
+   ring(seal,84,'#e3fff9',1-(q.age-seal.at)/seal.life)
+   const b=pos(seal,1.77)
+   if(prefs.tips&&b.y>70&&b.y<620&&b.x>60&&b.x<1140&&q.age-seal.at<seal.life-.19)
+    label(ctx,'翻滾回信',b.x,b.y,17,'#fffbdb','#193148',4)
+  }
   if(!q.done&&q.spots.length){
    const players=team(),c=q.kind
    let nearest=null,score=Infinity,actor=null
@@ -336,7 +414,24 @@ const Postroad=(()=>{
      if(r<score){nearest=p;score=r;actor=a}
      d=Math.min(d,r)
     }
-    if(c===1){ring(p,138,'#fffdc28f');if(q.lit)ring(p,138,'#77fbf9',q.lit)}
+    if(c===1){
+     // The escort radius follows the boat. A warm rim asks for company,
+     // a moving wake and a blue rim confirm either traveller is in range.
+     const sailing=players.some(a=>within(a,p,138))
+     ring(p,138,sailing?'#056b8599':'#87572f77',1,4.3)
+     ring(p,138,sailing?'#97fcff':'#fff4b6dd',1,1.9)
+     if(q.lit)ring(p,138,'#fffceb',q.lit,3.6)
+     if(sailing){
+      const rear=course(q,q.lit-.05),a=Math.atan2(rear.y-p.y,rear.x-p.x)
+      const wake=prefs.motion?(q.lit*10)%1:.5
+      const u=pos(p,.14)
+      for(let i=0;i<2;i++){
+       const r=(36+17*(i+wake))*s
+       ctx.strokeStyle=i?'#f3ffff92':'#f3ffffe0';ctx.lineWidth=(i?2:3)*Math.min(1,s)
+       ctx.beginPath();ctx.ellipse(u.x,u.y,r,r*world3D.sn,0,a-.57,a+.57);ctx.stroke()
+      }
+     }
+    }
     else if(d<211)ring(p,c===4?100:82,'#ffffb4ac')
    }
    const newHere=!((profile.visits18||0)&1<<c)
@@ -361,7 +456,7 @@ const Postroad=(()=>{
   if(v.run.return18!==base.run.return18||(v.run.postCount18||0)!==(base.run.postCount18||0))return false
   if(v.run.tour18&&!Longway.valid({run:v.run,journey:v.route,wave:base.wave,phase:'fight'}))return false
   if(!!v.run.tour18!==!!base.run.tour18||v.route.chapter!==base.journey.chapter)return false
-  if(!q)return !site
+  if(!q)return !site&&!v.hazards.some(h=>h?.seal18!=null)
   const c=v.route.chapter,r=Dungeons.restore(c,v.route.route)
   const a=v.run.return18!=null?returnSite(c,r,base.wave,v.route.seed):plan(c,r,base.wave)
   if(!a||q.c!==c||q.kind!==a[0]||q.level!==a[1]||q.warden!==!!a[2]||!Array.isArray(q.spots)||q.spots.length>3)return false
@@ -369,7 +464,7 @@ const Postroad=(()=>{
   const point=p=>p&&finite(p.x,200*METRE)&&finite(p.y,180*METRE)
   if(!finite(q.age,1e7)||!finite(q.lit,1)||!Number.isInteger(q.stage)||q.stage<0||q.stage>q.spots.length||
      q.spots.some(p=>!point(p)||p.at!=null&&!finite(p.at,q.age)))return false
-  if(!PostRelay.valid(v,base,q,point))return false
+  if(!PostRelay.valid(v,base,q,point)||!validSeal(v,base,q,r,point))return false
   if(q.name!==a[3]||typeof q.done!=='boolean'||q.laid!=null&&q.laid!==true)return false
   if(!q.spots.length){
    // A save on the road, a quiet clearing, or an unusable patch has no station.
@@ -428,5 +523,5 @@ const Postroad=(()=>{
    report.first18=!(profile.completed&1<<q.c)
   }
  }
- return {stops,layouts,objects,gestures,directions,routeTo,returnSite,masks,uniform,record,collected,course,plan,prepare,step,suggest,draw,strike,settle,checkpoint}
+ return {stops,layouts,objects,gestures,directions,routeTo,returnSite,masks,uniform,record,collected,course,plan,prepare,offer,present,step,suggest,draw,strike,settle,checkpoint}
 })()

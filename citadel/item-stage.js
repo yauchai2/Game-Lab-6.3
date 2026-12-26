@@ -53,6 +53,17 @@ const ItemStage=(()=>{
      .96*s*(1-u),tilt,-.11,bob-.1+u*.64)
    }
   }
+  if(phase==='fight'&&leg?.active&&leg.post18?.seal18){
+   const q=leg.post18,r=q.seal18
+   const u=r.sent==null?0:moving()?bound((q.age-r.sent)*2.65,0,1):1
+   if(u<1&&(u>0||Postroad.present(q))){
+    const a=toMetres(r),b=u?toMetres(r.to):a
+    const x=a.x+(b.x-a.x)*u,z=a.z+(b.z-a.z)*u
+    const grow=moving()?bound((q.age-r.at)*5.8,0,1):1
+    const height=w.data.height(x,z)+.83+1.6*u+Math.sin(PI*u)
+    place('P0'+(q.kind+1),x,height,z,1.02*grow*(1-u*.8),tilt,-.13,.09-u*.81)
+   }
+  }
   ScoutArt.render(w,place)
   if(!used)return
   pool.forEach((m,i)=>m.visible=i<used)
