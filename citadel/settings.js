@@ -73,9 +73,8 @@ const Settings=(()=>{
   renderPage()
   layoutControls()
   const touch=touchMode()&&!usingPad
-  $('fieldHelp').previousElementSibling.textContent='循著光點走'
   $('fieldHelp').textContent=touch?'點同伴換人，輕觸光點帶路，敲響城門鐘出發。長按自己開選單。兩指縮放。':usingPad?'A 互動，RB 出發，沿光點前往戰場。選單內可調整鏡頭。':'點同伴換人，F 互動，Enter 啟程，M 看地圖，地圖內 Z 放大廣場、C 選冒險。P 回城。'
-  $('packHelp').textContent=touch?'點自己打開背包。戰利品長按看詳情，點兩次拾取。拖出背包可暫存。輕觸光點前進。':usingPad?'Y 整理。左右預覽，A 拾取。拾取後 B 復原，左右選路，RB 前進。':'游標停留看招式和配方，右鍵編排。按 B 整理，拖出背包可暫存。拾取後 Z 復原。分岔時按 1 或 2 選路，Enter 前進。'
+  $('packHelp').textContent=touch?'點自己打開背包。戰利品長按看詳情，點選預覽，再點拾取。拖出背包可暫存。輕觸光點前進。':usingPad?'Y 整理。左右預覽，A 拾取。拾取後 B 復原，左右選路，RB 前進。':'游標停留看招式和配方，右鍵編排。按 B 整理，拖出背包可暫存。拾取後 Z 復原。分岔時按 1 或 2 選路，Enter 前進。'
   $('detail').value=prefs.detail
   syncLens()
   for(const id of ['music','effects','ambience']){

@@ -1,6 +1,6 @@
 # FARBOUND 18.1 · 回信
 
-**本機候選版，未發布。** 分支 `codex/farbound-completion` 由 `origin/develop` 的 `a4d032bc229d60b1f33c14b3f1cdd959d5da73be` 分出。玩家包來自 `a7a94ae01cf43f676d1b8bc992ee24e15eb57e23`。Studio 指定片段由 `f993fdf` 提供。版號 `18.1.0-beta.1`。這次沒有寫入 GitHub 或更改任何公開站點。
+版本 `18.1.0-beta.1`，目標渠道為[公開 Beta](https://yauchai2.github.io/farbound/beta/)。發布範圍僅 `farbound/beta/`。以實際 Pages 提交和網上入口確認部署結果。
 
 [玩法與操作](../design/CAMPAIGN18.md) · [測試紀錄及重建](../testing/BETA-18-1.md) · [程式分工](../engineering/ARCHITECTURE.md) · [存檔契約](../engineering/SAVE-SYSTEM.md) · [Studio](../../studio/README.md)
 
@@ -24,7 +24,9 @@
 ## 協作與回退
 
 - 原有工作區、未提交修改及 Studio 8118 均保留。此版本以 `studio/Preview.command` 開啟另一份 **8119**。意見簿獨立，從此分支根目錄執行 `studio/Preview.command list pending` 才會看到這份意見。只在本機使用。已存意見隨後續版本仍可查閱，片段的遊戲進度則不帶出。
-- 整合前重新讀取協作索引並檢查 `git worktree list`、`git status -sb`、`python3 -B tools/director/coord.py --check`。這次檢查記錄到舊分支 `codex/farbound-minimal-items` 同時改過 `citadel/passage.js` 和 `citadel/settings.js`。該工作區未經本次改動。整合時逐段核對戰利品及存檔面板，勿用任何一邊整份取代。另有工作區 `codex/tidebell` 保有未交接的改動。
+- `codex/beta181-integrate` 從 `develop` 的 `a4d032b` 接入 `codex/farbound-completion` 的 `b8152b8`。舊工作區的未提交檔案保留原狀。重疊檢查只比較路徑，仍會列出已整合過的路徑。
+- 依內容和合併基準核對 `farbound-minimal-items` 六檔（已收錄於 `146f518`）、`farbound-reliability` 六檔（`c23967c`）及 `combat-vfx` 34 檔（`4624f17`）。不把舊檔覆蓋到現版。未交接的 `tidebell` 鏡頭等變更留待另行驗收。
+- `settings.js` 保留戰鬥備份、試招和復原說明。指南標題直接採用「循著光點走」。`passage.js` 的三種觸控接續情境共用「輕觸光點前進」。鍵盤與手掣沿用各自提示。以 WebKit／Chrome 的 `passage-check.cjs`、`touch-check.cjs`、`finds-growth-check.cjs` 和 `battle-archive-check.cjs` 驗證點選、重載、試招、復原和匯出。
 - 不要將遊戲存檔、測試結果、Studio 意見簿、測試用地圖或本機絕對路徑包含進合併。若獲授權發布，使用 `yauchai2`，先核對登入及目的地，對準當時的 develop 重建並複查玩家包及跨版本讀回。此處沒有授予新權限。
 - 降版前先匯出各自檔位，保留原有本機資料。回退以先前封存的 18.0.0-beta.4 或原有站點版本進行。18.0 不能顯示 18.1 的配搭和回信，在相同來源及檔位下兩者共用 Beta 儲存區，請勿讓舊版另存覆蓋唯一紀錄。另存原檔再升級，切勿清空網站資料。
 - 仍需在實際手機及兩台電腦上驗證同網連線、音效及休眠恢復。其餘限制見驗收文件。
