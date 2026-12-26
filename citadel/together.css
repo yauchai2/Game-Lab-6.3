@@ -196,6 +196,7 @@ dialog.inn8 #mailbook18 :is(.postTabs,.postMarks) button[aria-pressed=true]{back
 .letters18 .mailGift summary:after{content:'›';font-size:20px;margin-left:auto}
 .letters18 .mailGift[open] summary:after{transform:rotate(90deg)}
 .letters18 .mailGift img{width:32px;height:32px;object-fit:contain}
+dialog.inn8 #mailbook18 .lunchGo18,
 dialog.inn8 #mailbook18 .postReply .post18Go{min-height:44px;background:var(--lake);color:white;font-size:15px;margin:5px 0 0;padding:6px 18px}
 .letters18 .postTotal{font-size:14px;margin:11px 0 15px;color:var(--quiet)}
 .letters18 #replay18{margin:5px 0 0}

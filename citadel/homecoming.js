@@ -2,7 +2,8 @@
 // The last letter. Present on the live plaza, using the player's job,
 // weapon, dye and the four other rigs. No writes are needed to watch it.
 const Homecoming=(()=>{
- let skip=null,age=0,pressed=false
+ let skip=null,age=0,pressed=false,holiday=false
+ const picnicLines=['今天，沒有急件。','碟子裡藏著海，橘子裡藏著太陽。','這回換我們把麵包送給你。','慢慢吃，小郵差。']
  const photos=[
   '新蜜給了船長。他說，有個小傢伙咬著地圖，在岸邊等了整晚。',
   '收船時，海面忽然亮了。牠像一盞藍色的小燈，帶我們繞過暗礁。',
@@ -152,6 +153,23 @@ const Homecoming=(()=>{
    textLine(keepsake,db[key].effect)
   }
   select(initial)
+  const island=Picnic.next()
+  if(!Lodge.isolated()&&(Picnic.ready()||island)){
+   const letter=node('details',book,null,'mailGift lunchNote18')
+   node('summary',letter,Picnic.ready()?'小郵差的假日':'野餐邀請')
+   if(island){
+    textLine(letter,'給小郵差的'+island.title+'，放在'+island.clue)
+    const go=button(letter,TownSurvey.districts[island.pic].name+'　›',()=>{
+     if(!atHome()||modal||drag||!letter.isConnected)return
+     dialog.close();dialog.remove()
+     openModal('atlas',island.pic)
+    },'lunchGo18 green')
+    go.ariaLabel='在風渡城地圖查看'+TownSurvey.districts[island.pic].name
+   }else{
+    textLine(letter,Postroad.uniform()?'他們特地為你的帽子留了一個位子。':'有人在鈴花樹下為你留了一個位子。')
+    button(letter,'一起野餐',()=>{dialog.close();dialog.remove();show(true)},'lunchGo18 green').id='picnic18'
+   }
+  }
   if(profile.completed&16){
    textLine(book,Postroad.uniform()?'郵戳齊了。小傢伙戴上了郵差帽。':'郵戳 '+count+' / '+total+'　集齊後，小傢伙會戴上郵差帽。','postTotal')
    const best=Longway.stamp(profile.durations18?.[Dungeons.level()])
@@ -189,14 +207,15 @@ const Homecoming=(()=>{
   try{return Array.from(navigator.getGamepads?.()||[]).some(p=>p&&[0,1,9].some(i=>p.buttons[i]?.pressed))}
   catch{return false}
  }
- function show(){
-  if(skip||!atHome()||!(profile.completed&16)||lab||trial||modal||drag)return
+ function show(lunch=false){
+  if(skip||!atHome()||(lunch?!Picnic.ready():!(profile.completed&16))||lab||trial||modal||drag)return
+  holiday=lunch
   Town.ensure()
   Town.halt();Pairing.release();freeHand();clearActions()
   modal='homecoming';mixSound()
   age=0;pressed=pad()
   skip=button(main,'',finish,'lastLetter18')
-  skip.ariaLabel='略過結局'
+  skip.ariaLabel=holiday?'結束野餐':'略過結局'
   node('span',skip,'略過  ›')
   node('span',skip,'','visuallyHidden18').setAttribute('aria-live','polite')
   main.dataset.homecoming=''
@@ -207,7 +226,7 @@ const Homecoming=(()=>{
  function finish(){
   if(!skip)return
   delete main.dataset.homecoming
-  skip.remove();skip=null
+  skip.remove();skip=null;holiday=false
   modal=''
   Pairing.release();freeHand();clearActions()
   world3D.snap=world3D.dirty=true
@@ -234,19 +253,21 @@ const Homecoming=(()=>{
   if(next&&!pressed||age+dt>=cuts.at(-1)){finish();return}
   pressed=next
   age+=dt
-  const moment=cuts.findLastIndex(t=>t<=age)
+  const moment=cuts.findLastIndex(t=>t<=age),words=holiday?picnicLines:lines
   if(skip.dataset.moment!==String(moment)){
    skip.dataset.moment=String(moment)
-   skip.lastChild.textContent=lines[moment]
-   sound(['gateBell','plip','lettersHome','win'][moment])
+   skip.lastChild.textContent=words[moment]
+   sound((holiday?['leaf','orange','oven','plip']:['gateBell','plip','lettersHome','win'])[moment])
   }
   // In portrait the film has two ranks. The horizontal framing preserves
   // everyone's silhouette and the full length of the warrior's axe.
   const w=world3D,t=prefs.motion?age:8,short=narrow
   const scene=short?Math.max(1,innerHeight/(1392*scale)):sceneFit
-  const groups=short?[[-1.53,1.92,.26],[1.53,1.92,-.26],[-1.28,-1.5,.16],[1.28,-1.5,-.21]]:
+  const groups=holiday?(short?[[-2.09,1.69,.44],[2.09,1.69,-.44],[-1.33,-1.45,.24],[1.36,-1.45,-.25]]:
+   [[-2.908,.69,.51],[2.951,.69,-.51],[-1.603,-.19,.31],[1.603,-.19,-.31]]):short?[[-1.53,1.92,.26],[1.53,1.92,-.26],[-1.28,-1.5,.16],[1.28,-1.5,-.21]]:
    [[-3.28,1.09,.34],[3.28,1.09,-.43],[-1.72,-.12,.22],[1.72,-.12,-.22]]
-  const z=short?92.48:91.52
+  const x=holiday?100.64:100
+  const z=holiday?(short?114.91:114.64):(short?92.48:91.52)
   const folks=Town.people.slice()
   if(Duet.active()){
    const pos=folks.findIndex(a=>a.role===Duet.role)
@@ -254,12 +275,12 @@ const Homecoming=(()=>{
   }
   const people=folks.map((p,i)=>{
    const [dx,dz,angle]=groups[i]
-   return {...p,...pose([.52,.92,.26,.73][i]),x:100+dx,z:z+dz,angle}
+   return {...p,...pose([.52,.92,.26,.73][i]),x:x+dx,z:z+dz,angle}
   })
   const approach=smooth(t/6.23),pullback=smooth((t-6.2)/4.2)
-  const span=short?22.45:14.75-2.86*approach+1.61*pullback
-  const here={x:100,z,offsetZ:short?.9:1.12,mode:'camp',time:elapsed+(prefs.motion?age:0),
-   motion:prefs.motion,span:span*scene,hero:pose(0),city:{van:Town.map.d.van,people},homecoming:{t,short}}
+  const span=short?(holiday?25.24:22.45):14.75-2.86*approach+1.61*pullback
+  const here={x,z,offsetZ:short?.9:1.12,mode:'camp',time:elapsed+(prefs.motion?age:0),
+   motion:prefs.motion,span:span*scene,hero:pose(0),city:{van:Town.map.d.van,people},homecoming:holiday?null:{t,short}}
   w.frameAt(here,dt);w.render()
   ctx.clearRect(0,0,1200,676)
   ctx.save()
@@ -270,8 +291,8 @@ const Homecoming=(()=>{
   ctx.fillStyle=f;ctx.fillRect(-600*scene,141,1200*scene,338*scene-141)
   ctx.globalAlpha=fade
   const width=short?276:880
-  label(ctx,lines[moment],0,(short?233:269)+(1-fade)*4,short?16:28,'#fff9df','#123129c0',short?2:4,width)
+  label(ctx,words[moment],0,(short?233:269)+(1-fade)*4,short?16:28,'#fff9df','#123129c0',short?2:4,width)
   ctx.restore()
  }
- return {journal,back,tick,finish,key,courier,visit,near,hit,tap,greeting,get active(){return !!skip}}
+ return {journal,back,tick,finish,key,courier,visit,near,hit,tap,greeting,get active(){return !!skip},get picnicTime(){return holiday?(prefs.motion?age:7.42):-1}}
 })()

@@ -160,7 +160,7 @@ async function readArchive(file){
 // An archive restores one economy. Milestones have no spendable balance.
 // Re-importing a backup must never erase a discovery or grant a second clear.
 function mergeMilestones(p,local){
- for(const k of ['completed','lessonBits','visits18'])if(local[k])p[k]=(p[k]||0)|local[k]
+ for(const k of ['completed','lessonBits','visits18','picnic18'])if(local[k])p[k]=(p[k]||0)|local[k]
  for(const k of ['clears','legacyRank','rounds18','marks18','returnBest18'])if(local[k])p[k]=Math.max(p[k]||0,local[k])
  for(const k of ['expedition','rescue11','legacyAccess','knowsBag','rangBell'])if(local[k]===true)p[k]=true
  if(local.post18)p.post18=local.post18.map((mask,i)=>mask|(p.post18?.[i]||0))
