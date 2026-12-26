@@ -47,6 +47,7 @@ class HillWorld{
    if(m.material)resources.add(m.material)
    if(m.isInstancedMesh)resources.add(m)
   })
+  for(const row of this.depthParts)resources.add(row.pass)
   for(const resource of resources)resource.dispose()
   for(const k of ['uContact','uFields','uAlter','uCourt'])this.uniform[k].value.dispose()
  }
@@ -79,6 +80,21 @@ class HillWorld{
    this.lowWater=Math.min(this.lowWater,tile.geometry.boundingBox.min.y)
   }
   this.tiles=ground.children
+  // Keep the exact casting silhouette, including wind, arrival and wheat.
+  // The sun needs positions and depth only. Use the same vertex program
+  // so the renderer can discard lighting inputs and all colour work.
+  this.depthParts=[]
+  const masks=new Map()
+  const caster=(mesh,kind)=>{
+   if(!mesh.layers.isEnabled(1))return
+   const lit=mesh.material
+   if(!masks.has(kind))masks.set(kind,new T.ShaderMaterial({
+    vertexShader:lit.vertexShader,fragmentShader:'void main(){gl_FragColor=vec4(1.);}',
+    uniforms:u,defines:lit.defines,side:T.DoubleSide,colorWrite:false
+   }))
+   this.depthParts.push({mesh,lit,pass:masks.get(kind)})
+  }
+  for(const tile of this.tiles)caster(tile,'land')
   this.scene.add(ground)
   const list={...Botany.grow(s.chapter),...Masonry.library(s.chapter)}
   if(typeof Landmarks!=='undefined')Object.assign(list,Landmarks.install(s,d))
@@ -88,8 +104,6 @@ class HillWorld{
   for(const [key,b] of Object.entries(list)){
    const rows=d.batches[key]||[]
    if(!rows.length&&key!=='open'&&key!=='coin')continue
-   const small=/^(grass|flowers|sprout|paver|bush|cap|fern|lowwall)/.test(key)
-   const tall=/^(arch|pillar|tree|spire|landmark)/.test(key)
    const g=b.mesh(),m=Paintbox.form(u,key)
    const cap=Math.max(12,Math.min(7000,rows.length+16))
    const mesh=new T.InstancedMesh(g,m,cap)
@@ -100,7 +114,10 @@ class HillWorld{
    mesh.layers.set(0)
    if(!/^(grass|flowers|sprout|paver)/.test(key))mesh.layers.enable(1)
    this.scene.add(mesh)
+   caster(mesh,m.defines.BARLEY?'barley':'scenery')
+   let scale=0
    for(const p of rows){
+    scale=Math.max(scale,Math.abs(p.sx),Math.abs(p.sy),Math.abs(p.sz))
     p.matrix=Sculpt.transform(p.x,p.y,p.z,p.a,p.tilt,p.roll).scale(new T.Vector3(p.sx,p.sy,p.sz))
     const l=rand()*.118+.941,t=rand()-.5
     p.ink=[l+.114*t,l+.052*t,l-.089*t]
@@ -110,7 +127,12 @@ class HillWorld{
    const center=g.boundingBox.getCenter(new T.Vector3()),half=g.boundingBox.getSize(new T.Vector3()).multiplyScalar(.5)
    let gust=0
    for(let i=3;i<b.ink.length;i+=4)gust=Math.max(gust,Math.abs(b.ink[i]))
-   this.pieces.push({key,mesh,field,rows,small,tall,cap,spin:rows.some(p=>p.spin),moving:[],
+   // Rotate about the anchor, not the box centre. Moving props may also
+   // translate while they unlock, open or drift. The broad pass only rejects
+   // an anchor if its whole swept sphere and its longest shadow are outside.
+   const spin=rows.some(p=>p.spin)
+   const radius=(center.length()+half.length())*scale+gust*5+(spin?4:0)
+   this.pieces.push({key,mesh,field,rows,radius,cap,spin,moving:[],
     bounds:{center,half,gust},casters:[],drawn:0})
   }
   if(typeof Players3D!=='undefined')this.players=Players3D.mount(this)
@@ -121,7 +143,7 @@ class HillWorld{
  // Orthographic projection of a rotated local box. Keep the complete
  // entrance animation, wind sway and camera travel between broad scans.
  // Results are 2 for the picture, 1 for the sun alone and 0 for neither.
- projected(m,{center:c,half:h,gust},ratio,penumbra){
+ projected(m,{center:c,half:h,gust},ratio,penumbra,slope){
   const {abs}=Math,{sn,cs}=this
   const ux=sn*m[2]-cs*m[1],uy=sn*m[6]-cs*m[5],uz=sn*m[10]-cs*m[9]
   const ox=m[0]*c.x+m[4]*c.y+m[8]*c.z
@@ -134,8 +156,15 @@ class HillWorld{
   if(abs(x)<=w&&abs(y)<=t)return 2
   // A cast ray goes left and down. If it misses the expanded view on
   // either screen axis or its perpendicular, it cannot contribute shade.
-  if(x< -w-penumbra||y>t+penumbra)return 0
-  return +(abs(x+ratio*y)<=w+penumbra+ratio*(t+penumbra))
+  if(x< -w-penumbra||y>t+penumbra||abs(x+ratio*y)>w+penumbra+ratio*(t+penumbra))return 0
+  const top=m[13]+m[1]*c.x+m[5]*c.y+m[9]*c.z+abs(m[1])*h.x+abs(m[5])*h.y+abs(m[9])*h.z
+  // At the lowest receiving plane a tall crown is foreshortened. Its
+  // screen depth depends on its Z extent plus the horizontal sun travel,
+  // not the full height of the tree a second time.
+  const drop=Math.max(0,top-this.lowWater+.45+gust*2)
+  const bottom=sn*(m[14]-this.z+ez)+cs*(this.y-this.lowWater)+(slope-cs)*drop
+  const limit=this.width*338/1200+1.4+gust*5+penumbra
+  return +(x<=w+penumbra+drop*slope*ratio&&bottom>=-limit)
  }
  clipTerrain(sun,soft){
   // Include movement before the next scan, wave displacement, sun texel
@@ -168,22 +197,27 @@ class HillWorld{
   const sun=this.uniform.uSun.value,ratio=sun.x/(this.cs*sun.y-this.sn*sun.z)
   const penumbra=.13+this.width*.008
   this.clipTerrain(sun,penumbra)
+  const slope=this.cs-this.sn*sun.z/sun.y
+  const frameX=this.width*this.slice*.5+1.2+penumbra,frameY=this.width*338/1200+1.4+penumbra
   for(const part of this.pieces){
-   const {field,mesh,rows,cap,tall,small,key}=part
-   const rx=this.width*.5+(tall?9:small?1.8:5.8)
-   const rz=this.width*.282/this.sn+(tall?8:small?2.15:6.2)
+   const {field,mesh,rows,cap,radius}=part
+   const rx=frameX+radius,ry=frameY+radius
    const {casters,bounds}=part,shadow=mesh.layers.isEnabled(1)
    let cnt=0;part.moving.length=0;casters.length=0
-   const origin=this.z
    for(let j=0;j<rows.length;j++){
     const p=rows[j]
-    if(Math.abs(p.x-this.x)>rx)continue
-    const depth=p.z-origin-(p.y-this.y)*this.cs/this.sn
-    if(depth<-rz||depth>rz+(tall?8:1.5))continue
-    if(p.hidden)continue
+    const x=p.x-this.x
+    if(x< -rx||p.hidden)continue
+    const y=(p.z-this.z)*this.sn-(p.y-this.y)*this.cs
+    if(y>ry)continue
+    if(x>rx||y< -ry){
+     if(!shadow)continue
+     const drop=(p.y+radius-this.lowWater+.45)*slope
+     if(x>rx+drop*ratio||y< -ry-drop)continue
+    }
     if(p.spin)part.moving.push([cnt,p])
     else if(bounds){
-     const pass=this.projected(p.matrix.elements,bounds,ratio,penumbra)
+     const pass=this.projected(p.matrix.elements,bounds,ratio,penumbra,slope)
      if(pass!==2){
       if(pass&&shadow)casters.push(p)
       continue
@@ -392,7 +426,9 @@ class HillWorld{
   for(const {mesh,total} of this.pieces)if(mesh.count!==total){
    mesh.count=total;mesh.visible=!!total
   }
+  for(const {mesh,pass} of this.depthParts)mesh.material=pass
   gl.setRenderTarget(depth);gl.render(scene,sun)
+  for(const {mesh,lit} of this.depthParts)mesh.material=lit
   u.uDepth.value=depth.depthTexture;u.uPass.value=0
   for(const {mesh,drawn} of this.pieces)if(mesh.count!==drawn){
    mesh.count=drawn;mesh.visible=!!drawn
