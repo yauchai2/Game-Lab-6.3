@@ -4,7 +4,8 @@
  const tab=document.createElement('button')
  tab.type='button'
  tab.id='studio-capture'
- const label='F8　回報'
+ const sample=new URLSearchParams(location.search).has('sample')
+ const label=sample?'試玩片段　·　F8 回報':'F8　回報'
  tab.textContent=label
  tab.title='記錄遊戲場景及位置，回到 Studio 填寫意見'
  tab.style.cssText='position:fixed;top:5px;left:50%;transform:translateX(-50%);z-index:2147483600;font:700 12px system-ui,sans-serif;padding:6px 13px;min-height:0;min-width:0;height:auto;width:auto;border:1px solid #ffffff80;border-radius:22px;background:#0d3a43cd;color:white;box-shadow:0 2px 8px #09312b25;cursor:pointer;line-height:1.4'
@@ -23,6 +24,7 @@
    const ready=typeof initialized!=='undefined'&&initialized&&hero&&journey
    const ctx={version:document.querySelector('meta[name=application-version]')?.content,
     build:location.pathname.split('/')[2],screen:innerWidth+' × '+innerHeight,device:navigator.maxTouchPoints?'觸控':'桌面'}
+   if(sample)ctx.device+=' · 試玩片段'
    // Capture only the playing score and position, never the audio signal.
    const score=ready&&mixer,theme=score&&(score.accent||score.active),track=score&&score.clips[theme]
    const seconds=track?.started&&track.target&&!track.player.paused?track.player.currentTime:window.farbound?.musicTime
