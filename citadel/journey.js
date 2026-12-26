@@ -118,13 +118,13 @@ function beginChapter(n){
  saveGame();renderUI();paintField();sound('path')
  start()
 }
-function stageNumber(){
+function stageNumber(at=wave){
  const n=Dungeons.size()
- if(wave<=n)return wave
+ if(at<=n)return at
  // Old endless camps may be halfway across the map. Keep their next
  // encounter stable. New returns reverse at each shore without a warp.
- if(run?.return18==null)return n-(wave-n-1)%n
- return 1+Math.abs((wave-n)%(2*(n-1))-(n-1))
+ if(run?.return18==null)return n-(at-n-1)%n
+ return 1+Math.abs((at-n)%(2*(n-1))-(n-1))
 }
 function destination(){return terrain.zones[stageNumber()]}
 function zoneTitle(){
@@ -400,10 +400,11 @@ const Dungeons=(()=>{
   return leg?.return18!=null&&n>limit?'無盡 '+(n-limit)+' 區':'第 '+n+' 區'
  }
  const boss=(n=wave)=>lab||trial||n>size()?n%4===0:journey.route.bosses.includes(n)
+ const portrait=(c,mode,i)=>mode===2?i:mode===1?2:tiers[c][i]??0
  function tier(){
   if(lab||trial||wave>size())return Math.floor((wave-1)/4)%3
   const r=journey.route,j=r.bosses.findIndex(n=>n>=wave)
-  return r.mode===2?j:r.mode===1?2:tiers[journey.chapter][j]??0
+  return portrait(journey.chapter,r.mode,j)
  }
  function foes(){
   if(size()===4&&journey.chapter===0&&wave<=4)return [0,10,18,22,15][wave]+curve.extra
@@ -494,5 +495,5 @@ const Dungeons=(()=>{
   }
   for(const list of [bolts,droplets])for(let j=list.length-1;j>=0;j--)if(out(list[j].x,list[j].y))list.splice(j,1)
  }
- return {curve,sizes,times,opening,modes,restore,select,size,label,boss,level,tier,foes,vitality,power,curate,settle,boundary,out,tick}
+ return {curve,sizes,times,opening,modes,restore,select,size,label,boss,level,tier,portrait,foes,vitality,power,curate,settle,boundary,out,tick}
 })()

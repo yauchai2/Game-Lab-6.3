@@ -86,6 +86,7 @@ function paintFX(){
  let motes=0
  const limit=hazards.length?14:fx.length>96?24:48
  for(const event of fx){
+  if(event.progress18&&leg?.post18?.done)continue
   if(SpellStage.painted(event)||event.type==='ghost'||event.type==='vanish'||event.type==='prize'||event.type==='fetch')continue
   if((event.type==='spark'||event.type==='dust')&&(!SpellStage.moving()||motes++>=limit))continue
   const f=event

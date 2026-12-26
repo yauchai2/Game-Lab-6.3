@@ -228,8 +228,9 @@ function areaSpell(s,center,scale,r,color,persistent,lane=0){
  else if(!['G02','G05','G11','G12'].includes(s.i.id))burstVisual(center,r,color)
  pulse(s,center,scale,r,lane)
 }
-function burstVisual(p,r,color){
- effect('burst',p.x,p.y,.45,{r,color});sparkle(p.x,p.y-20,color,15)
+function burstVisual(p,r,color,motif='',beat=0){
+ effect('burst',p.x,p.y,.45,{r,color,motif,beat,facing19:motif?hero.dir:undefined})
+ sparkle(p.x,p.y-20,color,15,motif?0:15)
 }
 function cast(s,a=manualAim()){
  if(s.cd>0||s.mine)return

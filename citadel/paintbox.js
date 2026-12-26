@@ -69,6 +69,7 @@ ${spellLight}
  uniform vec3 uHit;
  uniform vec3 uFlare;
  uniform vec3 uMist;
+ uniform vec3 uBounce;
  uniform sampler2D uDepth;
  uniform sampler2D uNoise;
  uniform sampler2D uContact;
@@ -90,22 +91,24 @@ ${shadowKernel}
    float h=max(0.,dot(n,halfV));
    float fres=pow(max(0.,1.-abs(dot(n,viewDir))),3.);
    float rim=max(dot(n,normalize(vec3(-.53,.6,-.71))),0.);
-   float flicker=uMotion*.016*sin(vW.x*.47+uTime*.8+vW.z*.6);
-   vec3 bounce=mix(vec3(.452,.361,.263),uFill,sky);
-   vec3 keyColor=uLightHue*(direct*.62+max(key,0.)*.033);
+   float flicker=uMotion*.007*sin(vW.x*.34+uTime*.68+vW.z*.43);
+   vec3 bounce=mix(uBounce,uFill,sky);
+   vec3 keyColor=uLightHue*(direct*.554+max(key,0.)*.051);
    vec3 lit=pigment*(bounce+keyColor+rim*vec3(.082,.071,.042)+flicker);
    lit+=uLightHue*(pow(h,22.)*spec*shadeFactor+.031*fres*sky+.065*rim*rim);
    float mottled=brush(vW.xz*.054+vec2(sin(uTime*.22),cos(uTime*.14))*.011).g;
    float pattern=smoothstep(.18,.58,mottled);
-   lit*=ao*mix(vec3(.89,.925,.99),vec3(1.02,1.,.984),pattern);
-   lit+=vec3(.006,.009,.02)*(1.-shadeFactor);
+   lit*=ao*mix(vec3(.917,.954,1.01),vec3(1.018,1.,.96),pattern);
+   lit+=vec3(.012,.021,.044)*(1.-shadeFactor);
    vec3 d=vW-uHit;
    float factor=1.-smoothstep(.05,20.,dot(d,d));
    lit+=uFlare*factor*factor*(.26+.44*max(0.,dot(n,normalize(-d+.01))));
    if(uSpellCount>0)lit+=spellLight(vW,n);
    vec2 player=vW.xz-uHero.xz;
-   float fog=smoothstep(10.,23.,length(player));
-   lit=mix(lit,uMist,fog*.157);
+   // Keep the camera's centre clear. Air perspective is world-relative
+   // and cannot wash out hazards, which are laid in after this pass.
+   float fog=smoothstep(6.9,22.,length(player));
+   lit=mix(lit,uMist,fog*.234);
    lit=min(lit,vec3(.946)+.054*(1.-exp(-max(lit-.946,vec3(0.))/.061)));
    if(uGrey>.5)lit=vec3(dot(lit,vec3(.26,.59,.15)));
    return lit;
@@ -113,7 +116,11 @@ ${shadowKernel}
  const foliage=vs+`
  attribute vec4 ink;
  attribute vec3 variety;
+ varying vec2 grainUV;
  uniform float uSceneAge;
+ #ifdef BARLEY
+  uniform vec3 uGust;
+ #endif
  uniform float uPass;
  void main(){
    mat4 m=instanceMatrix;
@@ -131,6 +138,14 @@ ${shadowKernel}
    float t=uTime,wind=ink.a;
    float gust=sin(t*.94+w.x*.75+w.z*.47)+.44*sin(t*2.17+w.z*2.4-w.x*.34);
    float f=wind*(.72+.18*sin(1.7*w.y+t))*gust;
+   #ifdef BARLEY
+    float age=uGust.z-distance(w.xz,uGust.xy)*.054;
+    float billow=smoothstep(0.,.21,age)*(1.-smoothstep(.21,.67,age));
+    // All parts of each ear bend about the base, including the dry cap.
+    float tip=smoothstep(.11,.92,position.y);
+    f=.62*f+.28*tip*billow;
+    w.y-=.085*tip*billow;
+   #endif
    w.x+=f;
    w.z+=f*.43;
    w.y+=wind*.27*cos(t*2.4+w.x*2.+w.y*.3);
@@ -140,9 +155,40 @@ ${shadowKernel}
     float r=wind*(1.-smoothstep(.14,1.78,l));
     w.xz+=r*to*4.;w.y-=r*1.74;
    }
-   emit(w,nor,ink.rgb*variety,wind);
+   grainUV=position.xz;
+   vec3 pigment=ink.rgb*variety;
+   #ifdef BARLEY
+    pigment*=.868+.141*billow;
+   #endif
+   emit(w,nor,pigment,wind);
  }`
  const inkPass=`
+ // The three possible stations are the real simulation locations. Reserve
+ // contrast for the working object below all hostile ground ink.
+ uniform vec4 uWells[3];
+ uniform vec4 uCourtLight,uReflection;
+ float poolLight(vec2 p,vec4 s){
+   vec2 v=p-s.xy;
+   return 1.-smoothstep(.14,3.76,dot(v,v));
+ }
+ vec3 settle(vec3 rgb,vec2 p){
+   for(int i=0;i<3;i++){
+    vec4 s=uWells[i];
+    if(s.z<.5)break;
+    float weight=poolLight(p,s);
+    if(weight>0.){
+     vec3 shade=s.z<1.5?vec3(.067,.125,.089):s.z<2.5?vec3(.044,.18,.21):s.z<3.5?vec3(.133,.069,.231):vec3(.115,.091,.133);
+     vec3 bounce=s.z<1.5?vec3(.219,.126,.024):s.z<2.5?vec3(.064,.152,.176):s.z<3.5?vec3(.225,.213,.081):s.z<4.5?vec3(.321,.137,.056):vec3(.256,.182,.054);
+     rgb=mix(rgb,shade,.217*weight)+bounce*(s.w*weight);
+    }
+   }
+   if(uReflection.z>0.){
+    vec2 ray=(p-uReflection.xy)*vec2(1.,.719);
+    float lens=1.-smoothstep(.0,2.1,dot(ray,ray));
+    rgb+=uReflection.z*lens*lens*vec3(.35,.248,.089);
+   }
+   return rgb;
+ }
  uniform sampler2D uWarnings;
  uniform vec3 uInlay;
  vec3 inlay(vec3 base){
@@ -158,6 +204,9 @@ ${shadowKernel}
  uniform float uFeetWidth;
  uniform float uUnderfoot;
  uniform float uKind;
+ varying vec2 grainUV;
+ uniform float uTimber;
+ uniform float uCity;
  uniform float uHide;
  uniform vec4 uCompanion;
  float cover(vec3 d){
@@ -186,34 +235,82 @@ ${shadowKernel}
    }
    vec2 swatch=(vW.xz+vW.y*vec2(.63,1.43))*.111;
    vec3 micro=brush(swatch);
-   float ao=.985+.083*(micro.b-.49);
+   float ao=.99+.047*(micro.b-.49);
    vec3 c=vPigment;
    if(uKind==0.){
     vec3 a=brush(swatch*2.41);
-    c*=.93+.09*micro.r+.078*a.g;
-    n.xz+=.131*(a.bg-.5);
+    c*=.953+.061*micro.r+.045*a.g;
+    n.xz+=.081*(a.bg-.5);
+    if(uTimber>.5){
+     // Grain on the long axis, edge polish on the bevel.
+     float strip=texture2D(uNoise,vec2(.038,.54)*grainUV+.014*micro.rb).g;
+     c*=.956+.076*strip;
+     c+=vec3(.046,.028,.007)*smoothstep(.14,.86,abs(n.y))*(1.-abs(n.y));
+    }
    }
-   if(uKind>0.){
+   if(uKind>0.&&uKind<4.){
     float back=max(0.,dot(-n,uSun));
     c+=vec3(.064,.068,.013)*back;
     ao*=.944+.063*clamp(d.y*.37,0.,1.);
     float leaf=smoothstep(.36,.65,micro.g*.74+.26*micro.r);
-    c*=mix(vec3(.865,.913,1.02),vec3(1.1,1.06,.93),leaf);
-    n=normalize(n+vec3(micro.r-.5,micro.b-.5,micro.g-.5)*.36);
+    c*=mix(vec3(.845,.948,1.072),vec3(1.04,1.026,.92),leaf);
+    n=normalize(n+vec3(micro.r-.5,micro.b-.5,micro.g-.5)*.232);
    }
-   vec3 lit=illuminate(c,n,ao,uKind>0.?.046:.093,uKind>0.?.26:.08);
+   vec3 lit=illuminate(c,normalize(n),ao,uKind>0.?.031:.061,uKind>0.?.32:.14);
+   if(uKind==1.){
+    // Group the canopy in large lit masses. Cool undersides are quieter
+    // than the silhouettes of party members and buildings.
+    float upper=smoothstep(-.28,.79,n.y+.18*(micro.g-.5));
+    lit*=mix(vec3(.72,.856,.919),vec3(.966,1.017,.866),upper);
+    lit+=mix(vec3(.016,.042,.049),vec3(.018,.012,.006),upper);
+   }
    if(uKind>0.)lit+=vec3(.006,.031,.043)*(1.-smoothstep(.05,.52,lit.g));
-   if(uNight>.5&&uKind==3.)lit+=vPigment*.43;
+   if(uNight>.5&&uKind==3.)lit+=vPigment*mix(.23,.061,smoothstep(-.7,.44,n.y));
    if(uNight>.5){
     float glow=smoothstep(.33,.81,c.b)*smoothstep(.25,.73,c.g);
-    lit+=c*(glow*.34+.035)*(1.1+.14*sin(uTime*1.33+vW.x));
+    lit+=c*(glow*.172+.015)*(1.+.09*sin(uTime*.93+vW.x));
+    lit=mix(lit,vec3(.265,.27,.525),.113);
+    lit=min(lit,vec3(.857,.916,.993));
+   }
+   if(uChapter==3.&&uKind==0.){
+    float dust=smoothstep(.68,.94,n.y+.108*(micro.r-.5))*smoothstep(.34,.82,c.b);
+    lit=mix(lit,vec3(.887,.945,.966),.32*dust);
+    lit*=mix(vec3(.81,.864,.947),vec3(1.),smoothstep(-.18,.47,n.y));
+   }
+   if(uChapter==4.){
+    float brass=smoothstep(.22,.49,c.r-c.b);
+    lit=mix(lit,lit*vec3(.82,.79,.78)+vec3(.025,.032,.046),brass*.85);
+   }
+   if(uCity>.5&&uKind==3.)lit*=.93;
+   if(uKind==3.&&uNight<.5){
+    lit=mix(lit,vec3(.51,.64,.34),.09*uCity);
    }
    if(uChapter==4.)lit=mix(lit,vec3(.73,.823,1.),.84*smoothstep(1.09,5.42,uHero.y-vW.y));
+   if(uKind==3.&&uCity<.5){
+    // Tuck small wildflowers back into the lawn beside the errand.
+    float amount=.0;
+    for(int i=0;i<3;i++){
+     if(uWells[i].z<.5)break;
+     amount=max(amount,poolLight(vW.xz,uWells[i]));
+    }
+    float court=1.-smoothstep(3.8,8.65,length(vW.xz-uCourtLight.xy));
+    vec3 leaf=uNight>.5?vec3(.17,.243,.327):vec3(.352,.422,.244);
+    if(uChapter==3.)leaf=vec3(.541,.648,.765);
+    lit=mix(lit,leaf,min(.77,.128*court+.594*amount));
+   }
    if(uKind==5.)lit+=c*.18;
+   if(uKind==8.&&c.r>.72&&c.g>.58)lit=mix(lit,c,.757)+vec3(.118,.064,.004);
+   if(uKind==9.){
+    // A warm bounce from the rug. The postman's dark eyes stay dark.
+    float fill=.42+.31*max(0.,n.y)+.24*max(0.,n.z);
+    lit=mix(lit,c*vec3(1.07,1.,.96),fill*.65)+vec3(.015,.022,.022)*fill;
+   }
+   if(uKind==7.)lit=mix(lit,c,.731)+vec3(.132,.019,0.);
+   if(uKind==6.)lit+=vec3(.3,.156,.025)*smoothstep(.56,.8,c.r);
    if(uUnderfoot>.5&&n.y>.56){
     vec2 footprint=(vW.xz-uFeetOrigin)/uFeetWidth+.5;
     if(max(abs(footprint.x-.5),abs(footprint.y-.5))<.5&&d.y<.49)lit*=1.-.53*texture2D(uFeet,footprint).a;
-    lit=inlay(lit);
+    lit=inlay(settle(lit,vW.xz));
    }
    gl_FragColor=vec4(lit,keep);
  }`
@@ -267,18 +364,18 @@ ${shadowKernel}
    vec3 lawn=mix(uDark,uLawn,.31+.69*smoothstep(.05,.55,coarse.g*.48+med.g*.52));
    lawn=mix(lawn,uGold,yellow*.87);
    float tip=smoothstep(.67,.91,med.b*.44+fine.g*.56);
-   lawn*=.931+.138*fine.b+.142*(scatter-.48)+.055*tip;
+   lawn*=.959+.082*fine.b+.088*(scatter-.48)+.033*tip;
    vec2 glint=p*vec2(12.,20.)+vec2(.18*med.g,.28*med.r);
    vec2 blade=fract(glint)-.5,bd=hash2(floor(glint));
    blade.x+=blade.y*(bd.y-.5)*1.5;
    float grain=(1.-smoothstep(.04,.224,length(blade*vec2(1.,.39))))*smoothstep(.48,.72,bd.x);
-   lawn+=vec3(.078,.055,.003)*grain;
+   lawn+=vec3(.043,.042,.008)*grain;
    vec3 soil=mix(uEarth,uSand,.34*med.g+.63*coarse.b);
    vec2 grit=stones(p*3.35+med.rg*.48);
    float fleck=(1.-smoothstep(.015,.071,grit.x))*smoothstep(.41,.6,med.r);
-   soil*=.974+.076*med.b+.095*(fine.b-.45)-.125*fleck+.089*(grit.y-.4);
+   soil*=.981+.056*med.b+.057*(fine.b-.45)-.072*fleck+.056*(grit.y-.4);
    vec3 hue=mix(lawn,soil,path);
-   vec2 q=mat2(.85,.53,-.53,.85)*p;
+   vec2 q=mat2(.85,.53,-.53,.85)*p*mix(1.,.815,uCity);
    q.y*=1.38;
    q.x+=floor(q.y)*.51;
    q+=.112*(med.xy-.5);
@@ -302,14 +399,19 @@ ${shadowKernel}
       vec2 offset=vec2(mod(puck.z,2.),floor(puck.z*.5))*.5+.25;
       vec2 tuv=offset+clamp(puck.xy+vec2(med.rg-.5)*.003,-.993,.993)*.25;
       vec3 stamp=texture2D(uCourt,tuv,-.43).rgb;
-      float glaze=.944+med.b*.067+.103*(fine.g-.5)+.12*(scatter-.5);
+      float glaze=.942+med.b*.052+.052*(fine.g-.5)+.071*(scatter-.5);
       if(uChapter==3.){
        vec3 waves=brush(p*.069+vec2(.01,-.016)*uTime*uMotion);
        glaze+=.085*(waves.g-.48);
       }
       if(uChapter==2.)glaze+=.11*sin(d*17.-uTime*1.24)*smoothstep(.6,.96,d)*uMotion;
       float w=1.-smoothstep(.898,1.032,d+(scatter-.55)*.136);
-      pave=mix(pave,stamp*glaze,w);
+      float quiet=1.-smoothstep(.374,.89,d);
+      vec3 chalk=mix(stamp,vec3(dot(stamp,vec3(.265,.602,.133))),.116);
+      vec3 court=mix(chalk*glaze,uPave*.89,.147+.322*quiet);
+      float release=smoothstep(.62,.732,d)*(1.-smoothstep(.753,.983,d));
+      if(length(p-uCourtLight.xy)<uCourtLight.z*.72)court+=release*vec3(.167,.125,.046)*uCourtLight.w;
+      pave=mix(pave,court,w);
       moss*=(1.-w*.94);
      }
    }
@@ -332,9 +434,16 @@ ${shadowKernel}
     float rim=1.-smoothstep(.025,.099,abs(r-.517));
     glaze=mix(glaze,vec3(.556,.762,.737),rim);
     pave=mix(pave,vec3(.984,.833,.678)*(.93+.18*seed.x+.08*(fine.y-.5)),.39);
-    float decor=max(max(gold,band),max(petal,rim));
-    pave=mix(pave,glaze*(.864+.194*med.g+.079*seed.r),.861*decor);
-    moss*=.25;
+    // A broad pale landing under the party. Inlaid brass is confined to
+    // the perimeter. The opening faces the bell, even on a return visit.
+    float quiet=1.-smoothstep(1.7,3.7,r);
+    float outward=smoothstep(.945,.977,dot(v/max(.001,r),vec2(.811,-.585)));
+    float decor=max(gold,band)*(1.-outward);
+    pave=mix(pave,vec3(.928,.823,.672)*(.969+.05*seed.x+.035*med.r),.74*quiet);
+    pave=mix(pave,glaze*(.927+.087*med.g),.64*decor+.086*petal+.052*rim);
+    float shaft=(1.-smoothstep(.6,1.36,abs(v.x-6.16)))*(1.-smoothstep(1.5,3.8,abs(v.y+5.376)));
+    pave=mix(pave,vec3(1.,.877,.574),shaft*.62);
+    moss*=.156;
    }
    hue=mix(hue,mix(pave,lawn,moss),plaza);
    float beach=uChapter==1.?1.-smoothstep(.5,.99,surface.b):shore;
@@ -342,10 +451,17 @@ ${shadowKernel}
    hue=mix(hue,uEarth*.63,smoothstep(.29,.67,1.-n.y));
    hue=mix(hue,vec3(.57,.34,.16),marks.r*.85);
    hue=mix(hue,vec3(.68,.9,.95),marks.g*.85);
-   float ao=1.-.482*dye.r;
-   n.xz+=vec2(fine.b-.5,fine.r-.5)*.14+vec2(med.g-.5,med.b-.5)*.13;
+   float ao=1.-.439*dye.r;
+   n.xz+=vec2(fine.b-.5,fine.r-.5)*.086+vec2(med.g-.5,med.b-.5)*.102;
    vec3 lit=illuminate(hue,normalize(n),ao,.024,.18);
-   lit*=.956;
+   lit*=.96;
+   if(uCity>.5){
+    // Filter high-frequency foliage shadows at the quiet centre only.
+    float court=1.-smoothstep(1.25,3.3,distance(p,vec2(100.,92.576)));
+    lit=mix(lit,vec3(.949,.842,.704),.282*court);
+   }
+   if(uChapter==3.)lit=mix(lit,vec3(.502,.666,.802),.135);
+   if(uChapter==2.)lit*=vec3(.85,.856,.945);
    if(uChapter==4.){
     vec2 sc=vec2(p.x-p.y*.24,vW.y*.66+p.y*.51);
     vec3 srf=brush(sc*.043);
@@ -358,10 +474,19 @@ ${shadowKernel}
    vec2 foot=(p-uFeetOrigin)/uFeetWidth+.5;
    if(max(abs(foot.x-.5),abs(foot.y-.5))<.5){
     float c=texture2D(uFeet,foot).a;
-    lit*=1.-.49*c;
+    lit*=1.-vec3(.59,.586,.503)*c;
    }
    lit+=vec3(1.,.29,.009)*marks.r*marks.r*(.25+.18*sin(uTime*9.+vW.x*3.));
-   lit=inlay(lit);
+   vec2 mid=p-uCourtLight.xy;
+   if(uCity<.5&&uCourtLight.z>0.){
+    float rr=dot(mid,mid);
+    float quiet=1.-smoothstep(6.,38.,rr);
+    // Preserve the ambient hue while easing little, high-contrast marks
+    // in the centre. A small warm clearing frames the first two slimes.
+    if(uChapter==0.)lit+=vec3(.053,.024,.004)*quiet;
+    if(uChapter==3.)lit-=vec3(.025,.022,.012)*quiet;
+   }
+   lit=inlay(settle(lit,p));
    gl_FragColor=vec4(lit,1.);
  }`
  const waterVS=vs+`
@@ -380,7 +505,29 @@ ${shadowKernel}
    #endif
  }`
  const waterFS=light+inkPass+`
+ uniform float uCity;
  uniform vec3 uWaterA,uWaterB;
+ uniform vec4 uRipples[4];
+ // A pair of broken crests travels with the surface, under the landing
+ // cues. A timber deck, a rock or a frozen pool can interrupt the wake.
+ float wake(vec2 p,float grain){
+   float mark=0.;
+   for(int i=0;i<4;i++){
+    vec4 s=uRipples[i];
+    if(s.w<=0.)break;
+    vec2 d=p-s.xy;
+    if(dot(d,d)>6.25)continue;
+    float r=length(d);
+    vec2 face=d/max(.015,r);
+    float reach=dot(face,vec2(.819,.574));
+    float a=1.-smoothstep(.013,.063,abs(r-s.z+grain*.042));
+    float b=1.-smoothstep(.004,.046,abs(r-s.z*.64+grain*.031));
+    float arc=a*smoothstep(.18,.68,abs(reach))+.72*b*smoothstep(.34,.74,-reach);
+    mark=max(mark,s.w*arc);
+   }
+   return mark;
+ }
+
  uniform sampler2D uAlter;
  float filigree(vec2 p){
   vec2 q=fract(p),center=floor(p);
@@ -406,23 +553,39 @@ ${shadowKernel}
    foam+=.62*(1.-smoothstep(.0,.072,abs(edge+.63+.24*w)))*smoothstep(.44,.85,b.g);
    vec3 pigment=mix(uWaterA,uWaterB,depth*.87+.13*a.b);
    vec3 n=normalize(vec3((b.r-.5)*.44,1.,(a.r-.5)*.53));
-   vec3 c=illuminate(pigment,n,.98,.09,.27);
-   c+=vec3(.065,.24,.27)*lines+.054*w;
-   c=mix(c,vec3(.91,1.,.98),clamp(foam+.83*lines*smoothstep(.55,.79,a.r),0.,1.));
+   vec3 c=illuminate(pigment,n,.98,.069,.27);
+   c+=vec3(.039,.178,.203)*lines+.027*w;
+   c=mix(c,vec3(.91,1.,.98),clamp(foam*(.61+.28*smoothstep(.24,.75,a.r))+.52*lines*smoothstep(.551,.79,a.r),0.,1.));
+   #ifdef CHANNEL18
+    // A reflected morning sky inside the cloud causeway. Keep the ford
+    // sufficiently dark to distinguish its moving end from the bank.
+    if(uChapter==4.)c=mix(c,vec3(.541,.719,.836)+vec3(.19)*smoothstep(.31,.77,a.g),.64);
+    c*=.948+.041*depth;
+   #endif
+   if(uCity>.5)c=mix(c,pigment,.169);
    float frozen=max(tint.g,uChapter==3.&&vPigment.y>.45?1.:0.);
    c=mix(c,mix(vec3(.41,.77,.94),vec3(.94,1.,1.),.22+lines*.63),frozen);
-   c+=vec3(.62,.61,.87)*tint.b;
+   if(uRipples[0].w>0.&&frozen<.2){
+    float crest=wake(p,b.r-.5)*smoothstep(.03,.22,-edge);
+    c=mix(c,vec3(.899,1.,.99),.89*crest);
+   }
+   c+=vec3(.44,.462,.69)*tint.b;
+   if(frozen>.34&&uChapter==3.)c=mix(c,vec3(.481,.764,.912),.147+.077*a.r);
+   c=settle(c,p);
    float fringe=1.-smoothstep(-.16,.16,edge+.063*(b.g-.5));
    if(fringe<.01)discard;
    gl_FragColor=vec4(vPigment.y>.45?inlay(c):c,(vPigment.y>.45?.74:.955)*fringe);
  }`
 
+ // Stored as authored sRGB. Art direction is also used for the offline
+ // terrain export. The last entry is the warm or cool reflected ground.
+ const plaza=['8aae43','c5bc55','347657','c9824b','f4daab','e6bc93','3cb7ad','147789','ffe5be','849aaa','93b6b2','815e50']
  const tones=[
-  ['8aa525','cfb639','488249','bc743f','f5b76f','c59a82','33c6ac','117f8e','ffe9ca','8699ae','ffde91'],
-  ['7dbc45','dfc667','489b6b','d0914f','ffd792','f9d599','38f2ca','138fc1','fff7de','89a7bb','c1ffff'],
-  ['377688','65b598','263563','835e86','c597ad','796e9c','2cb3c4','403476','e9cfff','7790cf','b275ee'],
-  ['d6eefc','fff9f5','accbe9','97bcd7','d5eaff','a9c8eb','4abfdb','105baa','fff9f5','91a1c3','e4f6ff'],
-  ['91ca8e','ffe485','5ba69b','e6ac68','ffdc9a','faebcf','7ddce4','57a2d2','fff1cc','929fb7','ffddb7']
+  ['91b338','d3bd46','3c814d','bb7745','f0c17c','bfa382','41c9ac','19778b','ffe8cf','869bab','96bc9d','795946'],
+  ['8bb656','e0c570','428e70','d09a69','f6e0b3','e2c798','30d6bf','107f9c','fff3dc','829faf','92d6d3','72534d'],
+  ['386985','649e99','282e54','6c5482','b48dac','76669b','299aaf','342c67','e8cdff','8593c7','6966a5','453260'],
+  ['c6e2f3','e8f5f6','89afd3','85aecb','d9eef7','96b6d4','57c5d9','25689f','fff2e9','889ec4','badcef','475b7e'],
+  ['78b9a0','ded083','528c92','bf945d','ebcc92','b2b6c7','81c9d9','588bbb','fff1d6','839aba','c8d6ea','725861']
  ]
  const vec=code=>new T.Vector3(...Sculpt.rgb(code))
  function tex(a,w,h,lin=true){
@@ -453,7 +616,7 @@ ${shadowKernel}
   return t
  }
  function pigment(s,landscape,baseNoise){
-  const {N,H}=Atlas,area=s.chapter,colors=tones[area],u={}
+  const {N,H}=Atlas,area=s.chapter,colors=s.city?plaza:tones[area],u={}
   const fields=new Uint8Array(N*H*4),imprint=new Uint8Array(N*H*4)
   const {water,land,track,stone}=s.samples
   for(let i=0;i<water.length;i++){
@@ -463,21 +626,23 @@ ${shadowKernel}
    fields[i*4+3]=Math.round(255*Atlas.clamp(.5+land[i]*.093))
   }
   const add=(name,value)=>u['u'+name]={value}
-  ;['Lawn','Gold','Dark','Earth','Sand','Pave','WaterA','WaterB','LightHue','Fill','Mist'].forEach((name,i)=>add(name,vec(colors[i])))
-  const data={City:+!!s.city,SceneAge:1,Time:0,Grey:0,Pass:0,Chapter:area,Motion:1,Glow:0,Night:area===2?1:0,ShadowPixel:1/1536,Depth:null,Feet:null,FeetWidth:36,
-   Court:Courts.create(s),Arenas:[4,8,12,7,11].map((j,k)=>{const a=s.zones[j];return new T.Vector4(a.x,a.z,a.r*.64,Math.min(3,k))}),
+  ;['Lawn','Gold','Dark','Earth','Sand','Pave','WaterA','WaterB','LightHue','Fill','Mist','Bounce'].forEach((name,i)=>add(name,vec(colors[i])))
+  const data={City:+!!s.city,SceneAge:1,Gust:new T.Vector3(0,0,-10),Time:0,Grey:0,Pass:0,Chapter:area,Motion:1,Glow:0,Night:area===2?1:0,ShadowPixel:1/1536,Depth:null,Feet:null,FeetWidth:36,
+   Court:Courts.create(s),Arenas:Courts.placement(s),
    Warnings:null,Inlay:new T.Vector3(),FeetOrigin:new T.Vector2(),Light:new T.Matrix4(),Sun:new T.Vector3(.57,1,-.53).normalize(),
    SpellCount:0,Spells:Array.from({length:4},()=>new T.Vector4()),SpellHue:Array.from({length:4},()=>new T.Vector3()),
+   Ripples:Array.from({length:4},()=>new T.Vector4(0,0,0,0)),
+   Wells:Array.from({length:3},()=>new T.Vector4(0,0,0,0)),CourtLight:new T.Vector4(-100,-100,0,0),Reflection:new T.Vector4(0,0,0,0),
    Hero:new T.Vector3(),Companion:new T.Vector4(0,0,0,0),Flare:new T.Vector3(),Hit:new T.Vector3(),Noise:baseNoise,Contact:tex(landscape.dapple,N,H),Fields:tex(fields,N,H),Alter:tex(imprint,N,H)}
   for(const [k,v] of Object.entries(data))add(k,v)
   return u
  }
  function form(u,key){
   const crown=/^(tree|bush|fern|grass|sprout|flowers|cap)/.test(key)
-  const kind=/^(flowers|cap|crystal)/.test(key)?3:key==='coin'?5:crown?1:0
-  const hide=/^(tree|arch|ruin|spire|pillar|wall|crystal|landmark|sails|wheel)/.test(key)
+  const kind=/^(flowers|cap|crystal)/.test(key)?3:key==='coin'?5:key==='landmarkBell'?6:key==='coal'?7:key==='amberPane'?8:key==='picnic'?9:crown?1:0
+  const hide=/^(tree|arch|ruin|spire|pillar|wall|crystal|landmark|sails|wheel|amberPane)/.test(key)
   const soft=hide&&!!u.uCovered?.value
-  return new T.ShaderMaterial({vertexShader:foliage,fragmentShader:leafFS,alphaToCoverage:soft,defines:soft?{SOFT_CUT:1}:{},uniforms:{...u,uKind:{value:kind},uHide:{value:+hide},uUnderfoot:{value:+/^(block|plank|paver|trim|beam|threshold|bridgeEnd)$/.test(key)}},side:T.DoubleSide})
+  return new T.ShaderMaterial({vertexShader:foliage,fragmentShader:leafFS,alphaToCoverage:soft,defines:soft?{SOFT_CUT:1}:key==='goldWheat'?{BARLEY:1}:{},uniforms:{...u,uKind:{value:kind},uTimber:{value:+/^(plank|trim|beam|bridgeEnd|pier)$/.test(key)},uHide:{value:+hide},uUnderfoot:{value:+/^(block|plank|paver|trim|beam|threshold|bridgeEnd)$/.test(key)}},side:T.DoubleSide})
  }
  function channel(u){
   const shader=new T.ShaderMaterial({vertexShader:waterVS,fragmentShader:waterFS,
@@ -568,5 +733,5 @@ ${shadowKernel}
   }
   return tiles
  }
- return {vs,light,spellLight,shadowKernel,tex,paintNoise,pigment,form,terrain,tones,channel}
+ return {plaza,vs,light,spellLight,shadowKernel,tex,paintNoise,pigment,form,terrain,tones,channel}
 })()

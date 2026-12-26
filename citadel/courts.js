@@ -4,6 +4,23 @@
 // broad brush variation, weather and the moving shadows of trees and actors.
 const Courts=(()=>{
  const pi=Math.PI,tau=2*pi
+ // The first clear, short routes and expeditions do not share boss zones.
+ // Follow the atlas footprint and the encounter portrait in this survey.
+ function placement(s){
+  const slots=[]
+  if(!s.city)for(const zone of s.zones){
+   if(!zone.boss)continue
+   const portrait=typeof Dungeons==='undefined'?slots.length:Dungeons.portrait(s.chapter,s.routeMode,slots.length)
+   slots.push(new THREE.Vector4(zone.x,zone.z,zone.r*.64,portrait))
+  }
+  for(const i of [4,7,11]){
+   const zone=s.zones[i]
+   if(!zone||zone.boss||slots.length===5)continue
+   slots.push(new THREE.Vector4(zone.x,zone.z,zone.r*.64,3))
+  }
+  while(slots.length<5)slots.push(new THREE.Vector4(-100,-100,1,3))
+  return slots
+ }
  function create(s){
   const atlas=document.createElement('canvas'),N=896
   atlas.width=atlas.height=2*N
@@ -257,5 +274,5 @@ const Courts=(()=>{
   ;[fountain,tide,night,polar,solar][ch]()
   if(!boss)round(487,['#ba916c32','#c0895e46','#3d326e44','#97d9f177','#b7a58f25'][ch])
  }
- return {create}
+ return {create,placement}
 })()

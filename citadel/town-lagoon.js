@@ -86,10 +86,10 @@ const TownLagoon=(()=>{
    float ring=1.-smoothstep(.008,.039,abs(lip-.745-.021*sin(t*2.6+st.y*.68-st.x*.32)));
    float thin=1.-smoothstep(.005,.027,abs(lip-.622-.043*sin(t*1.88+st.x*.58)));
    float broken=smoothstep(.403,.621,rip.r*.46+.54*swell.g);
-   float froth=ring*(.263+.737*broken)+thin*smoothstep(.51,.649,swell.r)*broken*.96+smoothstep(.82,.96,lip)*(.23+.698*broken);
+   float froth=ring*(.233+.718*broken)+thin*smoothstep(.59,.74,swell.r)*broken*.36+smoothstep(.82,.96,lip)*(.182+.537*broken);
    ocean=mix(ocean,vec3(.93,1.,.997),min(1.,froth));
    float sparkle=smoothstep(.73,.82,rip.g*.6+swell.g*.4)*smoothstep(.66,.77,rip.b);
-   ocean+=vec3(.45,.49,.38)*sparkle;
+   ocean+=vec3(.291,.328,.37)*sparkle;
    gl_FragColor=vec4(ocean,1.);
   }
  `

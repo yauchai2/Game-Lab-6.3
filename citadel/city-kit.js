@@ -5,8 +5,8 @@ const CityKit=(()=>{
  const {Form,transform,tint,mix,V}=Sculpt,{sin,cos,PI,sqrt}=Math,turn=PI*2
  const {door,archWindow,light,roof,streamers}=Landmarks
  const oak='b36939',beam='793e27',deep='4d3030',white='fff7d9',plaster='ffe0a9',brass='d6802a',gold='ffbe28',lightGold='fff092',jade='12a585',sea='137590',iris='5845ab'
- const colors=[['c12d27','ef4436','f86c37'],['187686','23aea5','32b7a9'],['395ba4','327ec9','458ed5'],['883d6e','bc4d79','de7188'],['86552f','cc7134','fa9138']]
- const cloth=['ff4a33','12ad90','ffd43a','3374d7','fe7335']
+ const colors=[['ad4935','c9553a','d35e3c'],['187686','23aea5','32b7a9'],['395ba4','327ec9','458ed5'],['883d6e','bc4d79','de7188'],['86552f','cc7134','fa9138']]
+ const cloth=['ce683e','4c9d89','edbd54','48899a','db9859']
  const spin=(b,x,y,z,rz,draw)=>b.scope(transform(x,y,z,0,0,rz),draw)
  const plate=(b,x,y,z,r,t,c)=>b.scope(transform(x,y,z,0,PI/2),()=>b.ring(0,0,0,r,t,c,32,7))
  // The guild keeps the route book. The smith hangs a working hammer.
@@ -91,7 +91,7 @@ const CityKit=(()=>{
  }
  function tileRoof(b,w,d,y,h,set){
   const dx=w*.5+.573,hip=Math.atan(h/dx),length=Math.hypot(dx,h)
-  const spread=d+1.024,bands=6,columns=Math.ceil(spread/.54),tile=spread/columns
+  const spread=d+1.024,bands=5,columns=Math.ceil(spread/.638),tile=spread/columns
   for(const side of [-1,1]){
    // Gable rafters, fascia, then six overlapping courses with a rolled bottom.
    spin(b,side*dx*.5,y+h*.5,0,-side*hip,()=>{
@@ -101,12 +101,12 @@ const CityKit=(()=>{
     for(let j=0;j<bands;j++){
      const u=.5-(j+.5)/bands
      for(let i=0;i<columns;i++){
-      const col=tint(b.pick(set),b.rand(.959,1.052)-.077*j/bands)
+      const col=tint(b.pick(set),b.rand(.972,1.033)-.041*j/bands)
       const z=(i-(columns-1)/2)*tile
       const a=side*(u*length+.033)
       spin(b,a,.062+j*.014,z,side*.112,()=>{
        b.box(0,.01,0,length/bands+.163,.159,tile+.023,col,.078)
-       b.rod([side*.157,.004,0],[side*(length/(2*bands)+.057),.013,0],tile*.428,tint(col,1.06),8,tile*.391)
+       b.rod([side*.157,.004,0],[side*(length/(2*bands)+.057),.013,0],tile*.368,tint(col,1.038),8,tile*.333)
       })
      }
     }
@@ -310,7 +310,7 @@ const CityKit=(()=>{
     for(const [y,r,c] of [[.107,.728,oak],[.431,.699,plaster],[.72,.489,brass],[2.606,.496,brass],[2.849,.619,plaster]]){
      b.box(0,y,0,r*1.835,.267,r*1.84,c,.064)
     }
-    b.box(.229*d,2.518,.334,.648,1.6,.109,'cf3922',.065)
+    b.box(.229*d,2.518,.334,.648,1.6,.109,'a95031',.065)
     b.box(.229*d,1.888,.398,.648,.082,.064,gold,.021)
     light(b,-d*.646,2.363,.318,.439)
     b.rod([0,2.97,0],[0,3.87,0],.404,'1779a0',12,.026)
@@ -320,7 +320,7 @@ const CityKit=(()=>{
   for(let i=-5;i<=5;i++){
    const a=i*.207,x=2.581*sin(a),y=1.674+2.302*cos(a)
    spin(b,x,y,0,-a,()=>{
-    b.box(0,0,0,.578,.544,.88,i%2?'f9d595':white,.075)
+    b.box(0,0,0,.607,.617,.944,i%2?'f9d595':white,.087)
     b.box(0,.244,0,.585,.103,.896,brass,.039)
    })
   }
@@ -337,7 +337,14 @@ const CityKit=(()=>{
   })
   b.box(0,4.981,0,.236,.195,1.71,'41b395',.089)
   b.rod([0,4.381,.185],[0,4.381,1.123],.072,oak,9)
-  bell(b,0,3.693,.924,.901)
+  // Two short swallowtails catch the same breeze as the bridge flags.
+  for(const s of [-1,1]){
+   const x=s*1.49
+   b.rod([x-.36,3.5,.59],[x+.36,3.5,.59],.043,gold,8)
+   b.box(x,3.02,.603,.61,.967,.092,'187f79',.036,.022)
+   b.box(x,2.656,.655,.612,.075,.034,'ffdd80',.014,.022)
+   for(const i of [-1,1])spin(b,x+i*.106,2.443,.6,i*.66,()=>b.box(0,0,0,.205,.287,.092,'187f79',.025,.022))
+  }
  }
  function bunting(b){
   for(let side of [-1,1]){
@@ -485,6 +492,7 @@ const CityKit=(()=>{
   add('landmarkSeat',seat)
   add('landmarkSkiff',Landmarks.skiff)
   add('pier',quay);add('anvil',anvil);add('letter',letter)
+  add('landmarkBell',b=>bell(b,0,-.735,0,1.065))
   return list
  }
  return {library}

@@ -82,6 +82,27 @@ const Courtyard=(()=>{
   b.rod([.73,-.661,0],[1.01,-.663,0],.152,'fdab22',8,.018)
   b.box(-.79,-.664,0,.301,.218,.072,'e74b22')
  }
+ function honeypot(b){
+  b.orb(0,.245,0,.328,.29,.321,'e47722',15,9,0,0,.776)
+  b.ring(0,.456,0,.266,.049,rim,16,6)
+  b.rod([0,.477,0],[0,.591,0],.25,'ae5727',12,.267)
+  b.rod([0,.547,0],[0,.601,0],.294,honey,16,.277)
+  b.orb(0,.23,.321,.163,.133,.038,sea)
+  for(let i=0;i<5;i++)b.orb(.061*sin(i*PI*.4),.233+.06*cos(i*PI*.4),.352,.049,.045,.032,rim,7,4)
+  b.orb(0,.232,.387,.036,.034,.019,honey,7,4)
+  b.tube([[.193,.446,.197],[.212,.392,.251],[.173,.321,.275]],[.061,.039,.041],honey,7)
+ }
+ // Play one gust the first time the pennant is actually in shot on each
+ // successful return. Entering another room is not another round trip.
+ let circuit=-1,landed=null
+ function wind(o,motion){
+  if(circuit!==profile.rounds18){circuit=profile.rounds18;landed=null}
+  const w=world3D,p=w.project(o.x,o.z,o.h)
+  if(landed==null&&p.y>18&&p.y<658&&Math.abs(p.x-600)<600*(w.slice||1)-18)landed=elapsed
+  if(landed==null)return 0
+  if(!motion||elapsed<landed){landed=-Infinity;return 0}
+  return bound((elapsed-landed-.21)/1.37,0,1)
+ }
  function place(draw,t,builders,motion){
   if(!profile.completed)return
   if(Homecoming.picnicTime>=0){Picnic.serve(draw,Homecoming.picnicTime);return}
@@ -96,13 +117,20 @@ const Courtyard=(()=>{
    if(!visible(i))continue
    const f=pulse(i),r=motion&&warm?.i===i ? .114 : 0,u=f+r
    if(i===0){
-    draw('blossom18',builders[0],x,z,.661,1.036+.17*u,.26,.119*sin(1.93*t)+.18*f)
+    draw('blossom18',builders[0],x-.231,z,.661,.825,.36,.052*sin(1.93*t)+.135*f)
+    for(let i=0;i<6;i++)draw('bud18',b=>b.orb(0,0,.218,.127,.061,.224,'ffb725',9,6),
+     x-.231,z+.032,1.266+.039*f,.947+.13*u,i*PI/3,.021,1,0,.121+.271*cos(i*PI/3))
+    draw('honey18',honeypot,x+.28,z+.224,.657,1+.061*u,.276,.029*sin(1.82*t)+.142*f)
     const a=t*1.88
     draw('hive18',bee,x+.47*cos(a),z+.36*sin(a),1.849+.117*sin(3*a)+.475*u,1,1.31*sin(a),.236*sin(t*9))
    }else if(i===1){
     draw('launch18',builders[1],x+.108,z+.018,.876+.23*f,.71+.111*r,-.255+.19*sin(t*1.21),.061*sin(t*2.41)+.317*f)
    }else if(i===2){
-    draw('evening18',builders[2],x,z,0,.923+u*.192,.318,.035*sin(t*2.69),1,.54)
+    const size=.923+u*.139
+    const awake=motion?bound((elapsed-world3D.foundAt-.58)/.4,0,1):1
+    draw('evening18',builders[2],x,z,0,size,.318,.027*sin(t*2.69),1,.54)
+    FieldCraft.mushroom((key,make,h,k,yaw,pitch,roll)=>draw(key,make,x,z,h*size,k*size,yaw,roll,1,0,pitch),
+     awake,.613*u,t)
     for(let j=0;j<3;j++){
      const a=j*2.096+t*1.77
      draw('lantern-fly18',b=>b.orb(0,0,0,.062,.062,.062,'d7ff75',8,5),x+.556*cos(a),z+.45*sin(a),.85+.413*sin(a*2)+u,.87+.31*sin(j+5*t))
@@ -116,9 +144,10 @@ const Courtyard=(()=>{
    }else if(i===4){
     for(const d of [0,1])draw('wings18',wings,x+4.136*d,z+.407*d,h+.135*u,.944+.064*r,-.097,(d?1:-1)*.18*sin(t*2.87)*u)
    }else{
-    const a=-.963+.308*cos(t*1.17)+(f?2*PI*(.5-.5*cos(PI*age/.92)):0)
+    const q=wind(o,motion),turn=f?age/.92:0
+    const a=-.963+PI*(2-cos(PI*q)-cos(PI*turn)),kick=Math.max(f,q<1?sin(PI*q):0)
     draw('mast18',weathercock,x,z,h,1,a)
-    draw('weathervane18',WhaleSculpt.miniature,x,z,h+.232+.083*sin(t*3),.381+.073*u,a,.117*sin(t*2.3))
+    draw('weathervane18',WhaleSculpt.miniature,x,z,h+.232+.083*kick,.43+.058*u,a,.175*kick)
    }
    if(f>0)draw('tune18',b=>b.ring(0,0,0,.42,.036,honey,21,5),x,z,h+.56+.41*f,.36+.86*f)
   }
@@ -234,36 +263,53 @@ const Picnic=(()=>{
   b.ring(0,.183,0,.459,.071,berry,22,7)
   b.orb(.26,.18,.411,.082,.084,.067,gold)
  }
+ function plate(b){
+  b.rod([0,0,0],[0,.079,0],.292,'e4a453',17,.46)
+  b.ring(0,.083,0,.422,.034,'63ccbd',20,6)
+  b.rod([0,.077,0],[0,.088,0],.396,'fff5cf',18)
+ }
  function serve(draw,t){
   const z=116.61,x=100.64
   const pop=v=>{v=bound(v,0,1);return v*v*(3-2*v)+.159*sin(v*PI)}
   const gentle=prefs.motion,base=gentle?pop(t*2):1
   draw('picnic-rug',blanket,x,z,.078,base,-.013)
   for(const [i,[dx,dz]] of [[-1.35,.57],[1.32,.57],[-1.74,-.392],[1.81,-.288]].entries()){
-   const v=gentle?pop((t-.54-i*.368)*2.31):1
-   draw('picnic-dish'+i,stuff[i],x+dx,z+dz,.169+.511*sin(PI*v),1.263*v,i===1?-.6:.26,0,1,.36)
+   const v=gentle?pop((t-[.52,1.95,.89,2.341][i])*2.31):1
+   draw(i?'picnic-dish'+i:'picnic-plate',i?stuff[i]:plate,x+dx,z+dz,.169+.511*sin(PI*v),i?1.19*v:v,i===1?-.6:.26,0,1,.36)
   }
-  const e=gentle?t:7.42
-  const m=Math.max(0,1-e/2.8),bounce=Math.max(0,sin(e*5.3))
+  const h=world3D.data.height
+  const e=t,m=gentle?1-pop(e/2.461):0,bounce=gentle?Math.max(0,sin(e*5.3)):0
   const toss=bound((e-5.091)/.962,0,1)
   const hop=gentle?Math.max(0,sin(PI*bound((e-5.756)/.643,0,1))):0
-  const catchY=.395*hop
-  draw('picnic-postman',mascot,x+m*3.4,z-.138,.225+catchY+bounce*bounce*(m*.624+.127),1.484,-.251+.166*sin(e*2.22),.069*sin(e*4.1),1+.11*bounce,.49)
-  if(Postroad.uniform())draw('picnic-hat',cap,x+m*3.4,z-.065,1.288+catchY+bounce*bounce*(m*.624+.214),1.23,-.21+.166*sin(e*2.22),.085*sin(e*4.1))
-  if(e>=5.091){
-   const dx=-1.10+.976*toss,y=.36+.36*toss+2.12*sin(toss*PI)+catchY
-   draw('picnic-dish0',loaf,x+dx,z+.51,y,.797,-.461,PI*2*toss)
-   if(gentle&&e>6.162)for(let i=0;i<5;i++){
-    const q=bound((e-6.162-i*.093)/.633,0,1)
-    draw('bread-crumb18',b=>b.orb(0,0,0,.044,.042,.041,'ffbf36',7,5),x-.1+q*.59*sin(i*7),z+.65+.27*q,.74+.43*sin(q*PI)-q*.515,1-q*q)
-   }
+  const yaw=-.251+.166*sin(e*2.22)-.396*sin(PI*toss)
+  const cx=x+.102+m*2.39,cz=z-.016+.273*m
+  const lift=.225+.395*hop+bounce*bounce*(m*.521+.051),stretch=1+.089*bounce
+  draw('picnic-postman',mascot,cx,cz,lift,1.484,yaw,0,stretch,.49)
+  if(Postroad.uniform())draw('picnic-hat',cap,cx,cz,lift+1.128*stretch,1.23,yaw,.055*sin(e*4.1))
+  // A single roll. Local origin is the underside of the loaf. Travel in
+  // world space so that neither the bank nor a small wrist shifts the catch.
+  const hand=world3D.players.hand(1,false)
+  const mx=cx+.724*sin(yaw),mz=cz+.724*cos(yaw)
+  const my=h(cx,cz)+lift+.55*stretch
+  if(hand&&toss<1){
+   const q=toss*toss*(3-2*toss),arc=sin(PI*toss)
+   const bx=hand.x+(mx-hand.x)*q-.57*arc,bz=hand.z+.118+(mz-hand.z-.118)*q
+   const by=hand.y+.331+(my-hand.y-.331)*q+.894*arc
+   const scale=.85*(1-pop((toss-.857)/.143))
+   draw('picnic-serving',loaf,bx,bz,by-h(bx,bz)-.226*scale,scale,-.18,.41*arc-.047)
+  }
+  if(gentle&&e>=6.053)for(let i=0;i<4;i++){
+   const q=bound((e-6.053-i*.067)/.514,0,1)
+   if(q<=0||q>=1)continue
+   const xx=mx+q*.55*sin(i*8),zz=mz+.14+.33*q
+   draw('bread-crumb18',b=>b.orb(0,0,0,.044,.042,.041,'ffbf36',7,5),xx,zz,my-h(xx,zz)+.19*sin(q*PI)-q*.55,1-q*q)
   }
   if(gentle&&t>6.03){
-   for(let i=0;i<21;i++){
-    const q=(t-6.03-i*.05)/3.14
+   for(let i=0;i<7;i++){
+    const q=(t-6.03-i*.147)/3.14
     if(q<=0||q>=1)continue
     draw('picnic-bloom'+i%3,b=>b.orb(0,0,0,.129,.038,.071,[cream,'ff93af',gold][i%3],8,5),
-     x-3.041+6.1*q+.735*sin(i*2),z+1.187*cos(i*3)+.404*sin(5*q),.37+4.23*sin(q*PI),sin(q*PI)**.58,6*q+i,q*19)
+     x-3.041+6.1*q+.735*sin(i*2),z-.067+.236*cos(i*3),.37+4.65*sin(q*PI),.75*sin(q*PI)**.58,6*q+i,q*19)
    }
   }
  }

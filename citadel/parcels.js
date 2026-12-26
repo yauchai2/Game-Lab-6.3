@@ -49,8 +49,7 @@ const Parcels=(()=>{
  function flower(b){
   for(let n=0;n<7;n++)b.leaf(0,.02,0,n*2*PI/7,.81,.274,.08,.194,n%2?'55c149':'aad83f',.18)
   b.rod([0,.05,0],[0,.727,0],.089,'409b41',10,.052)
-  b.scope(Sculpt.transform(0,.671,0,0,.57),()=>{
-   for(let i=0;i<10;i++)b.at(0,0,0,i*PI/5,()=>b.orb(0,.043,.366,.153,.122,.301,i%2?'ffcb1b':'ffae13',12,6))
+  b.scope(Sculpt.transform(0,.671,0,0,.37),()=>{
    b.orb(0,.105,0,.293,.228,.29,'db6c1b',15,9)
    for(let i=0;i<7;i++)b.orb(.185*cos(i*2*PI/7),.29,.185*sin(i*2*PI/7),.068,.076,.068,'fff586')
   })
@@ -60,13 +59,12 @@ const Parcels=(()=>{
   b.orb(0,.37,0,.832,.094,.472,'ffe4a5',18,6)
   b.orb(0,.402,0,.69,.085,.353,'80401f')
   for(let i=-1;i<2;i++)b.box(i*.4,.45,0,.145,.066,.62,'edaa48')
-  b.rod([-.1,.37,0],[-.1,1.88,0],.044,wood)
+  b.rod([-.1,.37,0],[-.1,2.025,0],.05,'bd6334')
   for(let i=0;i<6;i++){
    const w=.72-.111*i
    b.box(-.07+w*.5,.711+i*.177,.08+.09*sin(i*.57),w,.208,.076,i===1||i===2?'ed5641':cream,.03)
   }
-  b.box(-.279,1.748,0,.415,.171,.071,'ea5738')
-  b.orb(-.1,1.888,0,.095,.095,.095,gold)
+  b.orb(-.1,2.031,0,.085,.085,.085,gold)
   b.orb(-.46,.638,.115,.211,.208,.211,'ebf6fa',14,8)
   for(const k of [-1,1])b.orb(.71*k,.118,.33,.224,.103,.129,'d6fbff')
  }
@@ -75,11 +73,9 @@ const Parcels=(()=>{
   b.rod([0,.062,0],[0,.637,0],.18,'79533e',9,.11)
   b.orb(0,.778,0,.376,.445,.376,'78bbb1',11,8)
   b.ring(0,.482,0,.313,.052,'9d652d')
-  b.ring(0,1.021,0,.401,.056,gold)
+  b.rod([0,.927,0],[0,1.03,0],.274,'51315b',14,.329)
+  b.ring(0,.955,0,.311,.034,'90623e')
   for(let i=0;i<5;i++)b.at(0,0,0,i*2*PI/5,()=>b.rod([0,.451,.279],[0,1.019,.389],.035,wood,7))
-  b.orb(0,1.146,0,.575,.336,.58,'6f3fa6',18,9)
-  for(let i=0;i<7;i++)b.at(0,0,0,i*2*PI/7,()=>b.orb(0,1.349,.414,.097,.079,.085,cream))
-  b.orb(0,1.476,0,.127,.104,.127,'fb8e38')
  }
  function stove(b){
   for(let i=0;i<6;i++)b.at(0,0,0,i*PI/3,()=>{
@@ -103,12 +99,6 @@ const Parcels=(()=>{
    })
   }
   b.rod([-.54,1.475,-.12],[.54,1.475,-.12],.058,brass)
-  b.orb(0,1.097,0,.321,.385,.326,gold,15,9)
-  b.rod([0,.632,0],[0,1.09,0],.447,'ffbd33',14,.294)
-  b.ring(0,.628,0,.429,.068,'ffe97e')
-  b.ring(0,.762,0,.382,.026,'c06121')
-  b.orb(0,.531,0,.1,.11,.1,'bb561a')
-  b.orb(0,1.062,.293,.094,.121,.046,'279cb2')
  }
  function keeper(b,n){
   const shade=palette[n]
@@ -125,9 +115,12 @@ const Parcels=(()=>{
   if(n===4)b.orb(0,.12,.499,.077,.096,.042,'fff4a5')
  }
  function spark(b){
-  b.orb(0,0,0,.185,.257,.174,'ff8527')
-  b.orb(0,.023,.085,.144,.214,.148,'ffe13c')
-  b.rod([0,.115,0],[.089,.458,-.025],.154,'fff39c',7,.019)
+  b.orb(0,0,0,.234,.243,.217,'d32916',13,7)
+  b.orb(-.028,.086,.034,.208,.237,.202,'ff6322',12,7)
+  b.orb(0,-.026,.117,.155,.186,.149,'ffda1b')
+  b.rod([0,.094,0],[.079,.541,-.032],.191,'ff9221',8,.016)
+  b.rod([0,.037,.123],[-.071,.342,.159],.136,'fff6a8',8,.009)
+  b.orb(-.024,-.012,.191,.089,.132,.114,'fffaac',10,6)
  }
  function mount(w){
   const builders=[flower,boat,lantern,stove,bell]
@@ -140,8 +133,9 @@ const Parcels=(()=>{
    geo.setAttribute('variety',new THREE.InstancedBufferAttribute(new Float32Array(cap*3).fill(1),3))
    // These moving parts belong to collidable street landmarks. Use
    // their same sightline mask, including the foliage above tree trunks.
-   const tall=/^(citrusCrown|beaconLens|walkSign|walkMate|seaChime|windToy)/.test(name)
-   const mesh=new THREE.InstancedMesh(geo,Paintbox.form(w.uniform,tall?'landmark':'parcel'),cap)
+   const tall=/^(citrusCrown|beaconLens|walkSign|walkMate|seaChime|windToy|lodgeShade|silkWeather)/.test(name)
+   const mesh=new THREE.InstancedMesh(geo,Paintbox.form(w.uniform,tall?'landmark':/^(picnic-(postman|hat|serving)|post$|letter$)/.test(name)?'picnic':/^(towerPane|mossPane|warmPane|lampHeart)$/.test(name)?'amberPane':/^(fire|hearth|embers|cinder|wellBud|springDrops)$/.test(name)?'coal':'parcel'),cap)
+   mesh.name='parcel/'+name
    mesh.count=0;mesh.frustumCulled=false;mesh.layers.enable(1)
    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
    w.scene.add(mesh);pools.set(name,mesh)
@@ -200,6 +194,9 @@ const Parcels=(()=>{
    inlet.visible=true;inlet.material.uniforms.uChannel.value=amount
   }
   function place(state){
+   for(const s of w.uniform.uWells.value)s.z=0
+   w.uniform.uReflection.value.z=0
+   w.uniform.uCourtLight.value.set(-100,-100,0,0)
    if(inlet)inlet.visible=false
    for(const m of pools.values())m.count=0
    if(!state.hero||modal==='viewer'||trial||lab||typeof Postroad==='undefined')return
@@ -232,6 +229,7 @@ const Parcels=(()=>{
    if(state.city){
     Courtyard.place(draw,t,builders,motion)
     TownLife.place(draw,t,motion)
+    if(Homecoming.picnicTime>=0)return
     const back=!!(profile.completed&16)
     // A discrete town cameo. This character never follows the player.
     const {x,z}=Homecoming.courier
@@ -241,7 +239,9 @@ const Parcels=(()=>{
    }
    if(ended())return
    const q=leg?.post18
+   if(phase==='fight'&&leg?.active&&!trial&&!lab)FieldCraft.spring(draw,t,motion)
    if(!q||phase!=='fight')return
+   FieldCraft.answer(draw,w,q,motion)
    if(!leg.active){
     const z=destination()
     const dx=leg.start.x-z.x,dz=leg.start.z-z.z,len=Math.hypot(dx,dz)
@@ -252,10 +252,14 @@ const Parcels=(()=>{
     }
     return
    }
+   FieldCraft.lights(w,q,motion)
    if(Postwhale.active())WhaleSculpt.place(state,draw,t,envelope)
    if(!q.laid)return
    const appear=motion?Math.min(1,q.age*3.22):1
-   const scale=appear*(q.done?motion?Math.max(0,1-(q.age-q.finish)*1.55):0:1)
+   const after=q.done?(motion?Math.max(0,q.age-q.finish):20):0
+   // A delivered light or bell remains where the player last saw it.
+   // A spent flower retracts. Completed errands have no activation ring.
+   const scale=appear*(q.kind===0?Math.max(0,1-after*1.55):1-Math.min(.25,after*.48))
    const build=builders[q.kind]
    if(build&&scale){
     let heading=0
@@ -268,21 +272,28 @@ const Parcels=(()=>{
     for(const p of pts){
      const x=p.x/METRE,z=p.y/METRE
      const drift=q.kind===1
-     const tilt=drift?.086*sin(t*4.64):p.on&&q.kind===4?.128*sin(t*8):0
-     draw('mark'+q.kind,build,x,z,drift?.15+.074*sin(t*3.3):.021,scale,drift?heading:.08,tilt,1,.62)
-     if(p.on){
-      const warm=q.kind===3,level=warm?1.123:q.kind===2?.766:1.452
-      if(warm)draw('coal',coal,x,z,1.009+.037*sin(t*4),1.19*scale,t)
-      draw(warm?'fire':'lamp',warm?spark:glow,x,z+(warm?.228:0),level+.033*sin(t*6),scale*(1.05+.105*sin(t*5.8)),0,.095*sin(t*4))
-     }
+     const tilt=drift?.063*sin(t*3.26):0
+     const lift=drift?.15+.054*sin(t*3.3):.021
+     draw('mark'+q.kind,build,x,z,lift,scale,drift?heading:.08,tilt,1,.62)
+     FieldCraft.gesture(draw,w,q,p,x,z,lift,heading,scale,t,motion)
     }
-    if(q.boat){
+    if(q.boat&&!q.done){
      const pt=q.spots[1]
      draw('landing',pin,pt.x/METRE,pt.y/METRE,.017,scale,-.05,0,1,.34)
     }
-    if(q.kind===3&&q.coal){
-     const peer=Duet.actor()
-     for(const p of [q.coal&1?hero:null,q.coal&2?peer:null])if(p?.hp>0)draw('fire',spark,p.x/METRE+.45,p.y/METRE+.36,1.39+.098*sin(t*7),scale*.81)
+    if(q.kind===3&&q.coal&&!q.done){
+     for(const seat of [1,2]){
+      const who=seat===1?hero:Duet.actor()
+      if(!(q.coal&seat)||!who||who.hp<=0)continue
+      const a=w.players.carry(seat,t)
+      if(!a)continue
+      const {x,z,y}=a
+      draw('fire',spark,x,z,y-w.data.height(x,z),scale*1.065,0,.094*sin(6.33*t),1+.077*sin(5.44*t))
+      if(motion)for(let i=0;i<2;i++){
+       const v=(t*1.64+.5*i)%1,s=x+.093*sin(6*v+3*i)
+       draw('cinder',b=>b.orb(0,0,0,.048,.074,.049,'ffb22d',8,6),s,z,y-w.data.height(s,z)+.36+.58*v,Math.sin(v*PI))
+      }
+     }
     }
    }
    for(const m of mobs){
@@ -292,14 +303,9 @@ const Parcels=(()=>{
     if(!m.post18)continue
     const h=[1.33,1.39,1.43,2,1.75][m.k]+.051*sin(t*6)
     const size=motion?Math.min(1,(q.age-m.post18.born)*5):1
-    draw('warden'+q.c,n=>keeper(n,q.c),x,z,h,size*(m.post18.cast>0?1.22:1),.166*sin(t*3))
+    draw('warden'+q.c,n=>keeper(n,q.c),x,z,h,size*(m.post18.cast>0?1.16:1),.166*sin(t*3))
+    FieldCraft.keeper(draw,w,q,m,h,size,t,motion)
    }
-  }
-  function coal(b){
-   b.orb(0,.11,0,.296,.278,.296,'ff4e12')
-   b.orb(.08,.302,0,.187,.264,.15,'ff9f1c')
-   b.rod([.11,.324,0],[-.06,.736,0],.165,'ffca26',8,.026)
-   b.orb(0,.83,0,.075,.074,.07,'fff93c')
   }
   function pin(b){
    b.rod([0,0,0],[0,1.22,0],.047,wood)
@@ -308,7 +314,6 @@ const Parcels=(()=>{
    b.box(.252,1.028,0,.46,.235,.067,'f74a30')
    b.box(.252,.976,.045,.46,.057,.02,cream)
   }
-  function glow(b){b.orb(0,0,0,.418,.392,.407,'f9fc9b',16,8)}
   function envelopeAt(b){envelope(b,0,0,0,1,true)}
   return {place}
  }

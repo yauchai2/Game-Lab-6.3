@@ -124,7 +124,7 @@ const TownCoast=(()=>{
    const t=(i+.5)/n,[x,v]=route(i/n),[X,V]=route((i+1)/n)
    const len=hypot(X-x,Z(V-v))
    at(t,()=>{
-    b.box(0,-.087,0,width,.254,len*1.062,red?'ee6549':b.pick(['eaaa69','d18e55','df9a58','f3af70','df9c60']),.058)
+    b.box(0,-.087,0,width,.254,len*1.062,red?'ee6549':b.pick(['dfa165','b9754b','cf9053','dda269','cf8754']),.058)
     for(const side of [-1,1])b.box(side*(width*.5-.36),-.341,0,.238,.354,len+.22,red?'9b3b24':'91501e',.052)
    })
   }

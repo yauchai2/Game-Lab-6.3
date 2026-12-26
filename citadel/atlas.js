@@ -362,7 +362,7 @@ function surveyTable(){
    return {x,z}
   }
   const samples={land,field,water,track,stone,deck,pool,floor,ground,waveY,claim}
-  return {chapter,book,zones,streams,routes,bridges,shrines,chests,packs,steps,samples,height,space,lookup,closest,snap,can}
+  return {chapter,book,zones,streams,routes,bridges,shrines,chests,packs,steps,routeMode:route?.mode??2,samples,height,space,lookup,closest,snap,can}
  }
  return {chapters,plan,survey,margin,noise,rng,smooth,clamp,lerp,spline,along,W,D,Q,N,H,index,sample}
 }

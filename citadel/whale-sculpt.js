@@ -51,39 +51,54 @@ const WhaleSculpt=(()=>{
    b.orb(i*.334,.053,-.022,.141,.088,.212,cyan)
   })
  }
+ // These are phases of the live wind-up. There is no second animation
+ // clock. A counter, an interruption and a restored save cut on the cast.
+ function wind(h,moving){
+  if(!h)return {breathe:0,kick:0}
+  const a=Math.max(0,Math.min(1,h.t/h.life))
+  const dir=h.m.castCount%4===1?1:-1
+  if(!moving)return {breathe:.418,kick:dir*.463}
+  const ramp=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)}
+  const swell=ramp(a/.587)*(1-ramp((a-.748)/.246))
+  const kick=sin(PI*ramp((a-.726)/.274))
+  return {breathe:swell-.44*kick,kick:dir*(swell-.716*kick)}
+ }
  function place(state,draw,t,envelope){
+  const h=Postwhale.mail()
+  const {breathe,kick}=wind(h,state.motion)
   for(const a of state.actors){
    if(!a.whale18)continue
    const s=a.scale*.951,u=a.yaw,c=cos(u),l=sin(u),d=state.motion?t:0
    const t0=d*(a.danger>.35?6:3.5)
-   const y=a.flying+s*(1.201+.105*sin(t0))
-   const nod=.057*cos(t0)+.16*(a.flash?1:0)
+   const y=a.flying+s*(1.201+.105*sin(t0)+.094*breathe)
+   const nod=.04*cos(t0)+.16*(a.flash?1:0)-.098*kick
    const x=a.x+(a.reaction?.x||0),z=a.z+(a.reaction?.z||0)
-   const stretch=1-(a.reaction?.squash||0)-(a.squash||0)
-   draw('whale',trunk,x,z,y,s,u,nod,stretch,1.09,-.227+.045*sin(t0))
-   draw('tail',tail,x-.828*s*l,z-.828*s*c,y+.143*sin(t0-.38),s,u+.177*sin(t0),nod)
+   const stretch=1-(a.reaction?.squash||0)-(a.squash||0)+.124*breathe
+   draw('whale',trunk,x,z,y,s,u,nod,stretch,1.09,-.227+.045*sin(t0)-.143*breathe)
+   draw('tail',tail,x-.828*s*l,z-.828*s*c,y+.143*sin(t0-.38)-.127*s*breathe,s,u+.177*sin(t0)+.672*kick,nod,1,0,-.339*breathe)
    for(const i of [-1,1]){
     const finX=i*.86*s,finZ=.271*s
-    draw('fin'+i,b=>fin(b,i),x+c*finX+l*finZ,z+c*finZ-l*finX,y-.068,s,u,nod+i*(a.ready?.73:.41*sin(t0-.5)-.08))
+    draw('fin'+i,b=>fin(b,i),x+c*finX+l*finZ,z+c*finZ-l*finX,y-.068+.131*breathe,s,u,nod+.27*kick+i*(a.ready?.73:.41*sin(t0-.5)-.08))
    }
-   if(a.ready||a.flash||a.danger>.35){
+   if(!h&&(a.ready||a.flash||a.danger>.35)){
     const f=a.flash?'fffdd5':a.ready?'ff7979':'ffb52a'
     draw('fanfare'+f,b=>b.ring(0,0,0,.361,.04,f),x,z,y+s*1.51,.74+.127*cos(t0),0,nod)
    }
   }
-  const h=Postwhale.mail()
   if(h)for(const p of h.stamps18){
-   const x=p.x/METRE,z=p.y/METRE,r=state.motion?Math.min(1,h.t*6):1
-   draw('stamp18',b=>envelope(b,0,0,0,1),x,z,.73+.087*sin(t*6),r*1.32,.06,.14*sin(t*5),1,.55)
-   draw('wax18',b=>b.ring(0,0,0,.63,.07,'24edcf'),x,z,.089,r)
+   const {x,z,h:top}=Postroad.paper(p)
+   const r=state.motion?Math.min(1,h.t*7,(h.life-h.t)*9):1
+   draw('stamp18',b=>envelope(b,0,0,0,1),x,z,top-world3D.data.height(x,z)+.057*sin(t*6),r*1.32,.06,.11*sin(t*5))
+
   }
   const flight=stageStats?.airmail18
   if(!flight||!state.motion)return
   const r=(elapsedFight-flight.at)/.38
   if(r<0||r>=1)return
-  const {from:p,to:q}=flight
-  draw('stamp18',b=>envelope(b,0,0,0,1),(p.x+r*(q.x-p.x))/METRE,(p.y+r*(q.y-p.y))/METRE,
-   .71+.8*r+1.77*sin(r*PI),1.13+.24*sin(r*PI),.06,2*PI*r)
+  const p=Postroad.paper(flight.from),q=toMetres(flight.to)
+  const x=p.x+r*(q.x-p.x),z=p.z+r*(q.z-p.z)
+  const top=p.h*(1-r)+(world3D.data.height(q.x,q.z)+1.79)*r
+  draw('stamp18',b=>envelope(b,0,0,0,1),x,z,top-world3D.data.height(x,z)+1.77*sin(r*PI),1.13+.24*sin(r*PI),.06,2*PI*r)
  }
  // One static mesh for the vane in town, sculpted from the boss parts.
  function miniature(b){
@@ -91,5 +106,5 @@ const WhaleSculpt=(()=>{
   b.scope(Sculpt.transform(0,0,-.828),()=>tail(b))
   for(const i of [-1,1])b.scope(Sculpt.transform(i*.86,-.07,.271,0,0,.13*i),()=>fin(b,i))
  }
- return {place,miniature}
+ return {place,miniature,wind}
 })()

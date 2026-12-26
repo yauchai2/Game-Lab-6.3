@@ -238,7 +238,10 @@ const Weather=(()=>{
    sz.value=world.units*world.dpr
    k=0
    const inRange=(xx,zz)=>Math.abs(xx-x)<w*.52+5&&Math.abs(zz-z)<w*.53+9
-   const count=[76,53,154,299,79][ch]
+   const count=[64,40,116,250,51][ch]
+   const site=!s.city&&state.mode!=='camp'?leg?.post18:null
+   const archer=site?.c===3&&site.given&&mobs.find(m=>m.uid===site.given&&m.post18?.cast>0&&m.hp>0)
+   const snow=archer?toMetres(archer):null
    if(state.motion!==false)for(let i=0;i<count;i++){
     const [a,b,c,q,f,v]=data[i]
     const u=t*(.33+.71*f),g=8.74*q
@@ -249,7 +252,13 @@ const Weather=(()=>{
     const h=s.height(xx,zz)
     const color=palette[ch][Math.floor(palette[ch].length*q)]
     const flick=.5+.5*sin(2.7*u+g+i)
-    const opacity=Math.min(1,Math.max(0,19.5-Math.abs(x-xx)),Math.max(0,17.5-Math.abs(z-zz)))
+    let opacity=Math.min(1,Math.max(0,19.5-Math.abs(x-xx)),Math.max(0,17.5-Math.abs(z-zz)))
+    if(site){
+     const near=Math.min(1,Math.hypot(xx-state.x,zz-state.z)/6)
+     opacity*=.23+.77*near
+     if(snow)opacity*=Math.min(1,Math.max(0,(Math.hypot(xx-snow.x,zz-snow.z)-2.117)*.5))
+     if(ch===3&&site.kind===0&&site.spots.some(p=>Math.hypot(p.x/METRE-xx,p.y/METRE-zz)<1.35))continue
+    }
     if(ch===3){
      const e=mod(c-u*(.16+.087*v),1),yv=h+e*6
      dot(xx,yv,zz,.027+.136*q*(1.2-.62*f),(.42+.42*v)*opacity*Math.min(1,(1-e)*12,e*15),color,3)

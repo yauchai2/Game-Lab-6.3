@@ -5,13 +5,19 @@ const assert=require('node:assert/strict')
 const pw=require('playwright'),fs=require('node:fs'),path=require('node:path')
 const http=require('node:http')
 const builds=process.argv.slice(2).map(d=>path.resolve(d))
-assert.equal(builds.length,2,'provide two site directories, Beta 17 or 18.0 and the candidate')
-let sameGeneration=false
-for(const [i,d] of builds.entries()){
+assert.equal(builds.length,2,'provide two site directories, Beta 17 or 18 and a newer candidate')
+const versions=builds.map(d=>{
  const page=fs.readFileSync(path.join(d,'index.html'),'utf8')
- if(!i)sameGeneration=page.includes('application-version" content="18.0.')
- assert(page.includes('name="farbound-channel" content="beta"')&&page.includes('application-version" content="'+(i||sameGeneration?18:17)+'.'))
-}
+ assert(page.includes('name="farbound-channel" content="beta"'),'not a Beta package')
+ const v=page.match(/application-version" content="(\d+\.\d+\.\d+[^"]*)"/)?.[1]
+ assert(v,'missing Beta version')
+ const shared=page.includes('FARBOUND.beta.postroad.')
+ assert.equal(shared,parseInt(v)>=18,'unexpected checkpoint namespace')
+ return v
+})
+const [old,next]=versions.map(v=>parseInt(v))
+assert([17,18,19].includes(old)&&[18,19].includes(next)&&old<=next&&versions[0]!==versions[1],versions.join(' → '))
+const sameGeneration=old>=18
 let release=0
 const root='/farbound/beta/'
 const server=http.createServer((req,res)=>{
@@ -119,6 +125,6 @@ const server=http.createServer((req,res)=>{
   assert(await ev('saveOK&&atHome()&&profile.completed===31&&inventory.some(i=>i.id==="H01")'))
   assert(await ev('window.localStorage.getItem("StarKnight.Voyage.v11")==="play-sentinel"&&window.localStorage.getItem("FARBOUND.play.StarKnight.Voyage.v11")==="second-sentinel"'))
   assert.deepEqual(errors,[])
-  console.log('PASS',sameGeneration?'18.0→18.1→18.0→18.1 including partial escort, journal and kit':'17→18→17→18','on one URL · prepared loadout, mid-fight, rookie, options, archive, keepsake, Play untouched')
+  console.log('PASS',[...versions,...versions].join(' → '),sameGeneration?'including partial escort, journal and kit':'','on one URL · prepared loadout, mid-fight, rookie, options, archive, keepsake, Play untouched')
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.close())

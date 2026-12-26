@@ -3,10 +3,25 @@
 // Visual recoil has no influence on the path grid, enemy hits or cast reach.
 const Contact=(()=>{
  const bruisers=new Set(['axe','maul','crossbow','fist'])
+ // One short hold on the attacker's actual impact key, never the
+ // partner's locomotion. This does not write to either animation clock.
+ const holds=[null,null]
+ function pausePose(ally,strong){
+  const who=ally?1:0,body=ally?Duet.actor():anim
+  if(!body||!SpellStage.moving()||!Duet.actor()||!['A04','A05','D01','D04','D08','E01','E02'].includes(body.id))return
+  const index=ally?Math.floor(body.t*20):body.index
+  holds[who]={body,until:elapsed+(strong?2:1)/60,id:body.id,index,t:Math.min(body.t,(index+.52)/20)}
+ }
+ function pose(actor,ally=false){
+  const q=holds[+ally]
+  if(!q||!actor||q.id!==actor.id||elapsed>=q.until||q.body!==(ally?Duet.actor():anim)||!SpellStage.moving())return actor
+  return {...actor,t:q.t,index:q.index}
+ }
  let shot=null,lastStop=-10,lastTime=-10,count=0
- function reset(){SpellStage.reset();shot=null;lastStop=lastTime=-10;count=0}
+ function reset(){holds.fill(null);SpellStage.reset();shot=null;lastStop=lastTime=-10;count=0}
  function kick(nx,ny,n,stop){
-  if(!prefs.motion)return
+  if(!SpellStage.moving())return
+  if(Duet.actor())return
   // Share one freeze across a cleave. Periodic damage cannot stall input.
   if(stop>0&&(elapsed-lastStop>.097||elapsed===lastStop)){
    hitPause=Math.max(hitPause,stop)
@@ -25,7 +40,7 @@ const Contact=(()=>{
   return {x:b.x*force,z:b.y*force,rise:Math.sin(PI*u)*v*b.lift,
    squash:b.weight*(u<.26?.24+Math.sin(u/.26*PI)*.24:.24*Math.cos((u-.26)*PI*2.1)*v/.74)}
  }
- function mark(m,value,color,evt,skill){
+ function mark(m,value,color,evt,skill,incidence){
   const fin=m.hp<=0,big=m.k===3,heavy=!!(evt?.heavy||evt?.third||evt?.charge)
   const elemental=SpellStage.owns(skill)&&color===magicColors[skill.i.id]
   const slash=elemental&&skill.i.id==='G27'&&SpellStage.mirror.impact(skill,m)
@@ -36,7 +51,9 @@ const Contact=(()=>{
   const power=hero.power||22
   const strong=heavy||value>=power*1.85||big&&fin
   const origin=evt?.from||slash||hero
-  const v=direction(m.x-origin.x,m.y-origin.y)
+  // The returning arrow can be moving towards its owner. The release
+  // position alone is insufficient to find the incident face.
+  const v=incidence||direction(m.x-origin.x,m.y-origin.y)
   const n=fin&&big?1.86:strong?1.28:fin?.875:evt?.main?.71:.43
   const low=!fin&&!evt&&!strong&&(!skill||value<power*.51)
   const main=evt?.main||evt?.contact
@@ -65,9 +82,16 @@ const Contact=(()=>{
    // A swarm of light ticks must not add impact stops. Direct ice, venom
    // and companion shots still need a point of contact at high hero power.
    const bead=low&&['G09','G10','G19','G25'].includes(skill?.i?.id)&&color===magicColors[skill.i.id]
-   if(!elemental&&prefs.motion&&(!low||bead)&&which<=(bead?3:6)){
-    effect('contact',m.x,m.y,strong?.275:.218,{bearing:Math.atan2(v.y*.68,v.x),color,
-     radius:(strong?44:fin?34:bead?24:27)*(which===1?1:.79),height:big?72:36,push:big?25:13,tag:m.uid%7,hard:strong,source:skill?.i?.id||evt?.type,finish:fin})
+   if(!elemental&&prefs.motion&&(!low||bead)&&which<=(bead?3:4)){
+    const k=actorId(m),ch=terrain.chapter,scale=Players3D.size(ch,k)*(m.elite?1.16:1)
+    const height=bound(Players3D.clearance(ch,k)*scale*.46*METRE,18,big?76:46)
+    const push=Math.min(dist(origin,m),scale*METRE*(big?.94:.64))
+    // Pack multiple contacts into the same body, but leave recoil per target.
+    const accent=which===1||big&&fin
+    if(accent||!fx.some(f=>f.type==='contact'&&f.t<.07&&dist(f,m)<push*1.41))
+     effect('contact',m.x,m.y,strong?.219:.154,{bearing:Math.atan2(v.y*.68,v.x),color,
+      radius:(strong?43:fin?33:bead?21:25)*(accent?1:.66),height,push,accent,
+      tag:m.uid%7,hard:strong,source:skill?.i?.id||evt?.type,finish:fin})
    }
   }
   if(which===1||strong&&which===2||fin&&big){
@@ -78,7 +102,8 @@ const Contact=(()=>{
    if(!low&&(main||fin||strong&&skill?.casts>0&&skill.contactCast!==skill.casts)){
     if(skill?.casts)skill.contactCast=skill.casts
     const freeze=fin&&big?.078:strong?(main?.051:.032):main?(job==='assassin'?.013:fin?.029:.021):0
-    kick(v.x,v.y,n*.87,freeze)
+    if(main)pausePose(!!evt.duet,strong)
+    kick(v.x,v.y,n*(strong?.8:.66),freeze)
    }
   }
   return strong?2:fin?1:0
@@ -98,7 +123,7 @@ const Contact=(()=>{
   const h=4.77*b.strength*(Math.sin(PI*3.12*u+.52))*k
   return [h*b.x,.73*h*b.y+.57*k*Math.sin(PI*u*5)]
  }
- return {mark,reset,recoil,defend,offset}
+ return {mark,reset,recoil,defend,offset,pose}
 })()
 
 // Contact-only effects are emitted by mark/defend. The stroke itself is a
@@ -119,11 +144,11 @@ function createImpactArt(b){
    else quad(p,.13*n,.1*n,-f.bearing,c,k*.63,1,5)
    return
   }
-  glow(p,n*(.92-.49*t),c,.62*k)
+  if(f.accent!==false)glow(p,n*(.81-.45*t),c,.51*k)
   if(t<.43){
    const flash=1-soft(t/.43)
    quad(p,.24*n,.17*n,-f.bearing,white,flash,.86,5)
-   if(f.hard)light(p,.68*n*flash,c)
+   if(f.hard&&f.accent!==false)light(p,.59*n*flash,c)
   }
   if(block){
    // Deflection runs back towards the attacking body.
@@ -131,16 +156,33 @@ function createImpactArt(b){
    crescent(o,a+PI-1.42,2.84,r*u,.24,.02,.71,c,0xffffff,k)
    if(good)crescent(o,a+PI-1.07,2.14,.79*u,.135,.11,-.86,0xffc760,0xfff8b7,k)
   }
-  const count=b.busy?3:f.hard?9:5
+  // Glancing cuts leave a thin tangential stroke. Chip motes stop
+  // before the next wind-up even on a multi-hit weapon.
+  if(!block&&f.accent){
+   const tangent=-f.bearing+PI*.5
+   const reach=n*(.28+.39*u)
+   const tail=screen(p,tangent,reach),tip=screen(p,tangent,-reach*.69)
+   facet(tail,tip,.065*n*k,c,white,k)
+  }
+  if(f.accent&&f.hard&&!b.busy&&!b.danger&&['axe','maul'].includes(f.source)){
+   const base=floor(o,a,0,.08)
+   for(const side of [-1,1]){
+    const dust=offset(base,a+PI*.5,side*(.18+.49*u),.12+sin(PI*t)*.23)
+    quad(dust,.25*k,.132*k,side*.31,0xe8c28e,k*.62,.71,5)
+   }
+  }
+  const decay=1-soft(sat(f.t/.12))
+  if(!decay)return
+  const count=b.busy||!f.accent?2:f.hard?6:3
   for(let i=0;i<count;i++){
    const h=17*i+(f.tag||0),s=noise(h),d=noise(h+3)
    const dir=a+(block?PI:0)+(s-.5)*(f.hard?2.86:1.87)
    const reach=n*(.26+1.13*d)
    const point=offset(p,dir,reach*u,(.28+.99*s)*n*u-.68*t*t)
-   if(poison)quad(point,.061*k,.092*k,dir,c,k,.94,5)
+   if(poison)quad(point,.061*decay,.092*decay,dir,c,decay,.94,5)
    else{
     const tip=offset(point,dir,(.13+.47*d)*n*k,(s*.34-.17*t)*k)
-    facet(point,tip,(ice?.098:.048)*n*k,c,white,k)
+    facet(point,tip,(ice?.098:.054)*n*decay,c,white,decay)
    }
   }
  }
@@ -223,6 +265,17 @@ function createImpactArt(b){
     const p=offset(o,a,r*(.22+.73*x),off+j*(.31-.22*x))
     p.w=sin(PI*x);return p
    },.052,c,k,edge)
+   return
+  }
+  if(twin&&!spin){
+   for(let j=0;j<2;j++){
+    const tt=b.quiet?.5:(t-j*.203)*1.38
+    if(tt<0||tt>=1)continue
+    const tilt=sign*(j?-1:1),turn=1-(1-tt)**3
+    const radius=r*(.685+.235*turn-j*.072)
+    const sweep=1.71*tilt
+    crescent(o,a-sweep*(.674-turn*.34),sweep,radius,.29-.089*j,.18-j*.27,1.16*tilt,j?0x0fa5a3:0x7442c1,j?0xaeffef:0xffddfc,(1-soft(tt))*.92,18)
+   }
    return
   }
   const spread=f.spread??(spin?PI:1.48),arc=sign*(1.48+.47*u)*spread
@@ -361,6 +414,27 @@ function createImpactArt(b){
   const o=foot(f),r=f.r/METRE,d=f.inner/METRE,c=color(f.color)
   const u=b.quiet?.56:1-(1-t)**3,k=1-soft((t-.14)/.86)
   const front=d+(r-d)*u
+  if(f.landmark){
+   // A friendly pulse reads from the centre out. No filled region and
+   // no closed circle that could be mistaken for a second warning.
+   const waves=b.quiet||b.busy?3:5
+   const radius=(b.quiet?1:.21+.79*u)*r
+   for(let j=0;j<waves;j++){
+    const a=j*TAU/waves
+    stroke(8,s=>floor(o,a+(s-.5)*3.9/waves,radius,.128),.065+.043*k,c,k*(b.danger?.39:.64))
+   }
+   return
+  }
+  if(f.lantern!=null){
+   // A successful switch has no blast radius. Lift motes off its cap.
+   const n=b.quiet||b.busy?3:5
+   for(let i=0;i<n;i++){
+    const a=i*TAU/n+.26,x=floor(o,a,front*.62)
+    x.y+=b.quiet?.48:.12+u*(.19+.42*noise(i+9))
+    facet(x,offset(x,a,.08,.47+.26*noise(i+16)),.116*k,c,0xfff9cf,k)
+   }
+   return
+  }
   // The hole in an annular attack must stay empty even during the eruption.
   let p,q
   for(let i=0;i<=48;i++){

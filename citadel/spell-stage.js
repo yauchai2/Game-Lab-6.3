@@ -506,6 +506,7 @@ const SpellStage=(()=>{
  const drawsBolt=p=>projectile(p)||flights?.supports(p)
  function eventArt(f){
   const t=sat(f.t/f.life)
+  if(f.motif&&SchoolArt.trace(brush,f,t))return true
   switch(f.type){
    case 'missile':
     if(f.style==='G09'||f.style==='G10')flights.petShot(f)
@@ -542,7 +543,7 @@ const SpellStage=(()=>{
   }
   if(hero.trace&&!clearing){brush.rewind();guildArt.returnGate(hero.trace)}
   if(hero.bloom){brush.rewind();guildArt.spring(hero.bloom)}
-  if(hero.school?.marks?.length)Schools.draw(brush)
+  if(hero.school)Schools.draw(brush)
   if(hero.shield>0&&!elements.guarded()){brush.rewind();impacts.barrier()}
   brush.rewind();finishers.windup()
   brush.rewind();impacts.motion()
@@ -564,7 +565,7 @@ const SpellStage=(()=>{
   if(elements.charge(id,p,u))return
   const hue=palette[id],cold=id==='G12'||id==='G24'
   light(p,.7*u,id==='G01'?0xff5e08:arc?0x9147ff:hue)
-  glow(p,1.08*u,hue,.75*u)
+  glow(p,.77*u,hue,.64*u)
   quad(p,.18*u,.18*u,0,cold?0xf1ffff:arc?0xfff6ff:0xffffac,u,1,5)
   for(let i=0;i<5;i++){
    const a=u*2+i*TAU/5,r=.88*(1-u)+.11

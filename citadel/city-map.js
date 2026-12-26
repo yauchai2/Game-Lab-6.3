@@ -140,6 +140,10 @@ const CityMap=(()=>{
   bulk(shelf,0,0,1.711)
   put('landmarkBook',dial.x,dial.z,.224,1,1,1,shelf.y+2.41,'folio')
   const arch=put('landmarkArch',gate.x,gate.z,-.097,.879)
+  // This inherits the surveyed arch anchor. Do not advance the town's
+  // procedural sequence or create an additional collision footprint.
+  batches.landmarkBell=[{...arch,key:'landmarkBell',spin:'welcome',
+   x:arch.x+.924*arch.sz*sin(arch.a),z:arch.z+.924*arch.sz*cos(arch.a),y:arch.y+4.381*arch.sy}]
   for(const t of [-1,1])bulk(arch,2.365*t,0,.728)
   for(let j=-1;j<=1;j++)solid(van.x+j,van.z+.237*j,.94,'shop')
   const board=put('landmarkNotice',harbor.x-.41,harbor.z-1.148,-.286)

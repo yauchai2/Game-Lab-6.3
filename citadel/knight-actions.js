@@ -25,10 +25,12 @@ function effect(type,x,y,life,opts={}){
 function dust(x,y){
  for(let j=0;j<5;j++)effect('dust',x+(Math.random()-.5)*16,y,.35+Math.random()*.25,{vx:Math.random()*36-18,vy:-Math.random()*36,r:4+Math.random()*5})
 }
-function sparkle(x,y,color='#ffbf31',n=9){
+function sparkle(x,y,color='#ffbf31',n=9,limit=n){
  for(let j=0;j<n;j++){
   let a=Math.random()*TAU,v=50+180*Math.random()
-  effect('spark',x,y,.18+.24*Math.random(),{vx:Math.cos(a)*v,vy:Math.sin(a)*v,color})
+  // Keep the original random sequence when a 3D technique replaces motes.
+  const life=.18+.24*Math.random()
+  if(j<limit)effect('spark',x,y,life,{vx:Math.cos(a)*v,vy:Math.sin(a)*v,color})
  }
 }
 function slash(power,reach,angle,mode='slash'){
@@ -204,7 +206,7 @@ function targetAt(a,origin=hero){
  constrain(p);return p
 }
 function impact(n){
- if(!prefs.motion)return
+ if(!SpellStage.moving()||Duet.actor())return
  hitPause=Math.max(hitPause,.031*n);cameraKick=Math.max(cameraKick,n)
 }
 function playAimed(id,a){

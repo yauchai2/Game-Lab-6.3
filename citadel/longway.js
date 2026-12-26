@@ -207,9 +207,9 @@ const PostRelay=(()=>{
  function draw(q,pos,ring,alert){
   const r=q.relay
   if(!r||r.sent!=null||q.age<.22)return
-  const p=pos(r,1.62)
+  const p=Postroad.paper(r,.78).caption
   ring(r,89,colour[r.kind]+'cf')
-  if(alert||!prefs.tips||p.y<68||p.y>620||p.x<85||p.x>1115)return
+  if(alert||!prefs.tips||p.y<68||p.y>620||Math.abs(p.x-600)>600*(world3D.slice||1)-85)return
   const d=Math.min(Duet.leadDown()?Infinity:dist(hero,r),Duet.actor()?.hp>0?dist(Duet.actor(),r):Infinity)
   if(d<219)label(ctx,'翻滾 · '+cues[r.kind],p.x,p.y,17,'#fff8d9','#473124',4)
  }

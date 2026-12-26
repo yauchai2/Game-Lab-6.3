@@ -270,7 +270,7 @@ const Landmarks=(()=>{
   for(let j=0;j<(wreck?4:6);j++){
    const a=(j+.5)/6-.5
    b.tube([[a*3.53-.35,4.57,.11],[a*3.65-.27,3.81,.42],[a*3.89-.19,2.78,.58],[a*3.97-.07,2.04+b.rand(-.1,.16),.41]],
-   [.28,.31,.33,.34],wreck?'f1cc84':(j===0||j===5)?'188c87':j%2?'ffefce':'fff8de',9,.041,.31)
+   [.28,.31,.33,.34],wreck?'f1cc84':(j===0||j===5)?'188c87':j%2?'c2d9cc':'d6e5d4',9,.041,.31)
   }
   // Tackle, stitched ochre hem and deck cargo, no badge on the sail.
   if(!wreck){
@@ -375,7 +375,7 @@ const Landmarks=(()=>{
    [2.08,2.28,2.05,1.54,1.96],(i,t)=>mix('8157a2','ffe0bb',.39+.57*t),19,0,1,.05)
   lanternCap(b,.34,4.62,0,3.39,2)
   for(let d of [-1,1]){
-   archWindow(b,d*1.67+.14,1.68,1.26,d*.91,.51,true)
+   archWindow(b,d*1.67+.14,1.68,1.26,d*.91,.51,d===-1)
    rootStool(b,d*2.05,0,.74,.487,d===-1?1:3)
   }
   door(b,0,2.07,.964,'51346e')
@@ -480,7 +480,7 @@ const Landmarks=(()=>{
     }
    })
    archWindow(b,1.679*j,1.63,2.11,0,.486,true)
-   archWindow(b,j*2.59,1.7,-.28,j*1.571,.51,true)
+   archWindow(b,j*2.59,1.7,-.28,j*1.571,.51,false)
    b.orb(1.93*j,.2,1.86,.91,.49,.91,'eaf7ff',10,6,.088)
   }
   b.box(-1.67,5.21,-.56,.61,2.427,.74,'b25a3a',.086)

@@ -189,7 +189,7 @@ function afterParry(perfect){
  FirstSteps.mark('guard')
  for(const s of skills)if(s.form==='T05'&&s.mine)detonate(s,perfect)
  if(perfect){
-  if(hero.school?.id==='knight0')Schools.pulse(hero,178,1.88,'push')
+  if(hero.school?.id==='knight0')Schools.pulse(hero,178,1.88,'push','knight0')
   impact(1.3);stageStats.parries++;gainEnergy(2)
   if(job==='knight')focusGain()
   if(talent('heart')&&elapsedFight>=(hero.nextHeal||0)){healPlayer(8);hero.nextHeal=elapsedFight+2}
@@ -303,6 +303,7 @@ function createFlightArt(b){
   const len=k*(lance?1.39:bolt?.68:style==='shortbow'?.81:1.21)
   const base=offset(o,a,-len),head=offset(o,a,k*(lance?.47:.31))
   const width=k*(bolt?.208:lance?.208:style==='shortbow'?.107:wind?.173:.142)
+  if(!wind&&!lance)stroke(2,u=>v().lerpVectors(base,o,u),width*.79,0x402932,.84)
   stroke(2,u=>v().lerpVectors(base,o,u),width*.42,c,1,light)
   facet(offset(o,a,-k*(lance?.51:.26)),head,width,c,light,1,lance?.34:.24)
   for(const sign of [-1,1]){

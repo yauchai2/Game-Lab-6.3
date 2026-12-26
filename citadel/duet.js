@@ -455,7 +455,7 @@ const Duet=window.Duet=(()=>{
   const p=mate,q=toMetres(p),delta={x:q.x-state.x,z:q.z-state.z}
   if(Math.hypot(delta.x,delta.z)>11||state.panel)return
   const id=p.id,t=p.t
-  state.partner={...q,role:p.role,branch:p.branch,id,t,index:Math.floor(t*20),dir:resolveDir(id,p.dir),flash:p.flash>0}
+  state.partner=Contact.pose({...q,role:p.role,branch:p.branch,id,t,index:Math.floor(t*20),dir:resolveDir(id,p.dir),flash:p.flash>0},true)
   // Keep both travellers on a portrait screen when a landmark eases
   // the camera sideways. For a long horizontal split, widen a little.
   if(narrow){
@@ -469,27 +469,67 @@ const Duet=window.Duet=(()=>{
   state.offsetZ=(state.offsetZ||0)+delta.z*.5
   state.zoom=Math.max(state.zoom||1,1.02+Math.min(.25,Math.hypot(delta.x,delta.z)*.026))
  }
+ // Off-screen or overlapping travellers need a locator. Keep a little
+ // hysteresis at the edge of a crossing so the two shapes do not flicker.
+ let crossing=false,remembered,markUntil=0,side=1
+ function markers(first,second,size){
+  const dx=second.x-first.x,dy=second.y-first.y
+  if(remembered!==mate){
+   remembered=mate;crossing=false;markUntil=0;side=1
+  }
+  const near=Math.abs(dx)<size*(crossing?2.95:2.48)&&Math.abs(dy)<size*(crossing?3.92:3.2)
+  if(near&&!crossing)markUntil=elapsed+1.16
+  crossing=near
+  if(Math.abs(dx)>size*.42)side=dx<0?-1:1
+ }
  const hud=(target=ctx)=>drawRings(target)
  function drawRings(ctx){
   if(!active()||!mate||!world3D?.state?.partner||modal)return
+  const lead=owner(),heads=[position(lead),position(mate)],size=bound(world3D.units*.56,17,30)
+  markers(heads[0],heads[1],size)
+  const half=narrow?Math.min(600,innerWidth/innerHeight*338):600
   ctx.save()
   for(const n of [1,2]){
-   const p=n===1?owner():mate,col=accent[n-1],a=position(p),down=n===1?!!saveLead:!mate.hp
-   const b=world3D.project(p.x/METRE,p.y/METRE,.07),size=bound(world3D.units*.56,17,30)
+   const p=n===1?lead:mate,col=accent[n-1],a=heads[n-1],down=n===1?!!saveLead:!mate.hp
+   const b=world3D.project(p.x/METRE,p.y/METRE,.07)
+   const sign=n===1?-side:side,outside=Math.abs(b.x-600)>half-9||a.y>671||b.y<5
+   const edge=outside?Math.atan2((a.y+b.y)*.5-338,b.x-600):0
+   const dx=sign*(crossing?Math.max(0,28-.5*Math.abs(heads[1].x-heads[0].x)):0)
+   const x=bound(a.x+dx,638-half,562+half),y=bound(a.y-4,18,640)
    ctx.save()
-   ctx.lineCap='round';ctx.lineWidth=3.4;ctx.strokeStyle='#33221566'
-   ctx.beginPath();ctx.ellipse(b.x,b.y,size,size*world3D.sn,0,.16,PI-.16);ctx.stroke()
-   ctx.lineWidth=2.4;ctx.strokeStyle=col;ctx.stroke()
+   ctx.lineCap='round'
+   // One broad gold stitch, two short turquoise stitches. They stay
+   // recognisable in greyscale, even when two feet share a position.
+   if(outside||crossing||down||job===mate.role||elapsed-mate.appeared<1.6){
+    const start=sign===1?.34:PI-1.39
+    ctx.beginPath()
+    if(outside){
+     ctx.save();ctx.translate(x,y+22);ctx.rotate(edge)
+     ctx.moveTo(-4,-6);ctx.lineTo(3,0);ctx.lineTo(-4,6);ctx.restore()
+    }else{
+     const span=n===1?1.05:.38
+     ctx.ellipse(b.x,b.y,size,size*world3D.sn,0,start,start+span)
+     if(n===2){
+      const t=start+1.05-span
+      ctx.moveTo(b.x+size*Math.cos(t),b.y+size*world3D.sn*Math.sin(t))
+      ctx.ellipse(b.x,b.y,size,size*world3D.sn,0,t,start+1.05)
+     }
+    }
+    ctx.lineWidth=5;ctx.strokeStyle='#382819a8';ctx.stroke()
+    ctx.lineWidth=2.9;ctx.strokeStyle=col;ctx.stroke()
+   }
    if(down){
     const radius=world3D.units*104/METRE
     ctx.lineWidth=3;ctx.strokeStyle='#fff7dc88'
     ctx.beginPath();ctx.ellipse(b.x,b.y,radius,radius*world3D.sn,0,0,TAU);ctx.stroke()
     ctx.lineWidth=6;ctx.strokeStyle='#8affdb'
     ctx.beginPath();ctx.ellipse(b.x,b.y,radius,radius*world3D.sn,0,-PI/2,-PI/2+TAU*help);ctx.stroke()
-    label(ctx,'靠近救援'+(n===1?' '+Math.ceil(clock):''),a.x,a.y,19,'#ffffde','#583925')
+    label(ctx,'靠近救援'+(n===1?' '+Math.ceil(clock):''),bound(x,668-half,532+half),y,19,'#ffffde','#583925')
    }else{
-    if(n===2&&phase==='fight'){
-     const x=a.x-25,y=a.y+7
+    const title=!saveLead&&n===2&&phase==='fight'&&elapsed-mate.intro<2.52&&Borrow.summary()
+    const show=outside||!saveLead&&mate.hp>0&&(elapsed-mate.appeared<1.6||crossing&&elapsed<markUntil)
+    if(n===2&&phase==='fight'&&!outside&&(mate.hp<mate.max||mate.ability>0)){
+     const x=bound(a.x+dx,630-half,570+half)-25,y=bound(a.y+(show||title?8:-1),28,648)
      ctx.lineWidth=7;ctx.strokeStyle='#3b291dba';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+50,y);ctx.stroke()
      ctx.lineWidth=4;ctx.strokeStyle=mate.hp<mate.max*.28?'#ff7854':col
      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+50*mate.hp/mate.max,y);ctx.stroke()
@@ -498,8 +538,7 @@ const Duet=window.Duet=(()=>{
       ctx.beginPath();ctx.moveTo(x,y+6);ctx.lineTo(x+50*(1-mate.ability/styles[role].cd),y+6);ctx.stroke()
      }
     }
-    const title=n===2&&phase==='fight'&&elapsed-mate.intro<2.52&&Borrow.summary()
-    if(n===2||elapsed-mate.appeared<3.1)label(ctx,n+'P'+(title?' · '+title:''),a.x,a.y-4,16,col,'#302819',3)
+    if(title||show)label(ctx,n+'P'+(title?' · '+title:''),title?bound(x,680-half,520+half):x,title&&crossing?Math.max(15,y-23):y,16,col,'#302819',3)
    }
    ctx.restore()
   }

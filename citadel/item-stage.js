@@ -10,7 +10,7 @@ const ItemStage=(()=>{
   let m=pool[used]
   if(!m){m=ItemModels.create(id);pool.push(m);scene.add(m)}
   used++
-  m.geometry=ItemModels.geometry(id);m.name=id
+  m.geometry=ItemModels.geometry(id);m.material=ItemModels.material(id);m.name=id
   m.position.set(x,y,z);m.scale.setScalar(scale)
   m.rotation.set(tilt,turn,roll,'XYZ')
  }
@@ -47,9 +47,9 @@ const ItemStage=(()=>{
    // With reduced motion the letter is still until collected.
    const u=r.sent==null?0:moving()?bound((t-r.sent)*2.4,0,1):1
    if(u<1){
-    const {x,z}=toMetres(r),s=moving()?bound(t*3.8,0,1):1
+    const {x,z,h}=Postroad.paper(r,.78,w),s=moving()?bound(t*3.8,0,1):1
     const bob=moving()?Math.sin(t*3)*.056:0
-    place('P0'+(r.kind+1),x,w.data.height(x,z)+.78+bob+1.6*u,z,
+    place('P0'+(r.kind+1),x,h+bob+1.6*u,z,
      .96*s*(1-u),tilt,-.11,bob-.1+u*.64)
    }
   }
@@ -57,11 +57,13 @@ const ItemStage=(()=>{
    const q=leg.post18,r=q.seal18
    const u=r.sent==null?0:moving()?bound((q.age-r.sent)*2.65,0,1):1
    if(u<1&&(u>0||Postroad.present(q))){
-    const a=toMetres(r),b=u?toMetres(r.to):a
+    const a=Postroad.paper(r,.83,w),b=u?toMetres(r.to):a
     const x=a.x+(b.x-a.x)*u,z=a.z+(b.z-a.z)*u
-    const grow=moving()?bound((q.age-r.at)*5.8,0,1):1
-    const height=w.data.height(x,z)+.83+1.6*u+Math.sin(PI*u)
-    place('P0'+(q.kind+1),x,height,z,1.02*grow*(1-u*.8),tilt,-.13,.09-u*.81)
+    const age=q.age-r.at
+    const flip=moving()&&!u?Math.sin(PI*bound(age/.34,0,1)):0
+    const grow=moving()&&!u?bound(Math.min(age*7,(r.life-age)*9),0,1):1
+    const height=u?a.h*(1-u)+(w.data.height(b.x,b.z)+2.43)*u+Math.sin(PI*u):a.h+flip*.24
+    place('P0'+(q.kind+1),x,height,z,.99*grow*(1-u*.8),tilt-.28*flip,-.13+.36*flip,.09-u*.81)
    }
   }
   ScoutArt.render(w,place)
@@ -90,13 +92,21 @@ const ItemStage=(()=>{
   canvas.width=canvas.height=224
   canvas.setAttribute('aria-hidden','true')
   const m=ItemModels.create(id),c=canvas.getContext('2d')
-  let last=''
+  let last='',yaw=-.31,tick=0
+  // Settle each model on the same invisible shelf, even for a wide
+  // two-hand weapon. Do not move the button or its pointer bounds.
+  const box=m.geometry.boundingBox
+  button.style.setProperty('--seat',Math.max(0,(1-box.max.y)*.286).toFixed(3))
   canvas.pose=(time,active)=>{
-   const phase=time*.00162+Number(button.dataset.loot)*1.56
-   const turn=moving()?Math.round((-.17+Math.sin(phase)*(active?.62:.27))*32)/32:.31
+   const phase=time*.00153+Number(button.dataset.loot)*1.56
+   const goal=active?-.22+.335*Math.sin(phase):-.322+.165*Math.sin(phase)
+   const glide=tick?Math.min(1,Math.max(0,time-tick)*.012):1
+   tick=time
+   yaw=moving()?yaw+(goal-yaw)*glide:-.271
+   const turn=Math.round(yaw*56)/56
    if(turn===last)return
    last=turn
-   m.rotation.set(.128,turn,-.028)
+   m.rotation.set(.178,turn,-.058)
    studio.add(m);gl.render(studio,camera);studio.remove(m)
    c.clearRect(0,0,224,224);c.drawImage(gl.domElement,0,0)
   }
