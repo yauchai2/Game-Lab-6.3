@@ -3,6 +3,17 @@
 // already prefix keys; always use the same Storage methods as the main save.
 const Checkpoints=(()=>{
  let damaged=false,observed,blocked=true,lastBackup=-Infinity,reason=''
+ // Retain only this tab's last outbound checkpoint, even when the disk is
+ // full. Never adopt a live graph from a newer tab after a conflict.
+ let own=null,at=-1
+ function travel(){
+  if(!own||phase!=='fight'||home)return null
+  const s=JSON.parse(own)
+  if(s.home||s.job!==job||s.wave!==wave||s.run?.seed!==run.seed||
+     s.journey?.seed!==journey.seed||!['ready','shop'].includes(s.phase))return null
+  if(at!==elapsedFight)delete s.live
+  return s
+ }
  const key=s=>storageKey+'.'+s
  function put(k,raw){
   localStorage.setItem(k,raw)
@@ -67,7 +78,7 @@ const Checkpoints=(()=>{
   })
  }
  function load(){
-  damaged=false;blocked=true;reason=''
+  damaged=false;blocked=true;reason='';own=null;at=-1
   try{
    observed=localStorage.getItem(storageKey)
    let raw=observed
@@ -95,6 +106,7 @@ const Checkpoints=(()=>{
    }
    if(raw!==null&&state&&JSON.parse(observed??raw)?.version===5&&!localStorage.getItem(key('before7')))put(key('before7'),raw)
    blocked=false
+   if(state&&!state.home)own=JSON.stringify(state)
    return state
   }catch{return lock('無法讀取或備份存檔，已暫停儲存')}
  }
@@ -114,12 +126,14 @@ const Checkpoints=(()=>{
   }catch{return false}
  }
  function write(record){
+  const raw=JSON.stringify(record)
+  if(!record.live){own=record.home?null:raw;at=-1}
   if(blocked)return false
   const conflict=()=>localStorage.getItem(storageKey)!==observed
-  const raw=JSON.stringify(record)
   if(conflict())return lock('另一分頁已更新進度，請重新載入')
+  if(raw!==observed&&!parse(raw))return false
+  if(record.live){own=raw;at=elapsedFight}
   if(raw===observed)return true
-  if(!parse(raw))return false
   const now=performance.now()
   // Avoid duplicating a large in-combat graph on every autosave.
   const rotate=!damaged&&observed!==null&&(!record.live||now-lastBackup>=10000)
@@ -143,5 +157,5 @@ const Checkpoints=(()=>{
   if(rotate)lastBackup=now
   return true
  }
- return {load,write,chooseLegacy,authorizeImport,get reason(){return !saveOK&&!blocked?'':reason}}
+ return {load,write,travel,chooseLegacy,authorizeImport,get reason(){return !saveOK&&!blocked?'':reason}}
 })()

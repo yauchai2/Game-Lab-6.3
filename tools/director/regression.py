@@ -25,7 +25,7 @@ SUITES = {
     'opening': 'ten-minute pilot',
     'pursuit': 'pursuit pursuit-resume pursuit-combat pursuit-forge pursuit-bridge pursuit-echo pursuit-input pursuit-rehearsal',
     'continuity': 'arrival arena vocation lifecycle shore-recovery item-art item-model path skill-practice spell-stage touch migration campaign-loot',
-    'safety': 'clock save-safety archive town-arrival bag-random',
+    'safety': 'clock save-safety archive battle-archive town-arrival bag-random',
     'play': 'bridge technique crossing practice chronicle fork terrain keepsake challenge recovery15 ward choices sight takeover',
 }
 

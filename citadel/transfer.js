@@ -136,9 +136,29 @@ function archiveAllowed(){
 function dismissArchive(){
  readSerial++;pendingArchive=null
 }
+// A battle travels as a suspended journey in a normal town archive. The
+// recipient goes through the same preview, confirmation and resume screens.
+// The lobby, paired device and any transport credentials never travel.
+function battleArchiveAllowed(){
+ return modal==='guide'&&Settings.view==='files'&&phase==='fight'&&!home&&
+  !lab&&!trial&&!restarting&&!Lodge.isolated()
+}
+function battleArchive(){
+ if(!battleArchiveAllowed())return null
+ const field=Checkpoints.travel()
+ if(!field)return null
+ const {live,profile:before,home:place,paused,city,undo15,...camp}=field
+ const carry=live?profile:before
+ const s={format:storageKey,home:true,adventure:{...camp,profile:carry},realms:[],
+  paused:{...camp,live},best:prefs.best,crowns:prefs.crowns&31}
+ const data=JSON.stringify(s)
+ if(!inspectArchive(data))return null
+ return {data,live:!!live}
+}
 function exportArchive(){
- if(!archiveAllowed())return
- const data=makeArchive()
+ if(archiveAllowed())downloadArchive(makeArchive())
+}
+function downloadArchive(data){
  if(!inspectArchive(data)){say('無法匯出這個存檔，冒險進度已保留。');return}
  const link=document.createElement('a'),url=URL.createObjectURL(new Blob([data],{type:'application/json'}))
  link.href=url;link.download='FARBOUND-Save-'+(journey.chapter+1)+'-'+wave+'-'+Date.now()+'.json'
@@ -271,6 +291,21 @@ function previewPreviousCity(){
  readArchive(new Blob([JSON.stringify(file)],{type:'application/json'}))
 }
 function archiveButtons(){
+ if(battleArchiveAllowed()){
+  dismissArchive()
+  const bar=$('saveState'),file=battleArchive()
+  bar.replaceChildren()
+  if(!file){
+   node('span',bar,'這場戰鬥暫時無法匯出。清場後可在此備份。')
+   return
+  }
+  const copy=file.live?'載入後從城中繼續這場戰鬥。':'載入後從本區出發前繼續。'
+  node('span',bar,(saveOK?'':'無法自動儲存。')+copy)
+  button(bar,file.live?'匯出戰況':'備份出發點',()=>{
+   if(battleArchiveAllowed())downloadArchive(file.data)
+  },'soft').id='exportBattle'
+  return
+ }
  if(!archiveAllowed()){dismissArchive();return}
  const bar=$('saveState')
  if(pendingArchive){
@@ -284,7 +319,9 @@ function archiveButtons(){
   const describe=a=>{
    const old=pendingArchive.legacy?'舊檔副本　·　':''
    const affected=Object.keys(s.profile.packs).length?'同名旅裝、':''
-   summary.textContent=old+guild[a.job].name+' · '+Atlas.chapters[a.journey.chapter].name+' 第 '+a.wave+' 區，'+spaces+' 格。將取代冒險、'+affected+'永久收藏和資源。保留已解鎖天賦、章節、郵戳和最佳紀錄。'+add
+   const trip=pendingArchive.paused
+   const resume=trip?'城中可接續'+guild[trip.job].name+'的'+Atlas.chapters[trip.journey.chapter].name+'第 '+trip.wave+' 區'+(trip.live?'戰況':'旅程')+'。':''
+   summary.textContent=old+guild[a.job].name+' · '+Atlas.chapters[a.journey.chapter].name+' 第 '+a.wave+' 區，'+spaces+' 格。'+resume+'將取代冒險、'+affected+'永久收藏和資源。保留已解鎖天賦、章節、郵戳和最佳紀錄。'+add
   }
   describe(s)
   if(all.length>1){
