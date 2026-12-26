@@ -10,6 +10,15 @@ const Homecoming=(()=>{
   '驛站撿到一封沒有地址的信。雪融了，才看見信封上小小的紅叉。',
   '給長著兩片嫩葉的你。走丟了，就聽晨鐘。風渡城的門，永遠為你開著。'
  ]
+ // Each note belongs to a specific real clearing. A dash is a quiet zone.
+ // The player's existing postmarks are the only source of truth.
+ const notes=[
+  [null,'你引來的第一隻蜂，停在我的鼻子上。','蜂箱底下那封信，終於能送去海邊了。',null],
+  ['孩子在船頭畫了一雙眼睛，讓小船認路。','退潮後，我們撿回一袋會唱歌的貝殼。',null,'今晚亮起的第一道光，從森林借來的。','船底擦過珊瑚，珍珠一顆也沒少。','最後一條纜繩解開了。你看，大家都在岸上。'],
+  ['你點的那盞燈，照亮了我回家的鞋印。','小菇燈一直跟著你亮到溪邊。','花粉沾滿藥箱，明早會有蝴蝶來敲門。','傘底下不再怕黑，倒是多了兩個小房客。',null,'三盞亮在一起，剛好照見雪山的方向。','老樹開花了。我給你留了一顆種子。','把這盞燈帶走吧，山上天黑得早。'],
+  ['第一壺茶煮好了，給清晨上路的人。','冰面映著爐火，遠看像兩個太陽。','雪裡有一條亮著的路。孩子們都看到了。','隔著冰牆，我也聞到麵包香。',null,'村子裡每一戶的煙囪都醒了。','雪還沒停，窗邊倒先開了一朵小花。','我把信貼在爐邊烘乾。紅叉下面，畫著兩片葉子。'],
+  ['鐘聲傳得好遠，連雲下的風車都轉了。','山谷回了兩聲。有一聲聽起來像你。','雲上的花田也有蜜蜂。牠們認得你的味道。','今天換我早起，替你敲第一聲鐘。','小船把信送過了雲海，船底卻是乾的。','我數到第三盞燈，就看見了城門。','雷聲停了一下，剛好聽見你敲的鐘。','淋濕的柴也點著了，多謝你護住火種。','第一響給出發的人，第二響給等候的人。','最後一響給你。小郵差，該回家吃飯了。']
+ ]
  const lines=['信上沒有地址。','只有一個小小的紅叉。','是我們的家。','歡迎回來。']
  const cuts=[0,2.45,4.96,7.39,10.4]
  const smooth=x=>{x=bound(x,0,1);return x*x*(3-2*x)}
@@ -33,8 +42,11 @@ const Homecoming=(()=>{
   Lodge.open()
   const letter=document.querySelector('dialog.inn8 .letters18')
   if(!letter)return
+  const dialog=letter.closest('dialog')
+  dialog.classList.add('mailVisit')
+  dialog.querySelector('h2').lastChild.textContent='家書'
   letter.open=true
-  const entry=letter.querySelector('summary')
+  const entry=letter.querySelector('.postTabs [aria-pressed=true]')||letter.querySelector('summary')
   entry.focus({preventScroll:true})
   letter.parentElement.scrollTop=0
  }
@@ -67,35 +79,89 @@ const Homecoming=(()=>{
   if(!profile.completed)return
   const n=Postroad.stops.filter((s,i)=>profile.completed&1<<i).length
   const book=node('details',page,null,'letters18')
+  book.id='mailbook18'
+  const chapters=Postroad.layouts.map((_,i)=>i).filter(i=>profile.completed&1<<i)
+  const stats=Postroad.layouts.map((_,i)=>Postroad.record(i))
+  const count=stats.reduce((v,r)=>v+r.count,0),total=stats.reduce((v,r)=>v+r.total,0)
   node('summary',book,'家書　'+n+' / 5')
-  if(profile.completed&16){
-   const count=Postroad.layouts.reduce((a,_,i)=>a+Postroad.record(i).count,0)
-   textLine(book,Postroad.uniform()?'31 枚郵戳集齊了。小傢伙戴上了郵差帽。':'郵戳 '+count+' / 31　集齊後，給小傢伙一頂郵差帽。')
-  }
-  Postroad.stops.forEach(([title],i)=>{
-   if(!(profile.completed&1<<i))return
-   const key='H0'+(i+1),entry=node('section',book)
-   icon(entry,key)
-   node('b',entry,title)
-   textLine(entry,photos[i])
-   node('small',entry,db[key].name+'　·　'+db[key].effect)
-   const {count,total,missing}=Postroad.record(i)
-   const line='郵戳 '+count+' / '+total
-   if(!missing.length||pausedJourney)node('span',entry,line+(missing.length?'':'　✓'),'post18Done')
-   else{
-    const step=missing[0],where=Postroad.layouts[i][step][3]
-    const b=button(entry,line+'　·　'+where+'　›',()=>{dialog.close();dialog.remove();postPreview18(i,step)},'post18Go')
-    b.ariaLabel='在地圖查看'+Atlas.chapters[i].name+'尚未取得的郵戳，'+where
+  const tabs=node('div',book,null,'postTabs')
+  const sheets=[]
+  const initial=chapters.find(i=>stats[i].missing.length)??chapters.at(-1)
+  const select=i=>{
+   for(const s of sheets){
+    s.tab.setAttribute('aria-pressed',String(s.i===i))
+    s.sheet.hidden=s.i!==i
    }
-  })
+  }
+  for(const i of chapters){
+   const tab=button(tabs,'',()=>{select(i);sound('leaf')})
+   tab.ariaLabel=Atlas.chapters[i].name+'　郵戳 '+stats[i].count+' / '+stats[i].total
+   const art=Seals.badge(tab,i,true)
+   art.removeAttribute('title');art.setAttribute('aria-hidden','true')
+   node('span',tab,Longway.names[i])
+   const sheet=node('section',book)
+   sheets.push({i,sheet,tab})
+   sheet.ariaLabel=Atlas.chapters[i].name
+   const {missing}=stats[i],key='H0'+(i+1)
+   const head=node('div',sheet,null,'postHead')
+   node('strong',head,Postroad.stops[i][0])
+   node('span',head,'郵戳 '+stats[i].count+' / '+stats[i].total)
+   textLine(sheet,photos[i])
+   const marks=node('div',sheet,null,'postMarks')
+   const reply=node('div',sheet,null,'postReply')
+   reply.setAttribute('aria-live','polite')
+   const turn=step=>{
+    for(const b of marks.children)b.setAttribute('aria-pressed',String(+b.dataset.stop===step))
+    const [kind,,,title]=Postroad.layouts[i][step]
+    const got=!missing.includes(step)
+    const target=Postroad.routeTo(i,step)
+    reply.replaceChildren()
+    node('b',reply,title)
+    if(got){
+     textLine(reply,notes[i][step])
+    }else{
+     textLine(reply,Postroad.directions[kind]+'，然後清場。')
+     if(pausedJourney)node('small',reply,'現有行程結束後，可從這裡選路補寄。')
+     else{
+      const b=button(reply,(target.short?'短途':'主線')+' · 第 '+target.wave+' 區　›',()=>{
+       if(pausedJourney||!atHome())return
+       dialog.close();dialog.remove()
+       postPreview18(i,step)
+      },'post18Go green')
+      b.ariaLabel='在旅圖查看'+Atlas.chapters[i].name+'的'+title+'，'+b.textContent
+     }
+    }
+   }
+   const road=Postroad.layouts[i]
+   for(const [step,[kind,,,title]] of road.entries()){
+    if(kind===5)continue
+    const got=!missing.includes(step)
+    const b=button(marks,'',()=>{turn(step);sound(got?'letter18'+kind:'tap')})
+    b.dataset.stop=step
+    b.classList.toggle('sent',got)
+    b.title=b.ariaLabel='第 '+(step+1)+' 區 · '+title+(got?'，已送達':'，尚未送達')
+    const badge=Seals.badge(b,kind,got)
+    badge.removeAttribute('title');badge.setAttribute('aria-hidden','true')
+    node('span',b,String(step+1))
+   }
+   turn(missing[0]??+marks.firstChild.dataset.stop)
+   const keepsake=node('details',sheet,null,'mailGift')
+   const summary=node('summary',keepsake)
+   icon(summary,key)
+   node('span',summary,db[key].name+'　·　信物')
+   textLine(keepsake,db[key].effect)
+  }
+  select(initial)
   if(profile.completed&16){
+   textLine(book,Postroad.uniform()?'郵戳齊了。小傢伙戴上了郵差帽。':'郵戳 '+count+' / '+total+'　集齊後，小傢伙會戴上郵差帽。','postTotal')
    const best=Longway.stamp(profile.durations18?.[Dungeons.level()])
-   const log=profile.rounds18?'歸航 '+profile.rounds18+' 次 · 最多送達 '+(profile.marks18||0)+' / 12':'在旅圖按「冒險」，選五境大航路。帶著同一個背包走遍五境。'
-   if(profile.returnBest18)textLine(book,'無盡回程 · 最遠 '+profile.returnBest18+' 區')
-   node('b',book,'五境大航路')
-   textLine(book,log)
-   if(profile.rounds18)textLine(book,'逆風郵鯨的信，從來沒有寄失。牠只是繞了一大圈，想再看看大家。')
-   if(best)node('small',book,'最快回航　'+best)
+   const log=profile.rounds18?'最多送達 '+(profile.marks18||0)+' / 12':'在旅圖按「冒險」，選五境大航路。帶著同一個背包走遍五境。'
+   const end=node('details',book,null,'mailGift')
+   node('summary',end,'五境大航路'+(profile.rounds18?'　·　歸航 '+profile.rounds18+' 次':''))
+   textLine(end,log)
+   if(profile.returnBest18)textLine(end,'無盡回程 · 最遠 '+profile.returnBest18+' 區')
+   if(profile.rounds18)textLine(end,'逆風郵鯨的信，從來沒有寄失。牠只是繞了一大圈，想再看看大家。')
+   if(best)node('small',end,'最快回航　'+best)
    button(book,'重看結局',()=>{dialog.close();dialog.remove();show()},'teal').id='replay18'
   }
  }

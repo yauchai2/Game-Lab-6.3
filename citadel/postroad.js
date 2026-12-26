@@ -22,6 +22,7 @@ const Postroad=(()=>{
  const objects=['蜜花','採珠船','菇燈','驛火','風鐘']
  const colours=['#ffe37a','#96f6ff','#acff9f','#ffbe72','#fff4ad']
  const gestures=['靠近引爆花粉','伴船同行','走近點亮菇燈','帶火到另一座爐','翻滾撞鐘']
+ const directions=['引爆蜜花','跟著水紋，護送小船靠岸','走近每一盞菇燈','從亮著的爐取火，點亮其他火爐','翻滾撞響每一口鐘']
  const results=['花粉迸發','平安抵達','林道亮了','爐火相傳','鐘聲破陣']
  // Steering, water and the rescue radius all sample this same curve.
  function course(q,f){
@@ -31,7 +32,14 @@ const Postroad=(()=>{
  }
  const live=()=>!lab&&!trial&&Techniques.enabled()&&(!Lodge.isolated()||Longway.shared())&&(wave<=Dungeons.size()||run.return18!=null)
  const masks=layouts.map(row=>row.reduce((m,[kind],i)=>kind<5?m|(1<<i):m,0))
- const chapterPost=(c,r,w)=>r.mode===0?w-1:r.mode===1?[0,1,layouts[c].length-2,layouts[c].length-1][w-1]:-1
+ const shortStops=c=>[0,1,layouts[c].length-2,layouts[c].length-1]
+ const chapterPost=(c,r,w)=>r.mode===0?w-1:r.mode===1?shortStops(c)[w-1]:-1
+ // All shortcuts share their postmarks with the corresponding main-route stops.
+ function routeTo(c,step){
+  const j=shortStops(c).indexOf(step)
+  const short=c>0&&j>=0
+  return {short,wave:short?j+1:step+1}
+ }
  const collected=(c,r,w)=>chapterPost(c,r,w)>=0&&!!((profile.post18?.[c]||0)&(1<<chapterPost(c,r,w)))
  const delivered=c=>masks[c]===(profile.post18?.[c]||0)
  const uniform=()=>masks.every((m,c)=>delivered(c))
@@ -361,5 +369,5 @@ const Postroad=(()=>{
    report.first18=!(profile.completed&1<<q.c)
   }
  }
- return {stops,layouts,objects,gestures,returnSite,masks,uniform,record,collected,course,plan,prepare,step,suggest,draw,strike,settle,checkpoint}
+ return {stops,layouts,objects,gestures,directions,routeTo,returnSite,masks,uniform,record,collected,course,plan,prepare,step,suggest,draw,strike,settle,checkpoint}
 })()
