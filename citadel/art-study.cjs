@@ -10,6 +10,7 @@ async function study(page){
   const raf=requestAnimationFrame
   window.requestAnimationFrame=fn=>fn.name==='loop'?0:raf(fn)
   let seed=9876
+  window.reseed19=n=>{seed=n}
   Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
  })
  const [url]=await site.listen(0)
@@ -17,6 +18,9 @@ async function study(page){
  await page.click('#venture')
  await page.waitForFunction('typeof initialized!=="undefined"&&initialized&&hero&&!document.querySelector("#arrival")')
  await page.evaluate(()=>{
+  // Match art-profile, including the route seed which otherwise uses
+  // the wall clock. Replays must use the same terrain and actor poses.
+  Lodge.seed=()=>82971
   prefs.audio=false
   window.gallery19={
    settle(n){
@@ -24,9 +28,12 @@ async function study(page){
     world3D.snap=true;frameStep=.042;paintField()
    },
    setup(c){
+    reseed19(18585+32*c)
     pausedJourney=null;profile=blankSky();profile.completed=31;profile.clears=36
     prefs.crowns=31;profile.routes={[c]:Dungeons.restore(c,{mode:0})}
     prefs.selectedChapter=c;job='knight';home=true;modal='';reset(false,0)
+    Voyage.set(job,0)
+    reseed19(52734+32*c)
     beginChapter(c);hero.inv=500
     Object.assign(hero,toGame(destination()));this.settle(165)
    }

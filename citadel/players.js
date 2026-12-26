@@ -257,7 +257,23 @@ const Players3D=(()=>{
  }
  function mount(world){
   const {scene,uniform:u}=world,hero=knight(u)
-  scene.add(hero)
+  // Preserve each rig's current joints, cloth and facial animation in
+  // the sun view. Share its uniform records so the linker can remove all
+  // lighting varyings from the position-only program. The world restores
+  // the original material before drawing either player's view.
+  function addActor(mesh){
+   const lit=mesh.material
+   const pass=new lit.constructor({
+    vertexShader:lit.vertexShader,glslVersion:lit.glslVersion,uniforms:lit.uniforms,
+    fragmentShader:lit.isRawShaderMaterial?
+     'precision highp float; out vec4 color; void main(){color=vec4(1.);}':
+     'void main(){gl_FragColor=vec4(1.);}',
+    side:lit.side,colorWrite:false
+   })
+   world.depthParts.push({mesh,lit,pass})
+   scene.add(mesh)
+  }
+  addActor(hero)
   let reflection,partner
   // Draw only the fragments behind an opaque body, then the real player
   // covers the visible part. The same rig drives both draws. No extra sun
@@ -457,7 +473,7 @@ const Players3D=(()=>{
    const appear=arrive('duet',p?.role,state)
    if(partner)partner.visible=!!p
    if(p){
-    if(!partner)scene.add(partner=knight(u))
+    if(!partner)addActor(partner=knight(u))
     partner.scale.setScalar(heroScale*appear)
     partner.setPose(p,p.x,s.height(p.x,p.z)+.52*(1-appear),p.z,state.time,state.motion!==false&&!state.paused)
     partner.material.uniforms.uThread.value.set(.25,1.39,1.51)
@@ -467,7 +483,7 @@ const Players3D=(()=>{
    for(let k of pool)k.count=0
    function add(which,m,height=0){
     const base=pool[which],i=base.count++
-    if(!base.batch[i])scene.add(base.batch[i]=figure(u,base.base))
+    if(!base.batch[i])addActor(base.batch[i]=figure(u,base.base))
     const a=base.batch[i];a.visible=true
     a.setPose(m,m.x,s.height(m.x,m.z)+height,m.z)
    }
@@ -485,7 +501,7 @@ const Players3D=(()=>{
     world.shadowFoot(van.x,van.z,2.431*cart,1.301*cart,.931*cart)
     for(let j=0;j<people.length;j++){
      const p=people[j],a=citizens[j]??=knight(u)
-     if(!a.parent)scene.add(a)
+     if(!a.parent)addActor(a)
      a.visible=Math.abs(world.x-p.x)<world.width*.54+1.3&&Math.abs(world.z-p.z)<world.width*.5+2.523
      const rise=arrive('friend'+j,p.role,state,.13+j*.08,.36)
      if(!a.visible)continue

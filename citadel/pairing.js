@@ -216,36 +216,57 @@ const Pairing=(()=>{
   if(Ferry.lanURL)return network()
   direct()
  }
- function direct(){
+ function direct(assist=false){
   Ferry.close();head('兩部裝置',sheet)
-  if(!Ferry.supported()){info('這個瀏覽器未能直連，請在桌面瀏覽器開啟。');return}
+  if(!Ferry.supported(false)){info('這個瀏覽器未能直連，請用其他瀏覽器開啟。');return}
   if(receiver)info('請隊長在遊戲按 O，選「兩部裝置」建立邀請。','pairNote')
-  else{
-   info('隊長建立邀請，隊友貼上邀請後送回回覆碼。','pairNote')
-   if(fast){
-    const link=node('a',page,'隊友專用入口　↗','crewLink')
-    link.href=fast;link.target='_blank';link.rel='noopener noreferrer'
-    link.title='複製網址給隊友，無需載入整套遊戲'
-   }
+  else if(fast){
+   const link=node('a',page,'隊友專用入口　↗','crewLink')
+   link.href=fast;link.target='_blank';link.rel='noopener noreferrer'
+   link.title='複製網址給隊友，無需載入整套遊戲'
   }
-  info('只和信任的朋友交換。代碼包含臨時連線資料，可能包括網絡位址。主機只分享遊戲戰場，存檔留在主機。','pairQuiet')
+  const routes=node('div',page,null,'pairRoutes')
+  routes.role='group';routes.ariaLabel='連線方式'
+  const local=btn(routes,'direct','同一網絡',()=>setRoute(false))
+  const help=btn(routes,'assist','網絡協助',()=>setRoute(true))
+  const hint=info('','pairNote')
   const advanced=node('details',page)
-  node('summary',advanced,'跨網絡連線')
-  node('p',advanced,'預設在同一區網直連，不經配對伺服器。不同網絡可填入自備的 STUN 或 TURN。只用於今次連線。')
+  node('summary',advanced,'自備 STUN 或 TURN')
+  node('p',advanced,'填入後只用指定的伺服器。TURN 只經中繼連線，請使用臨時密碼。')
   const inputs=[]
   for(const [name,type] of [['伺服器網址','text'],['用戶名稱','text'],['臨時密碼','password']]){
-   const a=node('input',advanced);a.placeholder=name;a.ariaLabel=name;a.type=type;a.autocomplete='off';a.spellcheck=false;inputs.push(a)
+   const a=node('input',advanced)
+   a.placeholder=name;a.ariaLabel=name;a.type=type;a.autocomplete='off';a.spellcheck=false;a.autocapitalize='none'
+   inputs.push(a)
   }
-  const status=info('','pairStatus')
+  function setRoute(on){
+   assist=on
+   status.textContent=''
+   local.setAttribute('aria-pressed',String(!on));help.setAttribute('aria-pressed',String(on))
+   hint.textContent=on?'瀏覽器會向 Cloudflare 查詢網絡位址，遊戲畫面由隊友直傳。':'同一個 Wi-Fi 可直接連線。連不上時，雙方改選「網絡協助」。'
+   advanced.open=false
+  }
+  info('代碼可能含網絡位址，只和信任的隊友交換。存檔留在主機。','pairQuiet')
+  const status=info('','pairStatus');status.role='status'
+  setRoute(assist===true)
   function next(host){
-   const [urls,username,credential]=inputs.map(a=>a.value.trim())
-   if(urls&&!/^(?:stun|turn|turns):[^\s@/]{1,210}$/i.test(urls)){status.textContent='請檢查伺服器網址';return}
-   const ice=urls?[urls.startsWith('stun:')?{urls}:{urls,username,credential}]:[]
+   const [raw,username,credential]=inputs.map(a=>a.value.trim())
+   const urls=advanced.open?raw.replace(/^(?:stun|turn|turns):/i,m=>m.toLowerCase()):''
+   if(advanced.open&&(!/^(?:stun|turn|turns):[^\s@/]{1,210}$/.test(urls))){
+    status.textContent='請檢查伺服器網址';inputs[0].focus();return
+   }
+   if(urls.startsWith('turn')&&(!username||!credential)){
+    status.textContent='請填入用戶名稱及臨時密碼';inputs[username?2:1].focus();return
+   }
+   // An invitation can never pick a server on behalf of its recipient.
+   const ice=urls?[urls.startsWith('stun:')?{urls}:{urls,username,credential}]:
+    assist?[{urls:'stun:stun.cloudflare.com:3478'}]:[]
+   for(const a of inputs)a.value=''
    exchange(host,ice)
   }
   const ft=node('footer',page)
   btn(ft,'join','加入隊友',()=>next(false),receiver?'green':'')
-  if(!receiver)btn(ft,'host','邀請 '+guild[choice].name,()=>next(true),'green')
+  if(!receiver&&Ferry.supported())btn(ft,'host','邀請 '+guild[choice].name,()=>next(true),'green')
  }
  function network(){
   Ferry.close();head('同一個 Wi-Fi',sheet)
@@ -302,7 +323,7 @@ const Pairing=(()=>{
   function box(label,read){
    const a=node('textarea',page,null,'codeBox')
    a.placeholder=label;a.ariaLabel=label;a.readOnly=read;a.maxLength=65536
-   a.rows=2;a.spellcheck=false;a.autocomplete='off'
+   a.rows=2;a.spellcheck=false;a.autocapitalize='none';a.autocomplete='off'
    if(read)a.onclick=()=>a.select()
    return a
   }
@@ -321,7 +342,17 @@ const Pairing=(()=>{
    }catch{status.textContent='已選取代碼，請手動複製'}
   })
   copy.disabled=true;copy.hidden=!host
+  let busy=false
+  const relay=ice.some(i=>i.urls.startsWith('turn'))
   const hooks={
+   current:()=>id===stage,
+   waiting(){
+    if(id!==stage)return
+    status.textContent=relay?'正在等候中繼回應…':ice.length?'仍在連線…　連不上可改用中繼。':'仍在連線…　可改用網絡協助。'
+    // A slow attempt can finish until the player explicitly switches.
+    // Switching only opens the settings, it never contacts a server.
+    if(!ice.length)btn(node('footer',page),'useAssist','改用網絡協助',()=>direct(true))
+   },
    ready(isHost,role){
     if(stage!==id){Ferry.close();return}
     if(isHost){
@@ -330,29 +361,55 @@ const Pairing=(()=>{
     }else watch(role)
    },
    scene,
-   ended:retry
+   ended(msg,early){
+    if(!early)return retry(msg)
+    if(stage!==id)return
+    head(msg,connect)
+    const expired=msg.includes('已過期')
+    info(expired?'請隊長重新建立邀請，雙方再交換新代碼。':relay?'請確認中繼網址、用戶名稱和臨時密碼。':ice.length?'請確認雙方網絡，或改用自備的 TURN 中繼。':'請雙方改用「網絡協助」，再交換一次新代碼。','pairNote')
+    const f=node('footer',page)
+    btn(f,'retry','重新連線',connect,ice.length||expired?'green':'')
+    if(!ice.length&&!expired)btn(f,'useAssist','網絡協助',()=>direct(true),'green')
+   }
   }
   const send=btn(ft,'send',host?'連線':'建立回覆碼',()=>go(false),'green')
   send.disabled=true
-  incoming.oninput=()=>{send.disabled=!incoming.value.trim()||host&&!outgoing.value}
+  incoming.oninput=()=>{send.disabled=busy||!incoming.value.trim()||host&&!outgoing.value}
+  incoming.onkeydown=e=>{
+   if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!send.disabled)go(false)}
+  }
   async function go(first){
-   send.disabled=true
-   status.textContent=first?'正在準備…':'正在連線…'
+   if(busy||id!==stage)return
+   busy=true;send.disabled=true;incoming.disabled=true
+   status.textContent=first?'正在準備…':host?'正在連線…':'正在準備回覆…'
    try{
-    if(first||!host){
-     const text=first?await Ferry.invite(choice,hooks,ice):await Ferry.answer(incoming.value,hooks,ice)
-     if(id!==stage)return
-     outgoing.hidden=false;outgoing.value=text;copy.disabled=copy.hidden=false
-     if(!host){
-      send.hidden=incoming.hidden=true;incoming.value=''
-      note.textContent='將回覆碼私下傳給隊長。連上後會自動進場。'
-     }else{incoming.oninput();incoming.focus()}
-     status.textContent='代碼 3 分鐘內有效'
-    }else await Ferry.accept(incoming.value)
+    if(!first&&host){
+     await Ferry.accept(incoming.value)
+     if(stage===id){
+      incoming.value=outgoing.value=''
+      incoming.hidden=outgoing.hidden=ft.hidden=true
+      note.textContent='已收到回覆，等候隊友加入。'
+     }
+     return
+    }
+    const text=first?await Ferry.invite(choice,hooks,ice):await Ferry.answer(incoming.value,hooks,ice)
+    if(id!==stage)return
+    outgoing.hidden=false;outgoing.value=text;copy.disabled=copy.hidden=false
+    if(!host){
+     send.hidden=incoming.hidden=true;incoming.value=''
+     note.textContent='將回覆碼私下傳給隊長。連上後會自動進場。'
+    }else{busy=false;incoming.disabled=false;incoming.oninput();incoming.focus()}
+    status.textContent=Ferry.hostOnly&&ice.length?'未取得外網位址，仍可在同一網絡試用。':'代碼 3 分鐘內有效'
    }catch(e){
     if(stage!==id)return
-    status.textContent=first||e.message==='network'?'未能取得連線位址，請檢查網絡或改用同屏。':'代碼不符或已過期，請重新貼上。'
-    if(!first)send.disabled=false
+    busy=false;incoming.disabled=false
+    if(first||['network','relay','unsupported','server'].includes(e.message)||e.name==='InvalidAccessError'){
+     Ferry.close()
+     const problems={relay:'未能連上中繼',unsupported:'瀏覽器無法建立連線',server:'請檢查伺服器網址'}
+     return hooks.ended(problems[e.message]||'未能取得連線位址',true)
+    }
+    status.textContent=e.message==='stale'?'這是另一個邀請的回覆，請貼上最新回覆碼。':'代碼不符或已過期，請重新貼上。'
+    incoming.oninput();incoming.select()
    }
   }
   if(host)go(true)
@@ -412,7 +469,7 @@ const Pairing=(()=>{
   ground.width=18;ground.height=12;ground.ariaHidden='true'
   const sky=ground.getContext('2d',{alpha:false})
   function tint(){
-   if(!sky||document.hidden||page.classList.contains('seeingMap')||!(video.naturalWidth||video.readyState>=2))return
+   if(!sky||document.hidden||page.classList.contains('seeingMap')||!(Ferry.pictures||video.readyState>=2))return
    sky.drawImage(video,0,0,18,12)
   }
   fieldTone=setInterval(tint,208)
@@ -459,6 +516,21 @@ const Pairing=(()=>{
   }
   video.onlostpointercapture=()=>{mouse=0;flush()}
  }
- window.addEventListener('pagehide',()=>{release();Ferry.close()})
+ // History can restore the DOM even though the transport was explicitly
+ // closed. Retire pending callbacks and private codes before caching; on
+ // return show the normal reconnect flow, never a frozen guest frame.
+ let leftPair=false
+ window.addEventListener('pagehide',e=>{
+  release()
+  leftPair=e.persisted&&(guest||Ferry.online||Ferry.pending||!!page.querySelector('textarea'))
+  if(e.persisted)for(const field of page.querySelectorAll('input'))field.value=''
+  Ferry.close()
+  if(leftPair)clear()
+ })
+ window.addEventListener('pageshow',e=>{
+  if(!e.persisted||!leftPair)return
+  leftPair=false
+  retry('請重新連線')
+ })
  return {open,key,pad,release,get guest(){return guestMode()}}
 })()

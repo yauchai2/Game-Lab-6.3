@@ -6,7 +6,11 @@ const assert=require('node:assert/strict')
 const pw=require('playwright')
 const site=require('./kit-fixture.cjs')(process.argv[2],{rooms:false})
 const mobile=process.argv[3]==='mobile',repeats=Number(process.argv[4]||3)
-const width=mobile?390:1440,height=mobile?844:810
+const width=Number(process.env.CW||(mobile?390:1440)),height=Number(process.env.CH||(mobile?844:810))
+assert(Number.isInteger(width)&&Number.isInteger(height)&&width>=256&&height>=256)
+const scale=Number(process.env.DPR||1)
+assert(Number.isFinite(scale)&&scale>=1&&scale<=4)
+const walk=process.env.TOWN_WALK==='1'
 const seconds=Number(process.env.SAMPLE_SECONDS||15)
 assert(seconds>=1&&repeats>=1)
 function stats(values){
@@ -16,7 +20,7 @@ function stats(values){
  return [at(.5),at(.95),at(.99),at(1)]
 }
 async function measure(b,url,pass){
- const p=await b.newPage({viewport:{width,height},hasTouch:mobile,isMobile:mobile})
+ const p=await b.newPage({viewport:{width,height},hasTouch:mobile,isMobile:mobile,deviceScaleFactor:scale})
  const errors=[]
  p.on('pageerror',e=>errors.push(e.message))
  await p.addInitScript(()=>{
@@ -26,17 +30,21 @@ async function measure(b,url,pass){
   window.requestAnimationFrame=fn=>fn.name!=='loop'?raf(fn):raf(now=>{
    const row=window.traceArt
    if(!row)return fn(now)
+   // A quick clear can enter the loot screen before the timed sample
+   // ends. Keep the wall-clock run, and report active combat separately.
+   const fighting=row.field&&phase==='fight'
+   if(!row.field&&(!atHome()||showingPanel()||document.hidden||modal))row.obscured++
    const {gl,ext,pending}=row
    let query
    if(ext){
     if(gl.getParameter(ext.GPU_DISJOINT_EXT)){
-     for(const q of pending)gl.deleteQuery(q)
+     for(const {q} of pending)gl.deleteQuery(q)
      pending.length=0;row.disjoint++
     }
-    while(pending.length&&gl.getQueryParameter(pending[0],gl.QUERY_RESULT_AVAILABLE)){
-     const q=pending.shift()
+    while(pending.length&&gl.getQueryParameter(pending[0].q,gl.QUERY_RESULT_AVAILABLE)){
+     const {q,active}=pending.shift()
      const ns=gl.getQueryParameter(q,gl.QUERY_RESULT)
-     if(ns>0)row.gpu.push(ns/1e6)
+     if(ns>0){row.gpu.push(ns/1e6);if(active)row.combat.push(ns/1e6)}
      gl.deleteQuery(q)
     }
     if(!(row.cpu.length%8)&&pending.length<16){
@@ -47,7 +55,14 @@ async function measure(b,url,pass){
    const start=performance.now()
    fn(now)
    row.cpu.push(performance.now()-start)
-   if(query){gl.endQuery(ext.TIME_ELAPSED_EXT);pending.push(query)}
+   if(fighting)row.fights++
+   if(row.trail){
+    const t=row.trail
+    t.distance+=Math.hypot(Town.where.x-t.x,Town.where.z-t.z)
+    t.x=Town.where.x;t.z=Town.where.z
+    if(Stride.effort>.9)t.frames++
+   }
+   if(query){gl.endQuery(ext.TIME_ELAPSED_EXT);pending.push({q:query,active:fighting})}
    if(row.last&&now>row.last)row.raf.push(now-row.last)
    row.last=now
   })
@@ -60,14 +75,14 @@ async function measure(b,url,pass){
  const go=performance.now()
  await p.waitForFunction('typeof initialized!=="undefined"&&initialized&&hero&&!document.querySelector("#arrival")')
  const town=performance.now()-go
- await p.evaluate(()=>{prefs.audio=false})
- console.log(JSON.stringify({pass,width,height,cover:Math.round(cover),town:Math.round(town),engine:b.browserType().name()}))
+ await p.evaluate(()=>{prefs.audio=false;Lodge.seed=()=>82971})
+ console.log(JSON.stringify({pass,width,height,scale,cover:Math.round(cover),town:Math.round(town),engine:b.browserType().name()}))
  // Repeat both editions in alternating order for a separate start-up test.
  if(process.env.COLD_ONLY==='1'){
   assert.deepEqual(errors,[])
   return p.close()
  }
- for(const name of ['town','brook','forest','pair']){
+ for(const name of walk||process.env.TOWN_ONLY==='1'?['town']:['town','brook','forest','pair']){
   if(name==='brook'){
    // B freezes a single world image under the outfit panel. Include its
    // submission cost in the separate snapshots, never as zero-cost frames.
@@ -91,23 +106,41 @@ async function measure(b,url,pass){
    $('autoPlay').click()
   },name)
   await p.waitForTimeout(2100)
-  await p.evaluate(()=>{
+  await p.evaluate(({moving,field})=>{
    const gl=world3D.gl.getContext()
-   window.traceArt={cpu:[],raf:[],gpu:[],last:0,disjoint:0,gl,ext:gl.getExtension('EXT_disjoint_timer_query_webgl2'),pending:[]}
-  })
-  await p.waitForTimeout(seconds*1000)
+   window.traceArt={field,cpu:[],raf:[],gpu:[],combat:[],fights:0,obscured:0,last:0,disjoint:0,
+    trail:moving?{x:Town.where.x,z:Town.where.z,distance:0,frames:0}:null,gl,ext:gl.getExtension('EXT_disjoint_timer_query_webgl2'),pending:[]}
+  },{moving:walk,field:name!=='town'})
+  // Run the real input and camera code. Walk a small square with a fixed
+  // duration per leg so a slow frame does not stretch the test itinerary.
+  if(walk){
+   const dirs=['d','s','a','w']
+   const start=performance.now()
+   await p.keyboard.down('Shift')
+   for(let i=0;i*680<seconds*1000;i++){
+    const key=dirs[i%4]
+    await p.keyboard.down(key)
+    await p.waitForTimeout(Math.max(0,start+Math.min(seconds*1000,(i+1)*680)-performance.now()))
+    await p.keyboard.up(key)
+   }
+   await p.keyboard.up('Shift')
+  }else await p.waitForTimeout(seconds*1000)
   const row=await p.evaluate(()=>{
-   const {cpu,raf,gpu,pending,gl,disjoint}=window.traceArt
+   const trace=window.traceArt
+   const {cpu,raf,gpu,combat,fights,pending,gl,disjoint,trail}=trace
    window.traceArt=null
-   for(const q of pending)gl.deleteQuery(q)
+   for(const {q} of pending)gl.deleteQuery(q)
    const {memory,render}=world3D.gl.info
-   return {cpu,raf,gpu,disjoint,phase,modal,home,bag:!!bagOpen,hidden:document.hidden,duo:!!Duet.mode,
+   return {cpu,raf,gpu,combat,fights,disjoint,obscured:trace.obscured,travel:trail&&Math.round(trail.distance),running:trail?.frames,buffer:[gl.drawingBufferWidth,gl.drawingBufferHeight],phase,modal,home,bag:!!bagOpen,hidden:document.hidden,duo:!!Duet.mode,
     dpr:world3D.dpr,slice:world3D.slice,geo:memory.geometries,tex:memory.textures,calls:render.calls,tris:render.triangles}
   })
-  const {cpu,raf,gpu,...state}=row
+  const {cpu,raf,gpu,combat,...state}=row
   const fps=1000*raf.length/raf.reduce((a,b)=>a+b,0)
-  console.log(JSON.stringify({pass,name,frames:raf.length,fps:+fps.toFixed(2),raf:stats(raf),cpu:stats(cpu),gpu:stats(gpu),long:raf.filter(v=>v>50.1).length,...state}))
+  console.log(JSON.stringify({pass,name,frames:raf.length,fps:+fps.toFixed(2),samples:gpu.length,raf:stats(raf),cpu:stats(cpu),gpu:stats(gpu),combatGPU:stats(combat),combatSamples:combat.length,long:raf.filter(v=>v>50.1).length,...state}))
   assert(!state.hidden&&!state.modal&&raf.length>0)
+  if(name==='town')assert(!state.bag&&!state.obscured,'the town must be visible throughout the sample')
+  else assert(state.fights>0,'field sample never entered combat')
+  if(walk)assert(state.travel>seconds*3&&state.running>raf.length/4,'character must actually run during the town benchmark')
   assert.equal(state.home,name==='town')
   assert.equal(state.duo,name==='pair')
   assert.deepEqual(errors,[])

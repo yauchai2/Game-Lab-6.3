@@ -11,6 +11,17 @@ require('./scene-fixture.cjs')(async p=>{
   Object.assign(Duet.actor(),{hp:37,ability:3.5,dash:1.1,inv:0})
   Duet.stop()
  `)
+ // Rejoin and leave again in the handshake frame. No update() yet.
+ for(let i=0;i<4;i++){
+  const before=await ev(`(()=>{
+   if(!Duet.start('host','assassin'))throw Error('instant rejoin')
+   const {hp,ability,dash,inv}=Duet.actor()
+   Duet.stop()
+   return [hp,ability,dash,inv]
+  })()`)
+  assert.equal(before[0],37)
+  assert(Math.abs(before[1]-3.5)<1e-6&&before[2]===1.1&&before[3]===0)
+ }
  for(const [kind,k] of [['host','assassin'],['couch','knight'],['couch','assassin']]){
   const state=await p.evaluate(([kind,k])=>{
    if(!Duet.start(kind,k))throw Error('reconnect')

@@ -5,7 +5,10 @@
 const assert=require('node:assert/strict')
 const pw=require('playwright')
 const path=require('node:path')
-const server=require('./kit-fixture.cjs')(path.resolve(process.argv[2]))
+const direct=process.env.PAIR_TEST_NETWORK==='1'
+const relay=process.env.PAIR_TEST_RELAY==='plain'
+if(process.env.PAIR_TEST_RELAY)assert(direct&&relay,'Tours use a continuous local relay')
+const server=require('./kit-fixture.cjs')(path.resolve(process.argv[2]),{rooms:!direct})
 const webkit=()=>pw.webkit.launch(),chrome=()=>pw.chromium.launch({channel:'chrome'})
 const count=Number(process.env.CHAPTERS||6)
 assert(Number.isInteger(count)&&count>=1&&count<=6)
@@ -49,7 +52,7 @@ async function steer(p,bits){
  }
  held=bits
 }
-async function play(host,guest){
+async function play(host,guest,binding){
  const url=(await server.listen(0))[0]
  watch(host);watch(guest)
  await Promise.all([host.goto(url+'?slot=rookie'),guest.goto(url+'join.html')])
@@ -57,14 +60,31 @@ async function play(host,guest){
  await host.waitForFunction('typeof initialized!=="undefined"&&initialized&&!!hero&&!document.querySelector("#arrival")')
  await host.keyboard.press('o')
  await host.click('[data-pair=connect]')
- await host.click('[data-pair=roomNew]')
- await guest.getByLabel('輸入 6 位房號').fill(await host.locator('.pairRoom').innerText())
- await guest.click('[data-pair=roomJoin]')
- await guest.waitForFunction('Pairing.guest&&Ferry.online&&Ferry.display.naturalWidth>0')
+ if(direct){
+  await Promise.all([binding.enter(host),binding.enter(guest)])
+  await host.click('[data-pair=host]');await guest.click('[data-pair=join]')
+  for(const [sender,recipient] of [[host,guest],[guest,host]]){
+   await sender.waitForFunction(()=>document.querySelector('textarea[readonly]')?.value?.startsWith('FB18'))
+   const code=await sender.locator('textarea[readonly]').inputValue()
+   await recipient.locator('textarea:not([readonly])').fill(code)
+   await recipient.click('[data-pair=send]')
+  }
+  await guest.waitForFunction('Pairing.guest&&Ferry.online&&Ferry.display.videoWidth>0')
+  assert(binding.hits>0)
+ }else{
+  await host.click('[data-pair=roomNew]')
+  await guest.getByLabel('輸入 6 位房號').fill(await host.locator('.pairRoom').innerText())
+  await guest.click('[data-pair=roomJoin]')
+  await guest.waitForFunction('Pairing.guest&&Ferry.online&&(Ferry.pictures>0||Ferry.display.naturalWidth>0)')
+ }
  await host.waitForFunction('!modal&&Duet.mode==="host"')
  await guest.evaluate(()=>{
   window.paints=0
-  Ferry.display.addEventListener('load',()=>paints++)
+  const feed=Ferry.display
+  if(feed instanceof HTMLVideoElement){
+   if(!feed.requestVideoFrameCallback)throw Error('Missing video frame counter')
+   feed.requestVideoFrameCallback(function present(){paints++;feed.requestVideoFrameCallback(present)})
+  }else feed.addEventListener('load',()=>paints++)
  })
  await host.evaluate(()=>{
   window.seenFrames=0;prefs.audio=false
@@ -77,7 +97,7 @@ async function play(host,guest){
  for(;sec()<3600;){
   const frame=await host.evaluate(hostFrame)
   const now=performance.now()
-  const view=await guest.evaluate(()=>({painted:paints,connected:Pairing.guest&&Ferry.online,len:localStorage.length}))
+  const view=await guest.evaluate(()=>({painted:Ferry.pictures||paints,connected:Pairing.guest&&Ferry.online,len:localStorage.length}))
   assert(view.connected&&frame.online,'room disconnected')
   assert.equal(view.len,0,'receiver stored progress')
   assert.deepEqual(errors,[])
@@ -141,15 +161,19 @@ async function play(host,guest){
  assert.deepEqual(await host.evaluate(readStamps),travel,'postmarks changed after reload')
  assert.equal(await host.evaluate(()=>saveOK),true)
  assert.deepEqual(errors,[])
- console.log('PASS',JSON.stringify({sec:seconds,won,losses,legs:seen.size,helped:helped.size,painted,frames:last,travel}))
+ console.log('PASS',JSON.stringify({direct,relay,sec:seconds,won,losses,legs:seen.size,helped:helped.size,painted,frames:last,travel}))
 }
 ;(async()=>{
  const a=await(process.env.WK?webkit():chrome())
- let b
+ let b,binding
  try{
   b=await(process.env.WK?chrome():webkit())
-  await play(await a.newPage({viewport:{width:1280,height:720}}),await b.newPage({viewport:{width:844,height:390},hasTouch:true}))
- }finally{await Promise.all([a.close(),b?.close()])}
+  if(direct)binding=relay?await require('../tests/director/relay/check.cjs').start('plain'):await require('./ferry-binding.cjs')()
+  await play(await a.newPage({viewport:{width:1280,height:720}}),await b.newPage({viewport:{width:844,height:390},hasTouch:true}),binding)
+ }finally{
+  binding?.close()
+  await Promise.all([a.close(),b?.close()])
+ }
 })().catch(e=>{
  console.error(e.name,e.message.split('\n')[0].slice(0,100),(e.stack||'').split('\n').filter(l=>l.includes('ferry-tour-check.cjs')).join('\n'))
  process.exitCode=1

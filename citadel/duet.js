@@ -97,7 +97,12 @@ const Duet=window.Duet=(()=>{
   if(!canInvite()||!jobs.includes(key)||!['couch','host'].includes(kind))return false
   if(mode)return mode===kind&&key===role
   mode=kind;role=key
-  settling=null;resetKeys();freeHand();recruit();retune()
+  settling=null;resetKeys();freeHand();recruit()
+  // The arrival frame can be painted before the next simulation step.
+  // A returning seat must already carry its injuries and recovery there,
+  // even if the connection closes again before that first step.
+  if(phase==='fight'&&leg?.seat18){provision(mate);wasFighting=true}
+  retune()
   return true
  }
  function stop(){
