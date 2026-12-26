@@ -240,7 +240,31 @@ const Homecoming=(()=>{
   }
   return true
  }
+ // With reduced motion the same three poses cut on the subtitle changes.
+ // Neither branch advances saves or the active combat rig.
+ function lunchTime(){
+  return prefs.motion?age:age<cuts[2]?3.4:age<cuts[3]?5.091:7.88
+ }
+ function share(offset){
+  const t=lunchTime(),wait=(at,duration)=>smooth((t-at)/duration)
+  const beat=(at,length)=>Math.sin(Math.PI*bound((t-at)/length,0,1))
+  if(!offset)return {
+   offer:.57+.43*wait(4.67,.421)-wait(5.24,.593),
+   tuck:beat(4.34,.59),
+   lean:wait(4.57,.48)-wait(5.71,.644),
+   glance:.72*(1-wait(1.28,1.31))-.31*beat(4.43,1.763),
+   nod:.11+beat(5.542,1.127)*.65+.38*beat(7.68,1.214)
+  }
+  // One friend notices each exchange. A reply never hides the next handoff.
+  const look=offset===.52?beat(.68,1.47):offset===.92?beat(2.72,1.63):offset===.26?beat(4.7,1.65):beat(7.38,1.982)
+  const side=offset===.52||offset===.26?1:-1
+  return {glance:(.21+.67*look)*side,nod:.47*look,smile:offset===.73?beat(7.63,.835):0}
+ }
  function pose(offset){
+  if(holiday){
+   const t=(lunchTime()+offset)%(model.moves.A01.n/20)
+   return {id:'A01',dir:'S',t,index:Math.floor(t*20),time:t,leisure:share(offset)}
+  }
   const q=prefs.motion?age:0
   const t=q-6.67-offset
   const cheer=t>=0&&t<model.moves.A08.n/20
@@ -263,8 +287,8 @@ const Homecoming=(()=>{
   // everyone's silhouette and the full length of the warrior's axe.
   const w=world3D,t=prefs.motion?age:8,short=narrow
   const scene=short?Math.max(1,innerHeight/(1392*scale)):sceneFit
-  const groups=holiday?(short?[[-2.09,1.69,.44],[2.09,1.69,-.44],[-1.33,-1.45,.24],[1.36,-1.45,-.25]]:
-   [[-2.908,.69,.51],[2.951,.69,-.51],[-1.603,-.19,.31],[1.603,-.19,-.31]]):short?[[-1.53,1.92,.26],[1.53,1.92,-.26],[-1.28,-1.5,.16],[1.28,-1.5,-.21]]:
+  const groups=holiday?(short?[[-2.31,1.28,.61],[2.31,1.28,-.61],[-1.42,-1.45,.24],[1.42,-1.45,-.25]]:
+   [[-2.682,.21,.67],[2.74,.27,-.56],[-1.628,-.56,.29],[1.628,-.56,-.29]]):short?[[-1.53,1.92,.26],[1.53,1.92,-.26],[-1.28,-1.5,.16],[1.28,-1.5,-.21]]:
    [[-3.28,1.09,.34],[3.28,1.09,-.43],[-1.72,-.12,.22],[1.72,-.12,-.22]]
   const x=holiday?100.64:100
   const z=holiday?(short?114.91:114.64):(short?92.48:91.52)
@@ -294,5 +318,5 @@ const Homecoming=(()=>{
   label(ctx,words[moment],0,(short?233:269)+(1-fade)*4,short?16:28,'#fff9df','#123129c0',short?2:4,width)
   ctx.restore()
  }
- return {note:(c,i)=>notes[c]?.[i],journal,back,tick,finish,key,courier,visit,near,hit,tap,greeting,get active(){return !!skip},get picnicTime(){return holiday?(prefs.motion?age:7.42):-1}}
+ return {note:(c,i)=>notes[c]?.[i],journal,back,tick,finish,key,courier,visit,near,hit,tap,greeting,get active(){return !!skip},get picnicTime(){return holiday?lunchTime():-1}}
 })()

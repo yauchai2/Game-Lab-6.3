@@ -18,6 +18,7 @@ class TestServer(ThreadingHTTPServer):
 
 
 SUITES = {
+    'art': 'art-readability art-pair art-route art-home art-school',
     'story': 'hold-run duet couch-pad camp-pair seat meet postroad site-layout letters post-relay return-seal picnic travel-kits finds-growth courtyard riverside miniature overlook turnaround chart framing clearview resonance harmony borrow-school shared-route guide/routes',
     'core': 'city voyage expedition route pointer menu adventure8 migration8 journeys9 journey11',
     'field': 'title chase online contact desktop-flow flow traversal evolution field-ui passage field pad controller-journey rotation arena-motion',

@@ -34,8 +34,9 @@ function updateImprint(){
 }
 function rustle(x,y,intensity=1){
  if(!prefs.motion||!journey)return
- const water=terrain.samples.water[Atlas.index(x/METRE,y/METRE)]<0
- if(water){
+ const i=Atlas.index(x/METRE,y/METRE),s=terrain.samples
+ if(s.water[i]<0){
+  if(s.deck[i]>-80||terrain.chapter===3&&s.pool[i]<.58)return
   journey.splashes.push({x,y,t:0,r:53*intensity})
   sound('plip',x);return
  }

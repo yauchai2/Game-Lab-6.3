@@ -412,11 +412,54 @@ function renderRecap(){
  Lodge.recap(box)
 }
 let finaleStart=0
+// The secured reward and the four trail options never share a cue.
+// This small leather envelope closes only after the vault owns the item.
+function bindPrize(c,image,x,y,t,moving){
+ const u=moving?bound((t-.89)/.56,0,1):1
+ const settle=u*u*(3-2*u)
+ const fold=moving?bound((t-1.36)*4.3,0,1):1
+ const r=37*(moving?bound((t-.3)*3,0,1):1)
+ c.save()
+ c.translate(x,y+6*settle)
+ if(settle){
+  c.save();c.translate(0,39)
+  c.scale(settle,settle)
+  dot(c,1,27,39,6,'#34261558')
+  rounded(c,-35,-21,70,44,9,'#6f3829')
+  rounded(c,-33,-20,66,40,7,'#c07443')
+  rounded(c,-31,-19,62,11,5,'#532f23')
+  rounded(c,-29,-17,58,6,3,'#2b1e22')
+  c.restore()
+ }
+ if(u<1){
+  const size=r*(1-settle*.83),h=(34*settle-19*Math.sin(PI*u))
+  drawSprite(c,image,-size,h-size,size*2,size*2)
+  if(moving)shine(c,size*.76,h-size*.72,6+2*Math.cos(t*4))
+ }
+ if(settle){
+  c.translate(0,39);c.scale(settle,settle)
+  rounded(c,-33,-9,66,30,8,'#b5613a')
+  rounded(c,-31,-8,62,3,1,'#ffcb81')
+  if(fold){
+   c.save();c.translate(0,-21);c.scale(1,fold)
+   rounded(c,-35,1,70,27,7,'#753e2b')
+   rounded(c,-35,0,70,25,7,'#e3a05b')
+   rounded(c,-7,3,14,30,4,'#873e30')
+   dot(c,0,24,10,10,'#693328')
+   dot(c,0,22,10,10,'#ffdc8a')
+   dot(c,0,22,7,7,'#b8392c')
+   if(moving&&fold>.6&&t<2)shine(c,6,16,7*Math.sin(PI*bound((t-1.52)/.48,0,1)))
+   c.restore()
+  }
+ }
+ c.restore()
+}
 function paintFinale(){
  const c=$('finale')?.getContext('2d')
  if(!c)return
  const win=phase==='victory',id=win?'A08':'H07',m=model.moves[id]
- const t=prefs.motion?elapsed-finaleStart:1.1
+ const moving=prefs.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches
+ const t=moving?elapsed-finaleStart:1.1
  const f=Math.min(t*20,win?10:9),frame=Knight.frame(id,resolveDir(id,'SE'),Math.floor(f),f%1,area())
  c.save();c.scale(2,2);c.clearRect(0,0,540,291)
  const k=396/512,x=270,y=244
@@ -445,10 +488,9 @@ function paintFinale(){
   const q=report?.prize
   if(q&&images[q.id]?.complete&&(!report?.repeat||report.claimed||report.options.length===1&&!report.repeat[0])){
    // Follow the hand, including frames where the raised weapon crosses the face.
-   const r=37*Math.min(1,(t-.3)*3),a=px<x?-1:1
+   const a=px<x?-1:1
    const xx=x+a*Math.max(105,Math.abs(x-px)+26),yy=bound(py-23+Math.sin(t*3)*3,44,205)
-   drawSprite(c,images[q.id],xx-r,yy-r,r*2,r*2)
-   shine(c,xx+a*r*.75,yy-r*.64,7+3*Math.cos(t*4))
+   bindPrize(c,images[q.id],xx,Math.min(yy,183),t,moving)
   }else shine(c,px,py,10+5*Math.cos(t*4))
  }
  c.restore()
@@ -488,7 +530,7 @@ function renderFinish(){
   if(!report?.claimed&&report?.options&&(report.options.length>1||report.repeat[0]))Lodge.cards(row)
   else if(q){
    node('b',row,Foundry.title(q))
-   node('small',row,'永久收藏 · 回城可裝備　'+Foundry.lines(q))
+   node('small',row,'已帶回城 · 永久收藏　'+Foundry.lines(q))
   }else node('b',row,report?.converted?'已換成 '+report.converted+' 琥珀':'下次取得收藏的機率提升')
  }else if(Retry.valid(run.fellTo?.drill))node('small',content,run.fellTo.drill.hint)
  else if(back)node('small',content,'可回到本區開戰前，每趟一次。')

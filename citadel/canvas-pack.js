@@ -120,11 +120,12 @@ window.Pouch=(()=>{
    if(pin){icon(t,pin[0],'cutTag').alt='';t.ariaLabel+=' · 出發鑲入'+db[pin[0]].name}
   }
  }
- function joins(bag){
+ function joins(bag,changed){
   for(const [n,a] of bag.entries())for(const b of bag.slice(n+1)){
    const p=edge(a,b)
    if(!p||!(supports(a,b,bag)||supports(b,a,bag)||gearLink(a,b,bag)||gearLink(b,a,bag)||a.mate===b.uid||pathHint(a,b)||pathHint(b,a)))continue
    const dot=node('span',grid,null,'pact'),base=cell(bounds.x,bounds.y)
+   if(changed)dot.classList.add(changed.has(a.id)||changed.has(b.id)?'rethread':'quietLink')
    dot.style.left=(p.x-base.x)/(53*bounds.w)*100+'%'
    dot.style.top=(p.y-base.y)/(52*bounds.h)*100+'%'
    dot.ariaHidden='true'
@@ -362,7 +363,7 @@ window.Pouch=(()=>{
    tip.style.top=bound(lateral?r.top-h-6:above?r.top-h-10:r.bottom+10,8,innerHeight-h-8)+'px'
    if(prefs.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
     tip.animate([{opacity:0,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:130})
-  },press?490:plan&&inspecting(b)&&!b.matches(':hover')?1400:780)
+  },press?490:610)
  }
  for(const event of ['blur','resize','scroll','pointerdown','keydown'])window.addEventListener(event,hideHint,true)
  function clearHover(){
@@ -432,17 +433,34 @@ window.Pouch=(()=>{
   grid.role='group';grid.ariaLabel='已開放 '+spaces.length+' 格'
   root.style.setProperty('--across',bounds.w);root.style.setProperty('--down',bounds.h)
   const q=choice()
+  const changed=peek?new Set():null
+  if(changed){
+   const oldPins=TravelKits.pinsFor()
+   for(const i of bag){
+    const prev=inventory.find(o=>o.id===i.id)
+    if(!prev||prev.x!==i.x||prev.y!==i.y||prev.r!==i.r)changed.add(i.id)
+   }
+   for(const k of new Set([...Object.keys(oldPins),...Object.keys(pins)])){
+    if(oldPins[k]===pins[k])continue
+    changed.add(k);changed.add(pins[k]);changed.add(oldPins[k])
+   }
+  }
   for(const [x,y] of spaces){
    const i=at(x,y,null,bag),b=button(grid,'',()=>tap(x,y),'kitCell')
    b.dataset.slot=x+'-'+y;b.style.gridArea=(y-bounds.y+1)+'/'+(x-bounds.x+1)
    b.ariaLabel=String.fromCharCode(x+65)+(y+1)+' '+(i?nameOf(i):'空格')
+   if(changed&&i&&changed.has(i.id))b.classList.add('newPlace')
+   if(changed&&!i&&at(x,y))b.classList.add('vacated')
    if(passive)continue
    if(i&&i===q)b.classList.add('marked')
    if(i)pieceButton(b,i,'cell',0,x-i.x,y-i.y)
    else pieceButton(b,null)
   }
-  for(const i of bag)drawItem(i,bag,pins,passive)
-  joins(bag)
+  for(const i of bag){
+   drawItem(i,bag,pins,passive)
+   if(changed&&!changed.has(i.id))grid.querySelector('[data-uid="'+i.uid+'"]')?.classList.add('samePlace')
+  }
+  joins(bag,changed)
   if(passive){
    node('span',cloth,peek?'預覽　·　配搭 '+(peek.index+1):'已穿戴','previewCaption')
    return cloth
@@ -782,7 +800,7 @@ window.Pouch=(()=>{
   if(view()||e.button||e.ctrlKey||hold||e.isPrimary===false)return
   if(kind==='stock'&&Outfit.by(i.id))i=inventory.find(o=>o.id===i.id)
   if(kind!=='cell')[dx,dy]=kind==='reserve'?reserveAnchor(e,i):offsets(i)[0]
-  hold={id:e.pointerId,sx:e.clientX,sy:e.clientY,i,q:{...i},kind,j,dx,dy,last:e}
+  hold={id:e.pointerId,sx:e.clientX,sy:e.clientY,i,q:{...i},kind,j,dx,dy,last:e,source:e.currentTarget?.querySelector?.('img')}
   if(e.isTrusted)e.currentTarget.setPointerCapture(e.pointerId)
  }
  function move(e){
@@ -793,6 +811,10 @@ window.Pouch=(()=>{
   if(!d.moved&&d.kind==='stock'&&e.pointerType==='touch'&&Math.abs(e.clientY-d.sy)>Math.abs(e.clientX-d.sx)*2&&drawer.scrollHeight>drawer.clientHeight){
    const left=grid.getBoundingClientRect()
    if(left.right<drawer.getBoundingClientRect().left){cancel();return}
+  }
+  if(!d.moved){
+   d.source=grid.querySelector('[data-uid="'+d.i.uid+'"]')||d.source
+   d.source?.classList.add('lifted')
   }
   clearHover();d.moved=true
   const r=grid.getBoundingClientRect(),u=r.width/bounds.w
@@ -814,15 +836,16 @@ window.Pouch=(()=>{
    transform:'translate(-50%,-50%) '+itemTransform(q)
   })
   root.querySelectorAll('.can,.bad,.exchange').forEach(b=>b.classList.remove('can','bad','exchange'))
-  d.ghost.classList.toggle('stowing',d.returning)
   if(d.returning){
    d.ok=homeKit()?Voyage.valid(Voyage.layout().filter(a=>a.id!==d.i.id),job,run.stance):slot>=0&&!keepActive(d.i)
+   d.ghost.classList.toggle('stowing',d.ok)
+   root.classList.toggle('storeReady',d.ok)
    d.message=homeKit()?(d.ok?'放開收回旅裝':'保留武器和至少一招'):(d.ok?'放開移入暫存 · 暫停生效':keepActive(d.i)||'暫存已滿')
    notice.textContent=d.message;notice.hidden=false;clearTimeout(noticeTimer)
    if(!homeKit()&&d.ok)root.querySelector('[data-reserve="'+slot+'"]')?.classList.add('can')
    return
   }
-  if(d.message){notice.hidden=true;d.message=''}
+  if(d.message){notice.hidden=true;d.message='';root.classList.remove('storeReady');d.ghost.classList.remove('stowing')}
   if(homeKit()){
    const host=isCut(q)&&at(q.x,q.y,d.i)
    d.mount=host&&accepts(q.id,host)&&TravelKits.allowed()?host:null
@@ -839,6 +862,8 @@ window.Pouch=(()=>{
  function cancel(){
   if(!hold)return
   if(hold.message&&notice)notice.hidden=true
+  hold.source?.classList.remove('lifted')
+  root?.classList.remove('storeReady')
   hold.ghost?.remove();hold=null
   root?.querySelectorAll('.can,.bad,.exchange').forEach(b=>b.classList.remove('can','bad','exchange'))
  }
@@ -846,6 +871,14 @@ window.Pouch=(()=>{
   const d=hold
   if(!d||e.pointerId!==d.id)return
   if(d.moved)move(e)
+  if(d.moved&&!d.ok&&!d.swap&&d.source?.isConnected&&d.ghost&&prefs.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   const g=d.ghost.getBoundingClientRect(),a=d.source.getBoundingClientRect()
+   const x=(g.x+g.width/2)-(a.x+a.width/2),y=(g.y+g.height/2)-(a.y+a.height/2)
+   // The ghost is gone before another pointer can be captured. Only the
+   // original picture springs home, without affecting layout or hit areas.
+   d.source.animate?.([{translate:x+'px '+y+'px',opacity:.73},{translate:'0 0',opacity:1}],
+    {duration:195,easing:'cubic-bezier(.2,.73,.28,1.18)'})
+  }
   cancel()
   if(!d.moved)return
   suppressClick=true

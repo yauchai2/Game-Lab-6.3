@@ -45,12 +45,13 @@ const Tailor=(()=>{
   return raw
  }
  function geometry(role,name){
-  if(wardrobes.has(name))return wardrobes.get(name)
+  const key=name||role+'-bare'
+  if(wardrobes.has(key))return wardrobes.get(key)
   const {v,i,wink}=pieces(role,name),g=new T.BufferGeometry(),inter=new T.InterleavedBuffer(v,10)
   for(const [key,len,offset] of [['pos',3,0],['norm',3,3],['albedo',3,6],['bone',1,9]])g.setAttribute(key,new T.InterleavedBufferAttribute(inter,len,offset,false))
   g.setAttribute('wink',new T.BufferAttribute(wink,3))
   g.setAttribute('position',g.getAttribute('pos'));g.setIndex(new T.BufferAttribute(i,1))
-  wardrobes.set(name,g)
+  wardrobes.set(key,g)
   return g
  }
  model.moves.C08.name='前滾閃避'
@@ -89,6 +90,48 @@ const Tailor=(()=>{
   }
   return vec().fromArray(hull,at).applyQuaternion(rot)
  }
+ // Share the two-link solve with the quiet scenes. The cloth and feet stay
+ // on the original clip, with each character's own neck and shoulder pivots.
+ function elbows(role,p,q,put,local){
+  return function arm(left,hand,handQ,poleZ=-.866){
+   const j=left?7:15,start=p(j+4),diff=hand.clone().sub(start),length=diff.length()
+   const dir=diff.clone().normalize()
+   // A pole offset keeps elbows outside the silhouette through a cross-body swing.
+   const pole=vec(-.369,left?.729:-.729,poleZ).applyQuaternion(local)
+   pole.addScaledVector(dir,-dir.dot(pole)).normalize()
+   const half=Math.sqrt(Math.max(.001,.385*.385-.25*length*length))
+   const elbow=start.clone().lerp(hand,.5).addScaledVector(pole,half)
+   const chain=(n,b,c)=>{
+    const delta=c.clone().sub(b),z=delta.length()
+    put(n,b,new T.Quaternion().setFromUnitVectors(vec(0,0,1),delta.normalize()),Math.max(.22,z/.36))
+   }
+   chain(j,start,elbow);chain(j+1,elbow,hand)
+   put(j+2,elbow);put(j+3,hand,role==='knight'?handQ:q(j+1))
+  }
+ }
+ function leisure(src,role,{offer=0,tuck=0,nod=0,glance=0,smile=0,lean=0}){
+  const a=src.slice()
+  const p=j=>vec().fromArray(a,j*8),q=j=>new T.Quaternion().fromArray(a,j*8+4)
+  const put=(j,v,r,l=1)=>{v.toArray(a,j*8);a[j*8+3]=l;r?.toArray(a,j*8+4)}
+  const front=turn(0,0,-PI/2)
+  const shift=vec(-.04*lean,-.102*lean,-.04*lean)
+  for(const j of [0,1,11,19])put(j,p(j).add(shift),q(j),a[j*8+3])
+  const chin=contacts[role].chin,head=q(0),neck=p(0).add(chin.clone().applyQuaternion(head))
+  head.multiply(turn(.069*glance,.11+.224*nod,.39*glance))
+  put(0,neck.sub(chin.clone().applyQuaternion(head)),head)
+  const arm=elbows(role,p,q,put,front)
+  for(const side of [1,-1]){
+   const left=side>0,carry=left?0:offer,cradle=left?0:tuck
+   const at=p(left?11:19)
+   const grip=at.add(vec(side*(.109+.14*carry+.019*lean),-.217-.464*carry-.117*cradle,-.627+.756*carry+.119*cradle))
+   arm(left,grip,front.clone().multiply(turn(0,1.19-1.53*carry,side*.184)))
+  }
+  if(role!=='knight'){
+   a[192]=Math.max(a[192],smile)
+   a[193]=0
+  }
+  return a
+ }
  function fit(src,id,dir,time,role,name,tipOut,spellId){
 
   const a=new Float32Array(196);a.set(src)
@@ -119,6 +162,69 @@ const Tailor=(()=>{
   }
   const yaw=-yawTable.indexOf(dir)*PI/4
   const mirror=spellId==='G27'&&id==='E02'&&role==='assassin'
+  // Drive the line of action from both planted hips. Adjust source hands,
+  // sockets and grips together, then solve the limbs against the same
+  // boot contacts below. Never change the arc, release key or world root.
+  const gait=id==='C01'?.52:id==='A02'?1:0
+  const cut=hit!==undefined&&['A04','A05','A03','D01','D04','D06','D07','E01','E02','E03'].includes(id)
+  const checking=id==='B03'||id==='D07'
+  const brace=checking?soft(1-t/3.65):0
+  if(!mirror&&(gait||cut||guard||hold||brace)){
+   const heading=turn(0,0,yaw)
+   const side=id==='A05'?-1:1,load=cut?wind:0,release=cut?strike:0
+   const run=gait,heel=run*Math.cos(clock*2-.4)
+   const lag=hit===undefined?0:Math.exp(-.69*(f-1.17)*(f-1.17))*swing
+   let roll=0,lean=0,twist=0,reach=0,dip=0
+   switch(role){
+    case 'knight':
+     lean=.071*run+.095*guard+.115*load+.041*hold-.16*brace
+     twist=.055*step+side*(.168*load-.105*release)+.103*guard
+     reach=.066*load+.093*release+.043*guard-.067*brace
+     dip=.019*heel+.075*load+.071*guard+.045*brace
+     a[168]+=4.88*heel-6*lag
+     a[174]+=.146*step-.278*side*lag
+     break
+    case 'warrior':
+     lean=.135*run+.17*load+.117*release+.076*hold
+     twist=.098*step+side*(.393*load-.223*release)
+     roll=.069*step+side*(.139*load-.077*lag)
+     dip=.031*heel+.191*load+.08*hold+.123*lag
+     reach=-.083*load+.142*release+.04*run
+     break
+    case 'mage':
+     roll=-.063*step-.087*load+.067*lag
+     lean=.028*run-.1*load+.076*release
+     twist=.06*step+.157*load-.116*release
+     dip=.018*heel-.026*load+.061*lag
+     a[173]-=.48*gait+.69*lag
+     break
+    case 'ranger':
+     // The draw opens both shoulders, recoil starts just after release.
+     lean=.088*run-.028*load-.075*lag
+     twist=.124*step+.134*load+.051*hold
+     reach=.057*run-.106*lag
+     dip=.035*heel+.047*load+.059*hold
+     break
+    case 'assassin':
+     lean=.17*run+.163*load+.191*release+.104*hold
+     roll=.09*step+side*(.086*load-.127*release)
+     twist=.148*step+side*(.247*load-.237*release)
+     reach=.104*run+.118*release
+     dip=.081*run+.162*load+.105*release+.111*hold
+     a[173]-=.62*gait+.66*lag
+     a[174]+=.281*side*lag
+   }
+   const hip=p(5).lerp(p(13),.5)
+   const bias=vec(reach,0,-dip).applyQuaternion(heading)
+   const axis=heading.clone().multiply(turn(roll,lean,twist)).multiply(heading.clone().invert())
+   for(const j of [0,1,2,3,5,7,8,9,10,11,13,15,16,17,18,19]){
+    const point=p(j).sub(hip).applyQuaternion(axis).add(hip).add(bias)
+    const rot=q(j).premultiply(axis)
+    if(!j)rot.multiply(turn(-roll*.71,-lean*.78,-twist*.64))
+    put(j,point,rot,a[8*j+3])
+   }
+   for(const j of [6,14])put(j,p(j).addScaledVector(bias,.45),q(j),a[j*8+3])
+  }
   const coil=mirror?soft(t/5)*soft((m.n-1-t)/4):0
   const first=mirror?soft((t-5.5)/3.07):0,second=mirror?soft((t-10.03)/2.76):0
   if(coil){
@@ -144,21 +250,7 @@ const Tailor=(()=>{
   const orient=(x=0,y=0,z=0)=>local.clone().multiply(turn(x,y,z))
   const pos=(x,y,z)=>vec(x,y,z).applyQuaternion(local).add(actual)
   const offset=(v,r,x,y=0,z=0)=>vec(x,y,z).applyQuaternion(r).add(v)
-  function arm(left,hand,handQ,poleZ=-.866){
-   const j=left?7:15,start=p(j+4),diff=hand.clone().sub(start),length=diff.length()
-   const dir=diff.clone().normalize()
-   // A pole offset keeps elbows outside the silhouette through a cross-body swing.
-   const pole=vec(-.369,left?.729:-.729,poleZ).applyQuaternion(local)
-   pole.addScaledVector(dir,-dir.dot(pole)).normalize()
-   const half=Math.sqrt(Math.max(.001,.385*.385-.25*length*length))
-   const elbow=start.clone().lerp(hand,.5).addScaledVector(pole,half)
-   const chain=(n,b,c)=>{
-    const delta=c.clone().sub(b),z=delta.length()
-    put(n,b,new T.Quaternion().setFromUnitVectors(vec(0,0,1),delta.normalize()),Math.max(.22,z/.36))
-   }
-   chain(j,start,elbow);chain(j+1,elbow,hand)
-   put(j+2,elbow);put(j+3,hand,role==='knight'?handQ:q(j+1))
-  }
+  const arm=elbows(role,p,q,put,local)
   // Keep each original footfall, widening the planted stance only when still.
   const moving=id==='A02'||['C01','C02','C03','C05','C06','C07','C08'].includes(id)
   const width=({warrior:.225,mage:.065,ranger:.187,assassin:.16,knight:.15})[role]*(moving?.22:1)*(1-down)
@@ -217,7 +309,7 @@ const Tailor=(()=>{
    const small=name==='shortbow',cross=name==='crossbow'
    const power=clamp(Math.max(hold,soft((t+1)/Math.max(1,hit||3))*soft((.84-f)/.96)*h))
    const mend=spellId==='G08'&&id==='E03'
-   const pull=mend?0:cross?.18*power:(small?.398:.61)*power
+   const pull=mend?0:cross?.18*power:(small?.451:.685)*power
    const recoil=hit===undefined?0:Math.exp(-2*(f-.714)*(f-.714))
    // Elevate the bow and nock together during the one skyward draw.
    const loft=spellId==='G24'&&id==='E02'?focus:0
@@ -263,7 +355,7 @@ const Tailor=(()=>{
    const r=book?orient(.078,.439-.232*gesture,.32+.064*breath):orb?orient(.31+clock,-1.33+.992*gesture-.163*high,-.05):orient(-.184*(1-focus),-1.111+1.026*swish-.307*high+.07*step-.708*summon+.58*lower,-1.759+1.732*focus)
    const hand=book?pos(.693+.16*gesture,-.233,-.202+float+.236*high):
     pos(.418+.49*gesture-.156*high+.297*summon,-.951+.55*gesture-.21*summon,-.258+.454*high+.331*gesture+float+.088*step-.228*lower)
-   const other=book?offset(hand,r,.153,.387,-.043):pos(.387+.35*gesture+.179*guard,.557-.115*gesture,-.381+.41*gesture+.439*guard+.063*breath+.633*cheer)
+   const other=book?offset(hand,r,.153,.387,-.043):pos(.387+.35*gesture+.179*guard,.557+.136*wind-.115*gesture,-.381+.41*gesture+.439*guard+.063*breath+.633*cheer)
    hand.lerp(right,down);other.lerp(left,down)
    arm(true,other,r);arm(false,hand,r);put(3,hand,r)
    put(2,other,r);tip=book?.61:orb?.733:.99;near=book?.02:orb?.118:.457
@@ -288,7 +380,7 @@ const Tailor=(()=>{
     r.slerp(orient(-.37,.33-.51*first,-2.46+3.15*lead),coil)
    }
    arm(false,hand,r);put(3,hand,r)
-   const back=two?soft((f+1.33)/2.781)*focus:0
+   const back=two?soft((f+.38)/2.281)*focus:0
    const hand2=pos(.446+.424*back+.177*guard+.139*step,.609-.56*back-.19*guard,-.31+.248*back+.308*guard+.121*wind-.092*step).lerp(left,down)
    const nr=orient(-.16,-.399+.69*back,1.38-2.159*back)
    if(spellId==='G07'&&id==='E03'&&role==='warrior')hand2.lerp(pos(.818,.44,.041),focus)
@@ -318,6 +410,16 @@ const Tailor=(()=>{
    if(b===2||other)arm(true,relocate(p(10)),r)
    if(b===3||other)arm(false,relocate(p(18)),r)
   }
+  if(role==='knight'&&id!=='C08'){
+   // The shield leads the sword by a fraction on wind-up. Only a real
+   // guard action gets the forward knock at the rim.
+   const guardBeat=.25*brace+.15*guard+.13*wind+.146*gait
+   if(guardBeat){
+    const move=vec(guardBeat,guardBeat*.34,.27*guardBeat).applyQuaternion(turn(0,0,yaw))
+    arm(true,p(10).add(move),q(2))
+    put(2,p(2).add(move),q(2))
+   }
+  }
   if(role==='knight'&&name!=='buckler')settle(2,'shield')
   else settle(2,name)
   settle(3,name)
@@ -343,7 +445,10 @@ const Tailor=(()=>{
    // Fold the limbs and roll over the leading shoulder. Work in travelling
    // coordinates: the hips, chin and grips have different centres of rotation.
    const k=soft(t/2.36)*soft((8.55-t)/2.12),r=clamp((t-.23)/7.58)
-   const theta=2*PI*r-.43*Math.sin(2*PI*r)
+   // A tucked assassin rolls through faster, a heavy axe or hat opens
+   // earlier. All end on the same frame and travel the same distance.
+   const tuck=({knight:.446,warrior:.37,mage:.318,ranger:.424,assassin:.574})[role]
+   const theta=2*PI*r-tuck*Math.sin(2*PI*r)
    const heading=turn(0,0,yaw)
    const trip=(x,y,z)=>vec(x,y,z).applyQuaternion(heading)
    const across=(x,y,z)=>heading.clone().multiply(turn(x,y,z))
@@ -380,7 +485,8 @@ const Tailor=(()=>{
    else place(3,maul?leftHand:rightHand,primary)
    arm(true,p(10).lerp(leftHand,k),q(2))
    arm(false,p(18).lerp(rightHand,k),q(3))
-   const tilt=heading.clone().multiply(turn(.172*k,theta,0)).multiply(heading.clone().invert())
+   const bank=({knight:.19,warrior:-.198,mage:-.132,ranger:.29,assassin:.37})[role]
+   const tilt=heading.clone().multiply(turn(bank*k,theta,0)).multiply(heading.clone().invert())
    const centreLine=vec(0,0,1.34)
    for(let j=0;j<20;j++){
     const v=p(j).sub(centreLine).applyQuaternion(tilt).add(centreLine)
@@ -416,5 +522,5 @@ const Tailor=(()=>{
   }
   return a
  }
- return {pieces,geometry,fit,retire(){for(const g of wardrobes.values())g.dispose()}}
+ return {pieces,geometry,fit,leisure,sole:low,retire(){for(const g of wardrobes.values())g.dispose()}}
 })()

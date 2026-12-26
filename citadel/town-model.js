@@ -12,7 +12,7 @@ const TownModel=(()=>{
    void main(){
     vec3 pos=position;
     float glint=pow(max(0.,cos(uTime*3.16-ink.w*.62)),5.);
-    pos.y+=step(.01,ink.w)*glint*.163;
+    pos.y+=step(.01,ink.w)*glint*.062;
     vInk=ink.rgb+vec3(.015,.096,.198)*glint;
     gl_Position=projectionMatrix*modelViewMatrix*vec4(pos,1.);
    }`,fragmentShader:`
@@ -108,11 +108,11 @@ const TownModel=(()=>{
     }
     for(;next<d+dist;next+=1.356*pawnSize){
      const f=(next-d)/dist,X=a+f*(x-a),Y=h+f*(H-h),D=Z(v+f*(y-v))
-     const R=.306*pawnSize
-     b.orb(X+.039,Y+.003,D+.078,R*1.01,.041,R*.981,()=>[.844,.46,.05],10,4)
-     b.orb(X,Y+R*.954,D,R,R,R,(u,w,z)=>{
+     const R=.331*pawnSize
+     b.orb(X+.03,Y+.031,D+.054,R*1.064,.057,R*1.014,()=>[.652,.313,.048],10,4)
+     b.orb(X,Y+R*.806,D,R,R*.81,R,(u,w,z)=>{
       const shine=max(0,-.48*u+w*.829-.07*z),bright=shine**8
-      return [1,.627+.215*w+.109*shine+.159*bright,.031+.284*shine+.69*bright]
+      return [1,.669+.24*w+.109*shine+.158*bright,.026+.229*shine+.741*bright]
      },12,8,0,++count)
     }
     d+=dist
@@ -134,7 +134,11 @@ const TownModel=(()=>{
    const close=tall?max(33.01,40.01*ratio):max(38.24,28.27*ratio)
    width=(full+(close-full)*square)*zoom
    height=width/ratio
-   const cx=42+(22.13-42)*square,cz=Z(H/2+(28.13-H/2)*square)
+   // Keep the leader at the same screen coordinate while revealing the
+   // islands. Rotation and reverse projection both use this one camera.
+   const ax=42+(22.13-42)*square,az=Z(H/2+(28.13-H/2)*square)
+   const keep=lead?(1-zoom)*(1-square):0
+   const cx=ax+((lead?.at[0]??ax)-ax)*keep,cz=az+(Z(lead?.at[1]??0)-az)*keep
    view.left=-width*.5;view.right=width*.5;view.top=height*.5;view.bottom=-height*.5
    view.position.set(cx+118*c*sin(camAngle),118*k,cz+118*c*cos(camAngle))
    view.lookAt(cx,0,cz);view.updateProjectionMatrix();view.updateMatrixWorld()

@@ -49,8 +49,12 @@ onresize=()=>{
 onresize()
 function fieldSlice(panel){
  // A co-op host must draw the whole landscape feed for the other device.
- if(!narrow||panel||modal||lab||trial||window.Ferry?.online)return 1
- return main.matches('.narrow:is(.camping,.fighting):not(.cinema,.settingScene)')?portraitSlice:1
+ if(!narrow||lab||trial||window.Ferry?.online)return 1
+ // A town pack is a transparent drawer over the same portrait camera.
+ // Match wander.css, without cropping the atlas, a relay feed or a scene cut.
+ const pack=main.classList.contains('scenePack')&&(!modal||modal==='outfit')
+ if((panel||modal)&&!pack)return 1
+ return main.matches('.narrow:is(.camping,.fighting,.scenePack):not(.cinema,.settingScene,.inLab)')?portraitSlice:1
 }
 function scenePosition(p){
  return sceneFit===1?p:{x:600+(p.x-600)*sceneFit,y:338+(p.y-338)*sceneFit}

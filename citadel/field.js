@@ -16,7 +16,7 @@ function enemyModel(m,death=0){
  const response=Contact.recoil(m)
  const brace=m.charge?.lesson&&!m.flow&&SpellStage.moving()&&!death?Math.min(1,m.charge.t/.53):0
  const reaction=brace?{x:(response?.x||0)-d.x*.21*brace,z:(response?.z||0)-d.y*.21*brace,squash:.09*brace}:response
- return {...v,k,reaction,whale18:Postwhale.here(m),yaw:lean(d)+death*1.9,walk:m.walk||0,ready:!!wind||m.chant>0,
+ return {...v,k,reaction,bearing:death?null:Bearing.read(m),whale18:Postwhale.here(m),yaw:lean(d)+death*1.9,walk:m.walk||0,ready:!!wind||m.chant>0,
   frozen:m.frozen>0,flash:m.flash>0,glint:m.response?.elemental,wet:m.wet>0||m.slow>0,ghost:death?1-death:0,
   danger:m.enraged?.41:wind?.28:0,hue:modifiers,
   scale:Players3D.size(terrain.chapter,k)*(m.elite?1.16:1)*(1-death*death*.77),flying:t+.58*Math.sin(PI*death)}
@@ -58,8 +58,8 @@ function makeFrame(signals){
  const panel=showingPanel()&&!window.Pouch?.owns()
  const framing=narrow&&!panel?1.68:1
  return {...toMetres(hero),mode,time:elapsed,motion:moving,grey:phase==='lose',zoom:bound(prefs.zoom,.7,1.59)*framing,
-  ghosts:phase==='fight'&&moving?fx:null,
-  panel,slice:fieldSlice(panel),paused:!!modal,hero:anim&&{...anim,lights:signals?.lights,flash:hero.flash>0},
+  ghosts:phase==='fight'&&moving?fx:null,splashes:moving?journey.splashes:null,
+  panel,slice:fieldSlice(panel),paused:!!modal,hero:anim&&{...Contact.pose(anim),lights:signals?.lights,flash:hero.flash>0},
   sites:null,actors,marketFocus:panel||campHover===2,goods:offers,paid:bought}
 }
 function syncSites(){
@@ -207,12 +207,6 @@ function paintDiscovery(){
   dot(ctx,0,0,p.kind==='leaf'?4:6,2.5,c)
   ctx.restore()
  }
- for(const p of journey.splashes)atObject(p,()=>{
-  const t=p.t/.78,r=p.r*(.24+t)
-  ctx.globalAlpha=.75-t*.75
-  dot(ctx,p.x,p.y,r,r,'#f5ffed',1.9)
-  dot(ctx,p.x,p.y,r*.56,r*.56,'#e0fffc',1.15)
- },true)
 }
 
 function bearingMarkers(){
@@ -363,7 +357,7 @@ function paintField(){
  for(const p of bolts)if(!SpellStage.drawsBolt(p))atObject(p,paintBolt)
  paintFX()
  for(const f of fx)if(f.type==='fetch')flyRelic(f)
- for(const a of hazards)if(a.inner&&(!a.stamps18||!prefs.minimal||prefs.tips&&a.m.castCount===1)&&!hazards.some(b=>b!==a&&exposed(a,b))){
+ for(const a of hazards)if(a.inner&&prefs.tips&&(!prefs.minimal||a.m.castCount===1)&&GroundMarks.clearEye(a,hazards)){
   const p=projectPoint(a),x=bound(p.x,68,1132),y=p.y+36
   rounded(ctx,x-54,y-13,108,27,13,'#075348e7')
   label(ctx,'中心安全',x,y,17,'#ebffbe','#09624c',2)

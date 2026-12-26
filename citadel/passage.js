@@ -387,7 +387,7 @@ window.TrailUI=(()=>{
    }
    textLine(read,first?
     usingPad?'方向鍵選擇 · A 拾取':touchMode()?'點選預覽 · 再點拾取':'1–4 預覽 · Enter 拾取':'選一件','takeOne')
-   if(first)textLine(read,'本趟使用 · 首領有機會掉落永久收藏','lifetime')
+   if(first)textLine(read,'本趟使用','lifetime')
    else if(Pursuit.returned())textLine(read,'保留'+Pursuit.gearName(Pursuit.returned().item.id)+' · 另抽三件','trailOffer')
    else if(!prefs.minimal&&Chronicle.note(report,true))textLine(read,Chronicle.note(report,true),'lifetime')
    else if(nextFlourish()&&(!prefs.minimal||wave<=4))textLine(read,nextFlourish(),'lifetime')

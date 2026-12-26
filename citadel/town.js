@@ -259,13 +259,13 @@ const Town=(()=>{
    const p=w.project(CityMap.source.x,CityMap.source.z,2.26)
    shine(ctx,p.x,p.y,prefs.motion?14+4*Math.sin(t*3):14,'#ffe393')
   }
-  if(prefs.minimal&&(distance(where,CityMap.gate)<4||!profile.clears&&prefs.tips&&idle>2.12&&idle<6.1&&distance(where,CityMap.spawn)<1.8)){
+  if(prefs.minimal&&!to&&idle>.75&&(distance(where,CityMap.gate)<4||!profile.clears&&prefs.tips&&idle<3.2&&distance(where,CityMap.spawn)<1.8)){
    const bell=w.project(CityMap.gate.x,CityMap.gate.z+.8,3.18)
-   const n=prefs.motion?(t%2.7)/2.7:0
+   const n=prefs.motion?Math.min(1,(idle-.75)/2.25):0
    ctx.save()
    ctx.globalAlpha=prefs.motion?1-n:1
    shine(ctx,bell.x+.25*w.units,bell.y-.18*w.units,9,'#fff3ac')
-   if(n<.48&&prefs.motion)for(const s of [-1,1]){
+   if(n<.45&&prefs.motion)for(const s of [-1,1]){
     const a=.6+n*.57
     ctx.beginPath();ctx.ellipse(bell.x,bell.y,w.units*a,w.units*a,0,s<0?2.71:-.43,s<0?3.57:.43)
     ctx.strokeStyle='#ffeda2';ctx.lineWidth=2;ctx.stroke()
@@ -307,7 +307,7 @@ const Town=(()=>{
   if(!map||w.data!==map.s)ensure()
   Practice.models(map.d)
   const state={...where,mode:'camp',time:elapsed,motion:prefs.motion,panel,slice:fieldSlice(panel),paused:!!modal,zoom,span:panel?17.67:24,
-   offsetZ:panel?0:-1.138,hero:anim,marketFocus:focus==='shop'||hoverId==='shop',city:{van:map.d.van,people:roles}}
+   offsetZ:panel?0:-1.138,hero:anim,marketFocus:focus==='shop'||hoverId==='shop',city:{van:map.d.van,people:roles,greeting:panel||to||modal||!prefs.tips?0:idle}}
   if(!panel)TownLife.frame(state)
   w.frameAt(state,frameStep)
   FirstSteps.frame(w,where)

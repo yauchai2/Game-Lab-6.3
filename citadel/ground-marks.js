@@ -18,51 +18,97 @@ const GroundMarks=(()=>{
   ink(locked?7:5.8,tone)
   ink(locked?4.2:2.65,rim)
  }
- function lane(a){
+ // A single contour list serves both the decal and deterministic review.
+ // Keep all live attacks in the simulation, including identical casts.
+ const left=a=>a.life-a.t
+ function order(rows){
+  const list=rows.filter(a=>a.t<a.life&&!(a.m?.hp<=0)).sort((a,b)=>left(b)-left(a))
+  const first=list.length?left(list[list.length-1]):0
+  return list.map(a=>({a,urgent:left(a)-first<.066||left(a)<.28}))
+ }
+ function clearEye(a,rows){
+  if(!a.inner)return false
+  for(const b of rows){
+   if(a===b||b.t>=b.life||b.m?.hp<=0)continue
+   const d=b.start?along(a,b.start,b.end):dist(a,b)
+   if(d<a.inner+b.r&&d+a.inner>(b.inner||0))return false
+  }
+  return true
+ }
+ function rimLine(a,urgent){
+  ink(urgent?8.8:6.25,'#34172ee0')
+  ink(urgent?5.86:3.93,a.tone||'#da471e')
+  ink(urgent?2.9:1.87,urgent?'#fff8d3':(a.rim||'#ffe8cc')+'cf')
+ }
+ // One non-zero winding path. Its opaque colour is laid down once at
+ // limited alpha, including where different lanes and annuli intersect.
+ function wash(list){
+  if(!list.length)return
+  c.beginPath()
+  for(const {a} of list){
+   const r=a.r
+   if(a.start){
+    const p=a.start,q=a.end,angle=Math.atan2(q.y-p.y,q.x-p.x),l=dist(p,q)
+    c.save();c.translate(p.x,p.y);c.rotate(angle)
+    c.moveTo(0,-r);c.lineTo(l,-r);c.arc(l,0,r,-PI*.5,PI*.5)
+    c.lineTo(0,r);c.arc(0,0,r,PI*.5,PI*1.5)
+    c.closePath();c.restore()
+   }else{
+    c.moveTo(a.x+r,a.y);c.arc(a.x,a.y,r,0,TAU);c.closePath()
+    if(a.inner){c.moveTo(a.x+a.inner,a.y);c.arc(a.x,a.y,a.inner,TAU,0,true);c.closePath()}
+   }
+  }
+  c.fillStyle=(list.at(-1).a.tone||'#e34025')+'46';c.fill()
+ }
+ function tooth(x,y,angle,k){
+  c.save();c.translate(x,y);c.rotate(angle);c.scale(k,k)
+  c.beginPath();c.moveTo(-7,0);c.lineTo(7,0);c.lineTo(0,11.7);c.closePath()
+  ink(3.5,'#54192a')
+  c.fillStyle='#ffefba';c.fill();c.restore()
+ }
+ // A lane erupts along its entire length. Marks converge across its
+ // width. Forward arrowheads are reserved for a moving charge.
+ function lane(a,urgent){
   const r=a.r,f=bound(a.t/a.life,0,1),p=a.start,q=a.end,l=dist(p,q)
   c.save();c.lineCap='round'
   c.translate(p.x,p.y);c.rotate(Math.atan2(q.y-p.y,q.x-p.x))
-  rounded(c,-r,-r,l+r*2,2*r,r,a.tone+'79')
-  perimeter(a.tone,a.rim)
-  // A lane erupts along its full length. Two long fronts reach both
-  // sides together. Arrows are reserved for a travelling charge.
-  const u=r*f
-  if(u>0){
-   rounded(c,-u,-u,l+u*2,2*u,u,a.tone+'96')
-   ink(2.2,a.rim+'ca')
+  c.beginPath();c.moveTo(0,-r);c.arc(l,0,r,-PI*.5,PI*.5)
+  c.arc(0,0,r,PI*.5,PI*1.5);c.closePath();rimLine(a,urgent)
+  const rad=Math.max(1,r-6)
+  c.beginPath()
+  for(const sign of [-1,1]){
+   c.moveTo((1-f)*l*.5,rad*sign);c.lineTo((1+f)*l*.5,rad*sign)
+  }
+  ink(urgent?4.7:2.92,urgent?'#fff7db':'#ffefcfb8')
+  if(urgent){
+   const n=Math.max(1,Math.min(5,Math.round(l/91)))
+   for(let i=0;i<n;i++)for(const sign of [-1,1])tooth((i+.5)*l/n,sign*(r-5),sign<0?0:PI,.82+.31*f)
   }
   c.restore()
  }
- function circle(a){
-  const f=bound(a.t/a.life,0,1),r=a.r,inner=a.inner||0,col=a.tone||'#ea3516'
-  const rim=a.rim||'#fff1ba'
+ function circle(a,urgent){
+  const f=bound(a.t/a.life,0,1),r=a.r,inner=a.inner||0
   c.save();c.translate(a.x,a.y);c.lineCap='round'
-  const band=(from,to,paint)=>{
-   if(to<=from)return
-   c.beginPath();c.arc(0,0,to,0,TAU)
-   if(from>0){c.moveTo(from,0);c.arc(0,0,from,0,TAU)}
-   c.fillStyle=paint;c.fill('evenodd')
+  c.beginPath();c.arc(0,0,r,0,TAU);rimLine(a,urgent)
+  const thickness=Math.min(8,(r-inner)*.27)
+  // Time runs along an inset rail. The centre stays readable even when
+  // the target is standing on a letter or other ground interaction.
+  c.beginPath();c.arc(0,0,r-thickness,-PI*.5,TAU*f-PI*.5)
+  ink(urgent?5.2:3,urgent?'#fffadf':'#fff1c8ae')
+  if(urgent){
+   const n=r>141?12:r>98?8:6
+   for(let j=0;j<n;j++){
+    const a=TAU*j/n
+    tooth(Math.sin(a)*(r-5),-Math.cos(a)*(r-5),a,.8+.37*f)
+   }
   }
-  const tint=c.createRadialGradient(0,0,inner,0,0,r)
-  tint.addColorStop(0,col+'5a');tint.addColorStop(.76,col+'69');tint.addColorStop(1,col+'b2')
-  band(inner,r,tint)
-  const front=inner?r-(r-inner)*f:r*f
-  if(inner)band(front,r,col+'a1')
-  else band(0,front,col+'9c')
-  if(front>0)dot(c,0,0,front,front,rim+'d4',2.4)
-  c.beginPath();c.arc(0,0,r,0,TAU);perimeter(col,rim)
-  c.beginPath();c.arc(0,0,r,-PI*.5,TAU*f-PI*.5);ink(5,'#fffdef')
   if(inner){
-   // A separate attack may occupy the eye. Never paint green over it.
-   const open=!hazards.some(b=>a!==b&&exposed(a,b))
-   if(open)dot(c,0,0,inner,inner,'#49e7a82b')
+   const open=clearEye(a,hazards)
    c.beginPath();c.arc(0,0,inner,0,TAU)
-   ink(8,open?'#096459':'#451227')
-   ink(4.2,open?'#baffd4':rim)
-  }else{
-   // One warning at the centre. Repeated lettering and radial ticks used
-   // to compete with the direction cues and obscure overlapping circles.
-   label(c,'!',0,0,a.m?.k===3?32:25,'#fffded',a.ice?'#17449c':'#711927',4)
+   if(open){c.fillStyle='#4bb79b26';c.fill()}
+   ink(6.8,open?'#124449':'#44112d')
+   if(open)c.setLineDash([TAU*inner*.12,TAU*inner*.0466667])
+   ink(3.81,open?'#a2ffe6':'#fff0db')
   }
   c.restore()
  }
@@ -76,18 +122,18 @@ const GroundMarks=(()=>{
     c.beginPath();c.moveTo(0,0);c.arc(0,0,reach,-half,half)
     c.closePath();c.fillStyle=tint;c.fill()
    }
-   wedge(r,'#e5371b8a');perimeter('#c43112','#ffdc93')
-   wedge(r*f,'#e7320aa4')
-   c.beginPath();c.arc(0,0,r*f,-half,half);ink(3.4,'#fff6b5')
+   wedge(r,'#d6341d54');perimeter('#c43112','#ffdc93')
+   c.beginPath();c.arc(0,0,r-7,-half,half*(2*f-1));ink(4.8,'#fff6b5')
+   for(const angle of [-.8,0,.8])tooth(Math.cos(angle)*(r-4),Math.sin(angle)*(r-4),angle+PI*.5,.74+.23*f)
   }else if(m.charge&&m.charge.t<m.charge.wind){
    const {start,end,wind,t,lesson,locked}=m.charge,l=dist(start,end)
    const r=m.k===3?53:35,u=bound(t/wind,0,1),tracking=lesson&&!locked
    c.translate(start.x,start.y);c.rotate(Math.atan2(end.y-start.y,end.x-start.x))
    if(tracking)c.setLineDash([15,9])
-   rounded(c,-r,-r,l+r*2,r*2,r,tracking?'#ed780774':'#d41f0c98')
+   rounded(c,-r,-r,l+r*2,r*2,r,tracking?'#ed78074d':'#d41f0c63')
    perimeter(tracking?'#cd5904':'#b72413',locked?'#fffce0':'#ffe8a9',locked)
    c.setLineDash([])
-   rounded(c,-r,-r,l*u+r*2,r*2,r,'#ff431375')
+   rounded(c,-r,-r,l*u+r*2,r*2,r,'#ff431344')
    c.beginPath();c.arc(l*u,0,r,-PI*.5,PI*.5);ink(3.2,'#fff3afd1')
    for(let i=24;i<l-7;i+=68){
     const x=i+(SpellStage.moving()?u*18:0)
@@ -130,15 +176,21 @@ const GroundMarks=(()=>{
   const ground=Landplay.read()
   if(phase!=='fight'||!ground&&!hazards.length&&!landings.length&&!mobs.some(ready)&&!ScoutArt.shown()){u.uInlay.value.z=0;return}
   if(!texture)setup()
-  const x=hero.x/METRE,z=hero.y/METRE,size=Math.min(43,Math.max(20,w.width*1.04)),unit=target.width/(METRE*size)
+  // Centre the texture on the rendered frame, including the midpoint of
+  // a co-op camera. The old 43 m clamp clipped the far side when zoomed out.
+  const {x,z}=w,size=Math.max(20,w.width*1.14),unit=target.width/(METRE*size)
   c.resetTransform();c.clearRect(0,0,target.width,target.height)
-  c.setTransform(unit,0,0,unit,target.width/2-hero.x*unit,target.height/2-hero.y*unit)
+  c.setTransform(unit,0,0,unit,target.width/2-x*METRE*unit,target.height/2-z*METRE*unit)
   if(ground)Landplay.draw(c,ground,Adventure8.state().nodes)
   if(ScoutArt.shown())ScoutArt.draw(c)
   for(const a of landings)arrival(a)
   for(const m of mobs)if(ready(m))telegraph(m)
-  for(const a of hazards)if(a.start)lane(a);else circle(a)
+  if(hazards.length){
+   const list=order(hazards)
+   wash(list)
+   for(const {a,urgent} of list)if(a.start)lane(a,urgent);else circle(a,urgent)
+  }
   texture.needsUpdate=true;u.uInlay.value.set(x,z,size);u.uWarnings.value=texture
  }
- return {render,retire(){texture?.dispose()}}
+ return {render,order,clearEye,retire(){texture?.dispose()}}
 })()

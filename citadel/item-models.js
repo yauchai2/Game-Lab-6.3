@@ -8,6 +8,9 @@ const ItemModels=(()=>{
  lilac=0xb36bdb,sea=0x277b7c,mint=0x64dcac,leaf=0x96cc37,blue=0x3069ac,
  ice=0x79d9ef,night=0x403d86,rose=0xf44b8a
  const pair=[-1,1],cache=new Map()
+ // Narrow highlights follow the bevels on real rotating models, without
+ // emitting light or making the field look like a second reward panel.
+ const stone=new T.MeshStandardMaterial({vertexColors:true,roughness:.31,metalness:.076})
  const clay=new T.MeshStandardMaterial({vertexColors:true,roughness:.59,metalness:.035})
  function sculpt(id){
   const vertices=[],normals=[],colors=[],indices=[]
@@ -24,6 +27,32 @@ const ItemModels=(()=>{
    }
    for(let j=0;j<(g.index?.count??p.count);j++)indices.push(start+(g.index?g.index.getX(j):j))
    g.dispose()
+  }
+  // A polished table, a light crown and an inset girdle. Each facet has
+  // one normal. At bag size the original outline and inset glyph survive.
+  function cutStone(c,x,y,points,depth,table){
+   const t=depth*.5,faces=[]
+   const layers=[[-t,.7],[-t*.12,1],[t*.17,1],[t,table]]
+   const pt=(i,k)=>[points[i][0]*layers[k][1],points[i][1]*layers[k][1],layers[k][0]]
+   for(let i=0;i<points.length;i++){
+    const j=(i+1)%points.length
+    for(let k=0;k<3;k++){
+     const a=pt(i,k),b=pt(j,k),d=pt(j,k+1),f=pt(i,k+1)
+     faces.push(...a,...b,...d,...a,...d,...f)
+    }
+    faces.push(0,0,t,...pt(i,3),...pt(j,3),0,0,-t,...pt(j,0),...pt(i,0))
+   }
+   const g=new T.BufferGeometry()
+   g.setAttribute('position',new T.Float32BufferAttribute(faces,3))
+   g.computeVertexNormals()
+   const base=colors.length
+   part(g,c,x,y,0)
+   for(let i=base;i<colors.length;i+=3){
+    const side=normals[i+2],edge=side>.14&&side<.97
+    const lift=edge?Math.max(0,.115-.125*normals[i]+.117*normals[i+1]):0
+    const value=side<.12?.64:side>.985?.89:1.14
+    for(let j=0;j<3;j++)colors[i+j]=Math.min(1,colors[i+j]*value+lift)
+   }
   }
   function box(c,x,y,z,w,h,d,r=.1,a=0){
    r=Math.min(r,w*.49,h*.49,d*.49)
@@ -124,9 +153,30 @@ const ItemModels=(()=>{
     tube(0xedb367,.024,[[s*.8,-.47,.138],[s*.29,.028,.151]])
     wing(snow,s*.94,.12,-.089,s,.92)
    }
-   ball(wax,0,-.102,.204,.253,.253,.077)
-   ring(0xffedb2,0,-.102,.272,.154,.024)
-   ball(0xfffce5,-.061,-.015,.28,.035)
+   relief(0xfff7d4,0,0,.169,[[-.793,.518],[.793,.518],[0,-.037]],.055,0,.013,.052)
+   relief(0xf7bb61,0,0,.194,[[.777,.462],[.545,.427],[.666,.26]],.044)
+   // Five recognisable stamps in silhouette at handheld scale. A pale
+   // embossed face and a dark edge carry the shape without relying on hue.
+   ball(0x652326,0,-.136,.196,.384,.395,.061)
+   ball(wax,0,-.109,.241,.356,.36,.105)
+   const mark=(shape,dx=0,dy=0)=>relief(snow,dx,dy-.109,.364,shape,.063,0,.01,.121)
+   if(i===1){
+    for(let n=0;n<5;n++)ball(snow,.131*sin(n*pi*.4),.131*cos(n*pi*.4)-.109,.364,.099,.102,.028)
+    ball(0x8c4b19,0,-.109,.39,.079,.081,.021)
+   }else if(i===2){
+    mark([[-.21,-.058],[-.036,.242],[-.036,-.058]])
+    mark([[.017,-.058],[.017,.191],[.199,-.058]])
+    mark([[-.255,-.101],[.255,-.101],[.127,-.222],[-.138,-.222]])
+   }else if(i===3){
+    mark([[-.24,-.031],[-.224,.098],[-.132,.192],[.008,.25],[.163,.178],[.241,.037],[.245,-.031]])
+    mark([[-.074,-.077],[.088,-.077],[.128,-.208],[-.117,-.208]])
+   }else if(i===4){
+    mark([[-.195,-.105],[-.142,.107],[-.098,.039],[.012,.263],[.177,.067],[.208,-.063],[.149,-.19],[0,-.24],[-.116,-.223]])
+    ball(0xbd4319,0,-.214,.402,.071,.091,.021)
+   }else{
+    mark([[-.241,-.138],[-.147,.002],[-.132,.127],[0,.231],[.127,.127],[.16,0],[.238,-.138]])
+    ball(snow,0,-.306,.37,.071,.059,.031)
+   }
   }
   if(kind==='W')switch(i){
    case 1:
@@ -559,15 +609,19 @@ const ItemModels=(()=>{
     T:[0x249baa,0xb03f7e,0x1f62a2,0xe8592d,0x249767,0x91b743,0xdb4552,0xc57b20,0x2597b1,0x884aa4,0x484f9f,0x304986]
    }
    const tint=palette[kind][i-1],w=rows[0].length,h=rows.length
-   const unit=2/Math.max(w,h),depth=gem?unit*.577:.443
+   const unit=2/Math.max(w,h),depth=gem?unit*.714:trim?.443:.648
    if(gem){
+    const a=.49*unit,b=.298*unit
+    const crown=[[-b,-a],[b,-a],[a,-b],[a,b],[b,a],[-b,a],[-a,b],[-a,-b]]
     rows.forEach((row,y)=>[...row].forEach((v,x)=>{
-     if(v==='1'&&!(id==='G01'&&!y))box(tint,(x-(w-1)*.5)*unit,((h-1)*.5-y)*unit,0,unit,unit,depth,unit*.206)
+     if(v==='1'&&!(id==='G01'&&!y))cutStone(tint,(x-(w-1)*.5)*unit,((h-1)*.5-y)*unit,crown,depth,.794)
     }))
    }else{
     const octagon=r=>Array.from({length:8},(_,j)=>[r*cos(pi*(j+.5)/4),r*sin(pi*(j+.5)/4)])
-    relief(trim?gold:tint,0,0,0,octagon(trim?.989:.905),depth-(trim?.124:.29),0,trim?.062:.145,.021)
-    if(trim)for(const s of pair)relief(tint,0,0,s*.216,octagon(.87),.042,0,.032,.027)
+    if(trim){
+     relief(gold,0,0,0,octagon(.989),depth-.124,0,.062,.021)
+     for(const s of pair)relief(tint,0,0,s*.216,octagon(.87),.042,0,.032,.027)
+    }else cutStone(tint,0,0,octagon(1.063),depth,.782)
    }
    const face=depth/2+(trim?.047:0)
    if(id==='G01'){
@@ -634,8 +688,9 @@ const ItemModels=(()=>{
   if(!cache.has(id))cache.set(id,sculpt(id))
   return cache.get(id)
  }
+ const material=id=>/^[GST]/.test(id)?stone:clay
  function create(id){
-  const m=new T.Mesh(geometry(id),clay)
+  const m=new T.Mesh(geometry(id),material(id))
   m.name=id
   return m
  }
@@ -648,5 +703,5 @@ const ItemModels=(()=>{
   }
   return scene
  }
- return {create,geometry,studio,retire(){for(const g of cache.values())g.dispose();clay.dispose()}}
+ return {create,geometry,material,studio,retire(){for(const g of cache.values())g.dispose();clay.dispose();stone.dispose()}}
 })()

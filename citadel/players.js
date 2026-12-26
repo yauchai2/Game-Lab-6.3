@@ -25,8 +25,9 @@ const Players3D=(()=>{
    ${Paintbox.spellLight}
    uniform sampler2D uDepth;
    uniform vec3 uHit,uFlare,uThread,uLegend;
+   uniform vec4 uSpark;
    uniform vec2 uMirror;
-   uniform float uPass,uShadowPixel,uNight,uGrey;
+   uniform float uPass,uShadowPixel,uNight,uGrey,uCeramic,uCompanionTone;
    ${Paintbox.shadowKernel.replaceAll('texture2D(', 'texture(')}`)
    .replace('if(ground==1)', 'if(ground==1||uPass>.5)')
    .replace('vec3(.45455)),1.);',`vec3(.45455)),1.);
@@ -41,7 +42,7 @@ const Players3D=(()=>{
    .replace('lit*=ao;',`float sun=shade();
     vec3 delta=scenePoint-uHit;
     float spill=1.-smoothstep(0.,10.,dot(delta,delta));
-    vec3 theatre=mix(vec3(.59,.75,.96),vec3(1.03,1.,.95),sun);
+    vec3 theatre=mix(vec3(.625,.769,.966),vec3(1.011,1.,.946),sun);
     lit=lit*ao*theatre+pigment*.246*max(.0,dot(n,normalize(vec3(-.27,-1.,.03))));
     float bounce=pow(clamp((.49-world.z)*1.02,0.,1.),2.);
     lit+=uFlare*spill*spill*.58;
@@ -50,13 +51,27 @@ const Players3D=(()=>{
     lit+=fres*(.59+.41*sun)*mix(vec3(.17,.11,.04),vec3(.061,.48,.59),uNight);
     float bright=max(pigment.r,max(pigment.g,pigment.b));
     float clothTone=smoothstep(.15,.48,bright-min(pigment.r,min(pigment.g,pigment.b)));
+    // The knight's ceramic helmet reflects the sky in a single broad
+    // glint. Retain the dark, recessed visor and the red plume.
+    if(part==0&&uCeramic>.5&&bright>.52&&clothTone<.51){
+     float roll=pow(max(0.,dot(n,normalize(vec3(.365,-.28,.888)))),14.);
+     lit=lit*vec3(.966,.954,.931)+(.071+.046*sun)*roll*vec3(1.,.96,.893);
+     lit+=.068*fres*vec3(.41,.71,1.);
+    }
+    if(part==2||part==3)lit+=vec3(.097,.081,.036)*glint*sun;
+    if(uCompanionTone>.0)lit=mix(lit,lit*vec3(.748,.791,.811)+.018,uCompanionTone);
     if(uThread.r>0.)lit=mix(lit,uThread*dot(lit,vec3(.31,.58,.11)),.54*clothTone*smoothstep(.11,.39,bright));
+    if(uSpark.w>.0){
+     vec3 d=uSpark.xyz-scenePoint;
+     float k=uSpark.w*(1.-smoothstep(.026,1.05,dot(d,d)));
+     lit+=vec3(.66,.247,.057)*k*k*(.29+.71*max(0.,dot(d,vec3(n.x,n.z,-n.y))*inversesqrt(.001+dot(d,d))));
+    }
     lit+=uLegend*fres*smoothstep(.28,.85,bright);
     if(uGrey>.5)lit=vec3(dot(lit,vec3(.28,.63,.09)));`)
    .replace('fill+=.282','fill+=.117')
    .replace('vec3(.628,.565,.467)','vec3(.79,.66,.50)')
   const uniform={
-   uSpells:u.uSpells,uSpellCount:u.uSpellCount,uSpellHue:u.uSpellHue,
+   uSpark:{value:new T.Vector4()},uCeramic:{value:0},uCompanionTone:{value:0},uSpells:u.uSpells,uSpellCount:u.uSpellCount,uSpellHue:u.uSpellHue,
    uMirror:{value:new T.Vector2(0,1)},uLegend:{value:new T.Vector3()},uThread:{value:new T.Vector3()},uDepth:u.uDepth,uShadowPixel:u.uShadowPixel,uLight:u.uLight,uPass:u.uPass,uFlare:u.uFlare,uHit:u.uHit,uNight:u.uNight,uGrey:u.uGrey,
    pitch:{value:.663},thumbnail:{value:0},gesture:{value:new T.Vector4()},joint:{value:new Float32Array(168)},cloth:{value:new Float32Array(9)},ground:{value:0},
    tint:{value:new T.Vector3(1.03,.98,.9)},cue:{value:new T.Vector4()}
@@ -73,8 +88,8 @@ const Players3D=(()=>{
    // four-heading clip otherwise turns every joint into NaN during blending.
    const dirs=model.moves[id].dirs
    const dir=Object.hasOwn(dirs,h.dir)?h.dir:typeof resolveDir==='function'?resolveDir(id,h.dir):Object.keys(dirs)[0]
-   const role=h.role||job,hand=h.branch||discipline().id
-   actor.geometry=Tailor.geometry(role,hand)
+   const role=h.role||job,hand=h.leisure?Gallery[role].kit:h.branch||discipline().id
+   actor.geometry=Tailor.geometry(role,h.leisure?null:hand)
    // A short follow-through keeps the rod extended while the blast clears it.
    // Only the displayed pose is held; combat still fires on the original key.
    const held=id==='E01'&&h.spell&&SpellStage.owns(h.spell)&&role==='mage'&&index>=5
@@ -103,9 +118,13 @@ const Players3D=(()=>{
     const raise=({knight:.129,warrior:.19,mage:.23,ranger:.21,assassin:.17})[role]
     new T.Quaternion().fromArray(data,4).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),-raise)).toArray(data,4)
    }
-   if(!h.role)data=transition(data,role,hand,id,dir,clock,animate)
+   if(h.leisure)data=Tailor.leisure(data,role,h.leisure)
+   else if(!h.role)data=transition(data,role,hand,id,dir,clock,animate)
    actor.rotation.y=h.angle||0
    const jet=actor.material.uniforms
+   jet.uSpark.value.w=0
+   jet.uCeramic.value=+(role==='knight')
+   jet.uCompanionTone.value=h.friend?(h.leisure?.11:1):0
    const dye=h.role?0:profile?.thread8?.[role]||0
    jet.uLegend.value.fromArray(!h.role&&phase==='fight'&&hero?.legend9?({sun:[.82,.24,.04],rime:[.25,.69,.89],leaf:[.25,.71,.18],tide:[.09,.45,.89],moon:[.6,.27,.96]})[hero.legend9]||[0,0,0]:[0,0,0])
    jet.uThread.value.fromArray([[0,0,0],[1.92,.74,.44],[.25,1.39,1.51],[.84,1.53,.52],[1.35,.78,1.94],[1.82,1.28,.36]][dye]||[0,0,0])
@@ -124,6 +143,7 @@ const Players3D=(()=>{
  attribute float socket;
  uniform vec4 pose[36];
  uniform vec3 hue;
+ ${Bearing.light}
  void main(){
    int i=int(socket+.5)*3;
    mat3 skin=transpose(mat3(pose[i].xyz,pose[i+1].xyz,pose[i+2].xyz));
@@ -131,13 +151,14 @@ const Players3D=(()=>{
    vec3 n=skin*normal;
    vec3 point=(modelMatrix*vec4(v.x,v.z,-v.y,1.)).xyz;
    n=normalize(mat3(modelMatrix)*vec3(n.x,n.z,-n.y));
-   emit(point,n,ink.rgb*hue,ink.a);
+   emit(point,n,tell(ink.rgb*hue),ink.a);
  }`
  const shaded=Paintbox.light+`
  uniform float wet;
  uniform float flash;
  uniform float ghost;
  uniform float danger;
+ uniform float surface;
  void main(){
    if(uPass>.5){gl_FragColor=vec4(1.);return;}
    vec3 n=normalize(vN);
@@ -146,6 +167,16 @@ const Players3D=(()=>{
    float rim=pow(1.-max(0.,dot(n,viewDir)),3.);
    tint+=vPigment*(.129+.23*rim)+.046*max(0.,n.y);
    if(max(vPigment.r,max(vPigment.g,vPigment.b))<.24)tint*=.82;
+   if(surface==1.){
+    // Sky through the thin edge of the jelly. The black eyes stay opaque.
+    float gel=smoothstep(.12,.52,vPigment.b-vPigment.r);
+    float reflection=pow(max(0.,dot(n,vec3(-.331,.806,.491))),34.);
+    tint+=gel*(vec3(.134,.249,.213)*rim+.372*reflection);
+   }
+   if(surface==2.){
+    float stripe=smoothstep(.14,.52,vPigment.r-vPigment.g);
+    tint=mix(tint*vec3(.879,.858,.797),vec3(.665,.351,.227),.48*stripe);
+   }
    tint+=vec3(1.,.32,.15)*danger*(.28+rim);
    tint=mix(tint,vec3(.42,.89,1.),wet*(.48+.27*rim));
    tint=mix(tint,vec3(1.11,1.01,.91),.72*flash);
@@ -183,10 +214,10 @@ const Players3D=(()=>{
   for(const [key,attr,num,normalized] of [['position',xyz,3],['normal',nor,3],['ink',ink,4,true],['socket',parts,1]])g.setAttribute(key,new T.BufferAttribute(attr,num,!!normalized))
   g.setIndex(new T.BufferAttribute(Knight.decode(def.indices,def.indexSize===2?Uint16Array:Uint32Array),1))
   const frames=def.poses.map(f=>new Float32Array(f.flat()))
-  return {g,frames}
+  return {g,frames,surface:id===9?2:chapter===0&&id===0?1:0}
  }
  function figure(u,base){
-  const uniforms={...u,pose:{value:new Float32Array(144)},flash:{value:0},wet:{value:0},danger:{value:0},ghost:{value:0},hue:{value:new T.Vector3(1,1,1)}}
+  const uniforms={...u,bearing:{value:new T.Vector4(0,0,0,0)},surface:{value:base.surface},pose:{value:new Float32Array(144)},flash:{value:0},wet:{value:0},danger:{value:0},ghost:{value:0},hue:{value:new T.Vector3(1,1,1)}}
   const mat=new T.ShaderMaterial({uniforms,vertexShader:moves,fragmentShader:shaded,side:T.DoubleSide})
   const actor=new T.Mesh(base.g,mat)
   actor.frustumCulled=false;actor.layers.enable(1)
@@ -217,6 +248,8 @@ const Players3D=(()=>{
    actor.position.set(x+(recoil?.x||0),y+.012+(recoil?.rise||0)+(m.surge?.rise||0),z+(recoil?.z||0))
    actor.rotation.set((recoil?.z||0)*.57+(m.surge?.pitch||0),m.yaw||0,-(recoil?.x||0)*.57+(m.surge?.roll||0),'ZXY')
    actor.scale.setScalar(m.scale||1)
+   uniforms.bearing.value.set(0,0,0,0)
+   if(m.bearing)Bearing.apply(p,m.bearing,actor,uniforms.bearing.value)
    const squash=(m.squash||0)+(recoil?.squash||0)
    if(squash){actor.scale.y*=1-squash;actor.scale.x*=1+squash*.62;actor.scale.z*=1+squash*.62}
   }
@@ -226,6 +259,49 @@ const Players3D=(()=>{
   const {scene,uniform:u}=world,hero=knight(u)
   scene.add(hero)
   let reflection,partner
+  // Draw only the fragments behind an opaque body, then the real player
+  // covers the visible part. The same rig drives both draws. No extra sun
+  // pass, proxy character, stencil buffer or full-screen render target.
+  const occluded=new Map()
+  function sight(a,actors,second=false){
+   if(!a)return
+   let back=occluded.get(a)
+   const active=a.visible&&actors?.some(m=>{
+    // The near edge must be able to cover the torso in this camera.
+    // A slime behind the boots or a distant familiar needs no second rig.
+    const big=m.k===3||m.k===6||m.k===7
+    const x=m.x-a.position.x,z=m.z-a.position.z
+    if(big){
+     const r=.91+(m.whale18?1.55:1.07)*m.scale
+     return z>-r&&z<r+1.6&&Math.abs(x)<r
+    }
+    const r=.85*m.scale
+    if(Math.abs(x)>.65+r||z<-r||z>3.25||m.scale<.34)return false
+    const top=(clearances[world.data.chapter]?.[m.k]||2)*.92+(m.flying||0)
+    const dy=world.data.height(m.x,m.z)-a.position.y
+    return z*world.sn<(dy+top-.55)*world.cs+.36
+   })
+   if(!active){if(back)back.visible=false;return}
+   if(!back){
+    const aa=u.uCovered.value
+    const matte=new T.RawShaderMaterial({
+     vertexShader:a.material.vertexShader,uniforms:a.material.uniforms,glslVersion:T.GLSL3,
+     fragmentShader:`precision highp float;
+      out vec4 color;
+      void main(){
+       ${aa?'':'if(mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),2.)<1.)discard;'}
+       color=vec4(${second?'0.47,1.,.989':'1.,.909,.549'},.51);
+      }`,
+     side:T.DoubleSide,depthWrite:false,depthFunc:T.GreaterDepth,alphaToCoverage:aa
+    })
+    back=new T.Mesh(a.geometry,matte)
+    back.frustumCulled=false;back.renderOrder=.5
+    back.name=second?'sight/partner':'sight/lead'
+    a.add(back);occluded.set(a,back)
+   }
+   back.geometry=a.geometry
+   back.visible=true
+  }
   const echoes=[]
   function silhouette(){
    // One depth prepass makes the entire articulated model translucent as
@@ -309,6 +385,61 @@ const Players3D=(()=>{
    return {wave,bow,blink,toss}
   }
   const pool=Object.entries(figures3D).map(([name],i)=>({name,base:modelFor(name,world.data.chapter,i),batch:[],count:0}))
+  // Reuse the contact atlas. Snow takes a shallow print from the actual
+  // sole, never from elapsed walking time, a predicted step or a sound cue.
+  const impressions=[],lastSole=[]
+  let pressedAt=-1
+  function powder(s,state){
+   const t=state.time
+   if(!state.motion||state.mode==='camp'||t<pressedAt||t-pressedAt>.47){
+    lastSole.length=impressions.length=0
+   }
+   if(!state.motion||state.mode==='camp')return
+   if(!state.paused&&t!==pressedAt){
+    pressedAt=t
+    const sample=s.samples
+    for(let seat=0;seat<2;seat++){
+     const a=seat?partner:hero,h=seat?state.partner:state.hero
+     if(!h||!a?.visible||a.scale.x<heroScale*.989||h.id!=='C01'&&h.id!=='A02'){
+      lastSole[seat]=null
+      continue
+     }
+     const old=lastSole[seat],x=a.position.x,z=a.position.z
+     const walk=old&&Math.hypot(old.x-x,old.z-z)
+     const limbs=a.material.uniforms.joint.value,step={x,z}
+     lastSole[seat]=step
+     for(const boot of [4,12]){
+      const k=boot*8,rot=new T.Quaternion().fromArray(limbs,k+4)
+      const base=Tailor.sole(h.role||job,boot,rot)
+      if(!base)continue
+      const rise=limbs[k+2]+base.z
+      step[boot]=rise<(old?.[boot] ? .064 : .034)
+      if(!step[boot]||old?.[boot]||!walk||walk>1.54)continue
+      const heel=new T.Vector3(limbs[k],0,-limbs[k+1]).multiply(a.scale).applyQuaternion(a.quaternion).add(a.position)
+      const i=Atlas.index(heel.x,heel.z)
+      if(sample.deck[i]>-80||sample.water[i]<.1||sample.pool[i]<.12||sample.stone[i]<.05)continue
+      if(impressions.some(b=>Math.hypot(heel.x-b.x,heel.z-b.z)<.33))continue
+      const v=new T.Vector3(1,0,0).applyQuaternion(rot)
+      v.set(v.x,0,-v.y).applyQuaternion(a.quaternion)
+      impressions.push({x:heel.x,z:heel.z,angle:Math.atan2(v.z,v.x),t})
+      if(impressions.length>12)impressions.shift()
+     }
+    }
+   }
+   while(impressions.length&&t-impressions[0].t>=1.34)impressions.shift()
+   const ctx=world.foot,pix=320/world.uniform.uFeetWidth.value
+   for(const mark of impressions){
+    const age=(t-mark.t)/1.34
+    ctx.save()
+    ctx.translate(160+(mark.x-world.x)*pix,160+(mark.z-world.z)*pix)
+    ctx.scale(pix,pix);ctx.rotate(mark.angle)
+    ctx.globalAlpha=.423*Math.min(1,(1-age)*1.57)
+    ctx.fillStyle='white'
+    ctx.beginPath();ctx.ellipse(.087,0,.201,.155,0,0,Math.PI*2);ctx.fill()
+    ctx.beginPath();ctx.ellipse(-.166,0,.097,.115,0,0,Math.PI*2);ctx.fill()
+    ctx.restore()
+   }
+  }
   function place(state){
    const {data:s}=world,{x,z,sites,hero:h}=state
    hero.visible=!!h
@@ -332,6 +463,7 @@ const Players3D=(()=>{
     partner.material.uniforms.uThread.value.set(.25,1.39,1.51)
     world.shadowFoot(p.x,p.z,.76,.51,.98*appear)
    }
+   if(s.chapter===3&&!state.city)powder(s,state)
    for(let k of pool)k.count=0
    function add(which,m,height=0){
     const base=pool[which],i=base.count++
@@ -359,10 +491,11 @@ const Players3D=(()=>{
      if(!a.visible)continue
      const id=p.id||'A01',sec=(p.time??t+p.delay)%(model.moves[id].n/20)
      a.scale.setScalar(.695*rise)
-     a.setPose({...p,id,t:sec,index:Math.floor(sec*20)},p.x,s.height(p.x,p.z)+(1-rise)*.6,p.z)
+     a.setPose({...p,friend:true,id,t:sec,index:Math.floor(sec*20)},p.x,s.height(p.x,p.z)+(1-rise)*.6,p.z)
      world.shadowFoot(p.x,p.z,.672*rise,.409*rise,.817*rise)
     }
    }
+   sight(hero,state.actors);sight(partner,state.actors,true)
    const sale=sites&&(state.mode==='camp'||state.merchant)
    const cart=arrive('cart',sale&&sites[2],state,.106,.48)
    const beacon=arrive('door',sale&&!state.panel&&sites[1],state,.147,.525)
@@ -377,7 +510,33 @@ const Players3D=(()=>{
    }
    for(const k of pool)for(let i=k.count;i<k.batch.length;i++)k.batch[i].visible=false
   }
-  return {place,pool,hero,get reflection(){return reflection}}
+  // Follow the final pose after interpolation, including a second local
+  // or remote traveller. Z-up joint coordinates use the same swizzle as
+  // the vertex shader. A lantern cannot drift away during a dodge.
+  function hand(seat,left=true){
+   const a=seat===1?hero:partner
+   if(!a?.visible)return
+   const r=a.material.uniforms.joint.value,k=left?80:144
+   return new T.Vector3(r[k],r[k+2],-r[k+1]).multiply(a.scale).applyQuaternion(a.quaternion).add(a.position)
+  }
+  function carry(seat,t){
+   const a=seat===1?hero:partner
+   if(!a?.visible)return
+   const left=hand(seat,true),right=hand(seat,false)
+   // Prefer the wrist in front of the chest or outside its silhouette.
+   // A dead band keeps the light on that wrist through the running cycle.
+   const score=p=>.76*(p.z-a.position.z)+.67*Math.abs(p.x-a.position.x)+.26*(p.y-a.position.y)
+   const diff=score(left)-score(right)
+   if(a.carryLeft==null||Math.abs(diff)>.32)a.carryLeft=diff>0
+   const p=a.carryLeft?left:right
+   const side=p.x-a.position.x
+   p.x+=.329*Math.tanh(6*side)
+   p.z+=.329+.435*Math.max(0,Math.min(1,(a.position.z-p.z)*2))
+   p.y+=.202+.04*Math.sin(t*6.24)
+   a.material.uniforms.uSpark.value.set(p.x,p.y,p.z,1+.15*Math.sin(t*4.3))
+   return p
+  }
+  return {place,pool,hero,hand,carry,get reflection(){return reflection}}
  }
  // A second pose, sharing only the immutable costume buffers. The model
  // in the street keeps its current animation, angle and cloth simulation.

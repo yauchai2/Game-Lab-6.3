@@ -187,7 +187,7 @@ const TownGuide=window.TownGuide=(()=>{
    }
    const flying=motion&&(t-arrived<419||near!==before)
    if(!flying&&!dirty&&(!motion&&!resend||t-lastTime<1000/36))return
-   const zoom=motion?1-.161*max(0,1-(t-arrived)/419)**3:1
+   const zoom=motion?1-.238*max(0,min(1,1-(t-arrived)/419))**3:1
    if(flying||dirty){
     model.compose(layoutW/layoutH,near,tall,zoom)
     if(plotted!==goal||near!==before&&near===+close){

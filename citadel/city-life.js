@@ -7,6 +7,10 @@ const TownLife=(()=>{
  const rests=new Map(),toys=[],R=TownSurvey
  let hot,played,at=-20,phrase=0,coda=-30
  const onKey=[null,null],notes=Array(5).fill(-30)
+ const answers=[Array(5).fill(-30),Array(5).fill(-30)]
+ let playedBy=-1
+ const unit=x=>Math.min(1,Math.max(0,x))
+ const smooth=v=>{const w=unit(v);return w*w*(3-2*w)}
  const away=()=>hypot(Town.where.x-100,Town.where.z-90)>17.8
  const keys=['df4758','fc8823','7ac331','12b8bd','9a6ee4']
  function add(kind,x,z,h,r,title,label,reach=2.4,n=0){
@@ -27,6 +31,14 @@ const TownLife=(()=>{
  // In a portrait view the sides of the wide camera are cropped. Ease the
  // eyeline toward the far end of each duet, without taking away steering.
  function frame(state){
+  // A gust moves through the real stalks first. The vanes, and later
+  // the sails of the mill, answer the same gust in world coordinates.
+  if(state.motion&&!state.paused){
+   const q=rests.get('wind'),t=when('wind')
+   if(q&&t>=0&&t<3.5)state.city.breeze={x:q.target.x,z:q.target.z,t}
+   const swell=when('bell')
+   if(swell>=0&&swell<4)state.city.swell=swell
+  }
   if(!narrow)return
   const {x,z}=state,gate=(d,w)=>Math.max(0,Math.min(1,1-d/w))
   const port=gate(Math.max(0,hypot(x-132.493,z-95.451)-1.251),4.63)
@@ -44,7 +56,7 @@ const TownLife=(()=>{
   }
   if(modal||trial||lab||drag||showingPanel())return
   const k=pads.find(o=>Math.abs(x-o.x)<.518&&Math.abs(z-o.z)<.763)
-  if(k&&k!==onKey[seat])touch(k)
+  if(k&&k!==onKey[seat])touch(k,seat)
   onKey[seat]=k
  }
  function closest(p=Town.where){
@@ -83,10 +95,10 @@ const TownLife=(()=>{
  function touch(o,seat=0){
   if(!o||!atHome()||!atCamp()||modal||drag||showingPanel())return
   const t=elapsed
-  if(o===played&&t-at<.226&&t>=at)return
+  if(o===played&&t-at<.226&&t>=at&&(playedBy===seat||o.kind!=='pad'))return
   const last=rests.get(o.kind)
   rests.set(o.kind,{target:o,time:t,count:(last?.count||0)+1})
-  played=o;at=t
+  played=o;playedBy=seat;at=t
   if(o.kind==='sign'){
    sound('leaf')
    if(!seat){
@@ -96,7 +108,7 @@ const TownLife=(()=>{
    return
   }
   if(o.kind==='pad'){
-   notes[o.n]=t
+   notes[o.n]=answers[seat][o.n]=t
    phrase|=1<<o.n
    if(phrase===31){coda=t;phrase=0}
    sound('pond'+o.n+(coda===t?'!':''))
@@ -160,14 +172,15 @@ const TownLife=(()=>{
  function hill(draw,t,motion){
   const wind=rests.get('wind'),h=motion?when('wind'):20
   for(const [i,[x,z]] of R.pinwheels.entries()){
-   const d=Math.abs(i-(wind?.target.n??0))
-   const a=h-d*.14
+   const source=wind?.target
+   const d=source?hypot(x+100-source.x,z+90-source.z):0
+   const a=h-.135-d*.054
    const gust=motion&&a>=0&&a<=1.85?1:0
    const spin=gust*PI*6*(1-(1-a/1.85)**3)
    const colors=[red,'27bdb1','f4602f','2f91d7','ea2e5d']
    const scale=1+(hot===toys[i]&&motion ? .157 : 0)+.189*bump(a,1.71)
    draw('windToy'+i%5,b=>wheel(b,colors[i%5]),x+100,z+90.089,1.436,scale,.084,-1.71*t+.23*i+.316*sin(x+t*1.47)-spin)
-   if(gust)for(let j=0;j<3;j++){
+   if(gust)for(let j=0;j<2;j++){
     const q=(a-.072*j)/.74
     if(q<=0||q>=1)continue
     draw('husk',b=>b.orb(0,0,0,.117,.047,.052,'ffff96',8,4),x+100+q*2.39,z+90.18+.38*sin(q*3+j),1.51+sin(PI*q)*(.734+j*.237),sin(PI*q),t,6*q)
@@ -179,7 +192,13 @@ const TownLife=(()=>{
   const x=100.894,z=63.128
   draw('ovenChef',baker,x,z,.101+q,.902,-.277,.081*sin(t*3)+f*.293,1,.471)
   for(const d of [-1,1])draw('ovenPaw',b=>b.orb(0,0,0,.118,.126,.146,'ffe78d'),x+d*(.413-.312*f)-f*.081,z+.17+.347*f,.461+q+.18*f)
-  if(f>0)draw('warmRoll',roll,x-.407*f,z+.221,1.19+1.48*f,1.14*f,.502,press*8.47)
+  if(f>0){
+   const hit=bump(press-.21,.27)
+   draw('warmRoll',roll,x-.407*f,z+.221,1.19+1.48*f,1.14*f,.502,press*8.47)
+   // A single warm rim on the loaf instead of repeated sparks.
+   if(hit>0)draw('flour',b=>b.ring(0,0,0,.241,.026,'fff7be',16,5),
+    x-.407*f,z+.221,1.17+1.48*f,1.03+.38*hit,.502,press*8.47,hit)
+  }
  }
  function chip(b){
   const brown='c05524',eye='291923'
@@ -217,24 +236,29 @@ const TownLife=(()=>{
     draw('leafRattle',b=>b.orb(0,0,0,.148,.045,.081,'dbed38',7,4),100+u+1.416*sin(2.39*h)*r,90+v+.38+.898*cos(h)*r,2.301*s-2.119*r*r,sin(PI*r/.877),h+r*7,12*r)
    }
   }
-  const jump=bump(a-.46,.54)*.634
-  const settle=a>=.723&&a<2.6
-  const side=motion&&event?Math.min(1,Math.max(0,a*2.15)):1
   const direction=x> -26?-1:1
-  const ax=x+100+direction*(1.182+.486*(1-side)),az=z+90+1.665*size*side
-  const bearing=-direction*.329+.134*sin(t*2)
-  const feet=.04+jump+.197*bump(a-.02,.391)
-  const scale=(1.117+.127*bump(a-.9,.348))*Math.min(1,.503+side)
-  draw('chip',chip,ax,az,feet,scale,bearing,.055*sin(t*2),1+.041*sin(t*4),.413)
+  const approach=smooth((a-.195)/.78),reach=smooth((a-.967)/.48)
+  const ax=x+100+direction*(1.14+.61*(1-approach)),az=z+90+1.69*size
+  const look=bump(a-.046,.73)
+  const bearing=-direction*(.325+.325*look)+.082*sin(t*2)
+  const feet=.036+.156*bump(a-.23,.294)+.129*bump(a-.564,.233)+.14*bump(a-1.35,.46)
+  const scale=1.123+.059*bump(a-1.14,.281)
+  const tuck=bump(a-1.033,.343)
+  draw('chip',chip,ax,az,feet,scale,bearing,.048*sin(t*2)+.081*direction*look,1+.023*sin(t*4)-.134*tuck,.413,.211*tuck-.208*look)
   draw('plume',plume,ax,az,feet+.188,scale,bearing+1.041*direction+.296*sin(t*2.6),.194*sin(t*3.27))
-  if(a>.092&&a<2.6){
-   const q=Math.min(1,(a-.092)/.631)
-   const high=2.514*size*(1-q*q)+(feet+.643)*q*q
-   const f=settle?Math.min(1,(2.6-a)*3):Math.min(1,q*10)
-   draw('orangeDrop',b=>Riverside.orange(b,0,0,0,.26),
-    ax+sin(bearing)*q*.46,az+.496*q,
-    settle?feet+.643+.142*bump(a-.981,.611):high,
-    f,1.88+q*4,1-q)
+  if(a>.095&&a<2.94){
+   // One fruit rolls by half a turn to the waiting paws. Fall, contact,
+   // pickup and chewing share the same position and timeline.
+   const drop=unit((a-.237)/.493),roll=smooth((a-.73)/.413)
+   const lean=bump(a-.095,.191),nibble=bump(a-1.43,.427)
+   const side=.69*size+.092*lean+.341*roll
+   const px=(100+x+direction*side)*(1-reach)+(ax+sin(bearing)*.46)*reach
+   const pz=(90+z+(.546+.71*drop+.39*roll)*size)*(1-reach)+(az+.48)*reach
+   const height=.256+(2.28*size-.256)*(1-drop*drop)+.14*bump(a-.73,.21)
+   const lift=height*(1-reach)+(feet+.637+.211*nibble)*reach
+   const f=smooth((a-.095)*9)*(1-smooth((a-2.41)/.53))
+   draw('orangeDrop',b=>Riverside.orange(b,0,0,0,.257),
+    px,pz,lift,f,1.88+.355*drop,.138*lean-direction*PI*roll,1,.229)
   }
  }
  function gull(b){
@@ -256,6 +280,12 @@ const TownLife=(()=>{
   for(const [x0,z0,y,i] of [[25.349,-1.352,1.206,0],[30.126,10.53,.843,1],[32.846,3.899,.933,2]]){
    const q=bump(signal-.082*i,1.136)
    draw('shorebird',gull,x0+100,z0+90,y+.029*sin(t*3)+q*.849,1.187,i*.86+.36*sin(t+i),0,1-.06*cos(t*4+i))
+  }
+  if(motion&&signal>.36&&signal<1.92){
+   const k=(signal-.36)/1.56
+   const x=137.41,z0=93.62
+   draw('bellWake',b=>b.ring(0,0,0,1,.026,'cbfff0',36,4),x,z0,.132-world3D.data.height(x,z0),
+     (.25+2.64*k)*smooth((1-k)*5))
   }
   if(signal<.481||signal>4.9)return
   const d=signal-.481,u0=Math.min(1,d/4.419)
@@ -310,22 +340,29 @@ const TownLife=(()=>{
   // Each chick wears the colour of its own key. A last, quieter voice
   // echoes the whole chord when all five have been heard.
   const places=[[-5.592,24.94],[-5.069,24.056],[-4.467,25.695],[-3.415,24.758],[-2.829,25.608],[-4.259,24.735]]
+  const lunch=Homecoming.picnicTime
   for(const [i,[u,v]] of places.entries()){
+   // The pond is shallow at its east end. Leave room for the nearest pair
+   // of boots and let the duckling look up only once the group has settled.
    const a=t*(.816+i*.013)+i*3.217
-   const x=100+u+.138*sin(a),z=90+v+.148*cos(a*.759)
+   const approach=lunch>=0&&i===4?bound((lunch-1.46)/1.93,0,1):1
+   const x=100+u+.138*sin(a)-(lunch<0?0:(i===4?.558:.287)+.36*(1-approach))
+   const z=90+v+.148*cos(a*.759)+(lunch>=0&&i===4?.26*(1-approach):0)
    const y=.112-world3D.data.height(x,z)
-   const solo=i<5?elapsed-notes[i]:20,bounce=bump(age-.24-i*.118,.48)
-   const q=motion?Math.max(bump(solo,.412),bounce):0
+   const left=i<5?bump(elapsed-answers[0][i]-.077,.401):0
+   const right=i<5?bump(elapsed-answers[1][i]-.121,.414):0
+   const bounce=bump(age-.24-i*.118,.48)
+   const q=motion?Math.max(left,right,bounce):0
    const scale=i===5?1.09:.739
    const look=hot===pads[i]&&i!==5
-   const yaw=.892+.395*sin(a+1.54)-.944*q
-   draw('duck'+i,b=>duck(b,i),x,z,y+.036*sin(t*4.626+i)+.66*q,scale,yaw,.052*cos(3.08*t+i),1+.117*q,0,.14*q)
+   const yaw=lunch>=0?1.62+.23*approach+.173*sin(a):.892+.395*sin(a+1.54)-.944*q
+   draw('duck'+i,b=>duck(b,i),x,z,y+.028*sin(t*3.11+i)+.396*q,scale,yaw,.052*cos(3.08*t+i)+(motion?.172*(left-right):0),1+.097*q,0,-.253*q)
    const ring=motion ? .33+.162*sin(t*3.85+i):0
    draw('poolRing',b=>b.ring(0,0,0,.378,.031,'a0f9ed',19,4),x,z,y-.033,scale*(1.083+ring+.477*q+(look ? .33 : 0)))
   }
   if(!motion)return
-  for(let j=0;j<27;j++){
-   const [x,z,k]=R.cherries[j%R.cherries.length],f=(.231*t+.38196*j)%1
+  for(let j=0;j<(chorus?9:2);j++){
+   const [x,z,k]=R.cherries[(j*5+2)%R.cherries.length],f=j<2?(.191*t+.38196*j)%1:unit((age-.029*j)/1.172)
    const a=7.14*f+j*8.11,u=x+100+k*(1.533*cos(j)+.517*sin(a)+f*.824)
    const v=z+90+k*(1.534*sin(j)+.642*cos(a*.73))
    draw('petal',b=>b.orb(0,0,0,.122,.031,.071,'ffc8db',7,4),u,v,3.817*k*(1-f)+.051,Math.min(1,f*7,(1-f)*7),a,1.66*sin(a))

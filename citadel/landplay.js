@@ -277,25 +277,30 @@ const Landplay=(()=>{
    const r=open?132:p.r
    const second=partner()
    if(!open&&(!ready||p.cool&&(!second||second.ward||p.wardAt18===g.cycle)))continue
-   const glow=open?'#ff82cc':'#afffc8',hue=open?'#6a1e76':'#086168'
-   pool(c,u,v,r+20,open?'#6e15738e':'#1eb9ac99',glow+(burst?'ee':'55'))
-   dot(c,u,v,r,r,hue,7.2)
-   dot(c,u,v,r-1,r-1,open?'#ffe1fa':'#d7ffe1',3.9)
+   // A spent cap cannot strike twice. Keep its sleeping interval clear.
+   if(open&&p.burst&&burst)continue
    if(open){
     const f=bound((q-2.65)/2.2,0,1)
-    dot(c,u,v,r*f,r*f,'#fff1c4',4)
-    for(let j=0;j<8;j++){
-     const a=j*TAU/8,rad=r-21+10*f
-     c.save();c.translate(u,v);c.rotate(a)
-     trace(c,[[rad-11,-8],[rad+1,0],[rad-11,8]],'#ffecad',4);c.restore()
+    pool(c,u,v,r,'#72157149','#ff82cc42')
+    dot(c,u,v,r,r,'#551951',7.7)
+    dot(c,u,v,r,r,'#ffa7d8',3.65)
+    c.beginPath();c.arc(u,v,r-7,-PI*.5,TAU*f-PI*.5)
+    c.strokeStyle='#fff1c4';c.lineWidth=4;c.stroke()
+    for(let j=0;j<6;j++){
+     const rad=r-7-6*f
+     c.save();c.translate(u,v);c.rotate(TAU*j/6)
+     trace(c,[[rad+6,-7],[rad-4,0],[rad+6,7]],'#51183b',7)
+     trace(c,[[rad+6,-7],[rad-4,0],[rad+6,7]],'#ffedc3',4);c.restore()
     }
    }else{
-    for(let j=0;j<5;j++){
-     c.save();c.translate(u,v);c.rotate(j*TAU/5)
-     dot(c,r-12,0,5.7,9,'#fcffd7')
-     dot(c,r-21,-7,3,4,'#c0f8d9')
-     c.restore()
+    pool(c,u,v,r,'#32746719','#96ffcc3d')
+    c.save();c.lineCap='round'
+    for(let i=0;i<4;i++){
+     c.beginPath();c.arc(u,v,r,PI*i*.5+.21,PI*(i+1)*.5-.21)
+     c.lineWidth=7.4;c.strokeStyle='#125455db';c.stroke()
+     c.lineWidth=3.6;c.strokeStyle='#c8ffda';c.stroke()
     }
+    c.restore()
    }
   }
  }

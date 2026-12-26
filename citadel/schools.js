@@ -69,10 +69,10 @@ const Schools=(()=>{
  function units(p,r){
   return nearest(p).filter(m=>m.hp>0&&!m.practiceHidden&&dist(m,p)<r&&clearShot(p,m,.1))
  }
- function pulse(p,r,mult=1,kind=''){
+ function pulse(p,r,mult=1,kind='',motif='',beat=0){
   const a=hero.school
   if(!a)return
-  burstVisual(p,r,a.c)
+  burstVisual(p,r,a.c,motif,beat)
   for(const m of units(p,r)){
    if(kind==='pull')shove(m,p,-22,0)
    if(kind==='push')shove(m,p,32,.16)
@@ -80,29 +80,29 @@ const Schools=(()=>{
    hit(m,a.p*mult,a.c,kind==='ice'?.37:0,null,info()[0])
   }
  }
- function ray(from,to,mult,width=43){
+ function ray(from,to,mult,width=43,motif="",beat=0){
   const a=hero.school
   if(!a)return
   const end=loc(to);stopAtWall(from,end)
-  effect('bolt',from.x,from.y-28,.26,{tx:end.x,ty:end.y-28,color:a.c,lift:28,targetLift:28})
+  effect('bolt',from.x,from.y-28,.26,{tx:end.x,ty:end.y-28,color:a.c,lift:28,targetLift:28,motif,beat})
   for(const m of units(from,dist(from,end)+width))if(along(m,from,end)<width)hit(m,a.p*mult,a.c,0,null,info()[0])
  }
  function fan(p,d,circle=false){
   for(let j=-2;j<=2;j++){
    const t=Math.atan2(d.y,d.x)+j*(circle?TAU/5:.34)
-   ray(p,{x:p.x+Math.cos(t)*262,y:p.y+Math.sin(t)*262},circle?.96:.58,28)
+   ray(p,{x:p.x+Math.cos(t)*262,y:p.y+Math.sin(t)*262},circle?.96:.58,28,hero.school?.id,j)
   }
  }
- function chain(m,n,home){
+ function chain(m,n,home,motif=""){
   const a=hero.school,banned=new Set([m])
   let p=loc(m)
   for(let i=0;i<n;i++){
    const next=units(p,216).find(o=>!banned.has(o))
    if(!next)break
    banned.add(next);const u=p,v=loc(next)
-   later(.09*(i+1),()=>ray(u,v,.74,26));p=v
+   later(.09*(i+1),()=>ray(u,v,.74,26,motif,i));p=v
   }
-  if(home)later(.45,()=>ray(p,hero,1.12))
+  if(home)later(.45,()=>ray(p,hero,1.12,43,motif,-1))
  }
  function zone(p,type,duration,delay=0){
   const a=hero.school
@@ -112,7 +112,7 @@ const Schools=(()=>{
   const a=hero.school
   if(!a||m.crystal)return
   if(a.id==='knight0'&&e.heavy)schoolShield(7,1.6)
-  if(m.wet>0&&a.id==='mage1')chain(m,1,false)
+  if(m.wet>0&&a.id==='mage1')chain(m,1,false,a.id)
   const now=elapsedFight,p=loc(m),h=loc(hero),d=direction(p.x-h.x,p.y-h.y),end={x:h.x+d.x*380,y:h.y+d.y*380}
   const third=++a.n%3===0,close=a.cast
   const spaced=dist(h,a.step||h)>76
@@ -154,32 +154,32 @@ const Schools=(()=>{
    if(power==='moon')for(const s of skills)s.cd=Math.max(0,s.cd-.8)
   }
   switch(a.id){
-   case 'knight0':if(e.heavy||a.counter){a.counter=false;pulse(h,130,.88,'push')};break
-   case 'knight1':if((newTarget||close||e.heavy)&&release('disc',1.4))chain(m,2,true);break
+   case 'knight0':if(e.heavy||a.counter){a.counter=false;pulse(h,130,.88,'push',a.id)};break
+   case 'knight1':if((newTarget||close||e.heavy)&&release('disc',1.4))chain(m,2,true,a.id);break
    case 'knight2':if(close)zone(p,'fire',2.8);break
-   case 'knight3':if(e.heavy||spaced||a.counter){a.counter=false;ray(h,end,1.36)};break
+   case 'knight3':if(e.heavy||spaced||a.counter){a.counter=false;ray(h,end,1.36,43,a.id)};break
    case 'knight4':
     a.still=dist(h,a.last)<45?(a.still||0)+1:1;a.last=h
     if(a.still===3){a.still=0;schoolShield(10,3);a.wall=true}break
-   case 'warrior0':if((spaced||e.heavy)&&release('spin',.8)){pulse(h,151,.6);later(.21,()=>pulse(hero,155,.65))}break
-   case 'warrior1':if(e.heavy||close)for(let j=1;j<=3;j++)later(j*.1,()=>{const q={x:h.x+d.x*68*j,y:h.y+d.y*68*j};stopAtWall(h,q);pulse(q,72,.73)});break
+   case 'warrior0':if((spaced||e.heavy)&&release('spin',.8)){pulse(h,151,.6,'',a.id);later(.21,()=>pulse(hero,155,.65,'',a.id,1))}break
+   case 'warrior1':if(e.heavy||close)for(let j=1;j<=3;j++)later(j*.1,()=>{const q={x:h.x+d.x*68*j,y:h.y+d.y*68*j};stopAtWall(h,q);pulse(q,72,.73,"",a.id,j)});break
    case 'warrior2':
     a.combo=now<a.ready?a.combo+1:1;a.ready=now+2.8
-    if(a.combo>=5){a.combo=0;pulse(h,175,1.8);a.boost=now+1.5}break
-   case 'warrior3':m.wound=(m.wound||0)+1;if(m.wound===3){m.wound=0;later(.08,()=>pulse(p,95,1.82))}break
-   case 'warrior4':if(e.heavy||a.punch){a.punch=false;for(const t of [.12,.25])later(t,()=>ray(h,{x:h.x+d.x*205,y:h.y+d.y*205},.78,56))}break
-   case 'mage0':if((m.slow>0||close||e.heavy)&&release('chill',1.3))pulse(p,110,1.03,'ice');break
-   case 'mage1':if(close||newTarget&&release('zap',.85)){chain(m,3,false);pulse(p,55,.61)}break
+    if(a.combo>=5){a.combo=0;pulse(h,175,1.8,"",a.id);a.boost=now+1.5}break
+   case 'warrior3':m.wound=(m.wound||0)+1;if(m.wound===3){m.wound=0;later(.08,()=>pulse(p,95,1.82,"",a.id))}break
+   case 'warrior4':if(e.heavy||a.punch){a.punch=false;for(const t of [.12,.25])later(t,()=>ray(h,{x:h.x+d.x*205,y:h.y+d.y*205},.78,56,a.id,t===.12?0:1))}break
+   case 'mage0':if((m.slow>0||close||e.heavy)&&release('chill',1.3))pulse(p,110,1.03,'ice',a.id);break
+   case 'mage1':if(close||newTarget&&release('zap',.85)){chain(m,3,false,a.id);pulse(p,55,.61,'',a.id)}break
    case 'mage2':if((close||e.heavy||dist(h,p)>210)&&release('rain',1.5))zone(p,'fall',.55,.54);break
-   case 'ranger0':if(dist(h,p)>180&&release('snipe',1.12)||e.heavy){stopAtWall(h,end);ray(h,end,.66);later(.43,()=>ray(end,hero,.74))}break
+   case 'ranger0':if(dist(h,p)>180&&release('snipe',1.12)||e.heavy){stopAtWall(h,end);ray(h,end,.66,43,a.id);later(.43,()=>ray(end,hero,.74,43,a.id,-1))}break
    case 'ranger1':if(dist(h,p)<150&&release('spread',1))fan(h,d);break
    case 'ranger2':m.venom=now+2.1;lingering(m,a.p*.24,a.c,2,'毒箭');break
-   case 'ranger4':if((spaced||close)&&release('loop',.85))chain(m,2,true);break
-   case 'assassin0':if(a.back||e.heavy){a.back=false;later(.14,()=>ray({x:p.x+d.x*60,y:p.y+d.y*60},p,1.8))}break
-   case 'assassin1':if((close||spaced||e.heavy)&&release('copy',1)){effect('ghost',h.x,h.y,.52,{d,id:anim.id,dir:anim.dir,index:anim.index});later(.29,()=>pulse(p,115,1.41))}break
+   case 'ranger4':if((spaced||close)&&release('loop',.85))chain(m,2,true,a.id);break
+   case 'assassin0':if(a.back||e.heavy){a.back=false;later(.14,()=>ray({x:p.x+d.x*60,y:p.y+d.y*60},p,1.8,43,a.id))}break
+   case 'assassin1':if((close||spaced||e.heavy)&&release('copy',1)){effect('ghost',h.x,h.y,.52,{d,id:anim.id,dir:anim.dir,index:anim.index});later(.29,()=>pulse(p,115,1.41,'',a.id))}break
    case 'assassin2':if((newTarget||close||e.heavy)&&release('star',1.25))fan(h,d,true);break
-   case 'assassin3':if(a.anchor){ray(a.anchor,p,2,60);a.anchor=null}break
-   case 'assassin4':m.toxic=(m.toxic||0)+1;if(m.toxic>=3){m.toxic=0;later(.13,()=>pulse(p,112,1.54))}break
+   case 'assassin3':if(a.anchor){ray(a.anchor,p,2,60,a.id);a.anchor=null}break
+   case 'assassin4':m.toxic=(m.toxic||0)+1;if(m.toxic>=3){m.toxic=0;later(.13,()=>pulse(p,112,1.54,'',a.id))}break
   }
   if(third&&hero.school===a)Resonance.start(a,h,p,d,m.uid)
  }
@@ -191,7 +191,7 @@ const Schools=(()=>{
   if(a.kit.shape.ice)pulse(hero,105,.56,'ice')
   if(a.id==='ranger1')fan(hero,vector(hero.dir))
   if(a.id==='ranger3')zone(hero.rollStart||hero,'trap',6,.23)
-  if(a.id==='knight4'&&a.wall){pulse(hero,163,1.3,'push');a.wall=false}
+  if(a.id==='knight4'&&a.wall){pulse(hero,163,1.3,'push',a.id);a.wall=false}
   if(a.id==='assassin0')a.back=true
   if(a.id==='assassin3')a.anchor=loc(hero.rollStart||hero)
  }
@@ -208,7 +208,7 @@ const Schools=(()=>{
   const a=hero.school
   if(!a||m.crystal)return
   if(a.kit.has(2)&&!(a.column>elapsedFight)){a.column=elapsedFight+1;zone(m,'pillar',.87,.85)}
-  if((a.id==='ranger2'&&m.venom>elapsedFight)||m.toxic){const p=loc(m);later(.15,()=>pulse(p,110,1.1))}
+  if((a.id==='ranger2'&&m.venom>elapsedFight)||m.toxic){const p=loc(m);later(.15,()=>pulse(p,110,1.1,'',a.id))}
  }
  function tick(){
   const a=hero.school
@@ -225,14 +225,14 @@ const Schools=(()=>{
    if(z.type==='pillar'){pulse(p,144,1.45,'ice');z.until=0}
    else if(z.type==='trap'){
     if(!units(p,76).length)continue
-    pulse(p,98,1.75,'ice');z.until=0
-   }else if(z.type==='fall'){pulse(p,112,1.77);z.until=0}
+    pulse(p,98,1.75,'ice','ranger3');z.until=0
+   }else if(z.type==='fall'){pulse(p,112,1.77,'','mage2');z.until=0}
    else if(z.type==='spirit'){
-    const m=units(hero,340)[0];if(m)ray(hero,m,.99)
+    const m=units(hero,340)[0];if(m)ray(hero,m,.99,43,'mage3')
     z.at=now+.8
    }else if(z.type==='well'){
-    pulse(p,156,z.until-now<.4?1.05:.19,'pull');z.at=now+.4
-   }else{pulse(p,104,.45);z.at=now+.62}
+    pulse(p,156,z.until-now<.4?1.05:.19,'pull','mage4',z.until-now<.4?1:0);z.at=now+.4
+   }else{pulse(p,104,.45,'','knight2');z.at=now+.62}
   }
   a.marks=a.marks.filter(z=>z.until>now)
  }
@@ -240,7 +240,9 @@ const Schools=(()=>{
  // Read the running timer rather than advancing it with the render clock.
  function draw(b){
   const a=hero.school
-  if(!a?.marks?.length)return
+  if(!a)return
+  SchoolArt.active(b,a)
+  if(!a.marks?.length)return
   const {foot,floor,offset,screen,facet,stroke,quad,rim,glow,soft,noise,crescent}=b
   const tone=b.color(a.c),t=b.quiet?0:elapsedFight
   const alpha=b.danger?.51:.93
@@ -248,14 +250,17 @@ const Schools=(()=>{
    b.rewind()
    if(z.type==='spirit'){
     const p=offset(foot(hero,2.36),.35,.62,Math.sin(t*4)*.149)
-    glow(p,.63,tone,alpha*.63)
-    quad(p,.149,.17,0,tone,alpha,1,5)
-    quad(p,.074,.099,0,0xfffcd4,alpha,.91,5)
-    if(!b.quiet)stroke(9,u=>screen(p,t*4+u*3.7,.31),.027,tone,alpha)
+    const remaining=soft((z.until-elapsedFight)/.38)
+    glow(p,.51,tone,alpha*.57*remaining)
+    quad(p,.149,.17,0,tone,alpha*remaining,1,5)
+    quad(p,.074,.099,0,0xfffcd4,alpha*remaining,.91,5)
+    if(!b.quiet)stroke(9,u=>screen(p,t*4+u*3.7,.31),.027,tone,alpha*remaining)
     continue
    }
    const o=foot(z.p),r=({trap:76,well:156,fire:104,pillar:144,fall:112}[z.type]||105)/METRE
-   rim(o,r,tone,alpha,.084,32,.046)
+   if(z.type==='pillar')rim(o,r,tone,alpha,.064,32,.046)
+   else if(z.type!=='trap')for(let i=0;i<3;i++)
+    stroke(9,x=>floor(o,TAU*i/3+x*1.32,r,.058),.047,tone,alpha*.67)
    if(z.type==='well'){
     for(let i=0;i<3;i++)stroke(16,u=>{
      const p=floor(o,t*2+i*TAU/3+u*3.48,r*(1-.91*u),.12+.19*u)
@@ -283,11 +288,14 @@ const Schools=(()=>{
     }
    }else{
     const u=b.quiet?.91:1-soft((z.at-elapsedFight)/.55)
-    rim(o,r*(.24+.64*u),0xffe2a7,alpha,.09,26,.026)
     if(z.type==='fall'){
      const p=offset(o,-.16,(1-u)*1.36,.35+2.76*(1-u))
-     quad(p,.27,.27,0,0xffffff,alpha,1,3)
-     facet(p,offset(p,-.16,.41,1.16),.139,0xff7135,0xffe891,alpha)
+     quad(o,(.63-.23*u),.22,0,0x37152d,alpha*(.44+.41*u),.94,5)
+     facet(p,offset(p,-.16,.41,1.16),.19,0xff7135,0xffe891,alpha)
+     for(let j=0;j<5;j++){
+      const x=t*2+j*TAU/5
+      facet(screen(p,x,.31),screen(p,x+.36,.11),.19,0x842834,0xffca58,alpha)
+     }
     }else for(let i=0;i<3;i++){
      const q=floor(o,i*TAU/3,r*.21)
      facet(q,offset(q,i*TAU/3,.18,.22+u*(.61+.62*noise(i))),.165,0x3b91ef,0xe8ffff,alpha)

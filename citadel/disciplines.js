@@ -212,11 +212,11 @@ function learnContact(evt,m){
   for(const p of allies()){p.hp=Math.min(p.max,p.hp+6);p.x=hero.x;p.y=hero.y}
  }
 }
-function attackTouch(e,m,value,kind=e.key,color=e.color){
+function attackTouch(e,m,value,kind=e.key,color=e.color,incidence=null){
  if(m.hp<=0||e.targets?.has(m.uid))return
  e.targets?.add(m.uid)
  learnContact(e,m)
- hit(m,value,color,e.chill||0,null,kind,e)
+ hit(m,value,color,e.chill||0,null,kind,e,incidence)
  if(!e.suppress)resolveElements(e.heavy?'heavy':'slash',[m])
 }
 function impactCircle(e,p,r,value,amount=0,stun=0){
@@ -241,7 +241,7 @@ function moveDart(p,prev){
   p.passed.add(m.uid)
   // One secondary hit per enemy per spread, even at point-blank range.
   if(e.targets?.has(m.uid))continue
-  attackTouch(e,m,p.power,e.key,p.color)
+  attackTouch(e,m,p.power,e.key,p.color,direction(p.x-prev.x,p.y-prev.y))
   if(p.back&&e.main&&!e.recall){
    e.recall=true;run.returns=(run.returns||0)+1
    effect('gift',m.x,m.y-68,.53,{str:'回擊',color:'#ffd86a'});sound('focus',m.x)

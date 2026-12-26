@@ -11,6 +11,7 @@ const {pathToFileURL}=require('node:url'),path=require('node:path')
  const url=process.env.URL||pathToFileURL(path.resolve(__dirname,'index.html')).href
  const run=s=>p.evaluate(s)
  const ready=async()=>{
+  if(await p.locator('#venture').count())await p.click('#venture')
   await p.waitForFunction('typeof initialized!=="undefined"&&initialized&&!!hero')
   await run("prefs.motion=false;prefs.audio=false;renderUI()")
  }

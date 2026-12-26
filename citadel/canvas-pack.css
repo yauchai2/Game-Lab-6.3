@@ -7,36 +7,40 @@ main.scenePack:not(.cinema) #field,main.scenePack #mountains{filter:none}
 .finds .fieldDrop{margin:0;width:var(--span);height:var(--span);align-items:flex-start;--rise:0px;animation:land .42s cubic-bezier(.18,.82,.37,1.12) calc(.042s * var(--step)) backwards}
 .finds .fieldDrop:is(:first-child,:last-child){--rise:-19%;top:calc(-.19 * var(--span))}
 .fieldDrop::before,.fieldDrop::after,.fieldDrop i{content:"";display:block;position:absolute;pointer-events:none}
-.fieldDrop::before{bottom:-.5%;width:85%;height:25%;background:radial-gradient(ellipse,#12241a9e 0%,#10281540 48%,transparent 70%)}
-.fieldDrop::after{bottom:7%;width:68%;height:11%;background:radial-gradient(ellipse,var(--gleam),transparent 68%);opacity:.72}
-.fieldDrop i{bottom:10%;height:88%;width:60%;background:linear-gradient(to top,var(--gleam),transparent);clip-path:polygon(38% 100%,5% 0,95% 0,62% 100%);opacity:.57}
-.fieldDrop :is(img,canvas),.flyHome{width:76%;height:76%;pointer-events:none;object-fit:contain;filter:drop-shadow(0 2px 2px #1e291c99) drop-shadow(0 0 3px #fffbcb);transition:scale .18s;animation:drift 1.48s ease-in-out infinite alternate;animation-delay:calc(-.734s * var(--step))}
+.fieldDrop::before{bottom:1%;width:80%;height:22%;background:radial-gradient(ellipse,#4926139f 4%,#4028105e 38%,#4a321520 57%,transparent 72%)}
+.fieldDrop::after{bottom:8%;width:51%;height:8%;background:radial-gradient(ellipse,var(--gleam),transparent 70%);opacity:.56}
+.fieldDrop i{bottom:10%;height:65%;width:53%;background:radial-gradient(ellipse at 50% 98%,var(--gleam),transparent 70%);opacity:.38}
+.fieldDrop :is(img,canvas){margin-top:calc((.044 + var(--seat,0)) * var(--span))}
+.fieldDrop :is(img,canvas),.flyHome{width:76%;height:76%;pointer-events:none;object-fit:contain;filter:drop-shadow(1px 3px 1.5px #472f1d61) drop-shadow(0 0 1px #fff0b4);transition:scale .18s;animation:drift 1.81s ease-in-out infinite alternate;animation-delay:calc(-.734s * var(--step))}
 .flyHome{position:fixed;z-index:21;animation:none}
-.fieldDrop[aria-pressed=true] :is(img,canvas),.fieldDrop:focus-visible :is(img,canvas){scale:1.19;filter:drop-shadow(0 0 1px white) drop-shadow(0 0 8px var(--gleam)) drop-shadow(0 3px 3px #293418c9)}
-.fieldDrop[aria-pressed=true] i{height:105%;opacity:.7}
+.fieldDrop[aria-pressed=true] :is(img,canvas),.fieldDrop:focus-visible :is(img,canvas){scale:1.105;filter:drop-shadow(0 0 1px white) drop-shadow(0 0 5px var(--gleam)) drop-shadow(0 3px 3px #293418ae)}
+.fieldDrop[aria-pressed=true] i{height:88%;opacity:.59}
 .finds .fieldDrop:is(:focus-visible,[aria-pressed=true]){outline:none}
 .finds .fieldDrop:is(:focus-visible,[aria-pressed=true])::before{bottom:1%;width:76%;height:22%;border:2px solid #fff6b5;border-radius:50%;background:#81441a46;box-shadow:0 2px 2px #65390e77,0 0 9px #ffd55c88}
 .finds .fieldDrop:focus-visible::before{outline:2px solid #59431f;outline-offset:-4px}
 .fieldDrop[aria-pressed=true]::after{height:18%;opacity:1}
 @keyframes land{0%{transform:translate(calc((1.5 - var(--step)) * var(--span) * .83),-45%) scale(.1);opacity:0}45%{transform:translate(calc((1.5 - var(--step)) * var(--span) * .18),-65%) scale(1.02);opacity:1}85%{transform:translate(0,3%) scale(.96)}100%{transform:none}}
-@keyframes drift{from{translate:0 0}to{translate:0 -8%}}
+@keyframes drift{from{translate:0 0}to{translate:0 -4.3%}}
 .finds .fieldBag,.findActions,.branches{position:absolute;bottom:max(11px,env(safe-area-inset-bottom))}
 .finds .fieldBag,.findActions button{background:#14352cbb;color:#fff8d8;border-radius:50%}
 .finds .fieldBag{right:max(15px,env(safe-area-inset-right))}
 .finds button:is(.fieldBag,.unpick) svg{width:24px;height:24px;stroke:currentColor;stroke-width:2.3;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .finds button:is(.fieldBag,.unpick):hover{color:#ffdc70;background:#103e32}
 .findActions{left:max(15px,env(safe-area-inset-left))}
-.pickInfo{position:absolute;top:calc(var(--foot-y) + var(--span)*.53);left:clamp(min(48vw,258px),var(--foot-x),100vw - min(48vw,258px));transform:translateX(-50%);text-align:center;width:min(96vw,515px);font-size:clamp(14px,2.4vh,18px);line-height:1.32;pointer-events:none;font-weight:850;text-shadow:0 1px 2px #0d241b,0 0 5px #08180b}
+.pickInfo{position:absolute;top:calc(var(--foot-y) + var(--span)*.53);left:clamp(min(48vw,258px),var(--foot-x),100vw - min(48vw,258px));transform:translateX(-50%);text-align:center;width:min(96vw,515px);font-size:clamp(16px,2.4vh,18px);line-height:1.32;pointer-events:none;font-weight:850;text-shadow:0 1px 2px #0d241b,0 0 5px #08180b}
 .pickInfo:not(:empty)::before{content:'';position:absolute;inset:-25px 0 -32px;z-index:-1;background:radial-gradient(ellipse,#071f17bb 6%,#13241487 37%,transparent 72%);pointer-events:none}
-.pickInfo:has(.takeOne)::before{background:radial-gradient(ellipse 27% 55%,#15271c91 6%,transparent 96%)}
+.pickInfo:has(.takeOne)::before{background:radial-gradient(ellipse 40% 57%,#0b2419b8 6%,#15271c73 53%,transparent 96%)}
 .pickInfo .takeDrop{display:flex;margin:auto;gap:13px;color:#fffceb;font-size:1.22em;text-shadow:inherit;font-weight:1000}
 .takeDrop b{color:var(--gleam)}
 .takeDrop span{font-size:.74em}
 .takeDrop span::after{content:'';display:inline-block;width:.4em;height:.4em;margin:0 .2em .08em .28em;border:solid currentColor;border-width:.13em .13em 0 0;transform:rotate(45deg)}
 .takeDrop:hover span,.takeDrop:focus-visible span{color:#ffdf5e;text-decoration:underline}
 .pickInfo p{margin:0 auto;max-width:84%;text-wrap:balance}
-.pickInfo .lifetime,.pickInfo .inscription{font-size:.88em;color:#ffe7a9}
-.takeOne{animation:firstCall .31s ease-out both}
+.pickInfo .lifetime,.pickInfo .inscription{font-size:max(15px,.91em);color:#ffe7a9}
+@media(prefers-reduced-motion:no-preference){
+ body:has(main:not(.still)) .pickInfo:has(.takeOne)>p{animation:groundHint .19s ease-out both}
+}
+@keyframes groundHint{from{transform:translateY(3px);opacity:.76}to{opacity:1}}
 @keyframes firstCall{from{transform:translateY(4px);opacity:0}to{opacity:1}}
 .branches{left:50%;transform:translateX(-50%);display:flex;gap:12px;white-space:nowrap}
 .branches button svg{width:16px;height:16px;stroke:currentColor;stroke-linejoin:round;stroke-linecap:round;stroke-width:2.2;fill:none}
@@ -44,7 +48,9 @@ main.scenePack:not(.cinema) #field,main.scenePack #mountains{filter:none}
 .branches button{font-size:clamp(13px,4vw,15px);gap:4px;padding:0 clamp(5px,5vw - 11px,12px);background:#173d32ce;color:#fffbe3;border-radius:24px}
 .branches button[aria-pressed=true]{background:#ffe091;color:#18392e}
 @media (max-height:510px){.pickInfo{top:calc(var(--foot-y) + var(--span)*.49);font-size:14px}.pickInfo .takeDrop{min-height:38px}.pickInfo p{max-width:100%}}
-@media (pointer:fine){.finds .fieldDrop:hover :is(img,canvas){scale:1.14}}
+@media (pointer:fine){.finds .fieldDrop:hover :is(img,canvas){scale:1.105}}
+body:has(main.still) .finds .fieldDrop,body:has(main.still) .finds .fieldDrop :is(img,canvas){animation:none;transition:none}
+@media(min-width:760px){.pickInfo .lifetime{font-size:max(16px,.91em)}}
 
 /* The bag unrolls under the player. Only unfold the second flap on request. */
 .pouch{--rim:clamp(17px,5.6vw,24px);--cell:max(16px,min(8.25vh,74px,(100vw - var(--rim)*2 - 34px)/var(--across), (100vh - 138px)/var(--down)));--mint:#99e3ce;
@@ -244,7 +250,7 @@ main.pad~.pouch .kitCell:focus{background:#397360;box-shadow:inset 0 0 0 3px #ff
 .groundDrops.onCloth::before{content:"";position:absolute;inset:53% 1% -6%;background:linear-gradient(#366b58,#214d43);border:2px solid #edd89f;border-radius:16% 16% 25% 25% / 48%;box-shadow:0 4px 6px #1236;pointer-events:none;transform:perspective(320px) rotateX(29deg)}
 .pouch .kitCell.craftMate{box-shadow:inset 0 0 0 3px #fff2a7;background-color:#327562}
 .finds .branches:has(.pursuitPath) + .pathNote{background:#113b32e8;border-radius:18px;padding:4px 12px;line-height:1.35;text-shadow:none}
-@media (prefers-reduced-motion:reduce){.finds .fieldDrop,.flyHome{animation:none}}
+@media (prefers-reduced-motion:reduce){.finds .fieldDrop,.finds .fieldDrop :is(img,canvas),.flyHome{animation:none;transition:none}}
 
 /* One short acknowledgement at the moment a new postmark is banked. */
 .finds .sentReceipt{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:5px;
@@ -282,3 +288,13 @@ main.pad~.pouch .kitCell:focus{background:#397360;box-shadow:inset 0 0 0 3px #ff
  .pouch.spread:has(.planPeek){--cell:max(19px,min((100vw - 74px)/var(--across),(39dvh - 76px)/var(--down)))}
  .pouch.spread .kitBench:has(.planPeek){max-height:calc(100dvh - var(--cell)*var(--down) - 148px)}
 }
+
+/* Compare a saved arrangement without another panel or per-item text. */
+.pouch .kitCell.newPlace{background:#33735c;box-shadow:inset 0 0 0 2px #ffdf8d}
+.pouch .kitCell.vacated{outline:2px dashed #dfcda590;outline-offset:-5px}
+.pouch .samePlace{opacity:.59}
+.pouch .pact.quietLink{opacity:.36}
+.pouch .pact.rethread{box-shadow:0 0 0 2px #ffe497,0 1px 4px #142719b0}
+.pouch .lifted{opacity:.23;animation:none}
+.pouch.storeReady .packGhost.stowing{filter:drop-shadow(0 0 2px #fff4bd) drop-shadow(0 4px 6px #061d18aa)}
+.pouch .previewCaption{font-size:clamp(15px,1.35vw,17px)}

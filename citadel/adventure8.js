@@ -177,7 +177,7 @@ const Wilds=(()=>{
   Landplay.setup(a)
   if((a.rare||Road.expedition()===2||Road.activeRoad(3))&&well){
    a.well={...well,r:63,done:false}
-   if(!bossWave&&prefs.tips&&!(profile.visits18&&prefs.minimal))say('隱泉 · 靠近金色泉眼，回復生命與技能')
+   if(!bossWave&&prefs.tips&&!prefs.minimal)say('隱泉 · 靠近金色泉眼，回復生命與技能')
   }
  }
  function active(){
@@ -242,11 +242,15 @@ const Wilds=(()=>{
   if(!a?.nodes)return
   for(const m of mobs)if(m.omen!=null&&m.hp>0&&(elapsedFight-a.origin<4||m.wind||m.charge||m.breakUntil>elapsedFight)){
    const pt=projectPoint(m,m.k===3?3.4:1.65)
-   if(pt)label(ctx,m.breakUntil>elapsedFight?'破綻':['疾行','岩甲','咒潮'][m.omen],pt.x,pt.y,14,'#ffebae','#582f2c',3)
+   if(pt&&(!prefs.minimal||m.breakUntil>elapsedFight||m.wind||m.charge))label(ctx,m.breakUntil>elapsedFight?'破綻':['疾行','岩甲','咒潮'][m.omen],pt.x,pt.y,14,'#ffebae','#582f2c',3)
   }
   if(a.well&&!a.well.done){
    const p=projectPoint(a.well,1.3)
-   if(p){shine(ctx,p.x,p.y,17,'#ffcb2a');label(ctx,'隱泉',p.x,p.y-21,16,'#ffe688','#613a19',3)}
+   if(p&&(!prefs.minimal||dist(hero,a.well)<184||Duet.actor()&&dist(Duet.actor(),a.well)<184)){
+    const teach=prefs.minimal&&prefs.tips&&!(profile.visits18||hazards.length)
+    if(!prefs.minimal)shine(ctx,p.x,p.y,17,'#ffcb2a')
+    if(!prefs.minimal||teach)label(ctx,teach?'靠近泉眼回復':'隱泉',p.x,p.y-21,16,'#ffe688','#613a19',3)
+   }
   }
   if(a.ground15)return
   const c=journey.chapter,t=clock(a)

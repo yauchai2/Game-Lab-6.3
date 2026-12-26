@@ -16,7 +16,7 @@ function plate(s,d,step){
  const positions=new Float32Array(cols*rows*3),wet=new Float32Array(cols*rows)
  const ink=new Uint8Array(cols*rows*4),waterInk=new Uint8Array(cols*rows*4)
  const covers=new Uint8Array(cols*rows)
- const [green,honey,dark,earth,sand,brick,blue,teal]=Paintbox.tones[s.chapter].map(Sculpt.rgb)
+ const [green,honey,dark,earth,sand,brick,blue,teal]=(s.city?Paintbox.plaza:Paintbox.tones[s.chapter]).map(Sculpt.rgb)
  const {mix,tint}=Sculpt
  function color(dst,i,rgb){
   for(let j=0;j<3;j++)dst[4*i+j]=Math.round(255*clamp(rgb[j]))

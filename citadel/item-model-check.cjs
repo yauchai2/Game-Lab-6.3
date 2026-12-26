@@ -24,6 +24,8 @@ const pw=require('playwright'),fs=require('node:fs'),assert=require('node:assert
     const ctx=check.getContext('2d',{willReadFrequently:true})
     ids.forEach((id,i)=>{
      const m=ItemModels.create(id)
+     if(!Object.values(m.geometry.attributes).every(a=>a.array.every(Number.isFinite))||
+      !Number.isFinite(m.geometry.boundingSphere.radius))throw Error(id+' invalid mesh')
      stage.add(m);m.rotation.set(.115,turn,0)
      gl.render(stage,cam);stage.remove(m)
      const x=i%10*172,y=Math.floor(i/10)*200

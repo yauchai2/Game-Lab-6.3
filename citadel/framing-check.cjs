@@ -14,8 +14,15 @@ require('./scene-fixture.cjs')(async p=>{
    w.snap=true;w.frameAt(frame,1/60)
    const draw=(dst,full)=>{
     w.slice=full?1:frame.slice
-    if(full)w.projected=()=>2
-    else delete w.projected
+    if(full){
+     w.projected=()=>2
+     w.clipTerrain=()=>{
+      for(const tile of w.tiles){
+       tile.visible=true
+       if(!tile.layers.isEnabled(2))tile.layers.enable(0)
+      }
+     }
+    }else {delete w.projected;delete w.clipTerrain}
     w.dirty=true;w.cull();w.animateProps();w.render()
     ctx.readPixels(0,0,ctx.drawingBufferWidth,ctx.drawingBufferHeight,ctx.RGBA,ctx.UNSIGNED_BYTE,dst)
     return w.gl.info.render.triangles

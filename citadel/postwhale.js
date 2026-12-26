@@ -49,7 +49,7 @@ const Postwhale=(()=>{
   if(!h||h.t<.13)return
   const m=h.m,ally=Duet.actor()
   for(const p of h.stamps18){
-   const close=a=>a&&a.hp>0&&dist(p,a)<84&&clearShot(p,a,.1)
+   const close=a=>a&&a.hp>0&&dist(p,a)<Postroad.counter.radius&&clearShot(p,a,.1)
    const sender=!Duet.leadDown()&&anim.id==='C08'&&close(hero)?hero:ally?.roll>0&&close(ally)?ally:null
    if(!sender)continue
    hazards=hazards.filter(a=>a!==h)
@@ -90,16 +90,9 @@ const Postwhale=(()=>{
   if(!active()||phase!=='fight'||modal||clearing)return
   const h=mail()
   if(!h)return
-  const w=world3D,near=h.stamps18.slice().sort((a,b)=>dist(a,hero)-dist(b,hero))[0]
-  ctx.save()
-  for(const p of h.stamps18){
-   const a=w.project(p.x/METRE,p.y/METRE,.024),r=w.units*78/METRE
-   ctx.lineWidth=3;ctx.strokeStyle='#b6fff2'
-   ctx.beginPath();ctx.ellipse(a.x,a.y,r,r*w.sn,0,0,TAU);ctx.stroke()
-   if(near===p&&prefs.tips&&(!stageStats.returns18||!prefs.minimal)&&h.t<h.life-.27&&a.y>133)
-    label(ctx,'翻滾回信',a.x,a.y-1.63*w.units,17,'#fffbdb','#193148',4)
-  }
-  ctx.restore()
+  const near=h.stamps18.slice().sort((a,b)=>dist(a,hero)-dist(b,hero))[0]
+  for(const p of h.stamps18)
+   Postroad.fold(p,h.t,h.life,near===p&&(!stageStats.returns18||!prefs.minimal),h.t>=.13)
  }
  return {title,hint,active,here,attach,send,step,steer,valid,draw,mail}
 })()

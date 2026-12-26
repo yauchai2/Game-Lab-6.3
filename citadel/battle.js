@@ -225,7 +225,7 @@ function endless(){
  campAfterWave(false);Postwhale.attach()
  marketRoll=0;roll();resetChoice();changed();playMove('A01','SE')
 }
-function hit(m,value,color='#ffb32a',slow=0,s=null,source=profession().utility[anim?.id==='E07'?0:anim?.id==='D08'?1:2],event=null){
+function hit(m,value,color='#ffb32a',slow=0,s=null,source=profession().utility[anim?.id==='E07'?0:anim?.id==='D08'?1:2],event=null,incidence=null){
  if(m.hp<=0)return
  if(m.carrier&&['smoke','ward'].includes(leg?.trap16?.kind)&&dist(m,leg.trap16)<leg.trap16.r)value*=.68
  value=Duet.strike(m,value,event)
@@ -302,7 +302,7 @@ function hit(m,value,color='#ffb32a',slow=0,s=null,source=profession().utility[a
   m.rate=Math.max(...m.rates.keys());m.slow=2
  }
  if(event?.main||event?.contact)FirstSteps.mark('attack')
- const emphasis=Contact.mark(m,value,color,event,s)
+ const emphasis=Contact.mark(m,value,color,event,s,incidence)
  const closeHits=fx.filter(f=>f.type==='text'&&f.target===m.uid&&f.t<.24).length
  effect('text',m.x+Math.random()*14-7+(closeHits%2?13:-7),y-16-(closeHits%3)*19,.66,{str:String(Math.round(value)),target:m.uid,color,emphasis})
  sparkle(m.x,y,color,emphasis?4:2)
@@ -585,7 +585,10 @@ function update(dt){
  if(atHome()){Town.step(dt);Duet.tick(dt);return}
  stepEnvironment(dt)
  cameraKick=Math.max(0,cameraKick-7*dt);screenPulse=Math.max(0,screenPulse-dt)
- if(phase==='fight'&&hitPause>0){hitPause-=dt;return}
+ if(phase==='fight'&&hitPause>0){
+  if(!Duet.actor()&&!SpellStage.reduced()){hitPause-=dt;return}
+  hitPause=0
+ }
  Duet.tick(dt)
  SpellStage.tick(dt)
  for(const f of fx)f.t+=dt
