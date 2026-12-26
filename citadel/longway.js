@@ -123,21 +123,28 @@ const PostRelay=(()=>{
   const c=record.site18.kind
   return c>=0&&c<5?c:-1
  }
- function put(q){
+ function put(q,props=[]){
   // Historic challenge codes keep their original scoring and encounter rules.
   if(Lodge.isolated()||Postwhale.active()||!(Longway.active()||run.return18!=null))return
   const kind=origin(run,wave)
   if(kind<0)return
   const d=destination(),o=toGame(d)
   const dir=Math.atan2(leg.start.z-d.z,leg.start.x-d.x)
+  // A passing boat or a mushroom that rises in the next terrain cycle can
+  // hide a letter. Look farther along the rim only if the approach is busy.
+  const sites=q.spots.slice()
+  if(q.boat)for(let j=1;j<8;j++)sites.push(Postroad.course(q,j/8))
   let best=null,quality=-Infinity
-  for(let i=0;i<16;i++){
-   const angle=dir+(i%2?-1:1)*(.48+Math.floor(i/2)*.62),s=d.r*(i<10?.46:.34)
+  for(let i=0;i<40;i++){
+   if(i===16&&quality>=0)break
+   const angle=dir+(i%2?-1:1)*(.48+Math.floor(i/2)*.62)
+   const s=d.r*(i<10?.46:i<16?.34:i<28?.58:.68)
    const x=d.x+Math.cos(angle)*s,z=d.z+Math.sin(angle)*s,p=toGame({x,z})
    if(!walkmap.canWalk(x,z,.7)||Dungeons.out(p.x,p.y))continue
-   const gap=Math.min(245,...q.spots.map(a=>dist(a,p)))
+   const gap=Math.min(245,...sites.map(a=>dist(a,p)))
    if(gap<137)continue
-   const score=gap+(clearShot(o,p,.38)?90:0)-i*9
+   const busy=props.some(v=>dist(v,p)<v.r+42)
+   const score=gap+(clearShot(o,p,.38)?90:0)-Math.min(i,15)*9-(busy?500:0)
    if(score>quality){best=p;quality=score}
   }
   if(best)q.relay={...best,kind}

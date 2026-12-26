@@ -75,11 +75,40 @@ const Postroad=(()=>{
  function pointsRequired(q){
   return q.kind===5?0:q.kind===1?2:q.kind===3?2+(q.level===2):q.kind===0?1:1+q.level
  }
+ // Reserve the largest physical prop that can occupy each point over a
+ // full terrain cycle. Later ice or mushroom phases can reuse empty ground.
+ function obstacles(a=Adventure8.state()){
+  if(!a)return []
+  const g=a.ground15
+  const r=g?.list.includes(2)?83:g?.list.includes(3)?40:0
+  const props=!g?[...(a.nodes||[])]:r?g.fixtures.map(p=>({...p,r})):[]
+  if(a.well&&!a.well.done)props.push(a.well)
+  return props
+ }
+ function crossing(group,props){
+  // Pick a path for the whole boat, not just two accessible moorings.
+  const guide={spots:group}
+  const steps=Math.ceil((dist(...group)+120)/18)
+  for(const bend of [38,-38,19,-19,0]){
+   guide.bend=bend
+   let free=true
+   for(let j=0;j<=steps;j++){
+    const p=course(guide,j/steps)
+    if(props.some(v=>dist(v,p)<v.r+36)||!walkmap.canWalk(p.x/METRE,p.y/METRE,.75)||Dungeons.out(p.x,p.y)){
+     free=false;break
+    }
+   }
+   if(free)return bend
+  }
+  return null
+ }
  function lay(q){
   const z=destination(),o=toGame(z),a=Adventure8.state(),start=leg.start
   const angle=Math.atan2(start.z-z.z,start.x-z.x)+(Adventure8.dice(1173)()-.5)*.76
   const n=pointsRequired(q)
-  let best=[],quality=-Infinity
+  const fixed=Lodge.isolated()
+  const props=fixed?(a?.nodes||[]):obstacles(a)
+  let best=[],quality=-Infinity,bestBend=null
   for(let k=0;k<30&&n;k++){
    const r=(k<12?.31:k<18?.22:.16)*z.r*METRE*(.87+.135*q.level)
    const arc=angle+(k%2?1:-1)*Math.floor((k+1)/2)*.39,group=[]
@@ -90,17 +119,21 @@ const Postroad=(()=>{
    }
    if(group.length!==n||q.kind===1&&!clearShot(group[0],group[1],.58))continue
    let gap=320
-   for(const p of group)for(const v of a?.nodes||[])gap=Math.min(gap,dist(p,v)-v.r)
-   const score=Math.min(gap,120)-k*4
-   if(score>quality){best=group;quality=score}
-   if(gap>102&&k<2)break
+   for(const p of group)for(const v of props)gap=Math.min(gap,dist(p,v)-v.r)
+   const sail=q.kind===1&&!fixed
+   const bend=sail&&gap>=36?crossing(group,props):null
+   const crowded=!fixed&&(gap<36||sail&&bend==null)
+   const score=Math.min(gap,120)-k*4-(crowded?500:0)
+   if(score>quality){best=group;quality=score;bestBend=bend}
+   if(!crowded&&gap>102&&k<2)break
   }
   q.spots=best
   q.laid=true
   if(!best.length)return
   if(q.kind===1){
    q.boat=loc(best[0])
-   for(const bend of [38,-38,19,-19,0]){
+   if(bestBend!=null)q.bend=bestBend
+   else for(const bend of [38,-38,19,-19,0]){
     q.bend=bend
     if([.17,.33,.5,.67,.83].every(f=>{
      const p=course(q,f)
@@ -110,7 +143,7 @@ const Postroad=(()=>{
   }
   if(q.kind===3){best[0].on=true;q.coal=0}
   stageStats.site18={name:q.name,kind:q.kind,done:false,helpers:0}
-  PostRelay.put(q)
+  PostRelay.put(q,props)
  }
  const within=(p,t,r)=>dist(p,t)<=r&&clearShot(p,t,.14)
  const hand=a=>a===hero?1:2
