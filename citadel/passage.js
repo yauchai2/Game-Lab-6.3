@@ -4,6 +4,9 @@
 window.TrailUI=(()=>{
  const field=node('section',document.body,null,'finds')
  field.id='finds';field.hidden=true;field.ariaLabel='戰利品，四選一'
+ const sent=node('div',field,null,'sentReceipt')
+ sent.hidden=true;sent.role='status'
+ let stamped=null,stampEnd=0
  const row=node('div',field,null,'groundDrops')
  const read=node('div',field,null,'pickInfo')
  read.setAttribute('aria-live','polite')
@@ -104,6 +107,14 @@ window.TrailUI=(()=>{
    }else if(alt)textLine(read,'可追'+Pursuit.gearName(alt)+' · 下區再選','trailOffer')
    else if(ret?.slot===j)textLine(read,'已追回 · 四選一','trailOffer')
   }
+  // The common improvement is earned for any pick. Keep the item-specific
+  // effect on its own line and let a comparison or a fork take precedence.
+  if(prefs.tips&&!other&&!current.edit&&!alt&&ret?.slot!==j&&!dual&&art&&wave<=4){
+   const n=flourishRank()+1
+   const base=art.result.form==='base'
+   const action=n===1&&!base?art.result.title:n===2&&!base?'出手加快':n===3&&!base?'第三擊或蓄力強化':nextFlourish()
+   if(action&&n<=3)textLine(read,(n===1&&base?'任選一件 → '+evolution[art.result.id][0]:'拾取後 · '+action),'lifetime gain18')
+  }
   const tools=node('div',read,null,'lootTools')
   if(dual){
    const label=arm?'改貼技能':'改貼'+discipline().name
@@ -111,8 +122,8 @@ window.TrailUI=(()=>{
    b.ariaPressed=String(!!arm);b.title=arm?'改為輔助技能':current.alt.plan.tip
   }
   if(art){
-   const test=button(tools,(usingPad?'↑ ':touchMode()?'':'K ')+'試招',rehearse,'tryDrop')
-   test.title='預演一次，不會拾取或改動背包'
+   const test=button(tools,(usingPad?'↑ ':touchMode()?'':'K ')+(art.common?'試普攻':'試招'),rehearse,'tryDrop')
+   test.title=art.common?'預演任選一件後的普攻，不消耗物品':'預演一次，不會拾取或改動背包'
   }
   const compareButton=button(tools,(usingPad?'LT ':touchMode()?'':'X ')+(other?'收起比較':'比較'),()=>compare(other?compareAt:j))
   compareButton.ariaPressed=String(!!other);compareButton.title='右鍵釘住一件，指向另一件比較'
@@ -121,13 +132,31 @@ window.TrailUI=(()=>{
   frame()
  }
  function previewPlan(p){
-  if(!Pursuit.enabled()||!p||!p.q&&!p.edit||!['G','W','S'].includes(p.i.id[0]))return
+  if(!Pursuit.enabled()||!p)return
+  // Even boots and food advance the attack. Only offer a preview if a
+  // legal take is possible and the projection is unambiguous.
+  if(p.host){
+   if(!skill(p.host))return
+   const q={...p.host,cut:p.i.id,socket11:p.i.rune11}
+   const bag=inventory.map(i=>i===p.host?q:i)
+   return {q,bag,result:Techniques.resolve(bag)}
+  }
+  if(!p.q&&!p.edit){
+   if(p.quick||p.slot>=0)return commonPreview(p.i,inventory)
+   return
+  }
   const q=p.q||{...p.i,...p.edit.q}
   const bag=(p.edit?Packing.copyFor(p.edit):inventory).concat(q)
   const result=Techniques.resolve(bag)
-  if(p.i.id[0]==='W'&&result.from!==q.uid&&result.hand!==q.uid)return
-  if(support(q)&&!bag.some(o=>supports(q,o,bag))&&result.from!==q.uid)return
+  if(!skill(q)&&!bag.some(o=>supports(q,o,bag))&&result.from!==q.uid&&result.hand!==q.uid)
+   return commonPreview(q,bag,result)
   return {q,bag,result}
+ }
+ function commonPreview(q,bag,result=Techniques.resolve(bag)){
+  if(flourishRank()>=11||run.lastPick===wave||result.form==='moon')return
+  // This candidate deliberately has no skill id in the rehearsal. An
+  // unplaced copy in the reserve cannot cast an active skill.
+  return {q:support(q)||skill(q)?{id:'',uid:q.uid}:q,bag,result,common:true}
  }
  function rehearse(){
   if(!active()||index<0||modal)return
@@ -142,7 +171,7 @@ window.TrailUI=(()=>{
   cell.replaceChildren()
   const {q,bag,result}=art
   const spell=skill(q)?q:support(q)&&bag.find(g=>supports(q,g,bag))
-  const shape=spell?null:{...flourishShape(result.id,Math.min(11,(run.flourish||0)+1),false),
+  const shape=spell?null:{...flourishShape(result.id,Math.min(11,(run.flourish||0)+1),flourishRank()>=2),
    origin15:result.form==='edge'?result.id:null}
   Pouch.sketch(cell,shape,spell?stats(spell,bag):null)
   cell.querySelector('svg')?.classList.remove('playing')
@@ -304,9 +333,28 @@ window.TrailUI=(()=>{
   bank={key,x:Math.round(best)}
   return bank.x
  }
+ function receipt(now){
+  if(report?.stamp18&&report!==stamped&&!bought){
+   stamped=report;stampEnd=now+1860
+   const {c,stop}=report.stamp18
+   sent.replaceChildren()
+   if(!Postroad.layouts[c]?.[stop])return
+   const seal=Seals.badge(sent,c,true)
+   seal.removeAttribute('title');seal.setAttribute('aria-hidden','true')
+   node('span',sent,'已寄出')
+   sent.ariaLabel=Postroad.layouts[c][stop][3]+' · 已寄出'
+   sent.hidden=false
+  }
+  if(sent.hidden)return
+  if(now>=stampEnd||bought||Practice.playing||report!==stamped){sent.hidden=true;return}
+  const v=position(2.85)
+  sent.style.left=bound(v.x,66,innerWidth-66)+'px'
+  sent.style.top=bound(v.y-57,25,innerHeight*.36)+'px'
+ }
  function frame(){
   if(field.hidden)return
   const now=performance.now()
+  receipt(now)
   if(bought){
    if(!pathNote.hidden&&(now>pathEnd||Practice.playing))pathNote.hidden=true
    actions.hidden=now-picked>3700||!historyStack.length

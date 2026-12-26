@@ -63,6 +63,7 @@ const Relics=(()=>{
   return markOK(q)&&jobs.some(k=>guild[k].kit.some(b=>available(q.id,k,b.n)))
  }
  function validProfile(p){
+  if(typeof TravelKits!=='undefined'&&!TravelKits.valid(p))return false
   if(p.relics===undefined)return true
   const r=p.relics
   const list=xs=>Array.isArray(xs)&&xs.length<=900&&new Set(xs).size===xs.length
@@ -76,6 +77,7 @@ const Relics=(()=>{
   })
  }
  function validRun(r,k){
+  if(r.boot18!==undefined&&r.boot18!==true)return false
   if(r.seed!==undefined&&(!Number.isSafeInteger(r.seed)||r.seed<0||r.seed>4294967295))return false
   if(r.haul===undefined)return true
   return Array.isArray(r.haul)&&r.haul.length<=limit&&r.haul.every(q=>q&&
@@ -83,6 +85,7 @@ const Relics=(()=>{
    Number.isSafeInteger(q.wave)&&typeof q.id==='string'&&canWear(q.id,k)&&(q.stamp?markOK(q)&&validCode(toKey(q)):q.stamp===undefined&&supplies.includes(q.id)))
  }
  function merge(p,prior){
+  if(typeof TravelKits!=='undefined')TravelKits.merge(p,prior)
   if(!prior.relics)return
   const now=read(p),old=read(prior)
   const kept=[...new Set([...old.kept,...now.kept])]
@@ -135,6 +138,7 @@ const Relics=(()=>{
  let pickups=[],secured=[],schedule=[]
  const supplies=['C01','C02','C03','C04','C07','S01','S03','S04','S05']
  function prepare(){
+  if(typeof TravelKits!=='undefined')TravelKits.depart()
   if(run.seed===undefined)run.seed=(Math.random()*4294967296)>>>0
  }
  function begin(){
