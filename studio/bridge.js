@@ -41,7 +41,35 @@
      ctx.bond='resonance:'+job+':'+cut+':'+support
      ctx.combo=Resonance.current()[0]+(Resonance.ready()?' · 已啟動':' · 未啟動')
     }
-    if(home&&modal==='outfit')ctx.mechanic='feature:kit'
+    // Report the selected game object, never the JSON in a file picker,
+    // private notes, room details or the data in an unseen pack.
+    if(home&&modal==='outfit'){
+     ctx.mechanic='feature:kit'
+     const preview=document.querySelector('[data-peek].showing')
+     if(preview)ctx.section='預覽配搭 '+(Number(preview.dataset.peek)+1)
+     else if(document.querySelector('#kitRemember,.kitBack'))ctx.section='旅裝配搭'
+     else ctx.piece=Outfit.item()?.id
+    }else if(!home&&phase==='shop'&&!modal){
+     ctx.mechanic=bought?'feature:bag':'feature:loot'
+     ctx.piece=(storeItem||selected)?.id
+    }
+    const book=document.querySelector('dialog[open] #mailbook18[open]')
+    if(home&&book){
+     const title=book.querySelector('.postTabs [aria-pressed=true] span')?.textContent
+     const c=Longway.names.indexOf(title)
+     const i=Number(book.querySelector('section:not([hidden]) [aria-pressed=true][data-stop]')?.dataset.stop)
+     if(book.querySelector('.lunchNote18[open]')){
+      const island=Picnic.next()
+      ctx.mechanic=island?'picnic:'+Atlas.chapters[island.pic].id:'feature:picnic'
+      ctx.section='野餐邀請'
+     }else if(Postroad.layouts[c]?.[i]){
+      ctx.stop='post:'+Atlas.chapters[c].id+':'+i
+      ctx.zone=Postroad.layouts[c][i][3]
+      ctx.section='家書 · '+title
+      if(book.querySelector('section:not([hidden]) .mailGift[open]'))ctx.piece='H0'+(c+1)
+     }
+    }
+    if(home&&Homecoming.picnicTime>=0)ctx.mechanic='feature:picnic'
     if(!home&&phase==='fight'&&leg?.post18){
      const post=leg.post18,step=Postroad.chapterPost(post.c,r,wave)
      ctx.zone=post.name
@@ -57,7 +85,13 @@
      }else if(Postwhale.active())ctx.mechanic='boss:postwhale'
      else if(post.boat)ctx.mechanic='feature:escort'
     }
-    // The two game canvas layers only. No screen, microphone or save access.
+    if(modal==='guide'){
+     const files=Settings.view==='files'
+     ctx.mechanic=files?'feature:save':'feature:interface'
+     ctx.section=files?(saveOK?'存檔與旅程':'存檔與旅程 · 無法自動儲存'):'設定'
+    }
+    if(!db[ctx.piece])delete ctx.piece
+    // The game canvas layers only. No screen, microphone or save access.
     if(!window.TownGuide?.active)paintField()
     const base=document.getElementById('mountains')
     if(base?.width){

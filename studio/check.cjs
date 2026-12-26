@@ -225,6 +225,50 @@ async function check(){
   assert.ok((await field('備註').inputValue()).includes('世界 X'))
   await field('備註').fill('檢查新玩家出發位置和火球。')
   await save()
+  await game.bringToFront()
+  const arm=await game.evaluate(()=>{
+   profile.completed=31;profile.clears=36
+   const id=guild[job].kit[run.stance].items[0]
+   Outfit.open(id)
+   return id
+  })
+  await game.keyboard.press('F8')
+  await p.waitForFunction(a=>S.doc?.context?.piece===a,arm)
+  await p.bringToFront()
+  assert.equal(await ev(()=>S.doc.context.mechanic),'feature:kit')
+  await p.getByRole('button',{name:/^物品 · /}).first().click()
+  await click('確認對照')
+  assert.equal(await ev(()=>S.doc.target.id),arm)
+  await field('備註').fill('核對旅裝中選取的武器。')
+  await save()
+  assert.equal(server.store.read().notes.find(n=>n.context?.piece===arm)?.target.id,arm)
+  // Do not submit the intermediate reports. Verify both read-only targets
+  // on the same page without relying on text in a player-entered note.
+  async function observe(){
+   await game.bringToFront()
+   await p.evaluate(()=>{
+    window.captureResult=null
+    window.addEventListener('message',function onProbe(e){
+     if(e.origin!==location.origin||e.data?.type!=='farbound-report')return
+     e.stopImmediatePropagation()
+     window.captureResult=e.data.ctx;window.removeEventListener('message',onProbe,true)
+    },true)
+   })
+   await game.keyboard.press('F8')
+   await p.waitForFunction(()=>!!window.captureResult)
+   return p.evaluate(()=>window.captureResult)
+  }
+  await game.keyboard.press('Escape')
+  await game.evaluate(()=>Homecoming.visit())
+  await game.waitForSelector('#mailbook18 .postMarks [aria-pressed=true]')
+  const letter=await observe()
+  assert.equal(letter.section,'家書 · 花溪')
+  assert.equal(data.byId.get(letter.stop).name,letter.zone)
+  await game.click('.lunchNote18 summary')
+  assert.match((await observe()).mechanic,/^picnic:/)
+  await game.keyboard.press('Escape')
+  await game.waitForSelector('dialog.inn8',{state:'detached'})
+  await p.bringToFront()
   const popupCount=p.context().pages().length
   await click('試玩')
   assert.equal(p.context().pages().length,popupCount)
@@ -252,6 +296,14 @@ async function check(){
   await save()
   const savedSite=server.store.read().notes.find(n=>n.context?.stop===fieldReport.context.stop)
   assert.equal(savedSite?.context.bond,fieldReport.context.bond)
+  await game.bringToFront()
+  await game.keyboard.press('h')
+  await game.click('#moreOptions');await game.click('#journeyOptions')
+  const files=await observe()
+  assert.equal(files.mechanic,'feature:save')
+  assert.match(files.section,/^存檔與旅程/)
+  assert(!Object.keys(files).some(k=>/filename|password|wallet|profile|archive|room|path/i.test(k)))
+  console.log('PASS F8 selected kit piece, letter, picnic and save panel')
   await game.close()
   console.log('PASS integrated local game, F8, live position, inventory and screenshot')
   // Two tabs editing the same draft must not destroy each other's work.
@@ -281,7 +333,7 @@ async function check(){
   await m.tap('#save-note')
   await m.waitForSelector('#reply')
   assert.equal(await m.evaluate(()=>document.body.scrollWidth<=innerWidth),true)
-  assert.equal(server.store.read().notes.length,6)
+  assert.equal(server.store.read().notes.length,7)
   await shot('studio-mobile',m)
   assert.deepEqual(errors,[])
   console.log('PASS WebKit 390x844 point, save and read')

@@ -195,10 +195,11 @@ function readGame(){
   ['all','整體體驗',''],['intro','封面與載入','title/screen.js'],['first','新手引導','first-steps.js'],['control','操作與鏡頭','controls.js'],
   ['combat','戰鬥與難度','battle.js'],['bag','背包與拖放','packing.js'],['loot','戰利品與掉落','adventure8.js'],['progress','經濟與成長','voyage.js'],
   ['town','城鎮互動','town.js'],['route','地圖與導航','chart.js'],['end','終局與遠征','longway.js'],['duet','同屏合作','duet.js'],
-  ['online','連線合作','ferry.js'],['save','存檔與載入','save-slot.js'],['interface','介面與美術','interface.js'],
+  ['online','連線合作','ferry.js'],['save','存檔與載入','transfer.js'],['interface','介面與美術','interface.js'],
   ['text','文字與翻譯',''],['performance','效能與穩定性',''],['access','無障礙與易用性',''],['new','其他構想','']
  ]
- for(const [id,name,file] of sections)row('feature:'+id,'system','功能',name,'',{source:file?'citadel/'+file:''})
+ for(const [id,name,file] of sections)row('feature:'+id,'system','功能',name,id==='save'?
+  '城鎮和清場時可匯出或預覽載入。戰鬥途中從存檔與旅程匯出戰況，載入後在城中接續。無法取得當前戰況時可備份本區出發點。':'',{source:file?'citadel/'+file:''})
  return {maps,rows,chapters:Atlas.chapters.map(({id,name})=>({id,name})),jobs:Object.fromEntries(jobs.map(k=>[k,guild[k].name]))}
 }
 module.exports=readGame
