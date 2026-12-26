@@ -68,6 +68,20 @@ const {pathToFileURL}=require('node:url')
    await sheet.locator('.mailGift summary').tap()
    assert(await ev(`Array.from(document.querySelectorAll('dialog.inn8, .postMarks, .postTabs, .postReply')).every(a=>a.scrollWidth<=a.clientWidth+1)`))
   }
+  // Folded pages can retain nonempty layout boxes in Chromium. A pad
+  // should skip their links, then reach them as soon as the reader opens one.
+  const walk=await ev(()=>{
+   const note=document.querySelector('.lunchNote18')
+   const tap=k=>Paper.dialogPad(n=>n===k)
+   note.querySelector('summary').focus()
+   tap(13)
+   const forward=document.activeElement.textContent.startsWith('五境大航路')
+   tap(12);tap(0);tap(13)
+   const inside=note.open&&document.activeElement.matches('.lunchGo18')
+   tap(12);tap(0);tap(13);tap(13)
+   return [forward,inside,!note.open,document.activeElement.id]
+  })
+  assert.deepEqual(walk,[true,true,true,'replay18'])
   await p.keyboard.press('Escape')
   await p.locator('dialog.inn8').waitFor({state:'detached'})
   await ev('profile.post18=[0,0,0,0,0];profile.completed=1;Homecoming.visit()')

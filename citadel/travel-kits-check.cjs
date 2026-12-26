@@ -18,6 +18,46 @@ function seed(){
  window.archiveOK=()=>!!inspectArchive(makeArchive())
  window.slotOf=id=>cells(inventory.find(i=>i.id===id))[0].join('-')
 }
+function padPages(){
+ const must=(ok,msg)=>{if(!ok)throw Error(msg+' · '+innerWidth+'×'+innerHeight)}
+ const pad={mapping:'standard',connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false}))}
+ Object.defineProperty(navigator,'getGamepads',{value:()=>[pad],configurable:true})
+ const tick=k=>{pad.buttons.forEach((b,i)=>{b.pressed=k===i});pollGamepad(1/60)}
+ const tap=k=>{tick(k);tick()}
+ tick();tap(3);tap(3)
+ must(document.getElementById('kitPages'),'open inventory')
+ // Traverse the actual D-pad focus graph. Content must remain reachable
+ // even when the bag and drawer are stacked and the latter scrolls.
+ const explore=root=>{
+  const first=document.activeElement,queue=[first],found=new Set(queue)
+  while(queue.length){
+   must(found.size<250,'unstable focus graph')
+   const b=queue.shift()
+   for(const k of [12,13,14,15]){
+    b.focus({preventScroll:true});tap(k)
+    const target=document.activeElement
+    if(!found.has(target)){queue.push(target);found.add(target)}
+   }
+  }
+  for(const b of root.querySelectorAll('button:enabled,summary')){
+   if(!b.closest('[hidden],[inert]')&&b.getClientRects().length)
+    must(found.has(b),'cannot reach '+(b.ariaLabel||b.textContent))
+  }
+ }
+ explore(document.querySelector('#outfit'))
+ document.getElementById('kitPages').focus();tap(0)
+ const drawer=document.querySelector('#outfit .kitBench')
+ must(!!drawer.querySelector('[data-peek]'),'open pages')
+ explore(drawer)
+ const target=drawer.querySelector('[data-peek]')
+ target.focus();tap(0)
+ must(target.ariaExpanded==='true','pad preview')
+ explore(drawer)
+ tap(1);must(modal==='outfit'&&document.activeElement.id==='kitPages','return without losing focus')
+ tap(1);must(!modal,'close bag')
+ delete navigator.getGamepads
+ pollGamepad(1/60)
+}
 function allKits(){
  for(const k of jobs)for(let n=0;n<3;n++){
   if(modal)leave()
@@ -114,11 +154,46 @@ scene(async(p,capture)=>{
  await capture('saved-gear')
  await p.click('[data-apply="1"]')
  await p.click('#kitPages')
- const replace=p.locator('.packPage18').first().locator('button').last()
+ // Wearing an existing page must not offer a duplicate as an update.
+ assert.equal(await p.locator('[data-replace]').count(),0)
+ const state=await ev('JSON.stringify([profile.kits18,profile.vault,inventory,Schools.at(),nextId,localStorage.getItem(storageKey)])')
+ await p.click('[data-peek="0"]')
+ assert.equal(await p.locator('.previewCaption').textContent(),'預覽　·　配搭 1')
+ assert.equal(await p.locator('.felt .cutTag').count(),1)
+ assert.equal(await ev('JSON.stringify([profile.kits18,profile.vault,inventory,Schools.at(),nextId,localStorage.getItem(storageKey)])'),state)
+ await p.click('[data-forget="0"]')
+ assert.equal(await p.locator('[data-forget="0"]').textContent(),'確認忘記')
+ await p.click('[data-forget="0"]')
+ assert.deepEqual(await ev('[TravelKits.read().pages.length,Schools.at(),inventory.length,!!TravelKits.read().pins.T11]'),[1,3,4,false])
+ await key('z')
+ assert.equal(await ev('TravelKits.read().pages.length'),2)
+ await key('Escape')
+ await key('Escape')
+ await ev('Schools.pick(1);Outfit.open("T11")')
+ await p.click('#kitPages')
+ const replace=p.locator('[data-replace="0"]')
  await replace.click()
  assert.equal(await replace.textContent(),'確認更新')
+ await replace.click()
+ assert.deepEqual(await ev('TravelKits.read().pages.map(q=>q.school)'),[1,3])
+ await p.click('#kitUndoPage')
+ assert.deepEqual(await ev('TravelKits.read().pages.map(q=>q.school)'),[0,3])
  await key('Escape')
  await p.click('#kitPages');await p.click('[data-apply="0"]');await key('Escape')
+ for(const [width,height] of [[1366,768],[320,568],[390,844],[844,390]]){
+  await p.setViewportSize({width,height})
+  await ev(padPages)
+ }
+ await p.setViewportSize({width:1280,height:720})
+ await ev('Outfit.open("T11")')
+ await p.click('#kitPages')
+ await p.hover('[data-peek="1"]')
+ assert.equal(await p.locator('.felt .cutTag').count(),0)
+ await p.mouse.move(5,5)
+ assert.equal(await p.locator('.felt .cutTag').count(),1)
+ await p.click('[data-peek="1"]',{button:'right'})
+ assert.equal(await p.getAttribute('[data-peek="1"]','aria-expanded'),'true')
+ await key('Escape');await key('Escape')
  await key('Enter')
  assert.deepEqual(await ev('[phase,home,inventory.find(i=>i.cut)?.socketBonus?.plus,run.boot18,saveOK]'),['fight',false,4,true,true])
  await restart()

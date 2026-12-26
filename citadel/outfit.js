@@ -94,14 +94,14 @@ const TravelKits=(()=>{
 })()
 
 const Outfit=(()=>{
- let pack=[],stock=[],undoList=[],focus=null,rot=0,g
+ let pack=[],stock=[],undoList=[],pageUndo=null,focus=null,rot=0,g
  const by=id=>pack.find(i=>i.id===id)
  const cellAt=(x,y,bag=pack)=>bag.find(i=>cells(i).some(([u,v])=>x===u&&y===v))
  function open(wish){
   if(!atHome()||drag)return
   profile.knowsBag=true
   pack=Voyage.layout();stock=Voyage.stock();g=Voyage.growth()
-  undoList=[];select(stock.includes(wish)?wish:null)
+  undoList=[];pageUndo=null;select(stock.includes(wish)?wish:null)
   openModal('outfit');sound('bag')
  }
  function select(id){
@@ -148,19 +148,39 @@ const Outfit=(()=>{
   else delete pins[id]
   return storePack(pack,target?'出發時鑲入'+db[target].name:'已取消預鑲',id,true,{pins})
  }
+ function previewPage(index){
+  const page=TravelKits.read().pages[index]
+  if(!page||!Voyage.valid(page.layout,job,run.stance))return null
+  // A virtual bag never calls make(), reserves IDs or replaces the current build.
+  const bag=page.layout.map((o,j)=>({...o,l:1,uid:-j-1,...Relics.imprint(o.id)}))
+  return {bag,pins:page.pins,index}
+ }
+ function commitPages(pages,revert=false){
+  if(!atHome()||modal!=='outfit'||!TravelKits.allowed())return false
+  const previous=profile.kits18,old=TravelKits.read().pages
+  profile.kits18={...previous}
+  TravelKits.write({pages});saveGame()
+  if(saveOK){
+   pageUndo=revert?null:old;sound('leaf')
+  }else if(previous)profile.kits18=previous
+  else delete profile.kits18
+  return saveOK
+ }
  function savePage(index){
-  if(!atHome()||modal!=='outfit'||!TravelKits.allowed()||!Number.isInteger(index)||index<0||index>=TravelKits.capacity)return false
-  const previous=profile.kits18
+  if(!Number.isInteger(index)||index<0||index>=TravelKits.capacity)return false
   const pages=TravelKits.read().pages.slice()
   const next=TravelKits.record(pack)
   if(index>pages.length||!Voyage.valid(pack,job,run.stance)||pages.some(p=>TravelKits.same(p,next)))return false
   pages[index]=next
-  profile.kits18={...previous}
-  TravelKits.write({pages});saveGame()
-  if(saveOK)sound('leaf')
-  else if(previous)profile.kits18=previous
-  else delete profile.kits18
-  return saveOK
+  return commitPages(pages)
+ }
+ function forgetPage(index){
+  const pages=TravelKits.read().pages
+  if(!Number.isInteger(index)||!pages[index])return false
+  return commitPages(pages.filter((p,i)=>index!==i))
+ }
+ function undoPage(){
+  return !!pageUndo&&commitPages(pageUndo,true)
  }
  function recall(index){
   if(!atHome()||modal!=='outfit'||!TravelKits.allowed())return false
@@ -278,7 +298,8 @@ const Outfit=(()=>{
   if(plan.next.form!=='base')textLine(body,'首區後 · '+plan.next.title+'　'+plan.next.tip)
   return body
  }
- return {open,select,first,undo,remove,quick,by,item,rotate,candidate,storePack,estimate,projection,pin,savePage,recall,
+ return {open,select,first,undo,remove,quick,by,item,rotate,candidate,storePack,estimate,projection,pin,savePage,recall,previewPage,forgetPage,undoPage,
+  get pageHistory(){return !!pageUndo},
   best:()=>best(focus),reset:()=>storePack(Voyage.standard(),'',null),
   get stock(){return stock},get history(){return undoList.length}}
 })()
