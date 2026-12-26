@@ -36,7 +36,7 @@ async function fingerprint(page){
 ;(async()=>{
  const server=process.argv[2]||'http://127.0.0.1:8493/'
  const local=pathToFileURL(path.resolve(process.env.OFFLINE||path.join(__dirname,'..','Wanderers.html'))).href
- const browser=await(process.env.WEBKIT?pw.webkit.launch():pw.chromium.launch({channel:'chrome'}))
+ const browser=await(process.env.WEBKIT||process.env.WK?pw.webkit.launch():pw.chromium.launch({channel:'chrome'}))
  try{
   let expected
   for(const url of [local,server]){
@@ -44,6 +44,7 @@ async function fingerprint(page){
    const errors=[]
    page.on('pageerror',e=>errors.push(e.message))
    await page.goto(url,{waitUntil:'domcontentloaded'})
+   if(await page.locator('#venture').count())await page.click('#venture')
    await page.waitForFunction('typeof initialized!=="undefined"&&initialized&&Town.map',null,{timeout:60000})
    const {packed,...actual}=await fingerprint(page)
    assert.equal(packed,url===server)

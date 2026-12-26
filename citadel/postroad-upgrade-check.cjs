@@ -5,10 +5,12 @@ const assert=require('node:assert/strict')
 const pw=require('playwright'),fs=require('node:fs'),path=require('node:path')
 const http=require('node:http')
 const builds=process.argv.slice(2).map(d=>path.resolve(d))
-assert.equal(builds.length,2,'provide two site directories, Beta 17 and the candidate')
+assert.equal(builds.length,2,'provide two site directories, Beta 17 or 18.0 and the candidate')
+let sameGeneration=false
 for(const [i,d] of builds.entries()){
  const page=fs.readFileSync(path.join(d,'index.html'),'utf8')
- assert(page.includes('name="farbound-channel" content="beta"')&&page.includes('application-version" content="'+[17,18][i]+'.'))
+ if(!i)sameGeneration=page.includes('application-version" content="18.0.')
+ assert(page.includes('name="farbound-channel" content="beta"')&&page.includes('application-version" content="'+(i||sameGeneration?18:17)+'.'))
 }
 let release=0
 const root='/farbound/beta/'
@@ -39,7 +41,9 @@ const server=http.createServer((req,res)=>{
    await p.waitForFunction('typeof initialized!=="undefined"&&initialized&&!!hero&&!document.querySelector("#arrival")')
    await ev('prefs.audio=false')
   }
-  const record=()=>ev('({home,job,phase,wave,hp:hero.hp,x:hero.x,y:hero.y,wallet:profile.wallet,music:prefs.music,stash,inventory,offers,bought,materials,seed:journey.seed,ids:mobs.map(m=>m.uid),clock:phase==="fight"?elapsedFight:0})')
+  // In town only the actual city position and map pin persist. Each fresh
+  // departure rolls a seed. Once away from home that seed must never change.
+  const record=()=>ev('({home,job,phase,wave,hp:hero.hp,x:home?Town.where.x:hero.x,y:home?Town.where.z:hero.y,pin:journey.pin,wallet:profile.wallet,music:prefs.music,stash,inventory,offers,bought,materials,seed:home?null:journey.seed,ids:mobs.map(m=>m.uid),clock:phase==="fight"?elapsedFight:0})')
   const legacy=()=>ev('Object.keys(window.localStorage).filter(k=>k.startsWith("FARBOUND.beta.")&&!k.startsWith("FARBOUND.beta.postroad.")).sort().map(k=>[k,window.localStorage.getItem(k)])')
   await open(0)
   await ev(()=>{
@@ -59,7 +63,7 @@ const server=http.createServer((req,res)=>{
   await ev('profile.wallet+=1;saveGame()')
   assert.deepEqual(await legacy(),old)
   await open(0)
-  assert.deepEqual(await record(),camp)
+  assert.deepEqual(await record(),sameGeneration?{...camp,wallet:camp.wallet+1}:camp)
   await open(0,'?slot=rookie')
   await ev(()=>{
    profile.wallet=77;prefs.music=.42;saveSettings();start()
@@ -68,27 +72,53 @@ const server=http.createServer((req,res)=>{
    FieldTools.save()
    if(!JSON.parse(localStorage.getItem(storageKey)).live)throw Error('no old live snapshot')
   })
+  if(sameGeneration)await ev(()=>{
+   // An old 18.0 player paused halfway through a curved boat crossing.
+   phase='victory';Town.back(true);profile.completed=31;profile.clears=36;profile.post18=[6,1,0,0,0]
+   beginChapter(1)
+   Object.assign(hero,toGame(destination()));enterClearing()
+   for(let i=0;i<20;i++)update(1/60)
+   const q=leg.post18
+   for(let i=0;i<50;i++){Object.assign(hero,loc(q.boat));Postroad.step(1/60)}
+   if(!q.lit||q.done)throw Error('no crossing')
+   FieldTools.save()
+  })
+  const crossing=sameGeneration&&await ev('JSON.stringify(leg.post18)')
   const fight=await record()
   await open(1,'?slot=rookie')
   assert.deepEqual(await record(),fight)
   assert(await ev('modal==="recover"&&Pursuit.enabled()&&saveOK'))
+  if(sameGeneration){
+   assert.equal(await ev('JSON.stringify(leg.post18)'),crossing)
+   assert.deepEqual(await ev('profile.post18'),[6,1,0,0,0])
+  }
   await p.click('#recoverGo')
   await ev('finishWave();saveGame()')
   assert(await ev('saveOK&&phase==="shop"&&!!inspectArchive(makeArchive())'))
+  const next=await record()
   await open(0,'?slot=rookie')
-  assert.deepEqual(await record(),fight,'a rollback must resume the original checkpoint')
+  assert.deepEqual(await record(),sameGeneration?next:fight,'a rollback must resume a compatible checkpoint')
   await open(1,'?slot=rookie')
   assert(await ev('saveOK&&wave===2&&phase==="shop"&&!modal'))
   await open(1)
   assert.equal(await ev('profile.wallet'),camp.wallet+1)
   await ev('phase="victory";Town.back(true);profile.completed=31;Outfit.open("H01");Outfit.quick();leave();saveGame()')
   assert(await ev('saveOK&&inventory.some(i=>i.id==="H01")&&!!inspectArchive(makeArchive())'))
+  if(sameGeneration)await ev(()=>{
+   profile.picnic18=5
+   Outfit.open()
+   if(!Outfit.savePage(0))throw Error('kit')
+   leave();saveGame()
+  })
+  const prepared=await record()
   await open(0)
-  assert.deepEqual(await record(),camp)
+  assert.deepEqual(await record(),sameGeneration?prepared:camp)
+  if(sameGeneration)await ev('saveGame()')
   await open(1)
+  if(sameGeneration)assert(await ev('profile.picnic18===5&&TravelKits.read().pages.length===1&&!!inspectArchive(makeArchive())'))
   assert(await ev('saveOK&&atHome()&&profile.completed===31&&inventory.some(i=>i.id==="H01")'))
   assert(await ev('window.localStorage.getItem("StarKnight.Voyage.v11")==="play-sentinel"&&window.localStorage.getItem("FARBOUND.play.StarKnight.Voyage.v11")==="second-sentinel"'))
   assert.deepEqual(errors,[])
-  console.log('PASS: 17→18→17→18 on one URL · prepared loadout, mid-fight, rookie, options, archive, keepsake, Play untouched')
+  console.log('PASS',sameGeneration?'18.0→18.1→18.0→18.1 including partial escort, journal and kit':'17→18→17→18','on one URL · prepared loadout, mid-fight, rookie, options, archive, keepsake, Play untouched')
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.close())
