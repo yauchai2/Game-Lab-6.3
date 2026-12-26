@@ -69,10 +69,16 @@ function simulate({c,role,stance,ally,seed,extra}){
    if(t-last>210*60)break
    if(ally&&Duet.actor()?.cast)second++
   }
-  if(n<run.record.length){
-   n=run.record.length
-   duets+=stageStats.duet||0;kills+=stageStats.kills||0
-   if(stageStats.site18){sites++;if(stageStats.site18.done)done++}
+  // The journey keeps the last twenty reports only. A full log must
+  // never freeze the automated player's progress counter in endless play.
+  if(n<run.cleared){
+   const entry=run.record.at(-1)
+   if(entry?.wave!==n+1||entry.wave!==run.cleared||run.record.length!==Math.min(20,run.cleared))
+    throw Error('Incomplete history at '+[wave,run.cleared,n,entry?.wave])
+   n=run.cleared
+   duets+=entry.duet||0;kills+=entry.kills||0
+   if(entry.site18){sites++;if(entry.site18.done)done++}
+   if(n>=20&&prep()&&!inspectArchive(makeArchive()))throw Error('Return archive failed in '+[wave,phase])
    if(homeward)homeward.deliveries=run.return18
   }
  }
@@ -104,7 +110,9 @@ function simulate({c,role,stance,ally,seed,extra}){
   assert.deepEqual(errors,[])
   for(const row of trials){
    if(row.homeward){
-    assert.ok(row.stage==='lose'||row.n===row.homeward.wave+Number(process.env.EXTRA),JSON.stringify(row))
+    const end=row.homeward.wave+Number(process.env.EXTRA)
+    assert.ok(row.n<=end&&(row.stage==='lose'||row.n===end),JSON.stringify(row))
+    assert.equal(row.homeward.legs.length,row.n-row.homeward.wave+Number(row.stage==='lose'))
     let x=row.homeward.wave
     for(const y of row.homeward.legs){assert.equal(Math.abs(x-y),1);x=y}
    }else assert.ok(['victory','lose'].includes(row.stage),JSON.stringify(row))
