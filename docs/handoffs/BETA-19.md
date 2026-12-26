@@ -1,6 +1,6 @@
 # FARBOUND 19 · 風渡城與五境
 
-`19.0.0-beta.1`，由 `f734e05`（18.1）起步。開發分支 `codex/art-journey-19`，遊戲程式提交 `689f21f`。只交付 [公開 Beta](https://yauchai2.github.io/farbound/beta/)。線上部署以 Pages 實際提交為準。
+`19.0.0-beta.1`，由 `f734e05`（18.1）起步。開發分支 `codex/art-journey-19`，美術提交 `689f21f`，鏡頭及投影提交 `3f0e029`。只交付 [公開 Beta](https://yauchai2.github.io/farbound/beta/)。線上部署以 Pages 實際提交為準。
 
 [驗收與重拍](../testing/BETA-19.md) · [存檔](../engineering/SAVE-SYSTEM.md) · [Studio](../../studio/README.md) · [介面取捨](../design/UI-GUIDELINES.md)
 
@@ -20,7 +20,7 @@
 | 危險範圍及回信 | `ground-marks.js`、`postroad.js`、`longway.js`、`duet.js` | 交疊區只填一遍，輪廓仍逐一畫。檢查其他傷害區後才能畫安全內圈。保持地上的信封、投遞者與施法來源不變。重畫連線畫面不消耗狀態。 |
 | 物件及旅裝 | `item-models.js`、`item-stage.js`、`canvas-pack.js`、`interface.js` | 預覽及試招不取得物品。控制器焦點、長按和滑鼠都須可取消。滿袋、復原、臨時與永久狀態分開驗證。 |
 | 五章、首領和回城 | `field-craft.js`、`bearing.js`、`courts.js`、`atlas.js`、`parcels.js`、`courtyard.js`、`homecoming.js`、`whale-sculpt.js` | 依實際章節和路線讀首領，短途與遠征不能套用固定區號。材質與手勢回應送達、受阻、起手及破綻。略過、重播和減少動態的進度一致。 |
-| 取景與成本 | `world.js`、`stage.js`、`weather.js`、`paintbox.js` | 畫面裁切和世界投影分離。剔除前要算進陽光投影、波動和移動餘量。踏水、雪印不穿橋板或留在石面。 |
+| 取景與成本 | `world.js`、`stage.js`、`weather.js`、`paintbox.js` | 畫面裁切和世界投影分離。剔除前要算進樹冠、地勢高差、陽光方向、波動和移動餘量。場景在太陽視角只畫深度。若新增不同頂點動作，需檢查 `depthParts` 和完整材質在兩個瀏覽器的畫面是否一致。踏水、雪印不穿橋板或留在石面。 |
 
 加入場景腳本時複核 `index.html` 的相依順序及 `plan.html` 的縮景預覽。`bearing.js` 在預覽也有載入。遊戲頁和雙人加入頁從同一份版本建置。素材沿用專案現有內容，新增程式化模型、姿勢與着色，沒有加入外部角色、字體、音效或參考圖。
 
