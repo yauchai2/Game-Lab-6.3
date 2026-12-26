@@ -12,6 +12,7 @@ window.Pouch=(()=>{
  const choice=()=>homeKit()?Outfit.item():storeItem||selected
  const unpicked=()=>!bought&&!modal&&phase==='shop'
  let root,grid,drawer,expanded=false,screen='',bounds,hold,openInfo=false,dossierBox=null,suppressClick=false
+ let pagesOpen=false
  let hovering,hoverTimer,notice,noticeTimer,restoreDrawer=false
  // The drawer rebuilds for focus, sorting and inspection. Animate only a
  // first appearance or actual move, including a return from the reserve.
@@ -40,11 +41,13 @@ window.Pouch=(()=>{
  }
  function close(){
   cancel()
+  if(pagesOpen&&homeKit()){showPages(false);return}
   if(modal)leave()
   else if(phase==='shop')TrailUI.reopen()
  }
  function toggle(){
   if(hold)return
+  pagesOpen=false
   if(expanded){
    if(homeKit())Outfit.select(null)
    else resetChoice()
@@ -53,6 +56,7 @@ window.Pouch=(()=>{
  }
  function pick(i,kind,j){
   if(hold)return
+  pagesOpen=false
   if(homeKit())Outfit.select(i?.id)
   else if(kind==='offer')chooseShop(j)
   else{resetChoice();selected=i}
@@ -80,6 +84,10 @@ window.Pouch=(()=>{
  function tap(x,y){
   const i=at(x,y),target=choice()
   if(i){
+   if(homeKit()&&isCut(target)&&inside(target)&&accepts(target.id,i)&&TravelKits.allowed()){
+    pagesOpen=false
+    return Outfit.pin(target.id,i.id)
+   }
    if(!homeKit()&&!view()&&target&&isCut(target)&&accepts(target.id,i))return socketGem(target,i)
    return pick(i)
   }
@@ -91,27 +99,31 @@ window.Pouch=(()=>{
   }
   note('這裡放不下')
  }
- function drawItem(i,n){
+ function drawItem(i,bag,pins,passive){
   const m=mask(i),w=m[0].length,h=m.length
   const pic=icon(grid,i.id,'worn')
   pic.alt='';pic.draggable=false;pic.dataset.uid=i.uid
-  settle(pic,i,i.x+'-'+i.y)
+  if(!passive)settle(pic,i,i.x+'-'+i.y)
   const cx=(i.x-bounds.x+w*.5),cy=(i.y-bounds.y+h*.5)
   Object.assign(pic.style,{
    left:cx*100/bounds.w+'%',top:cy*100/bounds.h+'%',
    width:'calc(var(--cell) * '+(i.r%2?h:w)+')',height:'calc(var(--cell) * '+(i.r%2?w:h)+')',
-   transform:'translate(-50%,-50%) '+itemTransform(i,inventory)
+   transform:'translate(-50%,-50%) '+itemTransform(i,bag)
   })
   const t=tile(...cells(i)[0])
   if(!t)return
   if(i.l>1||i.mate||i.infused||i.star)node('b',t,i.l>1?'×'+i.l:i.mate?'∞':'+','levelTag')
   if(i.stamp||i.rune11?.grade>1)node('i',t,null,'shineTag')
   if(i.cut||i.extra)icon(t,i.cut||i.extra,'cutTag')
+  else if(pins){
+   const pin=Object.entries(pins).find(([,id])=>id===i.id)
+   if(pin){icon(t,pin[0],'cutTag').alt='';t.ariaLabel+=' · 出發鑲入'+db[pin[0]].name}
+  }
  }
- function joins(){
-  for(const [n,a] of inventory.entries())for(const b of inventory.slice(n+1)){
+ function joins(bag){
+  for(const [n,a] of bag.entries())for(const b of bag.slice(n+1)){
    const p=edge(a,b)
-   if(!p||!(supports(a,b)||supports(b,a)||gearLink(a,b)||gearLink(b,a)||a.mate===b.uid||pathHint(a,b)||pathHint(b,a)))continue
+   if(!p||!(supports(a,b,bag)||supports(b,a,bag)||gearLink(a,b,bag)||gearLink(b,a,bag)||a.mate===b.uid||pathHint(a,b)||pathHint(b,a)))continue
    const dot=node('span',grid,null,'pact'),base=cell(bounds.x,bounds.y)
    dot.style.left=(p.x-base.x)/(53*bounds.w)*100+'%'
    dot.style.top=(p.y-base.y)/(52*bounds.h)*100+'%'
@@ -253,12 +265,15 @@ window.Pouch=(()=>{
  function study(host,i,plan=null,showMix=true){
   const held=inside(i)
   const q=plan?.q||plan?.edit?.q
-  const piece=q?{...i,...q}:i
-  const bag=held?inventory:q?[...(plan.edit?Packing.copyFor(plan.edit):inventory),piece]:[piece]
+  const socket=plan?.host&&skill(plan.host)
+  const piece=socket?{...plan.host,cut:i.id,socket11:i.rune11}:q?{...i,...q}:i
+  const prepared=homeKit()&&held&&profile.kits18
+  const bag=socket?inventory.map(it=>it===plan.host?piece:it):prepared?TravelKits.mount(inventory):held?inventory:q?[...(plan.edit?Packing.copyFor(plan.edit):inventory),piece]:[piece]
   const linked=plan?.link?.skillItem||support(i)&&held&&inventory.find(g=>skill(g)&&supports(i,g))
-  const s=skill(piece)?stats(piece,bag):linked?stats(linked,bag):null
+  const spell=skill(piece)?piece:linked
+  const s=spell?stats(prepared?bag.find(o=>o.uid===spell.uid)||spell:spell,bag):null
   const reward=!!plan
-  const n=flourishRank()+(reward?1:0)
+  const n=Math.min(11,flourishRank()+(reward?1:0))
   const weapon=branchOf(i.id)
   const shape=n&&n<=11&&!homeKit()&&weapon?.id===discipline().id?flourishShape(weapon.id,n,true):null
   if(weapon&&!shape)node('small',host,weapon.name+' · '+(weapon.id===discipline().id?weapon.desc.split('。')[0]:'在城鎮切換武器招式'))
@@ -402,8 +417,11 @@ window.Pouch=(()=>{
    else pick(q,kind,j)
   }
  }
- function board(parent){
+ function board(parent,peek=null){
+  const passive=homeKit()&&pagesOpen
+  const bag=peek?.bag||inventory,pins=peek?.pins||(homeKit()&&profile.kits18?TravelKits.pinsFor():null)
   const cloth=node('div',parent,null,'felt')
+  if(passive)cloth.inert=true
   const trim=node('i',cloth,null,'binding')
   trim.ariaHidden='true'
   const spaces=[]
@@ -415,14 +433,20 @@ window.Pouch=(()=>{
   root.style.setProperty('--across',bounds.w);root.style.setProperty('--down',bounds.h)
   const q=choice()
   for(const [x,y] of spaces){
-   const i=at(x,y),b=button(grid,'',()=>tap(x,y),'kitCell')
+   const i=at(x,y,null,bag),b=button(grid,'',()=>tap(x,y),'kitCell')
    b.dataset.slot=x+'-'+y;b.style.gridArea=(y-bounds.y+1)+'/'+(x-bounds.x+1)
    b.ariaLabel=String.fromCharCode(x+65)+(y+1)+' '+(i?nameOf(i):'空格')
+   if(passive)continue
    if(i&&i===q)b.classList.add('marked')
    if(i)pieceButton(b,i,'cell',0,x-i.x,y-i.y)
    else pieceButton(b,null)
   }
-  inventory.forEach(drawItem);joins()
+  for(const i of bag)drawItem(i,bag,pins,passive)
+  joins(bag)
+  if(passive){
+   node('span',cloth,peek?'預覽　·　配搭 '+(peek.index+1):'已穿戴','previewCaption')
+   return cloth
+  }
   if(storeItem&&!bought&&!modal){
    const p=TrailUI.plan(offer)
    if(p.host)glow(p.host,'fitsHere')
@@ -436,8 +460,10 @@ window.Pouch=(()=>{
    }
    if(p.link)glow(p.link.skillItem,'partner')
   }
-  const op=button(cloth,'',toggle,'unfold')
-  op.ariaLabel=op.title=expanded?'收起細節':view()?'查看狀態':homeKit()?'編排旅裝':'整理背包'
+  const label=expanded?'收起細節':view()?'查看狀態':homeKit()?'編排旅裝':'整理背包'
+  const op=button(cloth,expanded?'':label,toggle,'unfold')
+  op.ariaLabel=label
+  if(expanded)op.title=label
   op.ariaExpanded=String(expanded)
   if(!expanded&&homeKit())op.id='kitExpand'
  }
@@ -475,6 +501,20 @@ window.Pouch=(()=>{
    if(p&&Techniques.enabled())Outfit.projection(host,Outfit.estimate(i.id,null,p))
   }else if(Voyage.valid(Voyage.layout().filter(a=>a.id!==i.id),job,run.stance)){
    button(act,'收回',Outfit.remove).id='kitRemove'
+  }
+  if(current&&isCut(i)&&TravelKits.allowed()){
+   const pins=TravelKits.pinsFor(),target=pins[i.id]
+   const hosts=inventory.filter(o=>accepts(i.id,o))
+   if(!hosts.length)textLine(host,'可鑲入'+cutDescription(i.id,job),'engraved')
+   else{
+    for(const h of hosts){
+     const set=target===h.id,busy=!set&&Object.values(pins).includes(h.id)
+     const b=button(act,set?'取消預鑲':(busy?'已預鑲 · ':'出發鑲入')+db[h.id].name,
+      ()=>Outfit.pin(i.id,set?null:h.id),set?'':'accept')
+     b.dataset.mount=h.id;b.ariaPressed=String(set);b.disabled=busy
+    }
+    textLine(host,target?'出發時鑲入'+db[target].name+' · 原件留城':'預鑲仍佔旅裝一格，出發後可取下','engraved')
+   }
   }
   if(current&&skill(i)&&i!==inventory.find(skill))button(act,'設為首招',Outfit.first).id='kitFirst'
   supplySwitch(act,i.id,sync)
@@ -555,10 +595,117 @@ window.Pouch=(()=>{
   if(homeKit())homeSheet(area,i,act)
   else fieldSheet(area,i,act)
  }
+ function showPages(open){
+  pagesOpen=open
+  cancel();sync()
+  if(!drawer)return
+  drawer.scrollTop=open?0:drawer.scrollHeight
+  const target=drawer.querySelector(open?'#kitRemember,.kitBack':'#kitPages')
+  target?.focus({preventScroll:true})
+ }
+ function shelf(title){
+  node('h2',title,'配搭')
+  node('small',title,discipline().name+' · '+Schools.info()[0])
+  const pages=TravelKits.read().pages
+  const outfit=TravelKits.record(Voyage.layout())
+  const finish=(ok,msg)=>{
+   if(ok)showPages(true)
+   note(ok?msg:'未能儲存，請先匯出存檔')
+  }
+  if(Outfit.pageHistory)iconButton(title,'復原配搭變更（Z）',()=>finish(Outfit.undoPage(),'已復原配搭'),'back').id='kitUndoPage'
+  const save=(i,replace=false)=>finish(Outfit.savePage(i),(replace?'已更新':'已記住')+'配搭 '+(i+1))
+  const which=pages.findIndex(p=>TravelKits.same(p,outfit))
+  // Only the preview board changes. Keep the drawer, its focus, and all live
+  // item instances untouched, even while paging through three different builds.
+  const wrap=drawer.parentElement
+  let shown=-1,opened=-1
+  function peek(i){
+   if(shown===i||!wrap.isConnected||!homeKit()||!pagesOpen)return
+   const plan=i>=0&&i!==which?Outfit.previewPage(i):null
+   shown=i
+   const old=wrap.querySelector('.felt')
+   old.replaceWith(board(wrap,plan))
+   for(const b of drawer.querySelectorAll('[data-peek]'))b.classList.toggle('showing',Number(b.dataset.peek)===i)
+  }
+  function confirm(b,verb,aria,act){
+   const reset=()=>{
+    delete b.dataset.confirm
+    b.textContent=verb;b.ariaLabel=aria
+   }
+   b.onclick=()=>{
+    if(+b.dataset.confirm>performance.now())return act()
+    b.dataset.confirm=performance.now()+4500
+    b.textContent='確認'+verb;b.ariaLabel='確認'+aria
+    setTimeout(()=>{if(b.isConnected&&+b.dataset.confirm<=performance.now())reset()},4520)
+   }
+   b.onblur=reset;reset()
+  }
+  for(const [i,p] of pages.entries()){
+   const available=Voyage.valid(p.layout,job,run.stance)
+   const current=i===which
+   const line=node('div',drawer,null,'packPage18')
+   const name=Schools.list[job][p.school][0]
+   const body=node('div',line)
+   const label=(i+1)+'　'+name+(current?' · 已穿戴':available?'':' · 暫不可用')
+   const icons=p.layout.map(q=>db[q.id].name+(p.pins[q.id]?' → '+db[p.pins[q.id]].name:''))
+   const toggle=()=>{
+    opened=opened===i?-1:i
+    for(const b of drawer.querySelectorAll('[data-peek]')){
+     const active=Number(b.dataset.peek)===opened
+     b.ariaExpanded=String(active)
+     b.nextElementSibling.hidden=!active
+    }
+    peek(opened)
+    if(opened===i)detail.scrollIntoView({block:'nearest'})
+   }
+   const plan=button(body,null,toggle,'planPeek')
+   plan.dataset.peek=i;plan.ariaExpanded='false'
+   plan.ariaLabel='查看配搭 '+label+'，'+icons.join('、')
+   node('b',plan,label)
+   const preview=node('span',plan,null,'savedPieces')
+   for(const [j,q] of p.layout.entries()){
+    const img=icon(preview,q.id);img.alt='';img.title=icons[j]
+   }
+   const detail=node('div',body,null,'planNote')
+   detail.hidden=true
+   const pins=Object.entries(p.pins)
+   const missing=p.layout.filter(q=>!Voyage.stock().includes(q.id)).map(q=>db[q.id].name)
+   node('small',detail,!available?(missing.length?'缺少'+missing.join('、'):'超出目前旅裝限制'):
+    '首招 · '+db[p.layout.find(skill).id].name)
+   for(const [a,b] of pins)node('small',detail,db[a].name+' → '+db[b].name)
+   const drop=button(detail,'',()=>{})
+   drop.dataset.forget=i
+   confirm(drop,'忘記','忘記配搭 '+(i+1),()=>finish(Outfit.forgetPage(i),'已忘記配搭，裝備仍在'))
+   line.onpointerenter=e=>{if(e.pointerType==='mouse')peek(i)}
+   line.onpointerleave=e=>{if(e.pointerType==='mouse')peek(opened)}
+   line.onfocusin=()=>peek(i)
+   line.onfocusout=e=>{if(!line.contains(e.relatedTarget))peek(opened)}
+   line.oncontextmenu=e=>{e.preventDefault();e.stopPropagation();toggle()}
+   const use=button(line,'換上',()=>{
+    pagesOpen=false
+    if(!Outfit.recall(i)){showPages(true);note('目前無法帶上這套旅裝')}
+   },'accept')
+   use.disabled=current||!available;use.dataset.apply=i
+   use.ariaLabel='換上配搭 '+(i+1)+' '+name
+   if(which<0){
+    const change=button(line,'',()=>{})
+    change.dataset.replace=i
+    confirm(change,'更新','以身上旅裝取代配搭 '+(i+1),()=>save(i,true))
+   }
+  }
+  if(!pages.length)textLine(drawer,'記住現在的流派、旅裝位置和預鑲寶石。每種武器可記三套。')
+  if(pages.length<TravelKits.capacity&&which<0)
+   button(drawer,'記住目前配搭',()=>save(pages.length),'accept').id='kitRemember'
+  if(pages.length)node('small',drawer,'選圖案看擺位。換上時沿用目前的強化。')
+  const foot=node('footer',drawer)
+  button(foot,'預設',()=>{pagesOpen=false;Outfit.reset()})
+  button(foot,'返回旅裝',()=>showPages(false),'kitBack accept')
+ }
  function pocket(parent){
   drawer=node('div',parent,null,'kitBench')
   const title=node('header',drawer)
   if(homeKit()){
+   if(pagesOpen)return shelf(title)
    const g=Voyage.growth()
    node('h2',title,'旅裝')
    node('small',title,inventory.length+' / '+g.max+' 件')
@@ -584,7 +731,8 @@ window.Pouch=(()=>{
   info(drawer)
   const foot=node('footer',drawer)
   if(homeKit()){
-   button(foot,'預設',Outfit.reset)
+   if(TravelKits.allowed())button(foot,'配搭',()=>showPages(true)).id='kitPages'
+   else button(foot,'預設',Outfit.reset)
    if(Spring.ready())button(foot,'收藏工坊',()=>Spring.open())
   }else if(!view()){
    if(Voyage.ready('craft'))button(foot,'合成',()=>openBook())
@@ -611,7 +759,7 @@ window.Pouch=(()=>{
   const scroll=drawer?.scrollTop||0
   if(root&&root!==current){root.hidden=true;root.replaceChildren()}
   screen=mode;root=current
-  if(entering){expanded=!!choice()||unpicked()||restoreDrawer&&mode==='travel';openInfo=false;restoreDrawer=false}
+  if(entering){pagesOpen=false;expanded=!!choice()||unpicked()||restoreDrawer&&mode==='travel';openInfo=false;restoreDrawer=false}
   root.hidden=false;root.replaceChildren()
   root.classList.toggle('spread',expanded)
   const wrap=node('div',root,null,'fold')
@@ -676,7 +824,9 @@ window.Pouch=(()=>{
   }
   if(d.message){notice.hidden=true;d.message=''}
   if(homeKit()){
-   d.ok=!!Outfit.candidate({id:q.id,x:q.x,y:q.y,r:q.r})
+   const host=isCut(q)&&at(q.x,q.y,d.i)
+   d.mount=host&&accepts(q.id,host)&&TravelKits.allowed()?host:null
+   d.ok=d.mount?inside(d.i):!!Outfit.candidate({id:q.id,x:q.x,y:q.y,r:q.r})
   }else{
    const host=slot<0&&isCut(q)&&at(q.x,q.y,d.i)
    d.ok=slot>=0?!keepActive(d.i)&&(!stash[slot]||stash.includes(d.i)):host?accepts(q.id,host):fits(q,d.i)
@@ -705,6 +855,10 @@ window.Pouch=(()=>{
    else if(commitPlacement(d.i,null,d.slot)&&saveOK)note('已暫存 · '+nameOf(d.i))
    return
   }
+  if(d.mount){
+   if(!d.ok)return note('先把寶石放進背包')
+   pagesOpen=false;Outfit.pin(d.i.id,d.mount.id);return
+  }
   if(!d.ok&&!d.swap)return note('位置不合')
   if(d.kind==='offer'){
    if(bought||offers[d.j]!==d.q.id)return
@@ -713,17 +867,21 @@ window.Pouch=(()=>{
   if(!place(d.i,d.q,d.slot,d.swap))note('放不下，請再試')
  }
  function step(dx,dy){
-  const buttons=Array.from(root.querySelectorAll(hold?'.kitCell,[data-reserve]':'button:enabled')).filter(b=>b.getClientRects().length)
+  const buttons=Array.from((pagesOpen&&homeKit()?drawer:root).querySelectorAll(hold?'.kitCell,[data-reserve]':'button:enabled,summary')).filter(Paper.reachable)
   const b=document.activeElement
   let target=buttons[0]
   if(buttons.includes(b)){
    const pos=el=>{const r=el.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}
    const [x,y]=pos(b)
-   const score=el=>{
-    const [a,c]=pos(el),along=(a-x)*dx+(c-y)*dy,side=Math.abs((a-x)*dy-(c-y)*dx)
-    return along<3?Infinity:along+side*3
+   target=b
+   let best=Infinity
+   for(const el of buttons){
+    if(el===b)continue
+    const [a,c]=pos(el),along=(a-x)*dx+(c-y)*dy
+    if(along<3)continue
+    const score=along+Math.abs((a-x)*dy-(c-y)*dx)*3
+    if(score<best){best=score;target=el}
    }
-   target=buttons.reduce((best,it)=>score(it)<score(best)?it:best,b)
   }
   target?.focus({preventScroll:true})
   target?.scrollIntoView({block:'nearest',inline:'nearest'})
@@ -732,7 +890,7 @@ window.Pouch=(()=>{
   if(!visible())return false
   const k=e.code
   if(k==='Tab'){
-   const options=Array.from(root.querySelectorAll('button:enabled,summary')).filter(b=>b.getClientRects().length)
+   const options=Array.from((pagesOpen&&homeKit()?drawer:root).querySelectorAll('button:enabled,summary')).filter(Paper.reachable)
    const n=options.indexOf(document.activeElement)
    e.preventDefault();options[(n+(e.shiftKey?-1:1)+options.length)%options.length]?.focus()
    return true
@@ -747,6 +905,11 @@ window.Pouch=(()=>{
    e.preventDefault();return true
   }
   if(!e.repeat){
+   if(pagesOpen&&homeKit()){
+    if(k==='Escape'||k==='KeyB')showPages(false)
+    else if(k==='KeyZ')drawer.querySelector('#kitUndoPage')?.click()
+    e.preventDefault();return true
+   }
    if(k==='Escape'||k==='KeyB'){if(hold)cancel();else close()}
    else if(k==='KeyR')rotate()
    else if(k==='KeyZ'&&!view())homeKit()?Outfit.undo():undo()
@@ -777,8 +940,8 @@ window.Pouch=(()=>{
    else close()
    return true
   }
-  if(first(2))rotate()
-  else if(first(3))toggle()
+  if(first(2)&&!pagesOpen)rotate()
+  else if(first(3)&&!pagesOpen)toggle()
   else if(first(0)){
    const target=focus(),grab=grabs.get(target)
    if(grab&&!view())grab(padPoint(target))

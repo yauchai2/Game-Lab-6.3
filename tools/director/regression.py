@@ -18,14 +18,14 @@ class TestServer(ThreadingHTTPServer):
 
 
 SUITES = {
-    'story': 'hold-run duet couch-pad camp-pair seat meet postroad courtyard riverside miniature overlook turnaround chart framing clearview resonance harmony borrow-school shared-route guide/routes',
+    'story': 'hold-run duet couch-pad camp-pair seat meet postroad site-layout letters post-relay return-seal picnic travel-kits finds-growth courtyard riverside miniature overlook turnaround chart framing clearview resonance harmony borrow-school shared-route guide/routes',
     'core': 'city voyage expedition route pointer menu adventure8 migration8 journeys9 journey11',
     'field': 'title chase online contact desktop-flow flow traversal evolution field-ui passage field pad controller-journey rotation arena-motion',
     'history': 'relic pace first intro adventure',
     'opening': 'ten-minute pilot',
     'pursuit': 'pursuit pursuit-resume pursuit-combat pursuit-forge pursuit-bridge pursuit-echo pursuit-input pursuit-rehearsal',
     'continuity': 'arrival arena vocation lifecycle shore-recovery item-art item-model path skill-practice spell-stage touch migration campaign-loot',
-    'safety': 'clock save-safety archive town-arrival bag-random',
+    'safety': 'clock save-safety archive battle-archive town-arrival bag-random',
     'play': 'bridge technique crossing practice chronicle fork terrain keepsake challenge recovery15 ward choices sight takeover',
 }
 

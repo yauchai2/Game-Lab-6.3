@@ -132,7 +132,14 @@ function startServer(dir=home){
    if(key==='play'&&hex(stamp)){
     if(parts.length===3&&(!name||name==='index.html')){
      const folder=await lib.play(stamp)
-     const html=fs.readFileSync(path.join(folder,'index.html'),'utf8')
+     let html=fs.readFileSync(path.join(folder,'index.html'),'utf8')
+     if(u.searchParams.has('sample')){
+      // Load the private storage adapter before the title or any game code.
+      // The sample source is local and fixed, parameters remain plain data.
+      if(!html.includes('<head>')||!html.includes('name="farbound-channel" content="dev"'))fail('本機試玩版本已更新，請重新整理。',409)
+      const sample=fs.readFileSync(path.join(__dirname,'sample.js'),'utf8')
+      html=html.replace('<head>',()=>'<head><script>'+sample+'</script>')
+     }
      res.setHeader('Content-Type',types.html)
      // Register F8 before the title's keyboard capture listener.
      return res.end(html.replace(/<body\b[^>]*>/i,open=>open+'<script src="/bridge.js"></script>'))
@@ -146,6 +153,10 @@ function startServer(dir=home){
    fail('找不到此頁',404)
   }catch(e){
    if(res.headersSent)return res.destroy()
+   if(e.status===409&&req.url.startsWith('/play/')&&req.headers.accept?.includes('text/html')){
+    res.writeHead(409,{'Content-Type':types.html})
+    return res.end('<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FARBOUND Studio</title><style>body{background:#fbf7eb;color:#183637;font:18px/1.6 system-ui;margin:18vh auto;padding:1rem;max-width:23em}a{color:#006963}</style><h2>試玩版本已更新</h2>請回到 Studio 等待同步完成，再開啟試玩。<p><a href="/">返回 Studio</a></p></html>')
+   }
    if(!e.status)console.error('Studio ·',String(e.message).slice(0,180))
    json({error:e.status?e.message:'本機資料暫時無法使用，請檢查 Studio 終端。'},e.status||500)
   }

@@ -22,6 +22,63 @@ function dependencies(r,expand=false){
  }
  return block((expand?'可能受影響':'相關內容')+' · '+list.length,refs,expand)
 }
+// A map pin selects the nearest stop. Only trusted catalogue IDs, never
+// a proposed value or a note, are used to start a local sample.
+function sampleButton(row,point,ctx){
+ const tour=row.id==='boss:postwhale'
+ const gift=row.id.startsWith('picnic:')
+ const linked=['feature:escort','feature:counter'].includes(row.id)||row.id.startsWith('keeper:')
+ const anchor=linked?S.cat.rows.find(r=>r.id.startsWith('post:')&&r.links?.includes(row.id)):row
+ const map=row.group==='maps'?row:S.byId.get(anchor?.map||(row.id.startsWith('town:')?'survey':''))
+ if(!map&&!tour)return null
+ const town=map?.chapter===undefined&&!tour
+ const open=()=>{
+  if(!previewCurrent())return
+  const revision=stamp(),heroes=[]
+  const allies=[['','單人']]
+  for(const role of S.cat.rows.filter(q=>q.id.startsWith('job:'))){
+   const id=role.id.slice(4)
+   allies.push([id,'同屏 · '+role.name])
+   const kits=role.links.filter(k=>k.startsWith('stance:'))
+   kits.forEach((k,n)=>heroes.push([id+'.'+n,role.name+'　·　'+S.byId.get(k).name]))
+  }
+  const recent=ctx?.build===revision
+  const first=recent&&heroes.find(([,name])=>name===ctx.hero+'　·　'+ctx.stance)||heroes.find(([v])=>v==='knight.0')||heroes[0]
+  const role=pick(heroes,first[0],()=>{},'起手架式')
+  const companion=pick(allies,'',()=>{},'同行')
+  const spots=tour?[]:map.spots.filter(p=>town||p.id!=='zone-0')
+  const zone=recent&&!town&&spots.find(p=>p.id==='zone-'+ctx.wave)
+  const start=zone||spots.find(p=>p.id===anchor.site||p.name===point?.place)||spots[0]
+  const target=gift||tour?null:pick(spots.map(p=>[p.id,p.name]),start.id,()=>{},town?'地點':'戰區')
+  const title=tour?'五境大航路 · '+row.name:gift?'風渡城 · '+row.name:
+   map.name+'　·　'+map.kind
+  const launch=()=>{
+   if(!previewCurrent())return
+   if(revision!==stamp())return toast('遊戲有更新，請重新選擇試玩位置。')
+   const [job,stance]=role.value.split('.')
+   const params=new URLSearchParams({sample:tour?'voyage':town?'town':'route',role:job,stance})
+   if(companion.value)params.set('ally',companion.value)
+   if(tour)params.set('zone',String(Math.max(...S.cat.maps.filter(m=>m.mode===2).map(m=>m.spots.length-1))))
+   else if(gift)params.set('picnic',String(S.cat.chapters.findIndex(c=>'picnic:'+c.id===row.id)))
+   else if(town){
+    const p=spots.find(q=>q.id===target.value)
+    params.set('x',p.x);params.set('z',p.z)
+   }else{
+    params.set('chapter',map.chapter);params.set('mode',map.mode);params.set('variant',map.variant)
+    params.set('zone',target.value.slice(5))
+   }
+   const popup=window.open('/play/'+revision+'/?'+params,'_blank')
+   if(!popup)return toast('請允許本機試玩視窗。')
+   closeSheet()
+  }
+  showSheet('試玩片段',div('dialog-body',el('b','',title),
+   target?field(town?'地點':'戰區',target):null,field('起手架式',role),field('同行',companion),
+   el('p','hint',(town?'從選定地點附近出發。':'略過前面戰鬥，由 AI 選裝，從入口開始操作。')+
+    '進度只在這個視窗有效。重新整理可重試，按 F8 回報。'),
+   button('開始試玩',launch,'primary','play')))
+ }
+ return button('試玩片段',open,'text small','play')
+}
 function itemCard(r){
  const result=div('inspected')
  const title=div('item-title',picture(r),div('',el('h2','',r.name),span('minor',r.kind+' · '+r.id.replace(/^(fx|bed):/,''))))
@@ -43,6 +100,8 @@ function itemCard(r){
    }
   },'text','maps'))
  }
+ const demo=sampleButton(r)
+ if(demo)result.append(demo)
  if(r.samples){
   for(const sample of r.samples){
    const audio=el('audio');audio.controls=true;audio.preload='metadata';audio.src='/fx/'+sample+'.mp3?b='+stamp()
@@ -198,8 +257,8 @@ function changesBox(doc,r){
  return box
 }
 function contextCard(ctx){
- const labels={screen:'畫面',hero:'角色',stance:'架式',scene:'狀態',chapter:'位置',mode:'模式',route:'路線',x:'X',z:'Z',hp:'生命',wave:'戰區',device:'裝置',version:'版號',build:'版本識別',lastSound:'最近音效',music:'配樂',musicSecond:'播放秒數',seed:'地圖種子',items:'背包',coop:'雙人'}
- return block('試玩記錄 · '+(ctx.chapter||'封面'),div('facts',...Object.entries(ctx).filter(([,v])=>v!=null&&v!=='').map(([k,v])=>div('row',span('minor',labels[k]||k),el('b','',F.display(v))))),false)
+ const labels={screen:'畫面',hero:'角色',stance:'架式',scene:'狀態',chapter:'位置',mode:'模式',route:'路線',x:'X',z:'Z',hp:'生命',wave:'戰區',device:'裝置',version:'版號',build:'版本識別',lastSound:'最近音效',music:'配樂',musicSecond:'播放秒數',seed:'地圖種子',items:'背包',coop:'雙人',school:'流派',zone:'地點',task:'委託',combo:'共鳴',reply:'信封',section:'目前頁面'}
+ return block('試玩記錄 · '+(ctx.chapter||'封面'),div('facts',...Object.entries(ctx).filter(([k,v])=>v!=null&&v!==''&&!['stop','bond','mechanic','piece'].includes(k)).map(([k,v])=>div('row',span('minor',labels[k]||k),el('b','',F.display(v))))),false)
 }
 function mediaList(data,editable=true){
  const container=div('media')
@@ -255,13 +314,20 @@ function form(d,r){
   box.append(contextCard(d.context))
   const focus=button('指定技能、裝備或其他項目',()=>searchAll(true),'text small','search')
   const shortcuts=div('row wrap',focus)
+  for(const [key,name] of [['piece','物品'],['stop','地點'],['mechanic','玩法'],['bond','共鳴']]){
+   const row=S.byId.get(d.context[key])
+   if(row&&row.id!==d.target.id)shortcuts.append(button(name+' · '+row.name,()=>rebase(row),'text small'))
+  }
   const music=S.byId.get('music:'+d.context.music)
   if(music&&music.id!==d.target.id)shortcuts.append(button('配樂 · '+music.name,()=>rebase(music),'text small','audio'))
   const last=S.byId.get('fx:'+d.context.lastSound)
   if(last&&last.id!==d.target.id)shortcuts.append(button('最近音效 · '+last.name,()=>rebase(last),'text small','audio'))
   box.append(shortcuts)
  }
- if(d.target.group==='maps'&&S.tab==='maps')box.append(locationBox(d))
+ if(d.target.group==='maps'&&S.tab==='maps'){
+  box.append(locationBox(d))
+  if(r&&r.signature===d.target.signature)box.append(sampleButton(r,d.point,d.context))
+ }
  else if(!r||S.tab==='inbox')box.append(el('b','',d.target.name+' · '+d.target.kind))
  const available=Object.entries(F.kinds).filter(([key])=>key!=='location'||d.target.group==='maps'||d.media.length)
  const category=pick(available,d.kind,k=>{

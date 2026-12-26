@@ -25,7 +25,7 @@ function target(t){
 function context(data){
  if(!data)return null
  const out={}
- for(const k of ['version','build','screen','zone','chapter','area','hero','stance','player','scene','x','z','hp','wave','mode','route','lastSound','music','musicSecond','device','seed','items','section','coop']){
+ for(const k of ['version','build','screen','zone','chapter','area','hero','stance','player','scene','x','z','hp','wave','mode','route','lastSound','music','musicSecond','device','seed','items','section','coop','bond','combo','school','stop','task','reply','mechanic','piece']){
   if(Object.hasOwn(data,k))out[k]=val(data[k])
  }
  return out

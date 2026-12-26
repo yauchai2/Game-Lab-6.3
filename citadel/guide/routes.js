@@ -14,7 +14,7 @@ for(let n=1;n<=5;n++){
  const titles=['風渡城',...Atlas.chapters.map(b=>b.name),'大航路']
  const sea=titles.length-1
  for(const {name} of Atlas.chapters)origin.add(new Option(name))
- const main=[4,6,8,8,10],bosses={4:[4],6:[3,6],8:[4,8],10:[4,7,10],12:[4,8,12]}
+ const main=Postroad.layouts.map(r=>r.length),bosses={4:[4],6:[3,6],8:[4,8],10:[4,7,10],12:[4,8,12]}
  const descriptions=[
   '從花田循著蜜蜂走到斷橋，再上果園。清場後，沿溪返回遺跡。',
   '跟著採珠船，穿越礁石與窄橋。退浪時貼近船身，提防回頭浪。',
@@ -54,19 +54,40 @@ for(let n=1;n<=5;n++){
   }
   Windcross.draw(ctx,bitmap,selected,[],null,close)
  }
+ function hintFor(c,i,v){
+  const mode=trip.selectedIndex,last=i===s.zones.length-2
+  const next=last?'清場後回城':'下一站 '+s.zones[i+2].name
+  const where='第 '+(i+1)+' 區　'+v.name+(v.boss?' · 首領戰':'')
+  const size=s.zones.length-1,route={mode,size,bosses:bosses[size]}
+  const [kind,,,name]=Postroad.plan(c,route,i+1)
+  const lines=[where]
+  if(kind<5){
+   const marker=mode===2?'遠征委託':mode===1?'主線第 '+(Postroad.chapterPost(c,route,i+1)+1)+' 區郵戳':'郵戳'
+   lines.push(marker+' · '+name+'，'+Postroad.directions[kind]+'。')
+   if(last&&c&&mode!==2)lines.push('完成委託後，首領第二階段可翻滾回信。')
+  }else lines.push(name+' · 此處沒有郵戳。')
+  lines.push(next)
+  return lines.join('\n')
+ }
  function focus(i){
   selected=i
   ;[...buttons.children].forEach((b,k)=>b.setAttribute('aria-pressed',String(i===k)))
   if(region===sea){
+   const shared=passage.value.trim().startsWith('F18-')&&voyageCode(passage.value.trim())
    hint.textContent=i===-1?'選一座島，看看這一站要做甚麼。':i===5?'讓逆風郵鯨停下來。翻滾，把牠的信送回去。':
-    Atlas.chapters[s[i]].name+'　·　'+(i%2?'首領戰　'+Atlas.chapters[s[i]].boss[(i-1)/2]:SailingChart.land[s[i]])
+    Atlas.chapters[s[i]].name+'　·　'+(i%2?'首領戰　'+Atlas.chapters[s[i]].boss[(i-1)/2]:SailingChart.land[s[i]])+
+    (!shared?'\n送達委託後，下一區翻滾取信可'+PostRelay.letter(s[i])[1]+'。':'')
   }else if(region){
    const v=i<0?null:s.zones[i+1]
-   hint.textContent=v?(v.boss?'首領戰　':'第 '+(i+1)+' 區　')+v.name+'　·　'+(i===s.zones.length-2?'清場後回城':'下一站 '+s.zones[i+2].name):'旗幟是起點。紅色標記為首領戰，細虛線通往支路。'
+   hint.textContent=v?hintFor(region-1,i,v):'旗幟是起點。紅色標記為首領戰，細虛線通往支路。'
   }else if(close){
    const place=Windcross.sights[i]
    hint.textContent=place?place.name+'　·　'+place.caption:'靠近後按 F 互動。桌面也可直接點建築。'
-  }else hint.textContent=i<0?'以噴泉為中心。公會在左，旅裝店在右，向北穿過城門便能出發。':TownSurvey.districts[i].name+'　·　'+(i<2?'向北經風車，從果園繞回工坊。':'向東過碼頭，從花園繞回廣場。')
+  }else if(i>=0){
+   const gift=Picnic.invites[i]
+   hint.textContent=TownSurvey.districts[i].name+'　·　'+(i<2?'向北經風車，從果園繞回工坊。':'向東過碼頭，從花園繞回廣場。')+
+    '\n第 '+(i+1)+' 章後可取'+gift.title+'。'+gift.clue
+  }else hint.textContent='以噴泉為中心。公會在左，旅裝店在右，向北穿過城門便能出發。'
   draw()
  }
  function load(n){

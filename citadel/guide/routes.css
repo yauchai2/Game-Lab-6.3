@@ -18,7 +18,7 @@ article{flex:1;max-width:450px}
 small{font-size:14px;color:var(--mint);letter-spacing:.09em}
 h1{font-size:clamp(32px,3.3vw,52px);line-height:1.22;margin:5px 0 14px;color:var(--deep);letter-spacing:.025em}
 p{margin:13px 0 17px;color:#4b665d;font-weight:650;line-height:1.72}
-p#guide{margin:19px 0 0;color:#537263;text-wrap:pretty}
+p#guide{white-space:pre-line;margin:19px 0 0;color:#537263;text-wrap:pretty}
 .mode{gap:12px}
 #voyage:not([hidden]){display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 #voyage label:last-child{flex:1;min-width:142px}

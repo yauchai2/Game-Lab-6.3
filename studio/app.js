@@ -206,8 +206,15 @@ async function sync(force=false){
   if(!S.cat||force){$('status').hidden=false;$('status').replaceChildren('未能讀取本機遊戲。',button('重試',()=>sync(true),'text'))}
  }finally{syncLabel();checking=false}
 }
+function previewCurrent(){
+ if(!S.cat||S.busy||S.error||!S.online){
+  toast('請等待本機遊戲同步完成，再開啟試玩。')
+  return false
+ }
+ return true
+}
 function testPlay(){
- if(!S.cat)return
+ if(!previewCurrent())return
  const link='/play/'+stamp()+'/?slot=rookie'
  try{
   if(S.device&&!S.device.closed&&S.device.location.pathname==='/play/'+stamp()+'/'){
@@ -225,8 +232,8 @@ function onReport(event){
  // The opener survives a Studio reload. Older play windows may still report.
  try{
   if(event.source?.opener!==window||event.source.location.pathname!=='/play/'+ctx.build+'/')return
+  if(ctx.build===stamp()&&!new URL(event.source.location.href).searchParams.has('sample'))S.device=event.source
  }catch{return}
- if(ctx.build===stamp())S.device=event.source
  const r=S.byId.get(target)||S.byId.get('feature:all')
  closeSheet()
  choose(r.id,{fresh:true})

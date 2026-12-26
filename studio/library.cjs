@@ -6,7 +6,7 @@ const root=path.resolve(__dirname,'..'),game=path.join(root,'citadel')
 const {atomic,fail}=require('./store.cjs')
 const hex=s=>/^[a-f0-9]{16}$/.test(s)
 function sourceFiles(){
- const files=['VERSION','items.js','scene/knight.js','grove/score/music.js','studio/extract.cjs','studio/catalogue.cjs','studio/labels.cjs']
+ const files=['VERSION','items.js','scene/knight.js','grove/score/music.js','studio/extract.cjs','studio/catalogue.cjs','studio/labels.cjs','studio/bridge.js','studio/sample.js']
  for(const f of fs.readdirSync(path.join(root,'scene/layers')))if(/^_7__layer_[23].*\.png$/.test(f))files.push(path.join('scene/layers',f))
  function scan(sub){
   const folder=path.join(game,sub)
@@ -127,7 +127,7 @@ function library(home){
   return out
  }
  async function play(stamp){
-  if(latest?.stamp!==stamp)fail('遊戲已更新，請回到 Studio 重讀',409)
+  if(latest?.stamp!==stamp||current().stamp!==stamp)fail('遊戲已更新，請回到 Studio 重讀',409)
   const dir=file(stamp,'preview')
   if(!fs.existsSync(path.join(dir,'index.html')))await once(stamp,async()=>{
    const out=fs.mkdtempSync(file(stamp,'play-'))

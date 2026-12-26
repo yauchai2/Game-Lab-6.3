@@ -44,6 +44,16 @@ const {pathToFileURL}=require('node:url')
      if(q.kind===0)fr(50)
     }
     if(q.kind<5&&!q.done)throw Error('Site not completed '+[map,wave,q.kind])
+    // Export the current station through Settings, including relay, boat,
+    // boss and guest state. These archives must use the regular resume path.
+    if(typeof battleArchive==='function'){
+     openModal('guide');Settings.go('files')
+     const copy=battleArchive(),file=copy&&inspectArchive(copy.data)
+     if(!copy?.live||!file?.paused?.live||file.paused.wave!==wave||
+        file.paused.journey.chapter!==map||file.paused.run.seed!==run.seed)
+      throw Error('Missing field archive '+[map,wave,q.kind,saveOK,$('saveState').textContent])
+     leave()
+    }
     const data=[map,wave,q.kind,q.done,stageStats.site18?.helpers,bossWave,q.given,save]
     mobs=[];landings=[];hazards=[];droplets=[];remaining=0;finishWave()
     if(phase==='blessing')chooseBoon(run.choices[0])

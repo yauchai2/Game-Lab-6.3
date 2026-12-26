@@ -25,6 +25,7 @@ const Seasons=(()=>{
   const chapter=returns?Postwhale.send(m):terrain.chapter
   if(chapter===-1)return
   const el=preview?profile().elements[tier()]:b?profiles[chapter].elements[n]:['ice','surf','spore','ice','bolt'][chapter]
+  const from=hazards.length
   const count=returns?m.castCount/2:b?++m.castCount:0
   const [tone,rim,color]=palette[el]
   const h=Duet.aim(m),aim=Math.atan2(h.y-m.y,h.x-m.x),alt=count%2===0
@@ -124,6 +125,7 @@ const Seasons=(()=>{
    }
    m.lastAim=origin
   }
+  if(b&&!lab&&!trial&&!returns&&typeof Postroad!=='undefined')Postroad.offer(m,origin,from)
   const finale=b&&!lab&&!trial&&wave===Dungeons.size()&&wave>=6
   m.cast=b?Math.max(finale?1.94:2.05,4.3-.12*wave-(m.enraged?.67:0)-(finale?.34:0))+rest:5.4
   if(b){m.chant=.53;sound(el==='ice'?'glacial':hazards.at(-1)?.inner?'pulseAlert':'alert',m.x)}

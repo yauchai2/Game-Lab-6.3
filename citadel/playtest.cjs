@@ -1,3 +1,4 @@
+// Historical 12-wave format only. Use crossing18-check.cjs for current journey lengths.
 // Drive real movement, actions and stock. Run the simulation with a fixed 60 Hz clock.
 // No invincibility, stat overrides, granting items or moving characters by teleport.
 'use strict'

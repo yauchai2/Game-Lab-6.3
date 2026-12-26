@@ -2,17 +2,21 @@
 // Unmodified browser frame loop. Use an isolated local build and a fresh profile.
 const pw=require('playwright'),assert=require('node:assert/strict')
 const server=process.argv[2]?require('./kit-fixture.cjs')(process.argv[2],{rooms:false}):null
+const mobile=!!process.env.MOBILE
+const wide={width:844,height:390},tall={width:390,height:844}
 const length=Number(process.env.SECONDS_TO_TEST||7200)
 if(!Number.isInteger(length)||length<15)throw Error('Set a run time of at least 15 seconds')
 ;(async()=>{
  const base=server?(await server.listen(0))[0]:'http://127.0.0.1:18963/beta/'
- const b=await pw.chromium.launch({channel:'chrome'})
+ const b=await (process.env.WK?pw.webkit.launch():pw.chromium.launch({channel:'chrome'}))
  try{
-  const p=await b.newPage({viewport:{width:1280,height:720}})
+  const p=await b.newPage({viewport:mobile?tall:{width:1280,height:720},isMobile:mobile,hasTouch:mobile})
+  let orientation=0
   const errors=[]
   p.on('pageerror',e=>errors.push(e.message))
   await p.goto(base+'?slot=rookie')
-  await p.click('#venture')
+  if(mobile)await p.tap('#venture')
+  else await p.click('#venture')
   await p.waitForFunction(()=>!document.querySelector('#arrival')&&initialized&&hero)
   await p.evaluate(rotate=>{
    prefs.audio=false
@@ -70,7 +74,12 @@ if(!Number.isInteger(length)||length<15)throw Error('Set a run time of at least 
     const a=rt.times.splice(0).sort((x,y)=>x-y)
     return {runs:rt.runs,zones:rt.zones,chapter:journey.chapter,role:job,duo:!!Duet.mode,key:rt.key,frames:rt.frames,samples:a.length,p50ms:a[Math.floor(.5*a.length)],p95ms:a[Math.floor(.95*a.length)],heap:performance.memory?.usedJSHeapSize,age:performance.now()-rt.age,modal,saveOK,hidden:document.hidden,...world3D.gl.info.memory}
    })
-   console.log(JSON.stringify({seconds:(performance.now()-start)/1000,...row}))
+   const seconds=(performance.now()-start)/1000
+   console.log(JSON.stringify({seconds,...row,engine:b.browserType().name(),viewport:p.viewportSize()}))
+   if(mobile&&seconds<length-1&&seconds>=180*(orientation+1)){
+    await p.setViewportSize(++orientation%2?wide:tall)
+    await p.waitForFunction(w=>innerWidth===w, p.viewportSize().width)
+   }
    assert.deepEqual(errors,[])
    assert.ok(row.samples>0&&!row.hidden&&!row.modal&&row.saveOK&&row.age<240000)
   }

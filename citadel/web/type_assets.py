@@ -24,11 +24,14 @@ guest=set(subprocess.check_output(['node',str(base/'web'/'crew.cjs'),'--alphabet
 chars.update(guest)
 def verify(name,alphabet,raw):
     cmap=TTFont(BytesIO(raw)).getBestCmap()
-    required={ord(c) for c in alphabet if c.isalnum()}
+    # Standalone icons outside Chiron use the platform's symbol font. New
+    # punctuation and the entire second player's UI still need real glyphs.
+    symbols='↵↻≋☰♛⚑❄➤' if name in ('Han','U+007F-10FFFF') else ''
+    required={ord(c) for c in alphabet if not c.isspace() and c not in symbols}
     missing=sorted(required.difference(cmap))
     if missing:
         raise SystemExit(name+' missing '+''.join(map(chr,missing)))
-    print(name,len(required),'letters/digits,',len(raw),'bytes')
+    print(name,len(required),'glyphs,',len(raw),'bytes')
 
 if sys.argv[1:]==['--check']:
     latin,han=re.findall(r"font/woff2;base64,([^']+)",(vendor/'interface.css').read_text())

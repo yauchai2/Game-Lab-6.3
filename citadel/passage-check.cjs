@@ -55,7 +55,16 @@ const pw=require('playwright'),assert=require('node:assert/strict')
   await p.reload();await boot()
   assert.equal(await record(),paid)
   assert.equal(await p.locator('.fieldDrop:visible').count(),0)
-  // Walk-up is optional. The leaf trail is also a real continuation target.
+  // The light described in the touch guide must still lead onward after reload.
+  if(touch){
+   const hint=await p.locator('.pathNote').innerText()
+   assert.match(hint,/輕觸光點前進/)
+   await p.keyboard.press('h')
+   await hit('#manual');await hit('[data-topic="gear"]')
+   assert.ok((await p.locator('#packHelp').innerText()).includes('輕觸光點前進'))
+   await hit('#resume')
+   assert.equal(await record(),paid,'reading help changed the claimed item')
+  }
   await p.waitForFunction(()=>Waywind.visible)
   await p.waitForFunction(()=>{const a=TrailUI.onward();return a&&Waywind.hit(world3D.project(a.x,a.z,a.h))})
   const pt=await p.evaluate(()=>{

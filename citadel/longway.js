@@ -27,7 +27,8 @@ const Longway=(()=>{
  function inspect(a){
   const nat=v=>Number.isSafeInteger(v)&&v>=0
   const arr=(k,n,max)=>a[k]===undefined||Array.isArray(a[k])&&a[k].length===n&&a[k].every(x=>nat(x)&&x<max)
-  return (a.lastLetter18===undefined||a.lastLetter18===true&&!!(a.completed&16))&&
+  return (a.picnic18===undefined||nat(a.picnic18)&&a.picnic18<=15&&!(a.picnic18&~a.completed))&&
+   (a.lastLetter18===undefined||a.lastLetter18===true&&!!(a.completed&16))&&
    arr('durations18',4,1e9)&&arr('post18',5,1024)&&(!a.post18||a.post18.every((m,i)=>!(m&~Postroad.masks[i])))&&
    ['visits18','rounds18','marks18','returnBest18'].every(k=>a[k]===undefined||nat(a[k]))&&!(a.visits18>31||a.marks18>12)
  }
@@ -108,4 +109,118 @@ const Longway=(()=>{
   return [report.fast18?'最快的回航':'五境歸航',stamp(a.time)+'　·　送達 '+a.n+' / 12'+(a.gift?'　·　琥珀 +'+a.gift:'')]
  }
  return {names,order,previewRoute,valid,inspect,embark,prepare,shared,active,message,current,preview,settle,retry,stamp,victory}
+})()
+
+/* One envelope per successful leg. Its reply is optional and shared between
+   both travellers. No inventory slot, meta reward, or new input binding. */
+const PostRelay=(()=>{
+ const names=['聚花','消浪','傳光','圍爐','破陣']
+ const colour=['#ffc94f','#6bdfff','#c8ff93','#ff9651','#ebbcff']
+ const cues=['聚攏近敵','沖散危險','連擊三敵','守護全隊','破防追擊']
+ function origin(r,w){
+  const record=r.record?.at(-1)
+  if(!record||record.wave!==w-1||!record.site18?.done||!Number.isInteger(record.site18.kind))return -1
+  const c=record.site18.kind
+  return c>=0&&c<5?c:-1
+ }
+ function put(q,props=[]){
+  // Historic challenge codes keep their original scoring and encounter rules.
+  if(Lodge.isolated()||Postwhale.active()||!(Longway.active()||run.return18!=null))return
+  const kind=origin(run,wave)
+  if(kind<0)return
+  const d=destination(),o=toGame(d)
+  const dir=Math.atan2(leg.start.z-d.z,leg.start.x-d.x)
+  // A passing boat or a mushroom that rises in the next terrain cycle can
+  // hide a letter. Look farther along the rim only if the approach is busy.
+  const sites=q.spots.slice()
+  if(q.boat)for(let j=1;j<8;j++)sites.push(Postroad.course(q,j/8))
+  let best=null,quality=-Infinity
+  for(let i=0;i<40;i++){
+   if(i===16&&quality>=0)break
+   const angle=dir+(i%2?-1:1)*(.48+Math.floor(i/2)*.62)
+   const s=d.r*(i<10?.46:i<16?.34:i<28?.58:.68)
+   const x=d.x+Math.cos(angle)*s,z=d.z+Math.sin(angle)*s,p=toGame({x,z})
+   if(!walkmap.canWalk(x,z,.7)||Dungeons.out(p.x,p.y))continue
+   const gap=Math.min(245,...sites.map(a=>dist(a,p)))
+   if(gap<137)continue
+   const busy=props.some(v=>dist(v,p)<v.r+42)
+   const score=gap+(clearShot(o,p,.38)?90:0)-Math.min(i,15)*9-(busy?500:0)
+   if(score>quality){best=p;quality=score}
+  }
+  if(best)q.relay={...best,kind}
+ }
+ function step(q,party){
+  const r=q.relay
+  if(!r||r.sent!=null||q.age<.22)return
+  const p=party.find(a=>(a===hero?anim.id==='C08':a.roll>0)&&dist(a,r)<=89&&clearShot(a,r,.12))
+  if(!p)return
+  const c=r.kind,ink=colour[c],source='回信 · '+names[c]
+  r.sent=q.age;r.by=p===hero?1:2
+  stageStats.relay18={kind:c,by:r.by}
+  const nearby=mobs.filter(m=>m.hp>0&&dist(m,r)<315&&clearShot(r,m,.12))
+  const wavelet=(pos,radius)=>effect('nova',pos.x,pos.y,.42,{r:radius,inner:radius*.77,color:ink})
+  const stroke=(a,b)=>effect('bolt',a.x,a.y-43,.37,{tx:b.x,ty:b.y-42,color:ink})
+  wavelet(r,c===3?127:315)
+  effect('combo',r.x,r.y-97,.9,{str:names[c],color:ink})
+  sound('letter18'+c,r.x)
+  if(c===0){
+   for(const m of nearby)if(m.k!==3){
+    const f=bound(1-57/Math.max(1,dist(m,r)),0,.61)
+    const dest=walkmap.slide(m.x/METRE,m.y/METRE,(r.x-m.x)*f/METRE,(r.y-m.y)*f/METRE,.44)
+    stroke(m,r);Object.assign(m,toGame(dest))
+    m.stun=Math.max(m.stun||0,.74)
+   }
+  }else if(c===1){
+   // Erase only local telegraphs. Never remove a moving line or a quest stamp.
+   hazards=hazards.filter(h=>{
+    if(h.stamps18||h.start||dist(r,h)>315||!clearShot(r,h,.12))return true
+    wavelet(h,Math.min(80,h.r||60));return false
+   })
+   for(const m of nearby)m.wet=Math.max(m.wet||0,3.5)
+  }else if(c===2){
+   let start=r
+   for(let i=0;i<3&&nearby.length;i++){
+    nearby.sort((a,b)=>dist(a,start)-dist(b,start))
+    const j=nearby.findIndex(m=>m.hp>0&&clearShot(start,m,.1))
+    if(j<0)break
+    const target=nearby.splice(j,1)[0]
+    stroke(start,target)
+    hit(target,23+wave*3,ink,.28,null,source,{post18:true,duet:r.by===2,from:loc(start)})
+    start=target
+   }
+  }else if(c===3){
+   for(const a of party){
+    a.chill=0;wavelet(a,66);stroke(r,a)
+    if(a===hero){
+     if(a.shield<23)extendShield(23-a.shield,Math.max(a.guard,4.2))
+     else a.guard=Math.max(a.guard,4.2)
+    }else a.ward=Math.max(a.ward,4.2)
+   }
+  }else{
+   for(const a of party)a.dash=0
+   for(const m of nearby){
+    m.breakUntil=Math.max(m.breakUntil||0,elapsedFight+2.7)
+    Postroad.strike(m,{post18:true})
+   }
+  }
+ }
+ function draw(q,pos,ring,alert){
+  const r=q.relay
+  if(!r||r.sent!=null||q.age<.22)return
+  const p=pos(r,1.62)
+  ring(r,89,colour[r.kind]+'cf')
+  if(alert||!prefs.tips||p.y<68||p.y>620||p.x<85||p.x>1115)return
+  const d=Math.min(Duet.leadDown()?Infinity:dist(hero,r),Duet.actor()?.hp>0?dist(Duet.actor(),r):Infinity)
+  if(d<219)label(ctx,'翻滾 · '+cues[r.kind],p.x,p.y,17,'#fff8d9','#473124',4)
+ }
+ function valid(v,base,q,point){
+  const r=q.relay,s=v.stageStats.relay18
+  if(!r)return !s
+  if(!point(r)||r.kind<0||r.kind!==origin(base.run,base.wave)||r.kind!==origin(v.run,base.wave)||
+     !(v.run.tour18&&base.wave<12||v.run.return18!=null))return false
+  if(r.sent==null)return !s&&r.by==null
+  return Number.isFinite(r.sent)&&r.sent>=.22&&r.sent<=q.age&&[1,2].includes(r.by)&&
+   s?.kind===r.kind&&s.by===r.by
+ }
+ return {letter:c=>[names[c],cues[c]],put,step,draw,valid}
 })()

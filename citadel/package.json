@@ -1,7 +1,7 @@
 {
   "name": "wanderers",
   "private": true,
-  "version": "18.0.0-beta.4",
+  "version": "18.1.0-beta.1",
   "engines": {
     "node": ">=20"
   },
@@ -10,17 +10,21 @@
     "web": "python3 -B web.py",
     "studio": "node ../studio/server.cjs --open",
     "test:studio": "node ../studio/store-check.cjs && node ../studio/maps-check.cjs && node ../studio/check.cjs && node ../studio/sync-check.cjs",
+    "test:scenes": "node ../studio/sample-check.cjs",
+    "test:type": "python3 -B web/type_assets.py --check",
+    "test:post": "node postroad-check.cjs && node site-layout-check.cjs && node letters-check.cjs && node post-relay-check.cjs && node return-seal-check.cjs && node picnic-check.cjs && node travel-kits-check.cjs && node finds-growth-check.cjs",
     "test:foley": "node foley-check.cjs",
     "test:score": "node score-check.cjs",
     "test:rule": "node one-rule-check.cjs && node crossing-check.cjs && node recovery15-check.cjs",
     "test": "node city-check.cjs && node voyage-check.cjs && node expedition-check.cjs && node route-check.cjs && node pointer-check.cjs && node menu-check.cjs && node adventure8-check.cjs && node migration8-check.cjs && node journeys9-check.cjs && node journey11-check.cjs",
-    "test:safety": "node clock-check.cjs && node save-safety-check.cjs && node archive-check.cjs && node bag-random-check.cjs",
+    "test:safety": "node clock-check.cjs && node save-safety-check.cjs && node archive-check.cjs && node battle-archive-check.cjs && node bag-random-check.cjs",
     "test:vintage": "node relic-vintage-check.cjs && node intro-vintage-check.cjs && node pilot-check.cjs --strict-fusion",
     "test:legacy": "node relic-check.cjs && node pace-check.cjs && node first-check.cjs && node intro-check.cjs && node adventure-check.cjs",
     "test:balance": "node balance-check.cjs",
     "test:campaign": "node campaign-loot-check.cjs && node pilot-check.cjs --campaign",
     "test:pilot": "node pilot-check.cjs",
-    "test:journey": "node playtest.cjs",
+    "test:journey": "node crossing18-check.cjs",
+    "test:journey:vintage": "node playtest.cjs",
     "test:opening": "node ten-minute-check.cjs",
     "lan": "python3 -B ../tools/director/portable.py --lan",
     "test:duo": "node duet-check.cjs && python3 -B ../tools/director/portable.py --test"

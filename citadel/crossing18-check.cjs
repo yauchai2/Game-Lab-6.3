@@ -69,10 +69,16 @@ function simulate({c,role,stance,ally,seed,extra}){
    if(t-last>210*60)break
    if(ally&&Duet.actor()?.cast)second++
   }
-  if(n<run.record.length){
-   n=run.record.length
-   duets+=stageStats.duet||0;kills+=stageStats.kills||0
-   if(stageStats.site18){sites++;if(stageStats.site18.done)done++}
+  // The journey keeps the last twenty reports only. A full log must
+  // never freeze the automated player's progress counter in endless play.
+  if(n<run.cleared){
+   const entry=run.record.at(-1)
+   if(entry?.wave!==n+1||entry.wave!==run.cleared||run.record.length!==Math.min(20,run.cleared))
+    throw Error('Incomplete history at '+[wave,run.cleared,n,entry?.wave])
+   n=run.cleared
+   duets+=entry.duet||0;kills+=entry.kills||0
+   if(entry.site18){sites++;if(entry.site18.done)done++}
+   if(n>=20&&prep()&&!inspectArchive(makeArchive()))throw Error('Return archive failed in '+[wave,phase])
    if(homeward)homeward.deliveries=run.return18
   }
  }
@@ -81,22 +87,27 @@ function simulate({c,role,stance,ally,seed,extra}){
   debug:ended()?null:[leg.active,toMetres(hero),leg.guide,toMetres(Duet.actor()||hero),mobs.length,remaining,!!modal,FieldTools.playing]}
 }
 ;(async()=>{
+ const {CASES='012345',PLAYERS='12',OFFSET='0',EXTRA='0',SEED='4327'}=process.env
+ assert.match(CASES,/^[0-5]+$/,'CASES lists chapters 0–4 or voyage 5')
+ assert.match(PLAYERS,/^[12]+$/,'PLAYERS lists solo 1 or duo 2')
+ for(const [name,value] of Object.entries({OFFSET,EXTRA,SEED}))
+  assert.ok(/^\d+$/.test(value)&&Number.isSafeInteger(Number(value)),name+' must be a non-negative integer')
  const b=await(process.env.WK?pw.webkit.launch():pw.chromium.launch({channel:'chrome'}))
  try{
   const p=await b.newPage({viewport:{width:1366,height:768}})
   const errors=[];p.on('pageerror',e=>{console.error(e.message);errors.push(e.message)})
   await p.addInitScript(()=>{const raf=requestAnimationFrame;window.requestAnimationFrame=fn=>fn.name==='loop'?0:raf(fn)})
-  const url=process.env.URL||pathToFileURL(path.join(__dirname,'index.html')).href
+  const url=process.env.URL||pathToFileURL(path.resolve(process.env.SRC||path.join(__dirname,'index.html'))).href
   await p.goto(url)
   if(await p.locator('#venture').count())await p.click('#venture')
   await p.waitForFunction('typeof initialized!=="undefined"&&initialized&&!!hero&&!document.querySelector("#arrival")')
   const classes=['knight','mage','assassin','ranger','warrior']
   const trials=[]
-  for(const code of (process.env.CASES||'012345').split('')){
+  for(const code of CASES){
    const c=+code
-   for(const level of (process.env.PLAYERS||'12').split('')){
-    const i=(c+(+process.env.OFFSET||0))%5
-    const args={c,extra:+process.env.EXTRA||0,role:classes[i],ally:level==='2'?classes[(i+2)%5]:null,stance:(c+(+process.env.OFFSET||0))%3,seed:(+process.env.SEED||4327)+101*c}
+   for(const level of PLAYERS){
+    const i=(c+Number(OFFSET))%5
+    const args={c,extra:Number(EXTRA),role:classes[i],ally:level==='2'?classes[(i+2)%5]:null,stance:(c+Number(OFFSET))%3,seed:Number(SEED)+101*c}
     const row=await p.evaluate(simulate,args)
     console.log(JSON.stringify(row));trials.push(row)
    }
@@ -104,7 +115,9 @@ function simulate({c,role,stance,ally,seed,extra}){
   assert.deepEqual(errors,[])
   for(const row of trials){
    if(row.homeward){
-    assert.ok(row.stage==='lose'||row.n===row.homeward.wave+Number(process.env.EXTRA),JSON.stringify(row))
+    const end=row.homeward.wave+Number(EXTRA)
+    assert.ok(row.n<=end&&(row.stage==='lose'||row.n===end),JSON.stringify(row))
+    assert.equal(row.homeward.legs.length,row.n-row.homeward.wave+Number(row.stage==='lose'))
     let x=row.homeward.wave
     for(const y of row.homeward.legs){assert.equal(Math.abs(x-y),1);x=y}
    }else assert.ok(['victory','lose'].includes(row.stage),JSON.stringify(row))

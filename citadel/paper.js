@@ -44,10 +44,17 @@ window.Paper=(()=>{
   else if(active&&active!=='finish'&&active!=='blessing'&&active!=='relics')leave()
  }
  shade.addEventListener('click',back)
+ // Chromium may keep a layout box for the children of a closed <details>.
+ // Only its own summary remains reachable, including inside nested sheets.
+ function reachable(el){
+  if(el.disabled||el.closest('[hidden],[inert]')||!el.getClientRects().length)return false
+  const parent=el.matches('details > summary')?el.parentElement.parentElement:el
+  return !parent?.closest('details:not([open])')&&getComputedStyle(el).visibility==='visible'
+ }
  window.addEventListener('keydown',e=>{
   if(!active||e.defaultPrevented||e.key!=='Tab'||active==='guide'||document.querySelector('dialog[open]'))return
   const pane=$(active)
-  const options=[...pane.querySelectorAll('button,select,input,summary,[tabindex="0"]')].filter(el=>!el.disabled&&el.getClientRects().length&&!el.closest('[inert]'))
+  const options=[...pane.querySelectorAll('button,select,input,summary,[tabindex="0"]')].filter(reachable)
   const i=options.indexOf(document.activeElement)
   if(i<0||(e.shiftKey?i===0:i===options.length-1)){
    e.preventDefault()
@@ -142,20 +149,23 @@ window.Paper=(()=>{
   if(!pane)return false
   const scope=pane.firstElementChild?.shadowRoot||pane
   const active=scope===pane?document.activeElement:scope.activeElement
-  const list=Array.from(scope.querySelectorAll('button:enabled,input:enabled,select:enabled,summary,textarea:enabled')).filter(b=>b.getClientRects().length)
   hidePadPointer()
   if(first(1)||first(9)){
    if(pane.id==='recover')return true
    if(pane.dispatchEvent(new Event('cancel',{cancelable:true})))pane.close()
-  }else if(first(0)){
+   return true
+  }
+  if(![0,12,13,14,15].some(first))return true
+  const list=Array.from(scope.querySelectorAll('button:enabled,input:enabled,select:enabled,summary,textarea:enabled')).filter(reachable)
+  if(first(0)){
    if(list.includes(active))active.click()
    else list[0]?.focus()
-  }else if([12,13,14,15].some(first)&&list.length){
+  }else if(list.length){
    const j=list.indexOf(active),step=first(12)||first(14)?-1:1
    const b=list[j<0?(step>0?0:list.length-1):(j+list.length+step)%list.length]
    b.focus();b.scrollIntoView({block:'nearest'})
   }
   return true
  }
- return {sync,craft,dialogPad,saveNotice}
+ return {sync,craft,dialogPad,saveNotice,reachable}
 })()

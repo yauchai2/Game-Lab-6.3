@@ -42,6 +42,28 @@ const ItemStage=(()=>{
    place(f.item.id,a.x+(b.x-a.x)*p,y,a.z+(b.z-a.z)*p,24*(1-p*.83)/METRE,
     tilt,moving()?.31+2.35*t:.28,moving()?.45*Math.sin(PI*t):0)
   }
+  if(phase==='fight'&&leg?.active&&leg.post18?.relay){
+   const r=leg.post18.relay,t=leg.post18.age
+   // With reduced motion the letter is still until collected.
+   const u=r.sent==null?0:moving()?bound((t-r.sent)*2.4,0,1):1
+   if(u<1){
+    const {x,z}=toMetres(r),s=moving()?bound(t*3.8,0,1):1
+    const bob=moving()?Math.sin(t*3)*.056:0
+    place('P0'+(r.kind+1),x,w.data.height(x,z)+.78+bob+1.6*u,z,
+     .96*s*(1-u),tilt,-.11,bob-.1+u*.64)
+   }
+  }
+  if(phase==='fight'&&leg?.active&&leg.post18?.seal18){
+   const q=leg.post18,r=q.seal18
+   const u=r.sent==null?0:moving()?bound((q.age-r.sent)*2.65,0,1):1
+   if(u<1&&(u>0||Postroad.present(q))){
+    const a=toMetres(r),b=u?toMetres(r.to):a
+    const x=a.x+(b.x-a.x)*u,z=a.z+(b.z-a.z)*u
+    const grow=moving()?bound((q.age-r.at)*5.8,0,1):1
+    const height=w.data.height(x,z)+.83+1.6*u+Math.sin(PI*u)
+    place('P0'+(q.kind+1),x,height,z,1.02*grow*(1-u*.8),tilt,-.13,.09-u*.81)
+   }
+  }
   ScoutArt.render(w,place)
   if(!used)return
   pool.forEach((m,i)=>m.visible=i<used)
