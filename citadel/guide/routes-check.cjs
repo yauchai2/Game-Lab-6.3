@@ -52,6 +52,7 @@ const url=pathToFileURL(resolve(process.argv[2]||__dirname+'/routes.html')).href
    }
    await check(0,4)
    for(const [j,{x,y}] of (await ev('Windcross.stops')).entries())await point(x,y,j)
+   assert.match(await p.textContent('#guide'),/鈴花束/)
    await tap(p.locator('#detail'))
    await check(0,7)
    for(const [j,{x,y}] of (await ev('Windcross.sights')).entries())await point(x,y,j)
@@ -70,10 +71,16 @@ const url=pathToFileURL(resolve(process.argv[2]||__dirname+'/routes.html')).href
      return Atlas.plan(i-1,{mode:0,size:count,bosses:[count],variant:0,bridge15:i===1}).zones.slice(1,count+1)
       .map(q=>[(q.x/200-left)*1600/scale,(q.z/180-top)*1440/scale])
     },{i,count})
-    for(const [j,[x,y]] of coords.entries())await point(x,y,j)
+    for(const [j,[x,y]] of coords.entries()){
+     await point(x,y,j)
+     const title=await p.evaluate(([c,j])=>Postroad.layouts[c][j][3],[i-1,j])
+     assert((await p.textContent('#guide')).includes(title),title)
+    }
     assert.match(await p.textContent('#guide'),/回城/)
     await p.selectOption('#trip',{index:2})
     await check(i,12)
+    await tap(p.locator('#stops button').first())
+    assert.match(await p.textContent('#guide'),/遠征委託/)
     for(const n of [1,2,0]){
      await p.selectOption('#bend',{index:n})
      await check(i,12)
@@ -81,6 +88,9 @@ const url=pathToFileURL(resolve(process.argv[2]||__dirname+'/routes.html')).href
     if(i>1){
      await p.selectOption('#trip',{index:1})
      await check(i,4)
+     await tap(p.locator('#stops button').last())
+     const here=await p.textContent('#guide')
+     assert(here.includes('主線第 '+count+' 區郵戳')&&here.includes('翻滾回信'),here)
     }
     await p.selectOption('#trip',{index:0})
    }
