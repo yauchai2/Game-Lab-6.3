@@ -460,8 +460,10 @@ window.Pouch=(()=>{
    }
    if(p.link)glow(p.link.skillItem,'partner')
   }
-  const op=button(cloth,'',toggle,'unfold')
-  op.ariaLabel=op.title=expanded?'收起細節':view()?'查看狀態':homeKit()?'編排旅裝':'整理背包'
+  const label=expanded?'收起細節':view()?'查看狀態':homeKit()?'編排旅裝':'整理背包'
+  const op=button(cloth,expanded?'':label,toggle,'unfold')
+  op.ariaLabel=label
+  if(expanded)op.title=label
   op.ariaExpanded=String(expanded)
   if(!expanded&&homeKit())op.id='kitExpand'
  }
