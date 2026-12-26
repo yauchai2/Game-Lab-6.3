@@ -9,6 +9,7 @@ const TravelKits=(()=>{
  const allowed=()=>!!profile.completed&&Techniques.enabled()&&!Lodge.isolated()&&!lab&&!trial
  const dictionary=o=>!!o&&typeof o==='object'&&!Array.isArray(o)
  const only=(o,props)=>dictionary(o)&&Object.keys(o).every(k=>props.includes(k))
+ const capacity=3
  const fullSize=9+Math.floor(wings.length/2)
  function pinsOK(pins){
   if(!dictionary(pins)||Object.keys(pins).length>2||new Set(Object.values(pins)).size!==Object.keys(pins).length)return false
@@ -22,7 +23,7 @@ const TravelKits=(()=>{
   return Object.entries(kits).every(([k,s])=>{
    const [who,n]=k.split('.')
    if(!jobs.includes(who)||!['0','1','2'].includes(n)||k!==who+'.'+n||!only(s,['pins','pages'])||
-      !pinsOK(s.pins)||!Array.isArray(s.pages)||s.pages.length>3)return false
+      !pinsOK(s.pins)||!Array.isArray(s.pages)||s.pages.length>capacity)return false
    return s.pages.every(o=>{
     if(!only(o,['school','pins','layout'])||!Number.isInteger(o.school)||o.school<0||o.school>=5||!pinsOK(o.pins)||
        !Array.isArray(o.layout)||o.layout.length<2||o.layout.length>fullSize)return false
@@ -55,7 +56,7 @@ const TravelKits=(()=>{
    const incoming=p.kits18[k]
    const pins=incoming?.pins||(p.packs[k]?{}:local.pins)
    const pages=incoming?.pages.slice()||[]
-   for(const o of local.pages)if(pages.length<3&&!pages.some(q=>same(q,o)))pages.push(o)
+   for(const o of local.pages)if(pages.length<capacity&&!pages.some(q=>same(q,o)))pages.push(o)
    p.kits18[k]={pins,pages}
   }
  }
@@ -89,7 +90,7 @@ const TravelKits=(()=>{
   inventory=mount(inventory,pins)
   run.boot18=true
  }
- return {valid,merge,same,record,read,write,mount,pinsFor,allowed,depart}
+ return {capacity,valid,merge,same,record,read,write,mount,pinsFor,allowed,depart}
 })()
 
 const Outfit=(()=>{
@@ -148,7 +149,7 @@ const Outfit=(()=>{
   return storePack(pack,target?'出發時鑲入'+db[target].name:'已取消預鑲',id,true,{pins})
  }
  function savePage(index){
-  if(!atHome()||modal!=='outfit'||!TravelKits.allowed()||!Number.isInteger(index)||index<0||index>=3)return false
+  if(!atHome()||modal!=='outfit'||!TravelKits.allowed()||!Number.isInteger(index)||index<0||index>=TravelKits.capacity)return false
   const previous=profile.kits18
   const pages=TravelKits.read().pages.slice()
   const next=TravelKits.record(pack)

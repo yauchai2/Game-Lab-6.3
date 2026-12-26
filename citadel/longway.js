@@ -215,5 +215,5 @@ const PostRelay=(()=>{
   return Number.isFinite(r.sent)&&r.sent>=.22&&r.sent<=q.age&&[1,2].includes(r.by)&&
    s?.kind===r.kind&&s.by===r.by
  }
- return {put,step,draw,valid}
+ return {letter:c=>[names[c],cues[c]],put,step,draw,valid}
 })()

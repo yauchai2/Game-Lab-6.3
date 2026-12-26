@@ -19,6 +19,8 @@ const Postroad=(()=>{
   [[3,0,0,'驛站的火種'],[3,1,1,'跨過冰湖'],[2,1,0,'提燈過谷'],[3,0,0,'冰牆的另一邊'],[5,0,1,'風口伏擊'],[3,2,0,'給村莊送暖'],[0,2,1,'雪地裡的春天'],[3,1,0,'北關信使']],
   [[4,0,0,'初次試鐘'],[4,1,1,'雲澗回聲'],[0,2,0,'故鄉的花'],[4,0,0,'晨曦的第一聲'],[1,2,1,'浮舟送信'],[2,2,0,'天上的螢火'],[4,1,0,'雷鳴間歇'],[3,2,1,'雷雨後的火種'],[4,2,1,'破曉三響'],[4,2,0,'為你而敲的鐘']]
  ]
+ const escort=Object.freeze({radius:138,seconds:2.25,extra:.76,pair:1.45})
+ const counter=Object.freeze({fraction:.62,radius:84,window:1.82,opening:1.95})
  const objects=['蜜花','採珠船','菇燈','驛火','風鐘']
  const colours=['#ffe37a','#96f6ff','#acff9f','#ffbe72','#fff4ad']
  const gestures=['靠近引爆花粉','伴船同行','走近點亮菇燈','帶火到另一座爐','翻滾撞鐘']
@@ -174,11 +176,11 @@ const Postroad=(()=>{
    if(!p.on&&a)light(q,p,a)
    if(p.on&&q.age-p.at>.62)deliver(q,p)
   }else if(q.kind===1){
-   const a=players.filter(p=>within(p,q.boat,138))
+   const a=players.filter(p=>within(p,q.boat,escort.radius))
    if(!a.length)return
    for(const b of a)stageStats.site18.helpers|=b===hero?1:2
    const old=q.lit
-   q.lit=Math.min(1,old+dt*(a.length===2?1.45:1)/(2.25+q.level*.76))
+   q.lit=Math.min(1,old+dt*(a.length===2?escort.pair:1)/(escort.seconds+q.level*escort.extra))
    q.boat=course(q,q.lit)
    if(Math.floor(q.lit*3)>Math.floor(old*3))pulse(q,q.boat,154,.43)
    if(q.lit>=1)deliver(q,q.boat)
@@ -296,7 +298,7 @@ const Postroad=(()=>{
  function offer(m,origin,from){
   const q=leg?.post18
   if(!q?.done||q.seal18||q.c<1||q.kind!==q.c||q.age-q.finish<.5||!live()||Lodge.isolated()||
-     run.return18!=null||run.tour18||journey.route.mode===2||wave!==Dungeons.size()||m.hp>=m.max*.62)return
+     run.return18!=null||run.tour18||journey.route.mode===2||wave!==Dungeons.size()||m.hp>=m.max*counter.fraction)return
   const cast=hazards.slice(from).filter(h=>h.m===m)
   if(!cast.length)return
   const aim=Math.atan2(origin.y-m.y,origin.x-m.x),points=[]
@@ -308,7 +310,7 @@ const Postroad=(()=>{
     if(Dungeons.out(p.x,p.y)||!walkmap.canWalk(p.x/METRE,p.y/METRE,.58)||!clearShot(origin,p,.24))continue
     const free=Math.min(dist(p,m)-112,...q.spots.map(s=>dist(s,p)-93))
     // Prefer a mark with time to react and room to see the letter.
-    const life=Math.min(1.82,...cast.filter(h=>exposed(p,h)).map(h=>h.life))
+    const life=Math.min(counter.window,...cast.filter(h=>exposed(p,h)).map(h=>h.life))
     if(life<1.25)continue
     points.push({p,life,score:Math.min(70,free)+life*63-Math.abs(r-142)})
    }
@@ -327,7 +329,7 @@ const Postroad=(()=>{
  function reply(q){
   const s=present(q)
   if(!s||q.age-s.at<.12)return
-  const sender=team().find(p=>(p===hero?anim.id==='C08':p.roll>0)&&within(p,s,84))
+  const sender=team().find(p=>(p===hero?anim.id==='C08':p.roll>0)&&within(p,s,counter.radius))
   const m=mobs.find(m=>m.uid===s.boss&&m.hp>0)
   if(!sender||!m)return
   s.sent=q.age;s.by=hand(sender);s.to=loc(m)
@@ -335,7 +337,7 @@ const Postroad=(()=>{
   m.chant=0;m.stun=Math.max(.8,m.stun)
   m.cast=Math.max(m.cast,1.85)
   m.sprint=Math.max(m.sprint,1.64)
-  m.breakUntil=Math.max(m.breakUntil||0,elapsedFight+1.95)
+  m.breakUntil=Math.max(m.breakUntil||0,elapsedFight+counter.opening)
   effect('nova',s.x,s.y,.31,{r:101,inner:70,color:colours[q.c]})
   effect('combo',m.x,m.y-142,.84,{str:'回信！',color:'#ffef9c'})
   sound('postmark',s.x)
@@ -345,7 +347,7 @@ const Postroad=(()=>{
   if(!s)return !marked.length
   if(!q.done||q.c<1||q.c!==q.kind||base.wave!==r.size||r.mode===2||v.run.tour18||v.run.return18!=null||
     !point(s)||!Number.isInteger(s.boss)||s.boss<1||!Number.isInteger(s.cast)||s.cast<1||
-    !Number.isFinite(s.at)||s.at<q.finish||s.at>q.age||!Number.isFinite(s.life)||s.life<1.25||s.life>1.82)return false
+    !Number.isFinite(s.at)||s.at<q.finish||s.at>q.age||!Number.isFinite(s.life)||s.life<1.25||s.life>counter.window)return false
   if(s.sent!=null)return Number.isFinite(s.sent)&&s.sent>=s.at&&s.sent<=q.age&&s.sent<s.at+s.life&&
    [1,2].includes(s.by)&&point(s.to)&&!marked.length
   return s.by==null&&s.to==null&&marked.every(h=>matches(s,h)&&h.m.k===3&&v.mobs.includes(h.m)&&
@@ -397,8 +399,8 @@ const Postroad=(()=>{
   if(q.relay)PostRelay.draw(q,pos,ring,m)
   const seal=present(q)
   if(seal){
-   ring(seal,84,'#247376')
-   ring(seal,84,'#e3fff9',1-(q.age-seal.at)/seal.life)
+   ring(seal,counter.radius,'#247376')
+   ring(seal,counter.radius,'#e3fff9',1-(q.age-seal.at)/seal.life)
    const b=pos(seal,1.77)
    if(prefs.tips&&b.y>70&&b.y<620&&b.x>60&&b.x<1140&&q.age-seal.at<seal.life-.19)
     label(ctx,'翻滾回信',b.x,b.y,17,'#fffbdb','#193148',4)
@@ -417,10 +419,10 @@ const Postroad=(()=>{
     if(c===1){
      // The escort radius follows the boat. A warm rim asks for company,
      // a moving wake and a blue rim confirm either traveller is in range.
-     const sailing=players.some(a=>within(a,p,138))
-     ring(p,138,sailing?'#056b8599':'#87572f77',1,4.3)
-     ring(p,138,sailing?'#97fcff':'#fff4b6dd',1,1.9)
-     if(q.lit)ring(p,138,'#fffceb',q.lit,3.6)
+     const sailing=players.some(a=>within(a,p,escort.radius))
+     ring(p,escort.radius,sailing?'#056b8599':'#87572f77',1,4.3)
+     ring(p,escort.radius,sailing?'#97fcff':'#fff4b6dd',1,1.9)
+     if(q.lit)ring(p,escort.radius,'#fffceb',q.lit,3.6)
      if(sailing){
       const rear=course(q,q.lit-.05),a=Math.atan2(rear.y-p.y,rear.x-p.x)
       const wake=prefs.motion?(q.lit*10)%1:.5
@@ -439,7 +441,7 @@ const Postroad=(()=>{
     const b=pos(nearest,c===4?2.19:1.89)
     if(b.y>72&&b.y<620&&b.x>57&&b.x<1143){
      const taking=c===3&&!(q.coal&hand(actor))
-     const msg=taking?'走近取火':c===1&&q.lit>0&&score>138?'回到水紋內':gestures[c]
+     const msg=taking?'走近取火':c===1&&q.lit>0&&score>escort.radius?'回到水紋內':gestures[c]
      const a=cue(q,msg)
      if(a>0){
       ctx.globalAlpha=a
@@ -523,5 +525,5 @@ const Postroad=(()=>{
    report.first18=!(profile.completed&1<<q.c)
   }
  }
- return {stops,layouts,objects,gestures,directions,routeTo,returnSite,masks,uniform,record,collected,course,plan,prepare,offer,present,step,suggest,draw,strike,settle,checkpoint}
+ return {escort,counter,stops,layouts,objects,gestures,directions,routeTo,chapterPost,returnSite,masks,uniform,record,collected,course,plan,prepare,offer,present,step,suggest,draw,strike,settle,checkpoint}
 })()

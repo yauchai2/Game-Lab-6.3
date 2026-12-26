@@ -294,5 +294,5 @@ const Homecoming=(()=>{
   label(ctx,words[moment],0,(short?233:269)+(1-fade)*4,short?16:28,'#fff9df','#123129c0',short?2:4,width)
   ctx.restore()
  }
- return {journal,back,tick,finish,key,courier,visit,near,hit,tap,greeting,get active(){return !!skip},get picnicTime(){return holiday?(prefs.motion?age:7.42):-1}}
+ return {note:(c,i)=>notes[c]?.[i],journal,back,tick,finish,key,courier,visit,near,hit,tap,greeting,get active(){return !!skip},get picnicTime(){return holiday?(prefs.motion?age:7.42):-1}}
 })()

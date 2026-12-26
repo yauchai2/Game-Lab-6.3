@@ -47,8 +47,12 @@ function readGame(){
    row('stance:'+kit.id,'jobs','起手架式',kit.name,kit.desc+(skill?'\n'+skill+'　'+detail:''),
     {icon:kit.items[0],tags:[name],links:['job:'+key,...kit.items,support].filter(Boolean),source:'citadel/guild.js'})
   }
-  for(const [label,desc,gem,support] of Schools.list[key]){
-   row('school:'+key+':'+gem+':'+support,'jobs','流派',label,desc,{icon:gem,tags:[name],links:['job:'+key,gem,support],source:'citadel/schools.js'})
+  for(const [i,[label,desc,gem,support]] of Schools.list[key].entries()){
+   const id='school:'+key+':'+gem+':'+support
+   row(id,'jobs','流派',label,desc,{icon:gem,tags:[name],links:['job:'+key,gem,support],source:'citadel/schools.js'})
+   const [move,detail]=Resonance.book[key][i]
+   row('resonance:'+key+':'+gem+':'+support,'jobs','共鳴',move,name+'　·　'+label+'\n'+detail,{
+    icon:gem,tags:[name,label,db[gem].name,db[support].name],links:[id,gem,support,'feature:kit'],source:'citadel/resonance.js'})
   }
  }
  for(const [key,[name,icon,,,detail,req]] of Object.entries(sky))
@@ -68,6 +72,12 @@ function readGame(){
  for(const p of places)row('town:'+p.key,'world',p.spot?'地區':'建築',p.name,p.caption||'風渡城　·　互動位置',
   {fields:[field('x','互動 X',round(p.to.x),'米'),field('z','互動 Z',round(p.to.z),'米')],site:p.key,
    source:p.spot?'citadel/town-survey.js':'citadel/city-map.js'})
+ for(const p of Picnic.invites){
+  const chapter=Atlas.chapters[p.pic]
+  row('picnic:'+chapter.id,'world','野餐邀請',p.title,p.clue+'\n'+p.line,{
+   fields:[field('x','拾取 X',p.x,'米'),field('z','拾取 Z',p.z,'米')],
+   tags:['風渡城',chapter.name],links:['chapter:'+chapter.id,'feature:picnic'],map:'survey',source:'citadel/courtyard.js'})
+ }
  const members=['近戰','重甲','遠程','首領','蜂群']
  defaults.forEach((hp,i)=>row('enemy:'+i,'world','敵人',members[i]||'類型 '+i,'基礎值。出現時會按戰區、首領與菁英規則換算。',
   {fields:[field('hp','基礎生命',hp),field('pace','基礎步速',pace[i])],source:'citadel/battle.js'}))
@@ -94,6 +104,28 @@ function readGame(){
    row('boss:'+book.id+':'+i,'world','首領',name,data.shouts[i]+'　'+data.tips[i]+(guardian?' 半血後三枚火印沿攻擊方向展開，往側面走可避開。':''),
     {fields,tags:[book.name],map:book.id+'-0-0',links:['chapter:'+book.id],source:guardian?'citadel/crossing.js':'citadel/seasons.js'})
   })
+  const prefix='chapter:'+book.id,chart=book.id+'-0-0'
+  const [,, ,guard,weak]=Postroad.stops[c]
+  row('keeper:'+book.id,'world','郵路守關者',guard,weak,{
+   links:[prefix],map:chart,tags:[book.name],source:'citadel/postroad.js'})
+  const [spell,cue]=PostRelay.letter(c)
+  row('reply:'+book.id,'world','航路回信',spell,Postroad.objects[c]+'　·　'+cue+'\n送達後，下一區翻滾取信。同行共用一次。',{
+   links:[prefix,'feature:end'],tags:['大航路','無盡回程'],source:'citadel/longway.js'})
+  for(const [i,[kind,level,keeper,title]] of Postroad.layouts[c].entries()){
+   const stop=Postroad.routeTo(c,i),tags=[book.name,'第 '+(i+1)+' 區'],links=[prefix]
+   const text=[tags.join('　·　')]
+   if(stop.short)text.push('短途第 '+stop.wave+' 區')
+   if(kind!==5){
+    text.push(Postroad.directions[kind],Homecoming.note(c,i))
+    links.push('reply:'+Atlas.chapters[kind].id)
+    if(kind===1)links.push('feature:escort')
+   }
+   if(keeper)links.push('keeper:'+book.id)
+   if(c&&i===Postroad.layouts[c].length-1)links.push('feature:counter')
+   row('post:'+book.id+':'+i,'world',kind===5?'旅程地點':'家書郵戳',title,text.join('\n'),{
+    map:chart,links,tags,site:'zone-'+(i+1),source:'citadel/postroad.js',
+    fields:kind===1?[field('time','單人護船',round(Postroad.escort.seconds+level*Postroad.escort.extra),'秒')]:[]})
+  }
   for(const [mode,modeName] of Dungeons.modes.entries())for(let variant=0;variant<3;variant++){
    const route=terrainRoute(c,Dungeons.restore(c,{mode,variant}))
    const plan=Atlas.plan(c,route)
@@ -103,6 +135,17 @@ function readGame(){
   }
  }
  row('boss:postwhale','world','首領','逆風郵鯨','五境大航路　·　回航戰',{source:'citadel/postwhale.js'})
+ const {escort,counter}=Postroad
+ row('feature:escort','world','地形互動','伴船同行','走進水紋內，陪採珠船靠岸。離開水紋會停船。',{
+  fields:[field('radius','護船範圍',escort.radius,'戰鬥單位'),field('seconds','基本航程',escort.seconds,'秒'),field('extra','逐級增加',escort.extra,'秒'),field('pair','雙人速度',escort.pair,'倍')],
+  links:['feature:duet'],source:'citadel/postroad.js'})
+ row('feature:counter','world','首領機制','翻滾回信','第二至五章完成最終戰區的委託後，在首領第二階段翻滾穿過信封，打斷這一招。',{
+  fields:[field('fraction','生命門檻',round(100*counter.fraction),'%'),field('radius','翻滾接觸範圍',counter.radius,'戰鬥單位'),field('window','最長回信時機',counter.window,'秒'),field('opening','破綻時間',counter.opening,'秒')],
+  links:['boss:postwhale','feature:combat'],source:'citadel/postroad.js'})
+ row('feature:picnic','world','城鎮故事','小郵差的假日','收齊野餐食物與用品，在家書裡打開邀請。',{
+  links:['feature:town'],map:'survey',source:'citadel/homecoming.js'})
+ row('feature:kit','build','旅裝','出發配搭與預鑲','首章回城後，在旅裝中記住流派、位置和鑲嵌。強化取自目前的收藏。',{
+  fields:[field('capacity','每種架式配搭',TravelKits.capacity,'套')],links:['feature:bag','feature:progress'],source:'citadel/outfit.js'})
  const songs=[
   ['title','追上那張地圖','封面','在封面與騎士、史萊姆互動或開啟聲音時播放。'],
   ['town','風渡城','城鎮','返回城鎮及廣場。'],

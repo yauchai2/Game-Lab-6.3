@@ -198,8 +198,8 @@ function changesBox(doc,r){
  return box
 }
 function contextCard(ctx){
- const labels={screen:'畫面',hero:'角色',stance:'架式',scene:'狀態',chapter:'位置',mode:'模式',route:'路線',x:'X',z:'Z',hp:'生命',wave:'戰區',device:'裝置',version:'版號',build:'版本識別',lastSound:'最近音效',music:'配樂',musicSecond:'播放秒數',seed:'地圖種子',items:'背包',coop:'雙人'}
- return block('試玩記錄 · '+(ctx.chapter||'封面'),div('facts',...Object.entries(ctx).filter(([,v])=>v!=null&&v!=='').map(([k,v])=>div('row',span('minor',labels[k]||k),el('b','',F.display(v))))),false)
+ const labels={screen:'畫面',hero:'角色',stance:'架式',scene:'狀態',chapter:'位置',mode:'模式',route:'路線',x:'X',z:'Z',hp:'生命',wave:'戰區',device:'裝置',version:'版號',build:'版本識別',lastSound:'最近音效',music:'配樂',musicSecond:'播放秒數',seed:'地圖種子',items:'背包',coop:'雙人',school:'流派',zone:'地點',task:'委託',combo:'共鳴',reply:'信封'}
+ return block('試玩記錄 · '+(ctx.chapter||'封面'),div('facts',...Object.entries(ctx).filter(([k,v])=>v!=null&&v!==''&&!['stop','bond','mechanic'].includes(k)).map(([k,v])=>div('row',span('minor',labels[k]||k),el('b','',F.display(v))))),false)
 }
 function mediaList(data,editable=true){
  const container=div('media')
@@ -255,6 +255,10 @@ function form(d,r){
   box.append(contextCard(d.context))
   const focus=button('指定技能、裝備或其他項目',()=>searchAll(true),'text small','search')
   const shortcuts=div('row wrap',focus)
+  for(const [key,name] of [['stop','地點'],['mechanic','玩法'],['bond','共鳴']]){
+   const row=S.byId.get(d.context[key])
+   if(row&&row.id!==d.target.id)shortcuts.append(button(name+' · '+row.name,()=>rebase(row),'text small'))
+  }
   const music=S.byId.get('music:'+d.context.music)
   if(music&&music.id!==d.target.id)shortcuts.append(button('配樂 · '+music.name,()=>rebase(music),'text small','audio'))
   const last=S.byId.get('fx:'+d.context.lastSound)

@@ -635,7 +635,7 @@ window.Pouch=(()=>{
    }
   }
   if(!pages.length)textLine(drawer,'記住現在的流派、旅裝位置和預鑲寶石。每種武器可記三套。')
-  if(pages.length<3&&!pages.some(identical))
+  if(pages.length<TravelKits.capacity&&!pages.some(identical))
    button(drawer,'記住目前配搭',()=>save(pages.length),'accept').id='kitRemember'
   if(pages.length)node('small',drawer,'沿用收藏的現有強化。出發中的旅程不會改變。')
   const foot=node('footer',drawer)

@@ -34,6 +34,29 @@
      scene:modal||phase,seed:home?null:String(journey.seed),mode:home?'城鎮':Dungeons.modes[r.mode],route:home?null:r.variant+1,wave:home?null:wave,
      x:round(q.x),z:round(q.z),hp:round(hero.hp),lastSound:mixer?.lastCue?.id,coop:Duet.active(),items:inventory.map(i=>i.id).join(' ').slice(0,315)})
     target=home?'survey':chapter.id+'-'+r.mode+'-'+r.variant
+    const school=Schools.info()
+    if(school){
+     const [name,,cut,support]=school
+     ctx.school=name
+     ctx.bond='resonance:'+job+':'+cut+':'+support
+     ctx.combo=Resonance.current()[0]+(Resonance.ready()?' · 已啟動':' · 未啟動')
+    }
+    if(home&&modal==='outfit')ctx.mechanic='feature:kit'
+    if(!home&&phase==='fight'&&leg?.post18){
+     const post=leg.post18,step=Postroad.chapterPost(post.c,r,wave)
+     ctx.zone=post.name
+     if(step>=0&&run.return18==null&&Postroad.layouts[post.c][step]?.[3]===post.name)
+      ctx.stop='post:'+Atlas.chapters[post.c].id+':'+step
+     if(post.kind!==5)ctx.task=Postroad.objects[post.kind]+(post.done?' · 已送達':' · 未送達')
+     if(post.relay){
+      ctx.mechanic='reply:'+Atlas.chapters[post.relay.kind].id
+      ctx.reply=PostRelay.letter(post.relay.kind)[0]+(post.relay.sent==null?' · 未用':' · '+post.relay.by+'P')
+     }else if(post.seal18){
+      ctx.mechanic='feature:counter'
+      ctx.reply=Postroad.present(post)?'等待回信':post.seal18.by?post.seal18.by+'P 回信':'已錯過'
+     }else if(Postwhale.active())ctx.mechanic='boss:postwhale'
+     else if(post.boat)ctx.mechanic='feature:escort'
+    }
     // The two game canvas layers only. No screen, microphone or save access.
     if(!window.TownGuide?.active)paintField()
     const base=document.getElementById('mountains')
