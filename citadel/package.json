@@ -22,7 +22,8 @@
     "test:balance": "node balance-check.cjs",
     "test:campaign": "node campaign-loot-check.cjs && node pilot-check.cjs --campaign",
     "test:pilot": "node pilot-check.cjs",
-    "test:journey": "node playtest.cjs",
+    "test:journey": "node crossing18-check.cjs",
+    "test:journey:vintage": "node playtest.cjs",
     "test:opening": "node ten-minute-check.cjs",
     "lan": "python3 -B ../tools/director/portable.py --lan",
     "test:duo": "node duet-check.cjs && python3 -B ../tools/director/portable.py --test"

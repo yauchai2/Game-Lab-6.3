@@ -1,5 +1,5 @@
 'use strict'
-// Directional training fixtures. Also run playtest.cjs for full waves without test fixtures.
+// Directional training fixtures. Run npm run test:journey for whole chapters with the pilot.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 const {pathToFileURL}=require('node:url'),pw=require(process.env.PW||'playwright')
 async function check(){
