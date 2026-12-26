@@ -1,5 +1,9 @@
 # Director 驗證
 
+每次加入對白、物品名稱或雙人提示後，在安裝了 `fonttools` 與 `brotli` 的 Python 環境執行 `npm --prefix citadel run test:type`。檢查範圍涵蓋遊戲內嵌的兩套字型及加入頁字型，另有八個獨立圖示沿用系統符號。缺字時用 `citadel/web/type_assets.py` 註明的來源版本重建字型，避免把整份字庫放進啟動畫面。
+
+`npm --prefix citadel run test:post` 涵蓋郵路、回信、野餐、旅裝及試招。`npm --prefix citadel run test:safety` 會真的下載再匯入戰鬥備份。前置 `WK=1` 會將支援切換引擎的測例改用 WebKit。
+
 [Beta 18 · 群島、郵路、雙人及離線遊戲](BETA-18.md)
 
 [Beta 16 追擊與試配](BETA-16.md) · [Beta 15 玩法對照、測試入口與樣本限制](BETA-15.md) · [Beta 14 回退基準](BETA-14.md)
