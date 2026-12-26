@@ -326,7 +326,7 @@ function archiveButtons(){
   describe(s)
   const overflow=TravelKits.conflicts(s.profile,profile)
   if(overflow){
-   const label=node('span',bar,'每種架式只能記住 '+TravelKits.capacity+' 套。合併後多出 '+overflow+' 套。')
+   const label=node('span',bar,'每種架式最多保留 '+TravelKits.capacity+' 套，兩份存檔共多出 '+overflow+' 套。')
    label.id='extraKits'
    const pick=node('select',bar)
    pick.id='kitPriority';pick.ariaLabel='配搭超額時優先保留'
