@@ -70,13 +70,16 @@ const Postroad=(()=>{
   leg.post18={c,kind,level,warden:!!warden,name,spots:[],age:0,done:false,stage:0,lit:0}
   if(wave===1&&!FirstSteps.opening())announce(terrain.book.name,commissions[c][0])
  }
+ function pointsRequired(q){
+  return q.kind===5?0:q.kind===1?2:q.kind===3?2+(q.level===2):q.kind===0?1:1+q.level
+ }
  function lay(q){
   const z=destination(),o=toGame(z),a=Adventure8.state(),start=leg.start
   const angle=Math.atan2(start.z-z.z,start.x-z.x)+(Adventure8.dice(1173)()-.5)*.76
-  const n=q.kind===5?0:q.kind===1?2:q.kind===3?2+(q.level===2):q.kind===0?1:1+q.level
+  const n=pointsRequired(q)
   let best=[],quality=-Infinity
-  for(let k=0;k<18&&n;k++){
-   const r=(k<12?.31:.22)*z.r*METRE*(.87+.135*q.level)
+  for(let k=0;k<30&&n;k++){
+   const r=(k<12?.31:k<18?.22:.16)*z.r*METRE*(.87+.135*q.level)
    const arc=angle+(k%2?1:-1)*Math.floor((k+1)/2)*.39,group=[]
    for(let i=0;i<n;i++){
     const b=arc+i*TAU/n,p={x:o.x+r*Math.cos(b),y:o.y+r*Math.sin(b)}
@@ -105,8 +108,10 @@ const Postroad=(()=>{
   }
   if(q.kind===3){best[0].on=true;q.coal=0}
   stageStats.site18={name:q.name,kind:q.kind,done:false,helpers:0}
+  PostRelay.put(q)
  }
  const within=(p,t,r)=>dist(p,t)<=r&&clearShot(p,t,.14)
+ const hand=a=>a===hero?1:2
  const team=()=>[!Duet.leadDown()&&hero,Duet.actor()].filter(p=>p&&p.hp>0)
  function pulse(q,p,r,coef){
   const color=colours[q.kind]
@@ -122,11 +127,13 @@ const Postroad=(()=>{
  }
  function light(q,p,s){
   p.on=true;p.at=q.age;q.stage++
-  stageStats.site18.helpers|=s===hero?1:2
+  stageStats.site18.helpers|=hand(s)
   const color=colours[q.kind]
   sparkle(p.x,p.y-42,color,9)
   if(q.kind===0||q.stage<q.spots.length-(q.kind===3?1:0))sound(q.kind===4?'resonance':'pick',p.x)
   effect('nova',p.x,p.y,.29,{r:72,inner:54,color})
+  const count=q.spots.length-(q.kind===3?1:0)
+  if(q.stage<count)effect('combo',p.x,p.y-78,.75,{str:q.stage+' / '+count,color})
  }
  function deliver(q,p){
   if(q.done)return
@@ -180,16 +187,18 @@ const Postroad=(()=>{
     if(q.stage===pts.length)deliver(q,p)
    }
   }else if(q.kind===3){
-   q.coal&=players.reduce((n,a)=>n|(a===hero?1:2),0)
+   q.coal&=players.reduce((n,a)=>n|hand(a),0)
    for(const a of players){
-    const id=a===hero?1:2
+    const id=hand(a)
     if(q.coal&id)continue
-    if(pts.some(p=>p.on&&within(a,p,86))||players.some(b=>a!==b&&q.coal&&dist(a,b)<75)){
-     q.coal|=id;sparkle(a.x,a.y-48,'#ffbf3f',8);sound('pick',a.x)
+    // A companion can pass a flame, but never across solid cover.
+    if(pts.some(p=>p.on&&within(a,p,86))||players.some(b=>b!==a&&(q.coal&hand(b))&&within(a,b,75))){
+     q.coal|=id;stageStats.site18.helpers|=id
+     sparkle(a.x,a.y-48,'#ffbf3f',8);sound('pick',a.x)
     }
    }
    for(const p of pts)if(!p.on){
-    const a=players.find(b=>q.coal&(b===hero?1:2)&&within(b,p,88))
+    const a=players.find(b=>(q.coal&hand(b))&&within(b,p,88))
     if(!a)continue
     light(q,p,a);pulse(q,p,170,.73)
     if(q.stage===pts.length-1)deliver(q,p)
@@ -278,7 +287,24 @@ const Postroad=(()=>{
   if(!q||phase!=='fight'||!leg.active||!live())return
   q.age+=dt
   if(!q.laid)lay(q)
+  if(q.relay&&q.relay.sent==null)PostRelay.step(q,team())
   work(q,dt);guard(q,dt)
+ }
+ // Measure exposure from the first visit to the object, never the arena clock.
+ // Presentation-only state cannot change the save, simulation or random stream.
+ const cues=new WeakMap()
+ function cue(q,message){
+  const key=[q.stage,q.coal,message].join('/')
+  let s=cues.get(q)
+  if(!s||key!==s.key||q.age-s.last>3){
+   s={key,start:q.age,last:q.age};cues.set(q,s)
+  }
+  s.last=q.age
+  return bound((3.45-q.age+s.start)*3,0,1)
+ }
+ function needed(q,p,a){
+  if(q.kind===3&&!(q.coal&hand(a)))return !!p.on
+  return !p.on
  }
  function draw(){
   const q=leg?.post18
@@ -298,21 +324,33 @@ const Postroad=(()=>{
    const b=pos(m,2.3)
    if(prefs.tips)label(ctx,'重擊打斷',b.x,b.y,16,'#fff8c1','#532716',4)
   }
+  if(q.relay)PostRelay.draw(q,pos,ring,m)
   if(!q.done&&q.spots.length){
    const players=team(),c=q.kind
-   let nearest=null,score=Infinity
+   let nearest=null,score=Infinity,actor=null
    for(const p of q.boat?[q.boat]:q.spots){
-    if(p.on&&!(c===3&&!q.coal))continue
-    if(c===3&&!q.coal&&!p.on)continue
-    const d=Math.min(...players.map(b=>dist(b,p)))
-    if(d<score){nearest=p;score=d}
+    let d=Infinity
+    for(const a of players){
+     if(!needed(q,p,a))continue
+     const r=dist(a,p)
+     if(r<score){nearest=p;score=r;actor=a}
+     d=Math.min(d,r)
+    }
     if(c===1){ring(p,138,'#fffdc28f');if(q.lit)ring(p,138,'#77fbf9',q.lit)}
     else if(d<211)ring(p,c===4?100:82,'#ffffb4ac')
    }
    const newHere=!((profile.visits18||0)&1<<c)
-   if(nearest&&!m&&!Postwhale.active()&&score<218&&q.age<8&&prefs.tips&&(newHere||!prefs.minimal)){
+   if(nearest&&!m&&!Postwhale.active()&&score<245&&q.age>.3&&prefs.tips&&(newHere||!prefs.minimal)){
     const b=pos(nearest,c===4?2.19:1.89)
-    if(b.y>72)label(ctx,c===3&&!q.coal?'走近取火':gestures[c],b.x,b.y,17,'#fffbe6','#453022',4)
+    if(b.y>72&&b.y<620&&b.x>57&&b.x<1143){
+     const taking=c===3&&!(q.coal&hand(actor))
+     const msg=taking?'走近取火':c===1&&q.lit>0&&score>138?'回到水紋內':gestures[c]
+     const a=cue(q,msg)
+     if(a>0){
+      ctx.globalAlpha=a
+      label(ctx,msg,b.x,b.y,17,'#fffbe6','#453022',4)
+     }
+    }
    }
   }
   ctx.restore()
@@ -331,9 +369,29 @@ const Postroad=(()=>{
   const point=p=>p&&finite(p.x,200*METRE)&&finite(p.y,180*METRE)
   if(!finite(q.age,1e7)||!finite(q.lit,1)||!Number.isInteger(q.stage)||q.stage<0||q.stage>q.spots.length||
      q.spots.some(p=>!point(p)||p.at!=null&&!finite(p.at,q.age)))return false
-  if(!q.spots.length)return !site&&!q.done&&!q.boat
-  if(!q.laid||!site||site.kind!==q.kind||q.done!==site.done||q.done&&!finite(q.finish,q.age))return false
-  if(q.kind===1&&(!point(q.boat)||q.spots.length!==2||dist(q.spots[0],q.spots[1])<METRE||![undefined,0,19,-19,38,-38].includes(q.bend)||dist(q.boat,course(q,q.lit))>.1)||q.kind===3&&q.spots.length<2)return false
+  if(!PostRelay.valid(v,base,q,point))return false
+  if(q.name!==a[3]||typeof q.done!=='boolean'||q.laid!=null&&q.laid!==true)return false
+  if(!q.spots.length){
+   // A save on the road, a quiet clearing, or an unusable patch has no station.
+   if(site||q.stage||q.done||q.boat||q.coal||q.lit||q.relay)return false
+  }else{
+   if(!q.laid||!site||site.kind!==q.kind||site.name!==q.name||q.done!==site.done||
+      q.done&&!finite(q.finish,q.age)||!Number.isInteger(site.helpers)||!finite(site.helpers,3)||
+      q.spots.length!==pointsRequired(q))return false
+   const hearth=q.kind===3
+   if(hearth&&(!q.spots[0].on||!Number.isInteger(q.coal)||!finite(q.coal,3)))return false
+   if(!hearth&&q.coal)return false
+   if(q.kind===1){
+    if(!point(q.boat)||q.stage||q.done!==(q.lit===1)||q.spots.some(p=>p.on)||
+       dist(q.spots[0],q.spots[1])<METRE||![undefined,0,19,-19,38,-38].includes(q.bend)||
+       dist(q.boat,course(q,q.lit))>.1)return false
+   }else{
+    const targets=hearth?q.spots.slice(1):q.spots
+    const lit=targets.filter(p=>p.on)
+    if(q.boat||q.lit||lit.length!==q.stage||lit.some(p=>!finite(p.at,q.age))||
+       (q.kind===0?q.done&&!q.stage:q.done!==(q.stage===targets.length)))return false
+   }
+  }
   return v.mobs.every(m=>{
    const e=m.post18
    return !e||m.uid===q.given&&Number.isFinite(e.cast)&&Number.isFinite(e.next)&&
@@ -361,6 +419,7 @@ const Postroad=(()=>{
    const i=chapterPost(q.c,journey.route,wave)
    if(i>=0){
     profile.post18??=[0,0,0,0,0]
+    if(!(profile.post18[q.c]&1<<i))report.stamp18={c:q.c,stop:i}
     profile.post18[q.c]|=1<<i
    }
   }

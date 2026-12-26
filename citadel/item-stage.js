@@ -42,6 +42,17 @@ const ItemStage=(()=>{
    place(f.item.id,a.x+(b.x-a.x)*p,y,a.z+(b.z-a.z)*p,24*(1-p*.83)/METRE,
     tilt,moving()?.31+2.35*t:.28,moving()?.45*Math.sin(PI*t):0)
   }
+  if(phase==='fight'&&leg?.active&&leg.post18?.relay){
+   const r=leg.post18.relay,t=leg.post18.age
+   // With reduced motion the letter is still until collected.
+   const u=r.sent==null?0:moving()?bound((t-r.sent)*2.4,0,1):1
+   if(u<1){
+    const {x,z}=toMetres(r),s=moving()?bound(t*3.8,0,1):1
+    const bob=moving()?Math.sin(t*3)*.056:0
+    place('P0'+(r.kind+1),x,w.data.height(x,z)+.78+bob+1.6*u,z,
+     .96*s*(1-u),tilt,-.11,bob-.1+u*.64)
+   }
+  }
   ScoutArt.render(w,place)
   if(!used)return
   pool.forEach((m,i)=>m.visible=i<used)

@@ -159,6 +159,7 @@ const Homecoming=(()=>{
    const end=node('details',book,null,'mailGift')
    node('summary',end,'五境大航路'+(profile.rounds18?'　·　歸航 '+profile.rounds18+' 次':''))
    textLine(end,log)
+   textLine(end,'沿途送信，下一區會收到回信。翻滾碰信可用一次，兩人共用。')
    if(profile.returnBest18)textLine(end,'無盡回程 · 最遠 '+profile.returnBest18+' 區')
    if(profile.rounds18)textLine(end,'逆風郵鯨的信，從來沒有寄失。牠只是繞了一大圈，想再看看大家。')
    if(best)node('small',end,'最快回航　'+best)
