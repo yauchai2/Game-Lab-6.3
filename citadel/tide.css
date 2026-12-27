@@ -1,0 +1,147 @@
+/* Harbour rehearsal is outside the simulated 1200 × 676 camera. */
+#spellRoom #tryHarbourTrial{background:#ffe6ac;color:#503614;border-color:#fff8dd}
+.inTideTrial #spellRoomTitle,.inTideTrial #spellRoomNav,.inTideTrial #controls,.inTideTrial main>#meters,.inTideTrial main>#ui{display:none!important}
+.inTideTrial #spellRoom{background:#102530}
+.inTideTrial #spellRoomViewport{width:min(100vw,177.51dvh);height:auto;aspect-ratio:1200/676;margin:0}
+.inTideTrial #spellRoomViewport canvas{left:0!important;width:100%!important}
+.inTideTrial #spellRoomViewport #field{pointer-events:auto!important;touch-action:none}
+.tide19{position:fixed;inset:0;z-index:24010;display:grid;place-items:center;color:#fef9df;font:750 16px Travel,"PingFang TC","Noto Sans TC",sans-serif;line-height:1.38;pointer-events:none;box-sizing:border-box;user-select:none;touch-action:manipulation}
+.tide19[hidden],.tide19 [hidden]{display:none!important}
+.tide19 *{box-sizing:border-box}
+.tide19 :is(button,.tidePad){pointer-events:auto}
+.tide19 button{appearance:none;border:0;outline:0;box-shadow:none;padding:9px 15px;background:#285369;color:#fff8df;border-radius:20px;font:inherit;font-size:.96em;line-height:1.3;min-height:0;min-width:0;cursor:pointer;transition:background-color .14s,transform .14s;touch-action:manipulation}
+.tide19 button:not(:disabled):active{transform:translateY(1px) scale(.97)}
+.tide19 button:focus-visible{outline:3px solid #fffac9;outline-offset:2px}
+.tide19 button[aria-pressed=true],.tide19 .tideStart{background:#ffda86;color:#47331f;box-shadow:inset 0 -3px #cc914e,0 0 0 1px #fff6c3}
+.tideDialog .tide19,.tide19.complete{pointer-events:auto;background:linear-gradient(#0d293fc4,#112c43bc 55%,#142436e6);backdrop-filter:blur(8px);overflow:auto;overscroll-behavior:contain;padding:max(15px,env(safe-area-inset-top)) 10px max(15px,env(safe-area-inset-bottom))}
+.tideCard{--rail:#133544;position:relative;isolation:isolate;width:min(606px,95vw);padding:23px 29px 17px;background:radial-gradient(ellipse at 75% -20%,#296879,transparent 70%),linear-gradient(158deg,#244c60,#123044);border:1px solid #b5eee677;border-radius:32px;box-shadow:inset 0 1px #d6fff162,0 18px 62px #05172c75;display:grid;gap:13px;margin:auto}
+.tideCard :is(h2,p,b,small){margin:0;color:inherit;line-height:1.35}
+.tideCard header{display:flex;align-items:center;justify-content:space-between;width:100%;padding:0;background:transparent;height:auto}
+.tideCard small{color:#a8e9db;font-size:.78em;font-weight:850;letter-spacing:.12em}
+.tideCard h2{font-size:1.72em;letter-spacing:.06em;text-shadow:0 3px #081b2c7a}
+.tideCard .tideClose{background:#142c3993;padding:8px 16px;color:#c6f3e6}
+.tideCard .tideChoice{display:flex;gap:4px;align-items:stretch;border-radius:24px;padding:3px;background:var(--rail)}
+.tideCard .tideChoice button{flex:1;padding:7px 6px;white-space:nowrap;background-color:transparent;color:#cde7e8;font-size:.91em}
+.tideCard .tideChoice button[aria-pressed=true]{background:#a5f1d9;color:#123341;box-shadow:inset 0 -2px #64caae}
+.tideCard .tideMode button{font-size:1em;padding:10px 8px}
+.tideCard .tideMode button[aria-pressed=true]{background:#ffdc8e;color:#50341b;box-shadow:inset 0 -3px #dfa157}
+.tideJobs{display:grid;gap:8px;grid-template-columns:repeat(5,minmax(0,1fr))}
+.tideJobs button{display:grid;gap:3px;place-items:center;background:#132f415e;border-radius:21px;padding:9px 4px 7px}
+.tideJobs canvas{width:58px;height:auto;aspect-ratio:1;position:static;transform:none;display:block;filter:drop-shadow(0 3px 1px #10283935)}
+.tideJobs button b{font-size:.96em;font-weight:850}
+.tideKit{display:flex;gap:12px;align-items:center;border-block:1px solid #b8dfe62b;padding:12px 4px}
+.tideKit>div:first-child{display:flex;align-items:center;gap:2px}
+.tideKit img{width:41px;height:41px;object-fit:contain;filter:drop-shadow(0 3px 3px #00192866)}
+.tideKit b{color:#ffdf9f;font-size:1.08em}
+.tideKit p,.tideCard .tideHelp{font-size:.855em;color:#cae7ec}
+.tideCard .tideHelp{text-align:center;line-height:1.52}
+.tideCard .tideFine{display:block;text-align:center;font-size:.73em;letter-spacing:.01em;color:#abccd1}
+.tideRow{display:grid;align-items:center;grid-template-columns:3.7em 1fr;gap:5px}
+.tideRow>span{color:#a4e6d9;text-align:center;font-size:.93em}
+.tideCard footer{display:flex;gap:10px;background:transparent;padding:0;position:static}
+.tideCard footer button{flex:1 1 0;padding:12px;font-size:1.09em;min-height:45px;border-radius:25px}
+.tideCard footer .tideWatch{background:#38697b;box-shadow:inset 0 -3px #214456,inset 0 1px #a9d7df45}
+.tideBoard{position:absolute;inset:0;pointer-events:none}
+.tideBoard button{padding:.48em .86em;border:1px solid #e6f7ef42;font-size:clamp(12px,1.1vw,16px);background:#122a39d9;color:#fffcec;box-shadow:0 2px 4px #1126382a}
+.tideTop,.tideLife,.tideTime,.tideActs,.tideSkip{position:absolute;display:flex;align-items:center;gap:5px}
+.tideTop{top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));justify-content:flex-end;flex-wrap:wrap;max-width:32%}
+.tideTime{bottom:max(11px,env(safe-area-inset-bottom));left:max(14px,env(safe-area-inset-left));padding:4px 12px;border-radius:16px;color:white;font-size:15px;font-variant-numeric:tabular-nums;background:#122a39a8}
+.tideLife{top:max(10px,env(safe-area-inset-top));left:max(13px,env(safe-area-inset-left));gap:0}
+.tideLife canvas{width:clamp(33px,4vw,51px);height:auto;position:static;transform:none;filter:drop-shadow(0 3px 0 #11233451)}
+.tideLife progress{appearance:none;border:3px solid #372631;margin-left:-3px;overflow:hidden;width:clamp(72px,10vw,142px);height:clamp(11px,1.47vw,18px);border-radius:13px;accent-color:#ff634e}
+.tideLife progress::-webkit-progress-bar{background:#372631}
+.tideLife progress::-webkit-progress-value{border-radius:8px;background:linear-gradient(#ffaf8a,#fc5242)}
+.tideActs{bottom:max(.9%,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);justify-content:center;gap:5px}
+.tideActs .tideSkill{padding:5px 11px;display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;min-height:38px;font-size:clamp(12px,1.07vw,16px);touch-action:none}
+.tideSkill.waiting{color:#f5ddaa;background:#19303fd4}
+.tideSkill.waiting img{filter:grayscale(.5);opacity:.6}
+.tideSkill img{height:27px;width:27px;object-fit:contain}
+.tideSkill kbd{display:inline-block;background:#487083;padding:.21em .44em;border-radius:1em;font:800 .78em Travel,sans-serif;color:#eaffff}
+.tideSkip{right:1.1%;bottom:1.5%}
+.tideStatus:empty{display:none}
+.tideStatus{display:flex;align-items:center;gap:10px;white-space:nowrap;border-radius:20px;background:#123045c9;padding:2px 2px 2px 15px;font-size:.9em}
+.tideStatus button{background:#275469}
+.tidePad{display:none;position:absolute;bottom:max(6%,env(safe-area-inset-bottom));left:max(5%,env(safe-area-inset-left));width:clamp(87px,12vw,125px);aspect-ratio:1;border-radius:50%;background:#17314980;border:2px solid #fffce2ba;touch-action:none}
+.tidePad i{display:block;position:absolute;inset:30%;border-radius:50%;background:#fffdedcf;box-shadow:0 3px 10px #1327425c}
+.tide19.complete{background:#0e24327a;backdrop-filter:blur(3px)}
+.tideReport{text-align:center;width:min(535px,94vw);gap:21px;padding:32px}
+.tideReport h2{font-size:1.9em}
+.tideFigures{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tideFigures b,.tideFigures span{display:block}
+.tideFigures b{font-size:1.64em;color:#ffda89}
+.tideFigures span{font-size:.85em;color:#b1e5dd}
+@media(hover:hover){.tide19 button:hover{filter:brightness(1.105)}}
+@media(pointer:coarse){
+ .tidePad{display:block}.tideSkill kbd,.tideHelp{display:none}
+ .tideBoard .tideActs{left:auto;right:2%;transform:none;bottom:4%;display:grid;grid-template-columns:repeat(3,minmax(58px,auto))}
+ .tideBoard .tideSkill{padding:8px 9px;min-height:44px}
+ .tideStatus{grid-column:1/-1}
+ .tide19 .tideSkip{bottom:auto;top:22%}
+}
+@media(max-width:940px) and (orientation:landscape){
+ .tideTop{top:6px;right:7px;gap:3px}
+ .tideTop button{padding:5px 9px;font-size:12px}
+ .tideBoard .tideActs{gap:4px}
+ .tideActs .tideSkill{padding:3px 8px;gap:3px;min-height:32px}
+ .tideBoard .tideSkill img{width:20px;height:20px}
+ .tideSkill kbd{display:none}
+ .tideTime{font-size:13px}
+}
+@media(max-height:675px),(max-width:578px){
+ .tideCard{gap:9px;padding:16px 17px 13px;font-size:14px;border-radius:23px}
+ .tideCard .tideChoice button{padding:7px 2px}
+ .tideRow{grid-template-columns:2.62em 1fr}
+ .tideJobs{gap:4px}.tideJobs canvas{width:clamp(36px,12vw,48px)}
+ .tideKit{gap:9px;padding:8px 1px}.tideKit img{width:31px;height:31px}
+ .tideJobs button{padding:6px 3px 5px;border-radius:16px}
+ .tideCard footer button{padding:10px 3px;font-size:1em;min-height:0}
+}
+@media(max-height:507px) and (orientation:landscape){
+ .tideCard{width:min(825px,97vw);font-size:13px;grid-template-columns:1fr 1fr;gap:7px 13px;padding:12px 16px}
+ .tideCard header{grid-column:1;grid-row:1}
+ .tideCard h2{font-size:1.33em}
+ .tideCard header small,.tideHelp{display:none}
+ .tideCard .tideMode{grid-column:2;grid-row:1}
+ .tideJobs{grid-column:1;grid-row:2/5}
+ .tideKit{grid-column:1;grid-row:5/7;padding:3px 0}
+ .tideCard footer{grid-column:2;grid-row:6;align-self:center}
+ .tideRow{grid-column:2;grid-row:auto}
+ .tideFine{grid-column:1/-1}
+ .tideReport{display:flex;flex-direction:column;width:min(510px,94vw)}
+}
+@media(orientation:portrait){
+ .tideTop{top:2%;left:4%;right:4%;max-width:none;justify-content:center}
+ .tideTop button{font-size:13px;padding:7px 10px}
+ .tideLife{top:max(8%,51px);left:5%}
+ .tideTime{top:max(8%,51px);bottom:auto;left:auto;right:5%}
+ .tide19 .tideSkip{top:69%;right:4%;bottom:auto}
+ .tidePad{bottom:7%;left:4%}
+ .tideBoard .tideActs{bottom:7%;right:4%;left:auto;transform:none;display:grid;grid-template-columns:repeat(3,minmax(58px,auto))}
+ .tideBoard .tideSkill{flex-direction:column;min-width:62px;min-height:48px;padding:6px;gap:2px}
+ .tideSkill kbd{display:none}
+ .tideStatus{grid-column:1/-1}
+}
+@media(prefers-reduced-motion:reduce){.tide19 button{transition:none}}
+
+.tideLatch{position:fixed;z-index:252;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);border:1px solid #fff4ad94;border-radius:30px;padding:8px 16px;background:#143247e8;font:800 clamp(12px,1.39vw,17px) Travel,"PingFang TC",sans-serif;color:#fff1c8;box-shadow:0 3px 7px #13384940;white-space:nowrap;cursor:pointer}
+.tideLocker{max-width:min(92vw,530px);max-height:89dvh;border:1px solid #aee2de88;border-radius:28px;padding:24px;color:#ffefd2;background:linear-gradient(150deg,#275a69,#112943);font:750 16px/1.5 Travel,"PingFang TC",sans-serif;overflow:auto;overscroll-behavior:contain}
+.tideLocker::backdrop{background:#102532a1;backdrop-filter:blur(5px)}
+.tideLocker h2,.tideLocker p{margin:4px 0 12px}
+.tideLocker header{display:flex;align-items:center;justify-content:space-between}
+.tideLocker .tideInventory>div{display:grid;grid-template-columns:32px 1.1fr 1.5fr auto;align-items:center;gap:8px;padding:5px 0;border-top:1px solid #b1dede26;font-size:.93em}
+.tideLocker p,.tideLocker .tideInventory span{color:#c9e5e8;font-size:.92em}
+.tideLocker img{width:32px;height:32px;object-fit:contain}
+.tideLocker .inPort{color:#a5f3c9}.tideLocker .missing{color:#ffbd8c}
+.tideLocker .tideKitActions{display:flex;gap:8px;flex-wrap:wrap;margin:13px 0}
+.tideLocker button{font:inherit;border:0;border-radius:29px;padding:6px 14px;background:#34627a;color:#fffbea;cursor:pointer}
+.tideLocker button[aria-pressed=true]{background:#ffdc8e;color:#452d19}
+@media(max-width:520px){
+ .tideLocker{font-size:14px;padding:15px}
+ .tideLocker .tideInventory>div{grid-template-columns:26px 1.15fr 1.3fr auto;gap:4px}
+ .tideLatch{top:max(5px,env(safe-area-inset-top));padding:6px 10px}
+}
+@media(orientation:portrait){
+ .inTideTrial #spellRoomViewport{height:min(55dvh,108vw);width:100vw}
+ .inTideTrial #spellRoomViewport canvas{width:min(97.64dvh,191.72vw)!important;left:calc(50% - min(48.82dvh,95.86vw))!important}
+ .tide19 .tideSkip{top:auto;bottom:22%}
+}

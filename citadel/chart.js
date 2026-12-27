@@ -6,10 +6,14 @@ function chartRoute(n){
  if(!atHome()&&n===journey.chapter)return journey.route
  return Dungeons.restore(n,chart.selection||profile.routes?.[n])
 }
+function tideChart(n){
+ return n===1&&(atHome()?chart.tide19:Tide.enabled())
+}
 function routeSummary(n){
  const r=chartRoute(n)
  const t=r.mode===1?'6–8':r.mode===2?'25–30':Dungeons.times[n]
  const boss=Atlas.chapters[n].boss[r.mode||n!==0?2:0]
+ if(tideChart(n))return '珊瑚群島 12 區 · 第 9 區進入燈港'+(profile.tideBell19?' · 最快 '+(profile.tideBell19.best/10).toFixed(1)+' 秒':'')
  if(Longway.preview(n,r))return Longway.preview(n,r)
  return r.size+' 區 · '+t+' 分鐘 · '+boss
 }
@@ -18,18 +22,23 @@ function routeMenu(side,n){
  const bar=node('div',side,null,'routeMenu')
  const option=(label,items,prop)=>{
   const sel=node('select',bar);sel.ariaLabel=label
-  const current=prop==='mode'&&chart.sail18?3:r[prop]
+  const current=prop==='mode'?(chart.tide19?4:chart.sail18?3:r.mode):r[prop]
   for(const [v,name] of items)sel.add(new Option(name,v,false,current===v))
   sel.onchange=()=>{
-   if(prop==='mode')chart.sail18=+sel.value===3
-   chart.selection={...r,[prop]:prop==='mode'&&chart.sail18?2:+sel.value}
+   if(prop==='mode'){
+    chart.sail18=+sel.value===3
+    chart.tide19=+sel.value===4
+    if(chart.tide19)chart.chapter=1
+   }
+   const choice=chart.tide19&&n!==1?Dungeons.select(1):r
+   chart.selection={...choice,[prop]:prop==='mode'&&(chart.sail18||chart.tide19)?2:+sel.value}
    chart.side=null;chart.section=0;renderChart()
    Array.from($('atlas').querySelectorAll('.routeMenu select')).find(s=>s.ariaLabel===label)?.focus({preventScroll:true})
   }
  }
  const choices=[[0,'主線']]
  if(cleared&&n)choices.push([1,'短途'])
- if(profile.completed&16){choices.push([2,'遠征']);if(!pausedJourney)choices.push([3,'五境大航路'])}
+ if(profile.completed&16){choices.push([2,'遠征']);if(!pausedJourney)choices.push([3,'五境大航路'],[4,'大潮遠征'])}
  if(choices.length>1)option('路線',choices,'mode')
  Lodge.chart(bar,n,r.size)
  if(cleared){
@@ -136,6 +145,11 @@ function chartMap(repaint=false){
   }else node('small',focus,'循原路折返　·　金圈是下一站')
   return
  }
+ if(tideChart(n)&&v.i>=9&&v.i<=12){
+  node('strong',focus,'第 '+v.i+' 區　'+Tide.title(v.i))
+  node('small',focus,v.i===12?'擊破腕扣，敲響港鐘':'燈港　·　三波來襲')
+  return
+ }
  const name=node('strong',focus,(v.i?'第 '+v.i+' 區　':'營地　')+v.name)
  const site=v.boss?mini.book.boss[v.i===chartRoute(n).size?(n===0&&!chartRoute(n).mode?0:2):chartRoute(n).mode!==2&&(n===1||n===3)?1:Math.max(0,chartRoute(n).bosses.indexOf(v.i))]:v.i===0?'起點':v.icon
  const extra=active&&!currentDetour()&&phase==='fight'&&chart.section===stageNumber()&&!leg.active&&leg.guide?'　約 '+leg.guide.meters+' m':''
@@ -146,7 +160,7 @@ function chartMap(repaint=false){
   const voyage=atHome()?chart.sail18:Longway.active()
   const target=voyage&&v.i===12?'逆風郵鯨 · 翻滾回信':(v.boss?site:event[3])+(action?' · '+action:'')
   node('small',focus,(done?'✓ ':'')+target+extra)
- }else node('small',focus,(!v.i&&n===chart.chapter?commissionText(n):site+'　·　海拔 '+v.h.toFixed(1)+' m')+extra)
+ }else node('small',focus,(!v.i&&n===chart.chapter?tideChart(n)?'燈港的鐘聲停了':commissionText(n):site+'　·　海拔 '+v.h.toFixed(1)+' m')+extra)
  name.style.color=v.boss?'#ad4224':'#126956'
 }
 function foldChart(open){
@@ -203,7 +217,7 @@ function renderChart(){
  const side=node('div',grid,null,'destinations')
  const h=node('header',side)
  const sea=chart.ocean18||chart.sail18
- node('h2',h,sea?'五境大航路':map.name)
+ node('h2',h,tideChart(n)?'大潮遠征':sea?'五境大航路':map.name)
  const more=button(h,'章節',()=>foldChart(!chart.expanded),'turnRealm')
  more.title='其他章節與路線'
  if(Longway.active()){
@@ -250,10 +264,12 @@ function renderChart(){
  helper.id='routeHint'
  const current=atHome()?'啟程':'返回'
  const go=button(side,active?current:'前往'+map.name,active&&!atHome()?leave:()=>{
+  if(atHome()&&!pausedJourney&&chart.tide19)return Tide.embark(route)
   if(atHome()&&!pausedJourney&&chart.sail18)return Longway.embark(n,route,Longway.previewRoute(n,route).seed)
   if(atHome()&&!pausedJourney)(profile.routes??={})[n]=route
   beginChapter(n)
  },active&&!atHome()?'teal':'green')
+ if(atHome()&&chart.tide19)go.textContent='出航 · 馱燈巨蟹'
  if(atHome()&&chart.sail18)go.textContent='啟航 · 12 區'
  if(atHome()&&pausedJourney?.run?.return18!=null)go.textContent='繼續無盡回程 · 第 '+(pausedJourney.wave-pausedJourney.journey.route.size)+' 區'
  else if(atHome()&&pausedJourney)go.textContent='繼續 '+Atlas.chapters[pausedJourney.journey.chapter].name+' · 第 '+pausedJourney.wave+' 區'

@@ -118,7 +118,7 @@ const Lodge=(()=>{
  function practiceUI(){
   let b=$('endPractice')
   if(!b){b=button(main,'結束試招',exitLab,'green');b.id='endPractice'}
-  b.hidden=!lab?.practice||!!modal
+  b.hidden=!lab?.practice||!!lab.tide||!!modal
   b.textContent=lab?.fitting?'返回收藏':lab?.rehearsal18?'返回流派':'結束試招'
  }
  function revisit(row){
@@ -187,8 +187,8 @@ const Lodge=(()=>{
   FieldNotes.mark(win?"cleared":"defeat",{taken:stageStats.taken,choice:bought,cuts:inventory.map(o=>o.cut).filter(Boolean),offers:[...offers],movement:run.stance})
   Road.record(win);Chronicle.record();score(win);Retrace.remember()
   const entry={v:9,school:Schools.at(),job,stance:run.stance,seed:journey.seed,c:journey.chapter,w:wave,win,
-   ...(run.tour18?{tour18:true,origin18:run.tour18.origin}:{}),played15:Chronicle.note(stageStats,true),total:Math.round(run.seconds+(win?0:elapsedFight)),seconds:Math.round(elapsedFight),taken:stageStats.taken,
-   casts:skills.reduce((n,s)=>n+s.casts,0),cuts:inventory.map(i=>i.cut).filter(Boolean),
+   ...(run.tide19?{tide19:true,retries19:run.tide19.retries||0}:{}),...(run.tour18?{tour18:true,origin18:run.tour18.origin}:{}),played15:Chronicle.note(stageStats,true),total:Math.round(run.seconds+(win?0:elapsedFight)),seconds:Math.round(elapsedFight),taken:stageStats.taken,
+   casts:skills.reduce((n,s)=>n+s.casts,0),cuts:inventory.filter(i=>!i.socket19).map(i=>i.cut).filter(Boolean),
    parries:stageStats.parries,combos:stageStats.combos,kills:stageStats.kills,
    chosen:bought,crafts:run.crafts,returns:run.returns||0,route:journey.route}
   profile.discovered8=[...new Set([...(profile.discovered8||[]),...entry.cuts])].filter(id=>cuts[id])
@@ -198,7 +198,7 @@ const Lodge=(()=>{
  function travelCode(i){
   if(!i?.route||i.w>i.route.size||i.tour18&&!Number.isInteger(i.origin18))return null
   const {mode,variant}=i.route,level=Dungeons.level()
-  const value=[i.tour18?'F18':'W9',i.tour18?i.origin18:i.c,i.job,i.stance,i.seed,mode,level,variant,i.school??i.stance].join('-')
+  const value=[i.tide19?'T19':i.tour18?'F18':'W9',i.tour18?i.origin18:i.c,i.job,i.stance,i.seed,mode,level,variant,i.school??i.stance].join('-')
   return voyageCode(value)?.[0]
  }
  function invitation(page,list){
@@ -220,7 +220,7 @@ const Lodge=(()=>{
    if(!m)return
    const [,c,k,s,seed,mode,,,school]=m
    const tour=m[0].startsWith('F18-')
-   const path=tour?Longway.order(+c,+seed).map(i=>Longway.names[i]).join(' → '):
+   const path=m[0].startsWith('T19-')?'大潮遠征 · 馱燈巨蟹':tour?Longway.order(+c,+seed).map(i=>Longway.names[i]).join(' → '):
     Atlas.chapters[c].name+' · '+Dungeons.modes[mode]
    node('b',summary,path)
    node('small',summary,(tour?'大航路 · ':'')+guild[k].name+' · '+Schools.list[k][school??s][0])
@@ -232,7 +232,7 @@ const Lodge=(()=>{
    share.searchParams.set('challenge',m[0])
    return share
   }
-  const invalid=()=>{msg.textContent='請檢查旅程碼，從 W9 或 F18 開始。';code.focus()}
+  const invalid=()=>{msg.textContent='請檢查旅程碼，從 W9、F18 或 T19 開始。';code.focus()}
   async function copy(link){
    const m=read()
    if(!m)return invalid()
@@ -271,6 +271,8 @@ const Lodge=(()=>{
   d.onkeydown=e=>e.stopPropagation()
   const head=node('header',d)
   heading(head,'house','旅人小屋')
+  if(atHome()&&!lab&&!trial&&(profile.completed&4)&&!Duet.active())
+   button(head,'潮音試招',()=>{d.close();TideRoom.menu()},'teal').id='tryHarbour'
   button(head,'×',()=>d.close(),'soft').ariaLabel='關閉'
   const list=recent(),tab=node('nav',d),page=node('article',d)
   function show(index){
@@ -352,6 +354,7 @@ const Lodge=(()=>{
   Voyage.set(k,+s);prefs.selectedChapter=+c
   home=false;pausedJourney=null;nextSeed=+value;reset(false,+s)
   run.seed=Number(value)>>>0;run.challenge15=m[0]
+  if(m[0].startsWith('T19-'))run.tide19=Tide.fresh()
   syncWorld()
   if((bridge16||echo16)&&Retrace.resume())return
   start()
@@ -378,7 +381,7 @@ const Lodge=(()=>{
   return null
  }
  function score(win){
-  if(!isolated())return
+  if(!isolated()||run.tide19?.retries)return
   const old=best(),zone=win?wave:wave-1,seconds=Math.round(run.seconds+(win?0:elapsedFight))
   const marks=Longway.shared()?Math.min(zone,run.postCount18||0):0
   const previous=Longway.shared()?old?.marks:0

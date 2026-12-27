@@ -8,7 +8,8 @@ const area=()=>Math.min(3,Math.floor((wave-1)/4))
 const isBoss=()=>Dungeons.boss()
 const groveBoss=()=>['赤焰守衛','潮晶領主','炎冠魔王','復燃的炎冠'][area()]
 const mobCount=()=>Dungeons.foes()
-function reset(persist=true,stance=Voyage.stance()){ 
+function reset(persist=true,stance=Voyage.stance()){
+ window.Tide?.leave()
  clearing=0;bagOpen=false;bolts=[];droplets=[];clearActions();wave=1;gold=profile.wallet||0;phase='ready';modal='';goal=null;keys={};elapsedFight=0
  $('toast').hidden=true;resetBag(stance)
  hero={x:narrow?281:412,y:narrow?382:439,dir:'NE',hp:180,max:180,shield:0,dash:0,dashTime:1.8,guard:0,inv:0,spin:0,leap:0,lunge:0,flash:0}
@@ -46,7 +47,7 @@ function start(){
   home=false;reset(false);journey.pin=pin;syncWorld()
  }
  if(lab){lab.summary=null;lab.seed=10007+wave*211;lab.test=snapshot();lab.historyBeforeTest=historyStack}
- Longway.prepare();Postwhale.attach()
+ window.Tide?.prepare();Longway.prepare();Postwhale.attach()
  if(!lab&&!trial)Relics.prepare()
  WayCamp.pack()
  // Save the unopened encounter. A power loss before the first live frame
@@ -76,7 +77,7 @@ function start(){
  stageStats={talents:0,kills:0,coins:0,taken:0,damage:0,combos:0,bursts:0,reflects:0,parries:0,guards:0,paths:0,healed:0,absorbed:0,sources:{}}
  Techniques.begin();Chronicle.begin();Keepsakes.begin()
  waveSize=remaining=mobCount();bossWave=isBoss()
- hero.riposteUntil=0;hero.lastKO=-10;hero.streak=0;hero.school=null;Schools.begin()
+ hero.riposteUntil=0;hero.lastKO=-10;hero.streak=0;hero.school=null;Schools.begin();window.Tide?.begin()
  Relics.begin()
  FirstSteps.start()
  if(trial)setTrailStage()
@@ -174,6 +175,7 @@ const lightArmour=()=>['mage','ranger','assassin'].includes(job)
 function finishWave(){
  $('toast').hidden=true
  if(lab)return labResult(true)
+ window.Tide?.finish(true)
  if(Road.expedition()>=0)run.clock11=(run.clock11||0)+elapsedFight
  collectAll()
  const base=10+(bossWave?6:0)+Math.round(count('R04')*2)+(bonus('harvest')?5:0)
@@ -227,6 +229,8 @@ function endless(){
 }
 function hit(m,value,color='#ffb32a',slow=0,s=null,source=profession().utility[anim?.id==='E07'?0:anim?.id==='D08'?1:2],event=null,incidence=null){
  if(m.hp<=0)return
+ if(m.tidePart&&!TideCrab.accept(m,event,s,source))return
+ if(s?.i&&value>0&&window.Tide?.flight())TideRelay.spell(s,m)
  if(m.carrier&&['smoke','ward'].includes(leg?.trap16?.kind)&&dist(m,leg.trap16)<leg.trap16.r)value*=.68
  value=Duet.strike(m,value,event)
  Postroad.strike(m,event)
@@ -242,7 +246,7 @@ function hit(m,value,color='#ffb32a',slow=0,s=null,source=profession().utility[a
   if(!lab&&!trial&&Road.activeRoad(2))value*=1.18
  if(m.omen===1&&m.hp>m.max*.68)value*=.85
  Crossing.stagger(m,event)
- if(m.k===3&&hero.school&&m.hp>0&&!m.guardian15){
+ if(m.k===3&&hero.school&&m.hp>0&&!m.guardian15&&!m.tidePart){
   if(!trial&&!lab&&wave>=8&&wave===Dungeons.size()&&event?.main){
    // Retaliate against sustained attacks from one position. Moving interrupts the charge.
    if(!m.lockPoint||dist(hero,m.lockPoint)>106||elapsedFight-m.lockAt>2.2){
@@ -266,7 +270,7 @@ function hit(m,value,color='#ffb32a',slow=0,s=null,source=profession().utility[a
  if((m.k===3||m.elite)&&Relics.has('sun'))value*=1.12
  // Late bosses resist repeated hits within a short burst. A pause to
  // reposition restores the full damage allowance.
- if(m.k===3&&wave>=8&&!trial){
+ if(m.k===3&&wave>=8&&!trial&&!m.tidePart){
   if(!(m.braceUntil>elapsedFight)){m.braceUntil=elapsedFight+1;m.burstDamage=0;m.braced=false}
   const room=Math.max(0,m.max*(wave===8?.17:.052)-m.burstDamage)
   m.burstDamage+=value
@@ -280,6 +284,7 @@ function hit(m,value,color='#ffb32a',slow=0,s=null,source=profession().utility[a
    if(!m.braced){m.braced=true;effect('text',m.x,m.y-100,.75,{str:'架勢強化',color:'#ffe7a0'})}
   }
  }
+ if(m.tidePart)value=TideCrab.incoming(m,value,event)
  const y=m.y-(m.k===3?72:34),dealt=Math.min(m.hp,value)
  if(!lab&&!trial&&!stageStats.damage)FieldNotes.mark("first-hit",{seconds:elapsedFight})
  Chronicle.touch(event,s,value-dealt)
@@ -306,18 +311,31 @@ function hit(m,value,color='#ffb32a',slow=0,s=null,source=profession().utility[a
  const closeHits=fx.filter(f=>f.type==='text'&&f.target===m.uid&&f.t<.24).length
  effect('text',m.x+Math.random()*14-7+(closeHits%2?13:-7),y-16-(closeHits%3)*19,.66,{str:String(Math.round(value)),target:m.uid,color,emphasis})
  sparkle(m.x,y,color,emphasis?4:2)
+ if(m.tidePart){TideCrab.contact(m,value);return}
  if(m.hp<=0){
+  if(window.Tide?.flight())TideRelay.killed(m)
+  if(m.leech!=null){
+   TideCrab.leech(m)
+   if(prefs.motion)effect('vanish',m.x,m.y,.24,{body:m})
+   sparkle(m.x,m.y,'#ffc468',7)
+   return
+  }
   if(m.carrier&&stageStats.pursuit){
    const s=stageStats.pursuit
    s.down=elapsedFight
    if(!s.shots&&s.tell&&!s.counter)s.counter='出手前擊退'
   }
   Crossing.finish(m)
-  Schools.death(m)
+  if(!event?.tide)Schools.death(m)
   stageStats.kills++;run.kills++
   if(elapsedFight-(hero.lastKO??-10)>.8)hero.streak=0
   hero.lastKO=elapsedFight;hero.streak=(hero.streak||0)+1
-  if(hero.streak>=3&&hero.streak%3===0){effect('combo',hero.x,hero.y-110,.62,{str:hero.streak+' 連破',color:'#ffe284'});sound('pick')}
+  if(hero.streak>=3&&hero.streak%3===0){
+   const port=!!window.Tide?.arena()
+   if(port)fx=fx.filter(a=>!a.tideStep19)
+   effect('combo',hero.x,hero.y-110,.62,{str:hero.streak+' 連破',color:'#ffe284',tideStep19:port})
+   sound('pick')
+  }
 
   if(!trial&&!lab&&wave<=12&&!m.crystal&&stageStats.kills%5===0&&hero.hp>0&&hero.hp<hero.max*.55){
    healPlayer(bossWave&&Crossing.opening()?Crossing.grove.escortHeal:wave<=8?30:17)
@@ -435,9 +453,11 @@ function attackPlayer(m,areaHit=0,ice=false,ram=false,zone=null){
 }
 function loseEncounter(m,areaHit,ram,zone,dir){
   if(lab){labResult(false);return}
+  window.Tide?.finish(false)
   const h=hero
   run.fellTo={kind:m.k,area:!!areaHit,ram,...stageStats.technique?.last}
-  if(Techniques.enabled())run.fellTo.drill=Retry.describe(m,ram,zone)
+  if(m.tidePart&&zone?.tide)run.fellTo.tide=zone.tide
+  if(Techniques.enabled()&&!m.tidePart)run.fellTo.drill=Retry.describe(m,ram,zone)
   FieldNotes.mark("last-hit",{foe:m.k,area:!!areaHit,ram,contact:stageStats.technique?.last})
   $('toast').hidden=true;phase='lose';Lodge.record(false);clearActions();h.pending=null;resetChoice()
   WayCamp.fallen()
@@ -507,6 +527,7 @@ function updateEnemy(m,dt){
   if(m.stun>0&&!(m.open15>elapsedFight||m.rest15>elapsedFight))m.stun=0
  }
  if(m.carrier&&Scout.tick(m,dt))return
+ if(m.wake19>0)return
  if(m.preview&&!m.wind&&!m.charge&&m.stun<=0&&m.frozen<=0&&dist(m,h)<365&&clearShot(m,h)){
   m.preview=false
   Seasons.tell(m,true)
@@ -524,6 +545,7 @@ function updateEnemy(m,dt){
   m.cast=Math.max(m.cast,.26)
  }
  if(m.step16&&Vanguard.step(m,dt)||Crossing.guard(m,dt))return
+ if(m.reserve19&&m.k===4&&!m.draw)return
  if(m.k===4){if(!leading(m,dt))hoverBee(m,dt);constrain(m);return}
  if(m.k===3&&!m.enraged&&m.hp<=m.max*.48){
   m.enraged=true;m.sprint=1;m.cast=Math.min(m.cast,wave>=8?.28:1.3)
@@ -568,7 +590,7 @@ function updateEnemy(m,dt){
  if(r>touchRange(m)){
   m.walk=(m.walk+dt*(m.k===0?15:m.k===3?15.7:21)*(m.slow>0?1-m.rate:1))%12
   const f=dt*pace[m.k]*Seasons.profile().tempo[m.k]*(m.enraged?1.35:1)*Math.min(1.8,1+wave*.035)*(m.slow>0?1-m.rate:1)/r
-  walkEnemy(m,h,f*Wilds.pace(m),r)
+  walkEnemy(m,h,m.post19?f:f*Wilds.pace(m),r)
  }else if(m.cool<=0){
   const duration=m.k===3?(wave===4?.78:.54):m.elite?.35:Dungeons.opening()?.78:wave<=4?.55:.42
   m.visible15=null;m.swing15=duration;m.wind={left:duration,duration,pair:h!==hero,aim:direction(h.x-m.x,h.y-m.y)}
@@ -581,6 +603,7 @@ function updateEnemy(m,dt){
  constrain(m)
 }
 function update(dt){
+ if(lab?.tide?.pause)return
  elapsed+=dt
  if(atHome()){Town.step(dt);Duet.tick(dt);return}
  stepEnvironment(dt)
@@ -605,15 +628,18 @@ function update(dt){
  if(phase!=='fight')return
  if(trial){trialCheck(dt);return}
  elapsedFight+=dt
+ if(lab?.tide?.auto)TideRoom.pilot(dt)
  const h=hero
  for(const prop of ['inv','dash','guard','flash','spin','leap','lunge','fast','chill','immune','undertow'])h[prop]=Math.max(0,h[prop]-dt)
  if(h.trace&&(elapsedFight>=h.trace.expires||h.dash<=0))h.trace=null
  if(h.guard<=0)expireShield(h)
- if(!h.glide)moveHero(dt)
+ if(!h.glide&&window.Tide?.canAct()!==false)moveHero(dt)
  Techniques.track(dt)
  journeyStep(dt)
  landEnemies(dt)
- if(leg.active&&remaining>0&&(spawn-=dt)<=0&&!Crossing.reinforce()){
+ window.Tide?.tick(dt)
+ if(phase!=='fight')return
+ if(!window.Tide?.arena()&&leg.active&&remaining>0&&(spawn-=dt)<=0&&!Crossing.reinforce()){
   const train=Dungeons.opening()
   const crowd=mobs.length+landings.length
   if(train&&crowd>=4)spawn=.31
@@ -626,9 +652,12 @@ function update(dt){
    spawn=train?1.52:amount*Math.max(.55,1.18-wave*.035)
   }
  }
- updateSkills(dt)
+ if(window.Tide?.canAct()!==false){
+  updateSkills(dt)
+  if(window.Tide?.flight())TideRelay.tick(dt)
+ }
  if(stageStats.pursuit)Scout.ground(dt)
- if(lab?.practice)Lodge.practiceSupport()
+ if(lab?.practice&&!lab.tide)Lodge.practiceSupport()
  if(!lab&&phase==='fight'){
   if(h.chill>0&&automatic('C04')&&active('C04'))activate('C04')
   if(automatic('C02')&&active('C02')&&elapsedFight>=(h.springUntil||0)&&skills.reduce((n,s)=>n+Math.max(0,s.cd),0)>=3){
@@ -642,7 +671,8 @@ function update(dt){
  }
  if(lab?.ex)Retry.tick(dt)
  tickDrops(dt)
- Dungeons.tick(dt);Wilds.tick(dt);Postroad.step(dt);Postwhale.step();Keepsakes.tick();Schools.tick()
+ if(!window.Tide?.arena()){Dungeons.tick(dt);Wilds.tick(dt);Postroad.step(dt);Postwhale.step()}
+ Keepsakes.tick();Schools.tick()
  if(phase!=='fight')return
  for(const a of hazards){
   if(a.m.hp<=0)continue
@@ -658,5 +688,5 @@ function update(dt){
  hazards=hazards.filter(a=>a.t<a.life&&a.m.hp>0)
  Relics.tick()
  for(let j=coins.length-1;j>=0;j--)if(elapsed-(coins[j].born??-1)>.19&&dist(coins[j],h)<54)collectCoin(coins.splice(j,1)[0])
- if(leg.active&&!mobs.length&&!landings.length&&remaining===0)sealField()
+ if(leg.active&&!mobs.length&&!landings.length&&remaining===0&&(!window.Tide?.arena()?.boss||Tide.arena().boss.done))sealField()
 }

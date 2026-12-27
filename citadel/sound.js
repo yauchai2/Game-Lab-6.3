@@ -26,6 +26,7 @@ function mixSound(){
  fieldSound(true)
 }
 function footfall(){
+ if(window.Tide?.arena())return 'step-wood'
  const home=atHome(),q=home?Town.where:toMetres(hero),map=home?Town.map.s:terrain
  const a=Atlas.index(q.x,q.z),s=map.samples
  if(home&&s.deck[a]>-80)return 'step-wood'
@@ -35,13 +36,13 @@ function footfall(){
  if(!home&&map.chapter===3)return 'step-snow'
  return !home&&[1,4].includes(map.chapter)?'step-grit':'step-grass'
 }
-function sound(type,x){
+function sound(type,x,scale=1){
  const id=type==='step'?footfall():type
  window.Ferry?.cue(id)
  const m=mixer
  if(!prefs.audio||!m||m.state!=='running'||document.hidden||!prefs.effects)return
  const distance=x==null||!hero?0:Math.abs(x-hero.x)/Math.max(260,(world3D?.width||21)*METRE*.55)
- const clip=m.effects.play(id,1/(1+distance*.55))
+ const clip=m.effects.play(id,scale/(1+distance*.55))
  if(clip){
   m.last[type]=performance.now()/1000
   m.lastCue={id,clip}

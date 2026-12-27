@@ -31,10 +31,12 @@ function validate(s){
  if(!Number.isSafeInteger(s.nextId)||s.nextId<1||!Number.isFinite(s.hp)||!Number.isFinite(s.max))return false
  if(!(s.wave>=1&&Number.isInteger(s.wave)&&s.gold>=0&&Number.isInteger(s.gold)&&s.hp>=0&&s.max>0))return false
  if(!s.run||!Relics.validRun(s.run,s.job)||!Number.isInteger(s.run.stance)||!guild[s.job].kit[s.run.stance]||!Array.isArray(s.run.choices)||!s.run.choices.every(id=>boons[id])||!s.perks.every(id=>boons[id]))return false
+ if(s.run.tide19!==undefined&&(!window.Tide?.valid(s.run.tide19)||s.run.tour18||s.journey?.chapter!==1||s.journey?.route?.mode!==2))return false
  if(s.run.tour18!==undefined&&!Longway.valid(s))return false
  if(s.stash.length!==slots||s.offers.length!==4||new Set(s.offers).size!==4||!s.offers.every(id=>canWear(id,s.job)&&'GWARTSC'.includes(id[0]))||s.costs.length!==4||s.costs.some(v=>!Number.isInteger(v)||v<=0))return false
  if(s.bought&&!s.offers.includes(s.bought))return false
  const all=[...s.inventory,...s.stash.filter(Boolean)],uids=new Set()
+ if(window.TideKit&&all.every(Boolean)&&!TideKit.valid(s.run.tide19,all,s.job,s.wave))return false
  for(const i of all){
   if(!canWear(i.id,s.job)||!Relics.markOK(i)||!Number.isInteger(i.uid)||i.uid>=s.nextId||uids.has(i.uid)||![1,2,3].includes(i.l)||![0,1,2,3].includes(i.r))return false
   if(i.cut&&!accepts(i.cut,i))return false
@@ -360,6 +362,7 @@ function autoPlace(i){
  commitPlacement(i,q)
 }
 function sell(i){
+ if(i?.loan19||i?.socket19)return say('借裝不可拆解')
  if(!prep()||modal||!owned().includes(i)||i.mate)return
  if(keepActive(i))return say(keepActive(i))
  if(i.cut)return say('先取下質變寶石，再拆解裝備')

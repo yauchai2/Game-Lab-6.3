@@ -443,8 +443,9 @@ const FirstSteps=(()=>{
 // consumables and map chests as they stood before the wave started.
 const WayCamp=(()=>{
  let anchor=null
- const eligible=()=>!lab&&!trial&&!home&&wave>=2&&wave<=8&&
-  profile.clears>=1&&profile.clears<8&&!run.campUsed
+ const harbour=()=>!!run.tide19&&wave===12&&!run.tide19.finished
+ const eligible=()=>!lab&&!trial&&!home&&(harbour()||
+  wave>=2&&wave<=8&&profile.clears>=1&&profile.clears<8&&!run.campUsed)
  function pack(){
   anchor=null
   if(eligible()&&phase==='shop')anchor=snapshot()
@@ -456,7 +457,7 @@ const WayCamp=(()=>{
  function available(){
   const s=run.campReturn
   if(!eligible()||phase!=='lose'||!s||s.job!==job||s.wave!==wave||s.phase!=='shop'||
-    s.run?.campUsed||s.run?.campReturn||s.run?.seed!==run.seed||s.run?.stance!==run.stance||
+    (harbour()?!s.run?.tide19||s.run.tide19.finished:s.run?.campUsed)||s.run?.campReturn||s.run?.seed!==run.seed||s.run?.stance!==run.stance||
     s.journey?.chapter!==journey.chapter||s.journey?.seed!==journey.seed)return false
   try{return !!checkPreparation(s,profile)}catch{return false}
  }
@@ -465,7 +466,9 @@ const WayCamp=(()=>{
   const s=run.campReturn
   reset(false,s.run.stance)
   applySnapshot(s)
-  run.campUsed=true;bagOpen=true
+  if(harbour())run.tide19.retries=(run.tide19.retries||0)+1
+  else run.campUsed=true
+  bagOpen=true
   historyStack=[];hitPause=cameraKick=screenPulse=0;Contact.reset()
   playMove('A01','SE')
   saveGame();renderUI();sound('path')

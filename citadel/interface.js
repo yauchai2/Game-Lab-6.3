@@ -498,6 +498,7 @@ function paintFinale(){
 function lastBlow(){
  const hit=run.fellTo
  if(!hit)return '沒能守住'+zoneTitle()
+ if(hit.tide&&Object.hasOwn(TideCrab.names,hit.tide))return '倒在巨蟹的'+TideCrab.names[hit.tide]+'下'
  const cause=hit.ram?'衝撞':hit.area?'範圍攻擊':hit.kind===4?Seasons.profile().shot:'近身攻擊'
  const foe=hit.kind===3?bossName():hit.kind===4?Seasons.profile().archer:''
  return '倒在'+(foe?foe+'的':'')+cause+'下'
@@ -510,11 +511,12 @@ function renderFinish(){
  const scene=node('canvas',box);scene.id='finale';scene.width=1080;scene.height=582
  finaleStart=elapsed;paintFinale()
  const content=node('div',box,null,'endText')
- const region=Longway.shared()?'五境大航路':terrain.book.name
+ const harbour=run.tide19&&wave<=12
+ const region=harbour?'大潮遠征 · 珊瑚群島':Longway.shared()?'五境大航路':terrain.book.name
  if(run.return18!=null&&!win)node('small',content,'無盡 · 走過 '+(wave-Dungeons.size()-1)+' 區　送達 '+run.return18+' 封')
  else node('small',content,win?region:region+'　·　第 '+wave+' 區')
  const chapter=win&&Number.isInteger(report?.home18)?Postroad.stops[report.home18]:null
- const tale=win&&(Longway.victory()||chapter)
+ const tale=win&&(harbour?['港鐘再次響起','馱燈巨蟹 · '+(run.tide19.clock/10).toFixed(1)+' 秒'+(run.tide19.retries?'　重試 '+run.tide19.retries+' 次':'')+'　接力 '+run.tide19.total+' 次　連破 '+run.tide19.best+' 隻']:Longway.victory()||chapter)
  node('h2',content,win?tale?.[0]||(Longway.shared()?'五境歸航':(prefs.crowns&31)===31?'踏遍五境':'旅程完成'):lastBlow())
  if(Lodge.isolated()){
   const score=Lodge.best()
@@ -533,7 +535,7 @@ function renderFinish(){
    node('small',row,'已帶回城 · 永久收藏　'+Foundry.lines(q))
   }else node('b',row,report?.converted?'已換成 '+report.converted+' 琥珀':'下次取得收藏的機率提升')
  }else if(Retry.valid(run.fellTo?.drill))node('small',content,run.fellTo.drill.hint)
- else if(back)node('small',content,'可回到本區開戰前，每趟一次。')
+ else if(back)node('small',content,harbour&&wave===12?'可從原裝備重試巨蟹，消耗與時間一併還原。':'可回到本區開戰前，每趟一次。')
  const highlight=win&&(tale?.[1]||Retrace.invitation()||Chronicle.note(report,true))
  if(highlight)node('small',content,highlight,'playResult')
  if(chapter&&report.first18)node('small',content,'新信物 · 回城可裝備'+db['H0'+(report.home18+1)].name,'kept18')
@@ -680,6 +682,7 @@ function renderUI(){
  if(modal==='book')renderBook()
  syncLesson();details();if(demo&&demo.el.isConnected)paintDemo(performance.now());renderRecap();renderLab();clearPanel()
  Lodge.practiceUI()
+ window.TideKit?.sync()
  TravelMenu.sync()
  window.TrailUI?.sync()
  window.Pouch?.sync()

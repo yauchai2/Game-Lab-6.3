@@ -46,6 +46,15 @@ const Foley=(()=>{
  add('gateBell','bell',.45,200,3)
  add('gateLift','grind',.45,200,3)
  add('wake18','surge',.48,210)
+ // Port sounds also travel to the guest through the named cue channel.
+ add('tide-wave','surge splash',.58,320,3)
+ add('tide-slam','slam',.69,150,3)
+ add('tide-bell','bell',.67,440,4)
+ add('tide-rope','draw notch',.49,120,2)
+ add('tide-snap','break',.49,145,3)
+ add('tide-rush','gust whirl',.42,180)
+ add('tide-crack','crack-b crack-c',.38,140)
+ add('tide-tap','knock',.24,126,1)
  add('plip','bounce bounce-b bubble',.34,135)
  add('leaf','leaf leaves',.21,145,0)
  add('buzz','bee',.29,290)
@@ -230,7 +239,7 @@ const Foley=(()=>{
    const fresh=!cached&&typeof navigator!=='undefined'&&navigator.userActivation?.isActive
    const player=cached||(fresh?new Audio(source(key)):take())
    idle.delete(key)
-   const v={player,key,gain:gain*scale/(1+.10*active.size),priority,stamp}
+   const v={player,key,id,gain:gain*scale/(1+.10*active.size),priority,stamp}
    active.add(v)
    volume(v)
    player.onended=()=>giveBack(v)
@@ -250,7 +259,9 @@ const Foley=(()=>{
    }catch{onError(key);giveBack(v)}
    return key
   }
-  function stop(){for(const v of active)giveBack(v)}
+  function stop(prefix=''){
+   for(const v of active)if(v.id.startsWith(prefix))giveBack(v)
+  }
   function set(value){level=Math.min(1,Math.max(0,value));if(!level)stop();else active.forEach(volume)}
   return {play,stop,set,stats,get count(){return active.size}}
  }

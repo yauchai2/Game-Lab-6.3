@@ -287,7 +287,7 @@ const LivingRim=(()=>{
   }
  }
  function frame(w){
-  if(!leg.active||lab||trial||phase!=='fight'){
+  if(window.Tide?.arena()||!leg.active||lab||trial||phase!=='fight'){
    if(mesh)mesh.visible=false
    last=null;return
   }

@@ -917,5 +917,5 @@ ${shadowKernel}
   }
   return tiles
  }
- return {plaza,vs,light,jellyLight,spellLight,depthFilter,shadowKernel,tex,paintNoise,pigment,form,terrain,tones,channel}
+ return {plaza,vs,light,jellyLight,spellLight,depthFilter,shadowKernel,inkPass,tex,paintNoise,pigment,form,terrain,tones,channel}
 })()

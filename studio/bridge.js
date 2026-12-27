@@ -87,6 +87,13 @@
      }else if(Postwhale.active())ctx.mechanic='boss:postwhale'
      else if(post.boat)ctx.mechanic='feature:escort'
     }
+    if(!home&&Tide.enabled()&&wave>=9){
+     ctx.zone=Tide.title()
+     ctx.stop=wave===12?'boss:tide':'tide:port:'+wave
+     ctx.mechanic=ctx.stop
+     const act=Tide.arena()?.boss?.act
+     if(act)ctx.task=TideCrab.acts[act]
+    }
     if(modal==='guide'){
      const files=Settings.view==='files'
      ctx.mechanic=files?'feature:save':'feature:interface'

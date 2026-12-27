@@ -336,7 +336,7 @@ const Duet=window.Duet=(()=>{
    const a=p.roll>0?p.vec:v,step=speed*dt/METRE
    const next=floor().slide(p.x/METRE,p.y/METRE,a.x*step,a.y*step,.415)
    const dest=toGame(next),r=dist(owner(),dest)
-   if(r<9.2*METRE||r<=dist(owner(),p))Object.assign(p,dest)
+   if(window.Tide?.arena()||r<9.2*METRE||r<=dist(owner(),p))Object.assign(p,dest)
   }
   if(arena())Dungeons.boundary(p)
  }
@@ -443,7 +443,9 @@ const Duet=window.Duet=(()=>{
    if(phase!=='fight')return
   }
   // Do not permanently leave a fallen companion behind a locked gate.
-  if(dist(p,owner())>10.1*METRE)place()
+  if(window.Tide?.arena()){
+   if(!Tide.canAct()){p.cast=null;p.roll=0;pose(p,p.hp>0?'A01':'A07',dt);return}
+  }else if(dist(p,owner())>10.1*METRE)place()
   if(p.hp<=0){pose(p,'A07',dt);return}
   move(p,dt,mask,press)
   if(!field&&atHome()){
@@ -458,9 +460,10 @@ const Duet=window.Duet=(()=>{
  function frame(state,span){
   if(!active()||!mate||!state.hero||state.homecoming||modal==='viewer'||anchor!==hero)return
   const p=mate,q=toMetres(p),delta={x:q.x-state.x,z:q.z-state.z}
-  if(Math.hypot(delta.x,delta.z)>11||state.panel)return
+  if(!state.port19&&Math.hypot(delta.x,delta.z)>11||state.panel)return
   const id=p.id,t=p.t
   state.partner=Contact.pose({...q,role:p.role,branch:p.branch,id,t,index:Math.floor(t*20),dir:resolveDir(id,p.dir),flash:p.flash>0},true)
+  if(state.port19)return
   // Keep both travellers on a portrait screen when a landmark eases
   // the camera sideways. For a long horizontal split, widen a little.
   if(narrow){

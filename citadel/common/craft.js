@@ -69,6 +69,7 @@ function findCrafts(tab,focus=null){
    if(focus&&!items.includes(focus))continue
    let unavailable=fee&&materials[fee[0]]<fee[1]?'缺'+db[fee[0]].name:''
    if(rule.key==='brew'&&!vacancy({id:'C01',r:0})&&!stash.includes(null))unavailable='沒有空位'
+   if(items.some(i=>i.loan19||i.socket19))unavailable='借裝不可加工'
    if(tab===1&&items.some(i=>i.cut))unavailable='先取下鑲石'
    if(tab===1&&rule.out&&Techniques.enabled()&&items.includes(handPiece())){
     const rest=inventory.filter(i=>!items.includes(i))
@@ -97,6 +98,7 @@ function putCrafted(item,origin){
  return item
 }
 function performCraft(e){
+ if(e.items?.some(i=>i.loan19||i.socket19))return say('借裝不可加工')
  if(!prep()||atHome()||drag||modal&&modal!=='book'||!Voyage.allow(e.tab===4?'cuts':'craft'))return
  const valid=findCrafts(e.tab).find(k=>k.rule===e.rule&&!k.reason&&k.items.length===e.items.length&&k.items.every((i,j)=>i===e.items[j]))
  if(!valid)return say('請檢查材料和位置')

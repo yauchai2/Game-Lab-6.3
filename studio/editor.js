@@ -25,6 +25,10 @@ function dependencies(r,expand=false){
 // A map pin selects the nearest stop. Only trusted catalogue IDs, never
 // a proposed value or a note, are used to start a local sample.
 function sampleButton(row,point,ctx){
+ // A map report keeps its pin. Restore the harbour encounter from the
+ // catalogue entry recorded by F8, even on the shared coral map.
+ const source=ctx?.build===stamp()?S.byId.get(ctx.stop):null
+ const tide=row.tide||(source?.tide&&source.map.split('-')[0]===row.chapterId&&row.mode===2?source.tide:null)
  const tour=row.id==='boss:postwhale'
  const gift=row.id.startsWith('picnic:')
  const linked=['feature:escort','feature:counter'].includes(row.id)||row.id.startsWith('keeper:')
@@ -46,17 +50,17 @@ function sampleButton(row,point,ctx){
   const first=recent&&heroes.find(([,name])=>name===ctx.hero+'　·　'+ctx.stance)||heroes.find(([v])=>v==='knight.0')||heroes[0]
   const role=pick(heroes,first[0],()=>{},'起手架式')
   const companion=pick(allies,'',()=>{},'同行')
-  const spots=tour?[]:map.spots.filter(p=>town||p.id!=='zone-0')
+  const spots=tour?[]:tide||map.spots.filter(p=>town||p.id!=='zone-0')
   const zone=recent&&!town&&spots.find(p=>p.id==='zone-'+ctx.wave)
   const start=zone||spots.find(p=>p.id===anchor.site||p.name===point?.place)||spots[0]
   const target=gift||tour?null:pick(spots.map(p=>[p.id,p.name]),start.id,()=>{},town?'地點':'戰區')
-  const title=tour?'五境大航路 · '+row.name:gift?'風渡城 · '+row.name:
+  const title=tide?'大潮遠征 · 燈港':tour?'五境大航路 · '+row.name:gift?'風渡城 · '+row.name:
    map.name+'　·　'+map.kind
   const launch=()=>{
    if(!previewCurrent())return
    if(revision!==stamp())return toast('遊戲有更新，請重新選擇試玩位置。')
    const [job,stance]=role.value.split('.')
-   const params=new URLSearchParams({sample:tour?'voyage':town?'town':'route',role:job,stance})
+   const params=new URLSearchParams({sample:tide?'tide':tour?'voyage':town?'town':'route',role:job,stance})
    if(companion.value)params.set('ally',companion.value)
    if(tour)params.set('zone',String(Math.max(...S.cat.maps.filter(m=>m.mode===2).map(m=>m.spots.length-1))))
    else if(gift)params.set('picnic',String(S.cat.chapters.findIndex(c=>'picnic:'+c.id===row.id)))

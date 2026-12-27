@@ -200,6 +200,7 @@ function hud(){
  }
  meter.restore()
  if(fight&&showVitals>0){meter.save();meter.globalAlpha=showVitals;energyBar();traitMeter();meter.restore()}
+ if(fight&&window.Tide?.arena()){meter.restore();return}
  if(fight)bearingMarkers()
  if(trial&&fight){routeMeter(cx);meter.restore();return}
  const boss=fight&&mobs.find(m=>m.k===3&&m.hp>0)

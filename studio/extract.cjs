@@ -135,6 +135,29 @@ function readGame(){
   }
  }
  row('boss:postwhale','world','首領','逆風郵鯨','五境大航路　·　回航戰',{source:'citadel/postwhale.js'})
+ // Pin the harbour stops on the coral route. An ordinary expedition
+ // shares the road coordinates but has different encounters.
+ const coral=Atlas.chapters[1],harbour={map:coral.id+'-2-0',tags:['大潮遠征','燈港',coral.name]}
+ const zones=[9,10,11,12],stops=zones.map(i=>({id:'zone-'+i,name:'第 '+i+' 區　'+Tide.title(i)}))
+ const stopId=n=>n===12?'boss:tide':'tide:port:'+n
+ const kitIds=Object.keys(TideRelay.kits).map(k=>'tide:relay:'+k)
+ const {timing}=TideRelay
+ row('feature:tide','world','大潮遠征','燈港與接力','第五章後從旅圖出航。第三章後可在旅人小屋試招。',{
+  ...harbour,site:'zone-9',tide:stops,links:['chapter:'+coral.id,...zones.map(stopId),...kitIds],
+  fields:[field('window','接力時限',timing.window,'秒'),field('cooldown','接力冷卻',timing.cooldown,'秒')],source:'citadel/tide-relay.js'})
+ for(const z of zones){
+  const final=z===12
+  row(stopId(z),'world',final?'首領':'燈港戰區',Tide.title(z),final?TideCrab.acts.slice(1).join(' → '):'大潮遠征　·　第 '+z+' 區　·　三波來襲',{
+   ...harbour,tide:stops,site:'zone-'+z,links:['feature:tide',...kitIds],
+   fields:final?Object.entries(TideCrab.span).map(([k,v])=>field('span.'+k,TideCrab.names[k]+'時長',v,'秒')):[],
+   source:final?'citadel/tide-crab.js':'citadel/tide.js'})
+ }
+ for(const [job,k] of Object.entries(TideRelay.kits)){
+  const [label,,gem,support]=Schools.list[job][k.school]
+  row('tide:relay:'+job,'jobs','燈港接力',k.name,guild[job].name+'　·　'+label+'\n'+k.tip,{
+   icon:k.skill,tags:['大潮遠征',guild[job].name,label],source:'citadel/tide-relay.js',
+   links:[...new Set(['feature:tide','job:'+job,'school:'+job+':'+gem+':'+support,k.host,k.skill,k.partner,k.mod,k.other])]})
+ }
  const {escort,counter}=Postroad
  row('feature:escort','world','地形互動','伴船同行','走進水紋內，陪採珠船靠岸。離開水紋會停船。',{
   fields:[field('radius','護船範圍',escort.radius,'戰鬥單位'),field('seconds','基本航程',escort.seconds,'秒'),field('extra','逐級增加',escort.extra,'秒'),field('pair','雙人速度',escort.pair,'倍')],

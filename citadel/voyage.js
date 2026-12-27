@@ -87,6 +87,12 @@ const Voyage=(()=>{
   if(!['wallet','amber','serial','completed','legacyRank'].every(k=>p[k]===undefined||nat(p[k]))||
      p.completed>31||p.legacyRank>7)return false
   if(typeof Longway!=="undefined"&&!Longway.inspect(p))return false
+  if(p.tideBell19!==undefined){
+   const b=p.tideBell19
+   if(!b||![b.best,b.visits].every(n=>Number.isSafeInteger(n)&&n>0)||
+    !Array.isArray(b.methods)||b.methods.length!==5||
+    b.methods.some(k=>!['return','bell','wrist','post','brood','winch'].includes(k)))return false
+  }
   const ids=new Map()
   if(p.vault!==undefined){
    if(!Array.isArray(p.vault))return false

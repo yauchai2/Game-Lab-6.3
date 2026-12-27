@@ -184,6 +184,7 @@ const Schools=(()=>{
   if(third&&hero.school===a)Resonance.start(a,h,p,d,m.uid)
  }
  function roll(){
+  if(window.Tide?.flight())TideRelay.dodge(hero.rollStart||hero)
   const a=hero.school
   if(!a)return
   a.punch=true

@@ -98,6 +98,7 @@ const Resonance=(()=>{
  }
  function start(a,h,p,d,uid){
   if(!ready())return
+  if(window.Tide?.flight())TideRelay.main(p,h,d,uid)
   a.chords18??=[]
   a.chords18.push({h,p,d,uid,i:0,at:elapsedFight})
   if(!(a.rang18>elapsedFight)){

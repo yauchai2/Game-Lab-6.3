@@ -76,7 +76,7 @@ class HillWorld{
   if(this.data?.city)window.TownGuide?.release()
   const T=THREE
   this.retireScene()
-  this.scene.clear()
+  this.scene.clear();this.port19=null
   this.data=s;this.islands=d;this.foundAt=null
   const u=this.uniform=Paintbox.pigment(s,d,this.noise)
   u.uCovered={value:!!this.gl.getContext().getContextAttributes()?.antialias}
@@ -147,9 +147,14 @@ class HillWorld{
    this.pieces.push({key,mesh,field,rows,radius,cap,spin,moving:[],
     bounds:{center,half,gust},casters:[],drawn:0})
   }
+  this.shore=new T.Group()
+  this.shore.add(...this.scene.children.slice())
+  this.scene.add(this.shore)
   if(typeof Players3D!=='undefined')this.players=Players3D.mount(this)
+  const propsAt=this.scene.children.length
   if(typeof Weather!=='undefined')this.weather=Weather.mount(this)
   if(typeof Parcels!=='undefined')this.parcels=Parcels.mount(this)
+  for(const p of this.scene.children.slice(propsAt))this.shore.add(p)
   this.snap=this.dirty=true;this.checkX=this.checkZ=-100;this.stepSun=-1
  }
  // Orthographic projection of a rotated local box. Keep the complete
@@ -363,15 +368,15 @@ class HillWorld{
   u.uGust.value.set(gust?.x??0,gust?.z??0,gust?.t??-10)
   if(motion)this.clock=time
   u.uMotion.value=+motion;u.uTime.value=this.clock;u.uGrey.value=+!!state.grey
-  this.ripples(state)
-  this.cull();this.animateProps()
+  if(!state.port19){this.ripples(state);this.cull();this.animateProps()}
   this.foot.clearRect(0,0,320,320);u.uFeetOrigin.value.set(this.x,this.z);u.uFeetWidth.value=this.width*1.157
   if(this.players)this.players.place(state)
+  if(state.port19)TideStage.feet(this)
   // The actor pass imprints posed feet. Keep the old single stamp
   // available for the body-free environment viewer.
   if(!this.players||!state.hero)this.shadowFoot(x,z,.76,.51,.98)
-  if(this.weather)this.weather.place(state)
-  if(this.parcels)this.parcels.place(state)
+  if(this.weather&&!state.port19)this.weather.place(state)
+  if(this.parcels&&!state.port19)this.parcels.place(state)
   this.feet.needsUpdate=true
  }
  project(x,z,h=0,y){

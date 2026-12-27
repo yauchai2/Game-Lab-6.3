@@ -27,6 +27,7 @@ function cutDescription(id,role){
  return choices.map(k=>k==='W'?'所有武器':k==='A'?'所有防具':k==='R'?'所有飾物':db[k].name).join('、')||'其他職業的技能'
 }
 function socketGem(gem,host){
+ if(host?.loan19||host?.socket19||gem?.loan19)return say('借裝不可更換鑲石')
  if(!prep()||modal||!isCut(gem)||!inside(host))return false
  if(!accepts(gem.id,host)){say('可鑲嵌於'+cutDescription(gem.id,job));return false}
  if(host.cut===gem.id){say('已鑲上同款寶石');return false}
@@ -53,6 +54,7 @@ function socketGem(gem,host){
  say(nameOf(host)+'　◆　'+nameOf(gem));return true
 }
 function removeGem(i){
+ if(i?.socket19)return say('借用的寶石會在本次遠征結束時歸還')
  if(!i?.cut||!prep()||modal||!owned().includes(i))return
  const n=stash.indexOf(null),q=n<0&&vacancy({id:i.cut,r:0})
  if(n<0&&!q){say('請先在棋盤或暫存騰出一格');return}

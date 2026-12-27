@@ -5,8 +5,10 @@
 // port in field 1. Old W9 routes never change islands, even at twelve areas.
 function voyageCode(code){
  if(typeof code!=='string'||code.length>64)return null
- const m=/^(?:W9|F18)-([0-4])-(knight|mage|warrior|ranger|assassin)-([0-2])-(\d{1,10})-([012])-([0-3])-([012])(?:-([0-4]))?$/.exec(code)
+ const m=/^(?:W9|F18|T19)-([0-4])-(knight|mage|warrior|ranger|assassin)-([0-2])-(\d{1,10})-([012])-([0-3])-([012])(?:-([0-4]))?$/.exec(code)
  if(!m||m[0]!==code)return null
+ // A harbour share must be an expedition starting on the coral islands.
+ if(code.startsWith('T19-'))return m[1]==='1'&&m[5]==='2'&&m[8]!=null&&+m[4]<=0xffffffff?m:null
  if(code.startsWith('F18-'))return m[5]==='2'&&m[8]!=null&&+m[4]<=0xffffffff?m:null
  return +m[4]<2147483647?m:null
 }

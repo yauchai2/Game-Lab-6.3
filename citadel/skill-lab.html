@@ -107,11 +107,14 @@ body>main,body>#surround,body>dialog,body>aside,body>div:not(#spellRoom){display
 @media(orientation:portrait) and (max-width:372px){
  #spellRoomNav[data-count] img{display:none}
  #spellRoomTools button{padding-inline:4px}
+ #spellRoomHeader button{padding-inline:6px}
+ #tryPage{max-width:43vw}
 }
 @media(prefers-reduced-motion:reduce){#spellRoom button{transition:none}}
 </style>
 <div id="spellRoom"><div id="spellRoomTitle"><div id="spellRoomHeader"><b>試招場</b>
 <select id="tryPage" aria-label="選擇試招分類"></select>
+<button id="tryHarbourTrial" aria-label="潮音試招" title="潮音試招 · 巨蟹首領戰與五職接力">燈港</button>
 <button id="tryPause" title="暫停或繼續（P）" aria-pressed="false">暫停</button>
 <button id="tryStep" title="暫停並前進 1/60 秒（.）">逐幀</button></div>
 <div id="spellRoomTools">
@@ -413,8 +416,16 @@ window.skillLab=(()=>{
   requested=change?.41:.26
   lastTime=performance.now()
  }
+ const tideClock=simulationClock()
  function animate(now){
-  if(!document.hidden&&!paused){
+  if(!document.hidden&&TidePanel.showing()){
+   const t=lab?.tide
+   if(t&&!t.pause&&!TidePanel.dialog()){
+    let dt=frameStep=Math.min(.075,Math.max(0,(now-lastTime)*.001))*(t.slow?.33:1)
+    tideClock.advanceBy(dt,delta=>{update(delta);return !t.pause})
+    paintField();TidePanel.sync()
+   }
+  }else if(!document.hidden&&!paused){
    let dt=frameStep=Math.min(.075,Math.max(0,(now-lastTime)*.001))*(slow?.25:1)
    while(dt>.000001){const delta=Math.min(dt,1/60);step(delta);dt-=delta}
    draw()
@@ -428,7 +439,7 @@ window.skillLab=(()=>{
    reset(false);start();Object.assign(hero,toGame(destination()));enterClearing();leg.scouted=true
    hero.x-=2.4*47;origin=loc(hero);w=world3D
    const base=w.frameAt.bind(w),anchor=toMetres(origin),level=terrain.height(anchor.x,anchor.z)+.82
-   w.frameAt=(state,dt)=>base({...state,span:20,zoom:1,panel:false,slice:1,
+   w.frameAt=(state,dt)=>state.port19?base(state,dt):base({...state,span:20,zoom:1,panel:false,slice:1,
     offsetX:({G27:1.87,G05:.71,G07:1.1,G08:0,G11:0,G12:1.2,G21:2,G16:2.46,UR:4.52,C08:2.3,T08:2.18,T12:2.18,T04:2,A03:1.92,E07:2.39,P02:0,P05:.45,P06:1.96,L2:0,L3:1.49}[moveOf(current)]??(close(current)?.55:3))+anchor.x-state.x,offsetZ:anchor.z-.78-state.z,
     aimHeight:level-terrain.height(state.x,state.z)},dt)
    $('spellRoomViewport').append($('mountains'),$('field'))
@@ -442,6 +453,7 @@ window.skillLab=(()=>{
     autoplay(false);showPage(Number(e.target.value));togglePause(false)
     setScene(lineUp[0]);draw()
    }
+   $('tryHarbourTrial').onclick=()=>TidePanel.menu()
    $('tryPause').onclick=()=>togglePause(!paused)
    $('tryStep').onclick=()=>{
     togglePause(true);frameStep=1/60;step(frameStep);draw()
@@ -455,12 +467,14 @@ window.skillLab=(()=>{
     on=!on;prefs.audio=on;if(on)initSound();mixSound()
     e.currentTarget.textContent=on?'音效 開':'音效 關';e.currentTarget.setAttribute('aria-pressed',!on)
    }
-   onblur=()=>{lastTime=performance.now()}
+   onblur=()=>{lastTime=performance.now();if(lab?.tide?.ui&&!lab.tide.pause)TidePanel.pause()}
    $('spellRoomMsg').hidden=true;$('spellRoomNav').hidden=false;ready=true
+   if(initial==='TIDE')TidePanel.menu({job:'knight'})
    lastTime=performance.now();requestAnimationFrame(animate)
   }catch(e){$('spellRoomMsg').textContent='無法啟動試招場。'+e.message;console.error(e)}
  }
  addEventListener('keydown',e=>{
+  if(TidePanel.showing())return
   if(!ready||e.metaKey||e.ctrlKey||e.altKey)return
   if(e.target===$('tryPage')&&['Enter','Space','ArrowUp','ArrowDown','Home','End'].includes(e.code))return
   const el=({Digit1:buttons[0],Digit2:buttons[1],Digit3:buttons[2],Digit4:buttons[3],Digit5:buttons[4],Digit6:buttons[5],
@@ -468,6 +482,14 @@ window.skillLab=(()=>{
   if(el&&!e.repeat){e.preventDefault();if(!el.hidden)el.focus({preventScroll:true});el.click()}
   e.stopImmediatePropagation()
  },true)
- return {init,play,step,draw,setScene,trigger}
+ function sound(){prefs.audio=on;if(on)initSound();mixSound()}
+ function resume(){
+  autoplay(false);togglePause(false)
+  home=false;prefs.selectedChapter=0;reset(false);start()
+  Object.assign(hero,toGame(destination()));enterClearing();leg.scouted=true
+  hero.x-=2.4*47;origin=loc(hero)
+  setScene(current);draw();lastTime=performance.now()
+ }
+ return {init,play,step,draw,setScene,trigger,sound,resume,audio:()=>on}
 })()
 </script>
