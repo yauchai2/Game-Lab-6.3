@@ -16,8 +16,8 @@ class Face:
         self.lims=keys[0,0],keys[-1,0]
         # Sample densely along both sides of the jaw arc.
         v=curve(keys[:,0],s.steps(3),kind='pchip')[::-1][:,None]
-        az=np.linspace(-P*.48,P*.48,s.n(63),endpoint=False)
-        yaw=np.r_[az,np.linspace(P*.48,TAU-P*.48,s.n(25),endpoint=False)][None,:]
+        az=np.linspace(-P*.48,P*.48,s.n(52),endpoint=False)
+        yaw=np.r_[az,np.linspace(P*.48,TAU-P*.48,s.n(19),endpoint=False)][None,:]
         u,w,depth,extra=self.fn(v[:,0]).T[:,:,None]
         d,x=ellipse(yaw,2/self.power)
         surface=mapped(extra+d*depth,u+w*x,-v)
@@ -83,7 +83,19 @@ class Face:
     def white(self,pts,arc,col='fff5ee',**kw):
         self.patch(col,pts,1.85,arc=(*arc,False),fat=.68,**kw)
     def iris(self,pts,arc,col='392729',**kw):
-        self.patch(col,pts,3.23,arc=(*arc,False),fat=.51,**kw)
+        self.patch(col,pts,3.23,arc=(*arc,False),fat=.69,label='Iris',**kw)
+        # Keep highlights attached to the moving iris. The same lid
+        # contour carries both shapes under the skin during a blink.
+        s=self.s
+        x,y=np.asarray(pts).T
+        u=.5*(x.max()+x.min());v=.5*(y.max()+y.min())
+        height=-s.data[-1][1][:,2]
+        bottom=ease((height-v+3)/(y.max()-v+4))[:,None]
+        s.shade(hexcol(col)+bottom*np.array([.106,.072,.049]))
+        r=min(np.ptp(x),np.ptp(y))*.114
+        a=np.arange(8)*TAU/8.
+        light=np.stack([u-1.45*r+r*cos(a),v-1.16*r+r*sin(a)],axis=1)
+        self.patch('ffeedd',light,4.39,arc=(*arc,False),fat=.25,label='Catchlight',step=1)
     def lid(self,pts,arc,col='2e2021',**kw):
         self.patch(col,pts,4.71,arc=(*arc,True),fat=.41,label='Eyeliner',**kw)
     def brow(self,pts,col,arc=None,**kw):self.patch(col,pts,6.22,22,arc=(*arc,True) if arc else None,fat=1.18,label='Brow',**kw)

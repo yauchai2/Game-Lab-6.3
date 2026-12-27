@@ -5,7 +5,7 @@
  * Moving accessories live in their own batches, pivoted at local (0,0,0).
  */
 const Landmarks=(()=>{
- const {Form,transform,tint,mix}=Sculpt,{sin,cos,PI}=Math,TAU=2*PI
+ const {Form,transform,tint,mix,V,finish}=Sculpt,{sin,cos,PI}=Math,TAU=2*PI
  const cream='ffebbe',dark='5d3834',oak='b5662f',paint='dd3931',gold='ffc03c',brass='d0882c',pine='07585d',tea='229785',blue='246fa9'
  function object(list,key,draw,seed=810){
   const b=list[key]=new Form(seed+key.length*35);draw(b)
@@ -19,50 +19,82 @@ const Landmarks=(()=>{
   b.rod([x,y,z],[x,y,z+.163],r*.44,brass,6,r*.426)
   b.rod([x,y,z+.153],[x,y,z+.181],r*.258,gold,6)
  }
+ // Walk from the right jamb across the arch to the left. Each ring
+ // joins the next at its own depth so the reveal has a soft bevel.
+ function arch(b,r,foot,sill,rings){
+  const steps=16,start=b.size,length=steps+3
+  for(const [k,z,lean,col] of rings){
+   for(let j=-1;j<=steps+1;j++){
+    const a=Math.max(0,Math.min(steps,j))*PI/steps,x=cos(a),y=sin(a)
+    const p=V(x*r*k,j<0||j>steps?foot:sill+y*r*k,z)
+    const i=b.pt(p,V(x*lean,y*lean,1),tint(col,1+.05*y))
+    if(i>=start+length&&j>-1)b.quad(i-1-length,i-length,i,i-1)
+   }
+  }
+ }
  function archWindow(b,x,y,z,a,r=.45,lit=false){
   b.at(x,y,z,a,()=>{
-   const inner=lit?'ffd153':'214e64'
-   for(const [k,h,c] of [[1,0,dark],[.82,.058,cream],[.68,.11,inner]]){
-    b.box(0,0,h,2*r*k,r*2.1*k,.135,c,.058)
-    b.rod([0,.87*r*k,h-.058],[0,.87*r*k,h+.068],r*k,c,15)
+   const sill=.815*r,foot=-1.038*r,glow=lit?'fff1aa':'67bbcb',base=lit?'ed8b29':'174d60'
+   arch(b,r,foot,sill,[[1,-.086,6,dark],[1,.071,.78,dark],[.95,.107,.22,oak],
+    [.829,.126,.1,cream],[.739,.112,-.91,cream],[.733,.082,-4,oak]])
+   // Negative wind marks the lit glass. The case and mullions stay matte.
+   const ends=16,glass=lit?finish.pane:0
+   for(let j=0;j<=ends;j++){
+    const a=j*PI/ends,u=cos(a),v=sin(a)
+    const bottom=b.pt(V(u*r*.734,foot,.082),V(0,0,1),base,glass)
+    const top=b.pt(V(u*r*.734,sill+.734*r*v,.082),V(0,0,1),mix(base,glow,.64+.36*v),glass)
+    if(j)b.quad(bottom-2,top-2,top,bottom)
    }
-   b.box(0,-1.06*r,.061,r*2.53,r*.25,.46,oak,.049)
-   b.box(0,r*.24,.19,r*.113,r*2.56,.067,'884637',.023)
-   b.box(0,.47*r,.19,r*1.72,r*.126,.061,oak,.02)
-   b.orb(-r*.34,r*.98,.194,r*.11,r*.225,.03,'fff1ba',7,4)
+   b.box(0,-1.064*r,.061,2.44*r,r*.239,.452,oak,.048)
+   b.box(0,r*.235,.116,r*.129,r*2.581,.078,'934636',.021)
+   b.box(0,r*.46,.122,r*1.536,r*.129,.076,oak,.021)
+   b.scope(transform(-r*.32,r*.963,.089,0,0,-.46),()=>{
+    b.orb(0,0,0,r*.073,r*.227,.014,lit?'fff8dc':'c6ece8',8,5)
+   })
   })
  }
  function door(b,x,z,k,c=tea){
   b.scope(transform(x,0,z,0,0,0,k),()=>{
-   b.box(0,.95,-.04,1.97,2.14,.34,dark,.14)
-   b.rod([0,1.81,-.2],[0,1.81,.13],.975,dark,24)
-   for(let j=-3;j<=3;j++){
-    const ht=1.76+.85*Math.sqrt(1-(j/3.6)**2)
-    b.box(j*.229,ht*.5,.145,.228,ht,.13,tint(c,j%2?.91:1.04),.036)
+   arch(b,1.009,-.048,1.746,[[1,-.173,7,dark],[1,.125,1.4,dark],[.96,.194,.25,oak],
+    [.88,.206,-.38,'b66b3c'],[.84,.151,-2,dark],[.796,.123,-3,dark]])
+   for(let j=0;j<7;j++){
+    const col=tint(c,j%2?.95:1.044)
+    for(let i=0;i<5;i++){
+     const f=[0,.086,.5,.914,1][i],u=2*(j+f)/7-1
+     const y=1.746+.829*Math.sqrt(Math.max(0,1-u*u))
+     const front=i===0||i===4?.132:.18,edge=i===0||i===4?.696:1
+     const x=.824*u,nx=(f-.5)*(i===0||i===4?1.45:.11)
+     const p=b.pt(V(x,.034,front),V(nx,0,1),tint(col,.818*edge))
+     b.pt(V(x,y,front),V(nx,.08,1),tint(col,1.033*edge))
+     if(i)b.quad(p-2,p,p+1,p-1)
+    }
    }
-   for(const j of [-1,1])b.box(0,1+j*.54,.238,1.75,.138,.092,'cd7c37',.025)
-   b.orb(.51,.98,.31,.112,.106,.11,gold,11,6)
-   // Small glazed porthole, recessed behind a timber cross.
-   b.rod([0,2.019,.192],[0,2.019,.261],.293,oak,16)
-   b.rod([0,2.019,.257],[0,2.019,.282],.214,'ffcc53',16)
-   b.box(0,2.019,.295,.516,.052,.045,dark,.019)
-   b.box(0,2.019,.295,.051,.494,.041,dark,.019)
+   for(const j of [-1,1]){
+    b.box(0,.966+j*.473,.209,1.661,.118,.092,'bc6732',.024)
+    for(const side of [-1,1])b.orb(side*.701,.966+j*.473,.253,.039,.039,.02,gold,6,4)
+   }
+   b.rod([.516,.941,.171],[.516,.941,.239],.139,brass,12)
+   b.orb(.516,.941,.294,.108,.114,.122,gold,11,6)
+   sideways(b,0,2.019,.231,()=>b.ring(0,0,0,.261,.048,brass,24))
+   b.rod([0,2.019,.171],[0,2.019,.227],.231,()=>'ffdc73',20)
+   b.box(0,2.019,.246,.486,.051,.043,dark,.013)
+   b.box(0,2.019,.246,.048,.487,.041,dark,.014)
    b.box(0,.07,.39,2.16,.22,.94,'d19668',.081)
   })
  }
  function light(b,x,y,z,k,c='ffd24e'){
   b.scope(transform(x,y,z,0,0,0,k),()=>{
    b.rod([0,.82,0],[0,1.31,0],.064,dark,7)
-   b.orb(0,.04,0,.466,.678,.466,c,10,7,.013,0,.72)
+   b.orb(0,.04,0,.466,.678,.466,(u,v)=>mix(c,'fffad2',.77-.72*v*v),12,7,.013,finish.light,.72)
    for(let j of [-1,1]){
     b.rod([0,j*.52,0],[0,j*.62,0],.42,dark,10,.4)
     b.rod([0,j*.62,0],[0,j*.831,0],.4,brass,10,.16)
    }
    for(let i=0;i<5;i++){
-    const a=TAU*i/5,x=cos(a)*.39,z=sin(a)*.39
-    b.rod([x,-.53,z],[x,.53,z],.027,dark,5)
+    const a=TAU*i/5,x=cos(a)*.459,z=sin(a)*.459
+    b.tube([[x*.867,-.55,z*.867],[x,-.188,z],[x,.194,z],[x*.867,.55,z*.867]],[.031,.022,.022,.031],brass,5)
    }
-   b.orb(-.16,.29,.447,.112,.21,.039,'fffff4',6,4)
+   b.orb(-.16,.29,.447,.092,.18,.038,'fffff4',7,4,0,finish.light)
   })
  }
  function rope(b,a,q,sag,r,c,n=12){
@@ -199,13 +231,29 @@ const Landmarks=(()=>{
  }
  function shell(b,scale=1,col='ffada3'){
   b.scope(transform(0,.12,0,0,0,0,scale),()=>{
-   for(let i=-5;i<=5;i++)tilt(b,0,0,0,i*.207,()=>{
-    const t=1.91-.009*i*i
-    b.tube([[0,0,0],[0,.53,.14],[0,t*.61,.21],[0,t*.89,.08],[0,t,-.04]],
-     [.112,.147,.204,.226,.09],(j,u)=>mix(j%3?'e66f67':'d58558',col,.12+.93*u),9,0,1.21)
-   })
-   b.orb(0,.36,.35,.48,.48,.48,'fff5e7',16,10)
-   b.orb(-.13,.64,.62,.108,.11,.112,'ffffff',7,5)
+   // Scalloped rim, shallow inner cup and a rolled return on the back.
+   // Each rib shares its trough with its neighbour. No gaps against sky.
+   const steps=60
+   let prev
+   for(const [r,z,m,k] of [[.009,.032,0,.52],[.34,.183,.039,.64],[.77,.214,.078,.78],
+    [.953,.135,.097,.91],[1.006,.074,.109,1.], [1.004,-.033,.11,.96],
+    [.955,-.089,.088,.83],[.62,-.142,.072,.69],[.018,-.066,.001,.42]]){
+    const row=b.size
+    for(let j=0;j<=steps;j++){
+     const t=j/steps,a=(t-.5)*2.29,phase=t*10*TAU
+     const ridge=.5-.5*cos(phase),l=r*(1.785+.119*cos(1.4*a))+.113*ridge*r*r
+     const v=m*sin(phase)*3.54
+     const p=V(sin(a)*l,cos(a)*l,z+m*ridge)
+     const back=z<0?-1:1
+     const n=V(.41*sin(a)-cos(a)*v,.56*r+sin(a)*v-.16,back*(r>.99?.273:1.))
+     const c=mix('cb494a',mix(col,'fff7db',ridge*.48),k*k)
+     const id=b.pt(p,n,tint(c,.852+.17*ridge))
+     if(j&&prev!=null)b.quad(prev+j-1,prev+j,id,id-1)
+    }
+    prev=row
+   }
+   b.orb(0,.353,.376,.48,.478,.48,'fff8ec',18,11,0,finish.pearl)
+   b.orb(0,.061,.297,.587,.111,.469,'fdc187',12,5,.061)
   })
  }
  function harbor(b){
@@ -292,13 +340,18 @@ const Landmarks=(()=>{
  function coral(b,col='ff7254'){
   for(let i=-3;i<=3;i++){
    const a=i*.35,h=1.95-.089*i*i+b.rand(-.4,.14),x=sin(a)*h
-   const p=[[0,0,0],[x*.64,h*.46,.08*cos(a)],[x*.95,h*.77,.23*sin(3*a)],[x,h,.25*sin(3*a)]]
-   b.tube(p,[.26,.185,.134,.087],(j,t)=>mix(col,'ffe699',t*t*.72),7,.045)
-   b.orb(...p[3],.113,.14,.114,'ffb17d',7,4,0,.047)
-   for(let k of [-1,1]){
-    const q=p[2],xx=q[0]+k*.16,zz=q[2]+k*.26
-    b.rod(q,[xx,q[1]+.328,zz],.103,col,6,.082)
-    b.orb(xx,q[1]+.328,zz,.093,.118,.093,'ff9370',7,4)
+   const z=.243*sin(3*a)
+   // Thicken the stem at the joint, then spread and round each tip.
+   const p=[[0,-.107,0],[x*.42,h*.242,z*.34],[x*.848,h*.61,z*.844],
+    [x*.968,h*.792,z],[x,h,z],[x,h+.069,z],[x,h+.104,z]]
+   const hue=(j,t,n)=>mix(col,'ffdb91',.16*t+.481*t*t*t+.067*n.y)
+   b.tube(p,[.249,.213,.151,.146,.117,.086,.019],hue,9,t=>t*.042)
+   for(const k of [-1,1]){
+    const q=p[2],xx=q[0]+k*(.174+.052*cos(i)),zz=q[2]+k*.263
+    const l=q[1]+h*(k<0?.217:.303)
+    b.tube([q,[xx,(q[1]+l)*.5,zz],[xx+.053*k,l,zz],
+     [xx+.053*k,l+.069,zz],[xx+.053*k,l+.091,zz]],
+     [.109,.104,.094,.064,.012],hue,7,t=>.019+t*.026)
    }
   }
  }
@@ -308,10 +361,24 @@ const Landmarks=(()=>{
    const x=sin(i*2.4)*.53,y=b.rand(.49,1.04),z=cos(i*2.4)*.54
    const col=i===1?'ff7540':'fc3d37'
    b.rod([0,0,0],[x,y,z],.039,'549929',6)
-   b.scope(transform(x,y,z,b.rand(-.4,.4),.67),()=>{
-    for(let j=0;j<5;j++)b.at(0,0,0,j*TAU/5,()=>b.orb(0,.021,.266,.255,.115,.32,col,9,5,.086,.061))
-    b.rod([0,0,0],[.08,.397,0],.039,gold,6)
-    for(let j=0;j<5;j++)b.orb(.07+.053*cos(j*1.26),.38+b.rand(-.06,.039),sin(j*1.26)*.053,.049,.071,.048,'ffe746',6,4,.06,.051)
+   b.scope(transform(x,y,z,b.rand(-.58,.58),.521+i*.086,0,i===2?.798:1),()=>{
+    // Ruffled five-petal corolla. The petals are darker in the throat and
+    // roll over at the leading edge instead of reading as a bunch of fruit.
+    for(let j=0;j<5;j++)b.at(0,0,0,j*TAU/5,()=>{
+     for(let q=0;q<=6;q++){
+      const t=q/6,v=sin(t*PI),s=.313*Math.pow(v,.606)+.016
+      for(let l=-3;l<=3;l++){
+       const u=l/3
+       const pos=V(s*u+.113*v,.23*t+.109*v+.115*u*u*v+.058*u*t,.59*t-.049*u*u*v)
+       const n=V(-.86*u-.16,1.,-.42-.72*cos(PI*t))
+       const c=mix('9b1941',mix(col,'ffad68',.383*t*t),.21+.79*Math.min(1,1.516*t))
+       const id=b.pt(pos,n,tint(c,.934+.041*u+.041*cos(4*u)),.052)
+       if(q&&l>-3)b.quad(id-8,id-1,id,id-7)
+      }
+     }
+    })
+    b.tube([[0,0,0],[.008,.289,0],[.066,.468,.025]],[.071,.033,.019],gold,6,.052)
+    for(let j=0;j<5;j++)b.orb(.07+.053*cos(j*1.26),.454+b.rand(-.047,.036),.022+sin(j*1.26)*.066,.053,.059,.054,'ffe746',6,4,.06,.051)
    })
   }
  }
@@ -320,8 +387,28 @@ const Landmarks=(()=>{
   const col=['b964f6','4ed5e6','ff8fcf','9d86fc'][hue%4]
   const ink=mix('582490',col,.31)
   b.at(x,y,z,0,()=>{
-   b.tube([[0,-.31*r,0],[0,-.23*r,0],[0,-.08*r,0],[0,.097*r,0],[0,.43*r,0],[0,.67*r,0],[0,.78*r,0]],
-    [.21*r,.66*r,.974*r,r,.81*r,.51*r,.15*r],(i,t)=>t<.31?mix('ffe5b4',col,t*.29):mix(ink,col,t),22,.055,1,.038)
+   // Inset the spots in the cap itself. All disks share the same dome,
+   // motion and normals, including the lifted outer lip.
+   const point=(t,a)=>V(r*cos(a)*sin(t),r*(.016+.772*cos(t)),r*sin(a)*sin(t))
+   const normal=(t,a)=>V(cos(a)*sin(t),cos(t)/.772,sin(a)*sin(t)).normalize()
+   const sides=26
+   const apex=b.pt(point(0,0),V(0,1,0),mix(col,'fff4d4',.21),.055)
+   for(const t of [.177,.364,.633,.901,1.123,1.305,1.494,1.684,1.816,2.39,2.94]){
+    const row=b.size
+    for(let i=0;i<sides;i++){
+     const a=i*TAU/sides,p=point(t,a),n=normal(t,a)
+     let c=mix(ink,col,.184+.816*Math.max(0,n.y))
+     if(t<1.494)c=mix(c,'fff6de',.201*n.y*n.y)
+     if(t>1.715){
+      p.y=r*(-.076+.253*cos(t))
+      n.y=-1.21
+      c=mix('ffdeb4',col,.116-.32*cos(t))
+     }
+     const id=b.pt(p,n,c,.055),next=row+(i+1)%sides
+     if(row===apex+1)b.tri(apex,next,id)
+     else b.quad(id-sides,next-sides,next,id)
+    }
+   }
    b.ring(0,-.107*r,0,r*.966,.046*r,'ffdedc',28,5,.056)
    for(let j=0;j<20;j++){
     const a=TAU*j/20,u=r*.77
@@ -333,9 +420,17 @@ const Landmarks=(()=>{
     }
    }
    for(let i=0;i<21;i++){
-    const a=i*2.4,w=b.rand(.048,.142)*r,d=r*Math.sqrt((i+.7)/21)*.861
-    const h=r*(.8-.62*(d/r)**2-.17*(d/r)**4)
-    b.orb(d*cos(a),h,d*sin(a),w,w*.56,w,'fff4cc',7,4,.09,.059)
+    const a=i*2.39996,w=b.rand(.053,.139),t=Math.asin(Math.sqrt((i+.51)/21)*.916)
+    const patch=(f,v,d)=>{
+     const n=normal(f,v)
+     return b.pt(point(f,v).addScaledVector(n,d*r),n,d>.02?'fff8dd':'ffdfdc',.055)
+    }
+    const center=patch(t,a,.039)
+    for(let j=0;j<10;j++){
+     const angle=j*TAU/10
+     patch(t+w*cos(angle),a+w*sin(angle)/sin(t),.009)
+     b.tri(center,center+1+(j+1)%10,center+1+j)
+    }
    }
   })
  }
@@ -428,9 +523,29 @@ const Landmarks=(()=>{
    const a=TAU*i/n,d=i===0?0:b.rand(.31,.91)
    b.scope(transform(sin(a)*d,0,cos(a)*d,a,i===0?0:b.rand(.07,.52)),()=>{
     const h=i===0?4.36:b.rand(1.1,3.43),r=i===0?.72:b.rand(.246,.53)
-    b.tube([[0,-.31,0],[0,h*.19,0],[0,h*.74,0],[.13,h,0]],[r*.86,r*1.12,r*.87,.028],
-     (j,t)=>mix('325ec3','e2ffff',.71*t+.085+.19*cos(12.1*j)),6)
-    b.rod([0,h*.74,r*.75],[.12,h,.03],.029,'ffffff',5,.01)
+    // Six clear facets. A narrow, rounded shoulder catches a glint where
+    // the crown meets the sides. Keep each cut distinct even at 1x detail.
+    const ring=TAU/6
+    for(let j=0;j<6;j++){
+     const a=(j+.5)*ring,u=sin(a),v=cos(a)
+     const face=.47+.28*cos(a*3.-.34)+.14*sin(a)
+     let old
+     for(const [g,s,tilt,c] of [[-.19,.864,-.06,'31498e'],[.155,1.,.032,'3f70c3'],
+      [.632,.895,.088,'5ed3ee'],[.696,.849,.25,'b4f6ff'],[.738,.763,.57,'75cfff'],
+      [.965,.142,.75,'dafaff'],[1.,0.,1.34,'fcffff']]){
+      const row=b.size
+      for(const [k,e] of [[-.5,1.057],[-.426,.932],[.426,.932],[.5,1.057]]){
+       const t=a+k*ring,offset=.089*sin(2*t+.671)*Math.max(0.,1.-Math.abs(g-.697)*3.38)
+       const m=s*(Math.abs(k)>.47?.976:1.)
+       const p=V(sin(t)*r*m+.115*g*g,(g+offset)*h,cos(t)*r*m)
+       const normal=V(u+.117*(sin(t)-u),tilt+offset,v+.117*(cos(t)-v))
+       const pigment=tint(mix('3075c2',c,.52+.71*face),e)
+       const id=b.pt(p,normal,pigment,finish.prism)
+       if(id!==row&&old!=null)b.quad(id-5,id-4,id,id-1)
+      }
+      old=row
+     }
+    }
    })
   }
   b.orb(-.17,.14,.12,1.16,.39,1.03,'eefbff',11,6,.17)
@@ -490,36 +605,65 @@ const Landmarks=(()=>{
   frost(b,0,4.32,2.065,.69,'ffdd97')
  }
  function snowman(b){
-  b.orb(0,.6,0,.86,.84,.85,'f0fbff',16,9,.036)
-  b.orb(0,1.57,0,.71,.64,.693,'f8fcff',15,9,.025)
-  b.ring(0,1.19,0,.57,.13,paint,16,7)
-  b.box(.55,.93,.48,.31,.78,.16,paint,.073)
-  b.rod([0,1.51,.54],[.14,1.43,1.31],.151,'ff8526',9,.021)
-  for(let j of [-1,1]){
-   b.orb(.253*j,1.68,.64,.068,.109,.071,'142541',8,5)
-   b.rod([.57*j,.82,0],[j*1.13,1.43,0],.052,dark)
+  const snow=(u,v,w)=>mix('a0cff8','fffbec',.617+.369*v-.065*u)
+  b.orb(0,.6,0,.86,.84,.85,snow,19,12,.028)
+  b.orb(0,1.57,0,.71,.64,.693,snow,20,12,.017)
+  b.ring(0,1.19,0,.57,.129,paint,20,8)
+  b.tube([[.44,1.18,.428],[.522,1.039,.537],[.575,.836,.636],[.57,.697,.691],[.619,.59,.735]],
+   [.14,.166,.151,.161,.158],(i,t)=>t>.7&&t<.79?'ffc755':paint,11,0,.39)
+  b.tube([[0,1.54,.581],[.013,1.543,.746],[.053,1.519,.956],[.137,1.493,1.237],[.14,1.49,1.267]],
+   [.114,.142,.103,.027,.009],(i,t,n)=>mix('f36b14','ffc346',.342+.297*t+.267*n.y),10)
+  for(const j of [-1,1]){
+   b.orb(.244*j,1.714,.623,.071,.106,.056,'132543',10,6)
+   b.orb(.244*j-.016,1.752,.67,.021,.028,.017,'ffffff',7,4)
+   b.orb(.328*j,1.551,.611,.093,.051,.022,'ffa59a',9,5)
+   b.tube([[.55*j,.758,0],[.925*j,1.074,.048],[1.208*j,1.47,.037]],[.072,.056,.041],dark,8)
+   b.rod([.949*j,1.108,.048],[1.284*j,1.16,.166],.046,dark,7,.029)
   }
-  tilt(b,0,2.07,0,.221,()=>{
-   b.rod([0,0,0],[0,.6,0],.412,'285e9a',14,.56)
-   b.ring(0,0,0,.459,.09,'5eace0',18)
-   b.ring(0,.242,0,.472,.053,'db3021',16)
+  for(const m of [-2,-1,0,1,2]){
+   const a=m*.146
+   b.orb(.713*sin(a),1.366+.68*(1-cos(a)),.664*cos(a),.027,.03,.031,'44334a',7,4)
+  }
+  for(const y of [.878,.561])b.orb(0,y,.852-.599*(y-.6)**2,.079,.079,.04,'415983',8,5)
+  tilt(b,0,2.081,0,.19,()=>{
+   b.rod([0,0,0],[0,.6,0],.412,'285e9a',18,.5)
+   b.rod([0,-.022,0],[0,.039,0],.622,'17457a',24)
+   b.ring(0,.014,0,.596,.06,'2567a5',24)
+   b.rod([0,.078,0],[0,.211,0],.437,'e73025',18,.457)
+   b.orb(0,.611,.019,.504,.088,.499,snow,15,7,.072)
+   b.leaf(.137,.19,.432,.929,.244,.109,.224,.059,'329749',0)
+   b.orb(.168,.173,.429,.079,.099,.084,'ffb327',8,5)
   })
  }
  function marble(b,k=1,top=true){
   b.scope(transform(0,0,0,0,0,0,k),()=>{
    b.box(0,.24,0,1.813,.77,1.812,'b78658',.11)
    b.box(0,.59,0,1.894,.27,1.894,'ffefcf',.075)
-   b.rod([0,.62,0],[0,4.32,0],.66,'fff3d2',16,.493)
-   for(let j=0;j<10;j++){
-    const a=TAU*j/10
-    b.rod([.61*sin(a),.91,.61*cos(a)],[.49*sin(a),4.11,.49*cos(a)],.093,'edc891',7,.076)
+   // Flute the actual shaft. The grooves narrow toward the capital.
+   const n=60
+   let first
+   for(const [y,r,amount] of [[.62,.655,.01],[.999,.646,.031],[1.165,.622,.049],[1.844,.615,.057],
+    [3.851,.527,.035],[4.037,.528,.004],[4.319,.594,0]]){
+    const start=b.size
+    for(let j=0;j<n;j++){
+     const a=TAU*j/n,slot=10*a,t=.5+.5*cos(slot),edge=amount*7.45*sin(slot)
+     const radius=r+amount*t
+     const p=V(radius*sin(a),y,radius*cos(a))
+     const normal=V(sin(a)+edge*cos(a),.05,cos(a)-edge*sin(a))
+     const id=b.pt(p,normal,mix('e1be9e','ffefd3',.09*y+.59*t))
+     if(first!=null){
+      const next=start+(j+1)%n
+      b.quad(id-n,next-n,next,id)
+     }
+    }
+    first=start
    }
    for(const [y,r] of [[.78,.694],[.98,.648],[4.1,.57],[4.24,.748]])b.ring(0,y,0,r,.092,gold,18)
    b.box(0,4.39,0,1.575,.284,1.575,'ffe9c2',.048)
    if(top){
     b.orb(0,4.51,0,.59,.483,.59,brass,14,7,.017)
     b.rod([0,4.69,0],[0,5.02,0],.19,gold,10,.245)
-    b.orb(0,5.241,0,.367,.571,.367,'7ddedb',8,5)
+    b.orb(0,5.241,0,.367,.571,.367,'7ddedb',11,7,0,finish.prism)
     b.ring(0,5.15,0,.37,.061,gold,13)
     b.orb(0,5.739,0,.118,.159,.118,gold)
    }

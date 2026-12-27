@@ -36,7 +36,10 @@ def boots(s,b,colour,band,skin,r,width,depth,cuff,top,bottom,toe,flare=.92):
         (-h+6,width*.982,depth*.968+toe*.48,toe*.486),
         (-h+14,width,depth+toe*.5,toe*.5),(-.21*h,width*.994,depth*.986+toe*.487,toe*.484),
         (.19*h,width*.978,depth*.954+toe*.44,toe*.436),(.57*h,width*.941,depth*.908+toe*.332,toe*.317),
-        (h*.871,width*.874,depth*.859+toe*.166,toe*.157),(h*.991,width*.829,depth*.843+toe*.055,toe*.061),(h*1.06,width*.62,depth*.665,0),(h*1.09,1,1,0)],n=29,k=flare)
+        (h*.871,width*.874,depth*.859+toe*.166,toe*.157),(h*.991,width*.829,depth*.843+toe*.055,toe*.061),(h*1.06,width*.62,depth*.665,0),(h*1.09,1,1,0)],n=27,k=flare)
+    rise=np.einsum('ij,j->i',s.data[-1][1]-s.origin,s.mat[:,2])+h
+    leather=hexcol(colour)
+    s.shade(blend(leather*[.69,.65,.72],leather,ease((rise-5)/3.5)[:,None]))
 
 def arms(s,b,skin,r,m,cuff,mitt,band,start,stop,shirt=None,edge=0,th=1,lean=0):
     side=1 if b==7 else -1

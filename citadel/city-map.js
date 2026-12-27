@@ -116,11 +116,14 @@ const CityMap=(()=>{
   const clear=(x,z,r)=>!nearby(x,z).some(o=>(o.x-x)**2+(o.z-z)**2<(r+o.r)**2)
   const offset=(p,x,z)=>[p.x+p.sx*(x*cos(p.a)+z*sin(p.a)),p.z+p.sx*(-x*sin(p.a)+z*cos(p.a))]
   const bulk=(p,dx,dz,r)=>solid(...offset(p,dx,dz),r*p.sx,p.key)
+  const steps=[]
   function home(key,center,a=0,k=1){
    const large=key==='Guild',w=large?2.829:2.05,d=large?1.9:1.53
    const {x,z}=center,y=s.height(x,z)
    const b=put('landmark'+key,x,z,a,k,k,k,y-.067)
    const [cx,cz]=offset(b,-w*.64,-.68)
+   const [px,pz]=offset(b,0,d+(large?.866:.354))
+   steps.push({x:px,z:pz,c:cos(a),s:sin(a),w:(large?1.698:1.046)*k,d:(large?.985:.688)*k})
    smoke.push({x:cx,z:cz,y:y+(large?5.072:4.507)*k})
    for(let j=-1;j<=1;j++)for(let side of [-1,1])bulk(b,j*(w-.94),(d-.94)*side,1.061)
    ink(x,z,w*1.783*k,.481)
@@ -207,6 +210,15 @@ const CityMap=(()=>{
    }else if(v<.165)put(v<.086?'fern':'sprout',x,z,a,k*.781)
    else if(v<.413)put('flowers'+int(4),x,z,a,k*.818)
    else put('grass'+int(3),x,z,a,k*.946)
+  }
+  // Trim only the cosmetic growth. Filtering after placement preserves
+  // the random sequence for the whole island, including walkable areas.
+  for(const key of Object.keys(batches)){
+   if(!/^(grass|flowers|fern|sprout|bush)/.test(key))continue
+   batches[key]=batches[key].filter(p=>!steps.some(q=>{
+    const x=p.x-q.x,z=p.z-q.z
+    return abs(q.c*x-q.s*z)<q.w+.239*p.sx&&abs(q.s*x+q.c*z)<q.d+.256*p.sx
+   }))
   }
   // Far shore. No collision needed beyond the swim line.
   for(let j=0;j<158;j++){

@@ -128,7 +128,10 @@ async function verify(){
   if(process.env.COVER)return
   at='game'
   await p.setViewportSize({width:1300,height:732})
-  await p.goto(url(''));await p.waitForFunction('initialized&&world3D.frame>0')
+  await p.goto(url(''))
+  // The standalone build waits for the same start gesture as the web game.
+  await click('#venture')
+  await p.waitForFunction('initialized&&world3D.frame>0&&!document.getElementById("arrival")')
   await key('y');await p.waitForFunction('modal==="guild"')
   await shot('guild')
   const save=await read('JSON.stringify(localStorage)')

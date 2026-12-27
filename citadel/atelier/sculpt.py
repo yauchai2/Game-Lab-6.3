@@ -279,8 +279,9 @@ class Sculpture(Maker):
         return tr
     def check(self):
         assert len(self.data)==len(self.labels)==len(self.bind)
-        for j,p,n,c,f in self.data:
+        for label,(j,p,n,c,f) in zip(self.labels,self.data):
             assert np.isfinite(p).all() and np.isfinite(n).all()
+            assert (np.linalg.norm(n,axis=1)>.99).all(), f'Missing normal on {label}'
             assert np.min(f)>=0 and np.max(f)<len(p)
     def disk(self,path):
         self.check()
@@ -291,12 +292,15 @@ class Sculpture(Maker):
         print(path.name,len(p),'vertices',len(f),'triangles')
 
 
-    def fabric(self,col,rails,half=12,steps=3,n=4,rounded=True):
+    def fabric(self,col,rails,half=12,steps=3,n=4,rounded=True,fold=None):
         # Rails are sampled lengthwise first so the interior folds keep
         # their phase. Offset normal to the cloth, including at the sides.
         r=curve(np.asarray(rails),self.steps(steps))
         p=np.asarray([curve(row,self.steps(n)) for row in r])
         a=mapped(p[:,:,2],p[:,:,0],-p[:,:,1])
+        if fold:
+            # Bend the mid-surface first, then roll both hems around it.
+            fold(a,np.linspace(-1,1,a.shape[1])[None,:],np.linspace(0,1,len(a))[:,None])
         du=unit(np.gradient(a,axis=1));dv=unit(np.gradient(a,axis=0))
         normal=unit(np.cross(dv,du))
         t=np.linspace(.002,P-.002,self.n(7))[None,:,None]

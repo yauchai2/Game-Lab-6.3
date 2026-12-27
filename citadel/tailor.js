@@ -6,51 +6,67 @@ const Tailor=(()=>{
  const vec=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
  const clamp=x=>Math.max(0,Math.min(1,x)),soft=x=>(x=clamp(x),x*x*(3-2*x))
  const turn=(x=0,y=0,z=0)=>new T.Quaternion().setFromEuler(new T.Euler(x,y,z,'ZYX'))
+ // Share the attribute layout between the WebGL portrait and Three.js.
+ // Preserve the exporter's signed normals and eyelid offsets until the
+ // vertex shader. All three streams have four-byte aligned strides.
+ const streams=[
+  {key:'surface',type:Float32Array,gl:'FLOAT',stride:6,fields:[['pos',0,3,0],['albedo',2,3,3]]},
+  {key:'rig',type:Int8Array,gl:'BYTE',stride:4,fields:[['norm',1,3,0],['bone',3,1,3]]},
+  {key:'detail',type:Int16Array,gl:'SHORT',stride:4,fields:[['wink',4,3,0],['finish',5,1,3]]}
+ ]
+ const linear=Float32Array.from({length:256},(_,j)=>Math.pow(j/255,2.2))
  function kit(name){
   if(stock.has(name))return stock.get(name)
-  const piece=Wardrobe[name],buffer=Knight.decode(piece.v,Uint8Array),a=new DataView(buffer.buffer,buffer.byteOffset,buffer.byteLength)
-  const v=new Float32Array(piece.count*10)
-  const delta=piece.wink&&Knight.decode(piece.wink,Int16Array),wink=delta&&new Float32Array(piece.count*3)
-  let at=0
-  for(let j=0;j<piece.count;j++){
-   for(let k=0;k<3;k++){
-    v[10*j+k]=a.getInt16(j*13+k*2,true)/8192
-    v[10*j+k+3]=a.getInt8(j*13+6+k)/126
-    v[10*j+k+6]=Math.pow(a.getUint8(j*13+9+k)/255,2.2)
-   }
-   const part=a.getUint8(j*13+12)
-   v[10*j+9]=part
-   if(part===21&&wink)for(let c=0;c<3;c++)wink[3*j+c]=delta[at++]/8192
-  }
-  const r={v,wink,i:Knight.decode(piece.i,Uint16Array)}
-  stock.set(name,r)
-  return r
+  const piece=Wardrobe[name],v=Knight.decode(piece.v,Uint8Array)
+  const part={count:piece.count,finish:piece.finish,v:new DataView(v.buffer,v.byteOffset,v.byteLength),
+   delta:piece.wink&&Knight.decode(piece.wink,Int16Array),i:Knight.decode(piece.i,Uint16Array)}
+  stock.set(name,part)
+  return part
  }
  function pieces(role,name){
   const id=name||role+'-bare'
   if(store.has(id))return store.get(id)
   const kits=name?[kit(role),kit(name)]:[kit(role)]
   if(name&&role==='knight'&&name!=='buckler')kits.push(kit('shield'))
-  const v=new Float32Array(kits.reduce((s,k)=>s+k.v.length,0)),i=new Uint32Array(kits.reduce((s,k)=>s+k.i.length,0))
-  const wink=new Float32Array(v.length*3/10)
+  const count=kits.reduce((s,k)=>s+k.count,0)
+  // 0xffff is reserved for primitive restart in WebGL 2.
+  const Index=count<=65535?Uint16Array:Uint32Array
+  const raw={i:new Index(kits.reduce((s,k)=>s+k.i.length,0))}
+  for(const s of streams)raw[s.key]=new s.type(count*s.stride)
+  const {surface,rig,detail}=raw
   let vo=0,io=0
-  for(const k of kits){
-   v.set(k.v,vo)
-   if(k.wink)wink.set(k.wink,vo*3/10)
-   for(let j=0;j<k.i.length;j++)i[io+j]=k.i[j]+vo/10
-   vo+=k.v.length;io+=k.i.length
+  for(const {v,i,count,delta,finish} of kits){
+   let at=0
+   for(let j=0;j<count;j++){
+    const src=j*13,dst=vo+j,group=v.getUint8(src+12)
+    for(let k=0;k<3;k++){
+     surface[dst*6+k]=v.getInt16(src+k*2,true)/8192
+     surface[dst*6+3+k]=linear[v.getUint8(src+9+k)]
+     rig[dst*4+k]=v.getInt8(src+6+k)
+     if(group===21&&delta)detail[dst*4+k]=delta[at++]
+    }
+    rig[dst*4+3]=group
+   }
+   let start=0
+   for(const [end,coat] of finish||[]){
+    for(let j=start;j<end;j++)detail[(vo+j)*4+3]=coat
+    start=end
+   }
+   for(let j=0;j<i.length;j++)raw.i[io+j]=i[j]+vo
+   vo+=count;io+=i.length
   }
-  const raw={v,i,wink}
   store.set(id,raw)
   return raw
  }
  function geometry(role,name){
   const key=name||role+'-bare'
   if(wardrobes.has(key))return wardrobes.get(key)
-  const {v,i,wink}=pieces(role,name),g=new T.BufferGeometry(),inter=new T.InterleavedBuffer(v,10)
-  for(const [key,len,offset] of [['pos',3,0],['norm',3,3],['albedo',3,6],['bone',1,9]])g.setAttribute(key,new T.InterleavedBufferAttribute(inter,len,offset,false))
-  g.setAttribute('wink',new T.BufferAttribute(wink,3))
-  g.setAttribute('position',g.getAttribute('pos'));g.setIndex(new T.BufferAttribute(i,1))
+  const data=pieces(role,name),g=new T.BufferGeometry()
+  for(const {key,stride,fields} of streams){
+   const buffer=new T.InterleavedBuffer(data[key],stride)
+   for(const [name,,size,offset] of fields)g.setAttribute(name,new T.InterleavedBufferAttribute(buffer,size,offset,false))
+  }
+  g.setAttribute('position',g.getAttribute('pos'));g.setIndex(new T.BufferAttribute(data.i,1))
   wardrobes.set(key,g)
   return g
  }
@@ -72,8 +88,8 @@ const Tailor=(()=>{
   }
   contacts[role]={chin:pin(joint,0),collar:pin(joint,1),badge:pin(emblem,1)}
  }
- const limits=new Map()
- function low(kitName,bone,rot){
+ const limits=new Map(),up=vec(),inverse=new T.Quaternion()
+ function low(kitName,bone,rot,patch){
   const tag=kitName+'_'+bone
   let hull=limits.get(tag)
   if(!hull){
@@ -82,13 +98,27 @@ const Tailor=(()=>{
    hull=Float32Array.from(Knight.decode(raw,Int16Array),n=>n/8192)
    limits.set(tag,hull)
   }
-  const {x,y,z}=vec(0,0,1).applyQuaternion(rot.clone().invert())
+  const {x,y,z}=up.set(0,0,1).applyQuaternion(inverse.copy(rot).invert())
   let at=0,min=Infinity
   for(let j=0;j<hull.length;j+=3){
    const dot=hull[j]*x+hull[j+1]*y+hull[j+2]*z
    if(dot<min){min=dot;at=j}
   }
-  return vec().fromArray(hull,at).applyQuaternion(rot)
+  if(!patch)return vec().fromArray(hull,at).applyQuaternion(rot)
+  // A contact shadow follows the lowest part of the outsole. Average a
+  // shallow band to avoid jumping from heel to toe on an almost level boot.
+  // Preserve the exact support height used by the animation and snow prints.
+  let px=0,py=0,pz=0,weight=0
+  for(let j=0;j<hull.length;j+=3){
+   const u=hull[j],v=hull[j+1],w=hull[j+2]
+   const t=1-(u*x+v*y+w*z-min)/.072
+   if(t<=0)continue
+   const a=t*t
+   px+=u*a;py+=v*a;pz+=w*a;weight+=a
+  }
+  patch.set(px/weight,py/weight,pz/weight).applyQuaternion(rot)
+  patch.z=min
+  return patch
  }
  // Share the two-link solve with the quiet scenes. The cloth and feet stay
  // on the original clip, with each character's own neck and shoulder pivots.
@@ -522,5 +552,5 @@ const Tailor=(()=>{
   }
   return a
  }
- return {pieces,geometry,fit,leisure,sole:low,retire(){for(const g of wardrobes.values())g.dispose()}}
+ return {streams,pieces,geometry,fit,leisure,sole:low,retire(){for(const g of wardrobes.values())g.dispose()}}
 })()

@@ -39,7 +39,8 @@ def head(s):
     v,w,d,u=curve(rows,s.steps(3),kind='pchip').T[:,:,None]
     a=s.angles(45)[None,:];xx,yy=ellipse(a,.864)
     peak=15*(1-ease(abs(yy)*1.19))*ease((341-v)/28)
-    s.sheet('19bfc0',mapped(u+xx*d,308+yy*w,-v-6+peak))
+    edge=blend(hexcol('0d949f'),hexcol('1fd6ce'),ease((375-v)/72)[...,None])
+    s.sheet(edge,mapped(u+xx*d,308+yy*w,-v-6+peak))
     s.world(31,'Lilac fringe')
     for i in (-1,1):
         def c(x):return x if i<0 else 616-x
@@ -80,7 +81,13 @@ def hood(s):
            blend(b,c,.08)+X*6,blend(b,c,.25)+X*10,blend(b,c,.6)+X*10,
            blend(b,c,.9)+X*7,c+X*3,c-X*6,
            blend(c,core,.051)-X*37,blend(c,core,.36)-X*54,blend(c,core,.973),blend(c,core,.999)]
-    palette=['403e78']*8+['42407d','494683','494885','43417b','3b396f','332e60','2a2957','29254c','221e44','252340','29254a']
+    palette=['322f65','343464','353669','38366e','3e3d76','42417a','413e77','403e78',
+             '454282','534f99','56549e','49458a','3b396f','332e60','2a2957','29254c','221e44','252340','29254a']
+    # Pull the sides of the seam together under the hood's folded tip.
+    for j in range(1,7):
+        crease=np.exp(-((rings[j][:,1]-307)/28)**2)*ease((rings[j][:,2]+213)/92)
+        rings[j][:,0]+=5.9*crease
+        rings[j][:,2]-=4.2*crease
     for j,up in [(5,0),(6,17),(7,3.0)]:
         rings[j][:,2]+=up*ease((258+rings[j][:,2])/134)
     cr=np.array([hexcol(k) for k in palette])
@@ -144,6 +151,8 @@ def scarf(s):
     ]):
         s.world(32+index,'Silk tail')
         s.tuft(['22caca','17bfc1'][index],keys,n=21,step=4)
+        side=s.data[-1][1][:,1]
+        s.shade(blend(hexcol(['0eacab','088c99'][index]),hexcol(['35e2d9','1dc8c4'][index]),ease((side-398)/170)[:,None]))
 
 def pose(out,src):
     out.frames[0]=[D(463,572,19),rot(.014,-.038,.277),1]

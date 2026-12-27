@@ -4,10 +4,13 @@ Run python3 -B citadel/atelier/weave.py. No photography, network or Blender need
 from turntable import make
 from sculpt import ROOT, Maker, json, base64, np
 from artisans import gifts
+from finish import dress,runs
 
 ROLES = dict(knight='sword', warrior='axe', mage='wand', ranger='longbow', assassin='daggers')
 EXTRA = 'lance buckler maul fist orb codex shortbow crossbow stars crescent'.split()
-QUALITY = 1.12
+# Sample the authored rings at their native density. Folds, iris edges
+# and the visor have additional control stations at silhouette changes.
+QUALITY = 1.0
 
 
 def arrow(target):
@@ -30,10 +33,14 @@ def wink(s):
     return base64.b64encode(data).decode()
 
 
-def pack(thing):
+def pack(thing,finishes=()):
     # Vertex supports in 350 directions keep long props and boots above
     # the local floor even when a stance was authored for another character.
-    packet=thing.pack()
+    # The live rig already received a pose-independent bake in dress().
+    # Keep the original local bake for the supplemental equipment only.
+    packet=thing.pack(shade=not finishes)
+    surface=runs(thing,finishes)
+    if surface:packet['finish']=surface
     support={}
     t=np.arange(350)
     z=(t+.5)/175-1
@@ -57,13 +64,14 @@ def wardrobe(quality=QUALITY):
     for role,key in ROLES.items():
         s=make(role,quality)
         s.check()
+        coats=dress(s)
         bind=s.pose()
         assert np.isfinite(bind).all()
         poses[role]=dict(kit=key,stand=s.stand.round(7).tolist(),plan=s.plan,bind=bind.round(7).tolist(),center=int(s.center[1]),base=int(s.base),px=int(s.px))
         for prop in dict.fromkeys(s.bind):
             target=s.split(prop)
             if prop=='longbow':arrow(target)
-            blob=pack(target)
+            blob=pack(target,[kind for p,kind in zip(s.bind,coats) if p==prop])
             if not prop and s.motion:blob['wink']=wink(s)
             archive[prop or role]=blob
     for key in EXTRA:

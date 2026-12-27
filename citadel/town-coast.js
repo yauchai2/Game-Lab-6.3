@@ -122,11 +122,14 @@ const TownCoast=(()=>{
   }
   for(let i=0;i<n;i++){
    const t=(i+.5)/n,[x,v]=route(i/n),[X,V]=route((i+1)/n)
-   const len=hypot(X-x,Z(V-v))
-   at(t,()=>{
-    b.box(0,-.087,0,width,.254,len*1.062,red?'ee6549':b.pick(['dfa165','b9754b','cf9053','dda269','cf8754']),.058)
-    for(const side of [-1,1])b.box(side*(width*.5-.36),-.341,0,.238,.354,len+.22,red?'9b3b24':'91501e',.052)
-   })
+   const rise=height((i+1)/n)-height(i/n)
+   const span=hypot(X-x,Z(V-v)),len=hypot(span,rise)
+   const wood=red?'ed6653':b.pick(['e8a868','cc8351','da904c','dfa46c','d28a53'])
+   at(t,()=>b.scope(transform(0,0,0,0,-atan2(rise,span)),()=>{
+    // Camber the deck with the arch. Toast the short ends of each board.
+    b.box(0,-.087,0,width,.249,len*1.025,(p,n)=>tint(wood,.886+.087*n.y+.064*p.x/width),.058)
+    for(const side of [-1,1])b.box(side*(width*.5-.36),-.341,0,.238,.354,len+.22,red?'a23b23':'8a4b2c',.046)
+   }))
   }
   const m=red?5:Math.ceil(n/3)
   for(const side of [-1,1]){
@@ -140,9 +143,9 @@ const TownCoast=(()=>{
      if(!red){
       const footing=-height(t)-1.82
       b.rod([x*.832,footing,0],[x*.832,-.126,0],.219,'734022',8,.172)
-      b.box(0,-.264,0,width,.278,.367,'894923',.047)
+      if(side===1)b.box(0,-.264,0,width,.278,.367,'894923',.047)
      }
-     b.rod([x,h-.03,0],[x,h+.052,0],.151,red?'ffd16a':'f9be73',10)
+     b.rod([x,h-.03,0],[x,h+.052,0],.171,red?'ffd16a':'ffcb86',10,.162)
     })
    }
    for(let j=0;j<=n;j++){
@@ -150,7 +153,7 @@ const TownCoast=(()=>{
     const a=atan2(x1-x0,Z(v1-v0)),dx=side*(width*.5-.065)
     rails.push([x+cos(a)*dx,height(t)+(red?.8:.56)-.071*Math.abs(sin(m*t*PI)),Z(v)-sin(a)*dx])
    }
-   b.tube(rails,rails.map(()=>red?.097:.069),red?'f3583c':'bf7941',7)
+   b.tube(rails,rails.map(()=>red?.115:.083),red?'f3583c':'a96236',7)
   }
  }
  function walks(studio){

@@ -129,13 +129,20 @@ const TownFacades=(()=>{
     for(const s of [-1,1]){
      b.scope(transform(0,3.53,0,0,.588*s),()=>{
       b.box(0,-.104,1.32*s,4.735,.25,2.78,'9a4529',.082)
-      for(let i=0;i<5;i++)for(let j=0;j<4;j++){
-       const cc=tint(clay,b.rand(.877,1.055))
-       b.box((i-2)*.965,.057+(4-j)*.028,(j*.702+.284)*s,.971,.221,.726,cc,.073)
-      }
+      // Same rolled eaves as the walking scene. Coarser spacing suits
+      // a 45 px miniature and leaves room for the chimney and pennant.
+      b.at(0,0,0,-PI/2,()=>{
+       for(let i=0;i<5;i++)for(let j=0;j<4;j++){
+        const cc=tint(clay,b.rand(.903,1.046))
+        CityKit.pantile(b,s,(j*.683+.317)*s,.066+(4-j)*.016,(i-2)*.97,.682,.975,cc)
+       }
+      })
      })
     }
-    b.rod([-2.475,3.674,0],[2.475,3.674,0],.189,tint(clay,.974),11)
+    for(let i=0;i<5;i++){
+     const x=(i-2)*.969
+     b.rod([x-.506,3.674,0],[x+.506,3.674,0],.233,tint(clay,i%2?.953:1.026),11,.19)
+    }
     const cx=kind==='forge'?1.237:-1.219
     b.box(cx,3.336,-.583,.853,1.78,.9,'ffdfa2',.104)
     b.box(cx,4.139,-.583,1.001,.335,1.05,'fff0c4',.109)

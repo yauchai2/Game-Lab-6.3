@@ -111,13 +111,16 @@ def blade(s):
     s.joint(3,hand,orient,label='Silver sword')
     s.cyl('f6e5d1',(-44,0,0),(76,0,0),27,34,b=8)
     s.cyl(ARMOR,(41,0,0),(85,0,0),55,55,b=16,n=30)
+    s.cyl('f6b749',(69,0,0),(87,0,0),50,44,b=5,n=22)
     # Longitudinal bevels keep a distinct ridge down the blade.
     c=[]
     for length,w,v in [(71,39,20),(74,42,22),(198,53,29),(345,66,39),(365,67,37),(372,66,36),(387,61,33),(453,30,21),(482,12,9),(492,.6,.38)]:
         corners=np.array([[.99,.07],[.88,.18],[.039,.993],[0,1],[-.039,.993],[-.88,.18],[-.99,.07],[-1,0],[-.96,-.09],[-.8,-.23],[0,-1],[.8,-.23],[.96,-.09],[1,0]])
         c.append(mapped(length,corners[:,0]*w,corners[:,1]*v))
     s.sheet('e2d7d3',np.array(c))
-    ramp=np.tile(blend(hexcol('eddfd9'),hexcol('c5b3ae'),ease(corners[:,0]/.07)[:,None]),(len(c),1))
+    face=blend(hexcol('ebeefb'),hexcol('a5acc3'),ease(corners[:,0]/.07)[:,None])
+    face=blend(face,hexcol('fff5dc'),ease((abs(corners[:,0])-.79)/.18)[:,None])
+    ramp=np.tile(face,(len(c),1))
     s.shade(ramp)
     # Shield on the opposite hand with individually fitted boards.
     s.prop='shield'
@@ -138,6 +141,9 @@ def blade(s):
             line=mapped(depth,shift,r*sin(u))
             band.append(np.concatenate([line,line[::-1]*[.6,1,1]]))
         s.sheet(['b35c32','b95d31','b4592c','b85c30','b05a2d'][i],np.array(band))
+    s.name_part('Shield studs')
+    for a in np.arange(6)*P/3.+P/6.:
+        s.ell('ffce60',(40,183*cos(a),183*sin(a)),(7.4,9.4,9.4),n=10,m=6)
     s.roundstar('ffca26',(51,0,8),127,rot(.041,0,-.153),bend=.018,loft=.124,pad=.532)
     s.prop=0
 

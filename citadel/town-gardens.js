@@ -33,14 +33,14 @@ const TownGardens=(()=>{
      b.rod([0,.701,0],[.392,1.063,.172],.087,'955031',7,.053)
     }
     const leaf=(a,h,s)=>mix(a,h,Math.min(1,Math.max(0,s)))
-    const a=pink?'c43b6d':kind===1?'166120':'1e6c22'
-    const d=pink?'ffadc3':kind===1?'9ac91d':b.pick(['83c31d','9dcc23','85c521','a8ce25'])
+    const a=pink?'a63566':kind===1?'0f5924':'125e29'
+    const d=pink?'ffadc1':kind===1?'92cb14':b.pick(['83c91e','a2d021','70b532','a5d125'])
     function tuft(i,j,k,R,col,main){
      const hue=col||(pink?b.pick(['ff8fac','ffacc2','ffb0c0','ffafbe','ff92a3']):tint(d,b.rand(.917,1.071)))
      b.orb(i,j+top,k,R*(pink?1.12:1),R*(pink?.956:1.185),R,(x,y,z,w)=>{
-      const t=.559+.44*y+.598*j-.149*z-.105*x
+      const t=.503+.539*y+.601*j-.139*z-.152*x
       return tint(leaf(a,hue,t),.925+.081*y+.417*(w-1))
-     },main?12:8,main?8:5,pink?.19:.138,0,.97)
+     },main?12:8,main?8:5,pink?.079:.073,0,.97)
     }
     tuft(0,0,0,.861,d,true)
     const count=pink?11:7
@@ -54,12 +54,12 @@ const TownGardens=(()=>{
     }
     tuft(.033,.688,-.083,.41)
     if(pink){
-     for(let j=0;j<49;j++){
+     for(let j=0;j<37;j++){
       const t=j*2.4,z=b.rand(-.612,.959),a=sqrt(1-z*z)
       const [u,h,k]=[.899*a*cos(t),.895*a*sin(t),.899*z]
       if(h<-.35||k<-.7)continue
       const y=top+h*.991
-      b.orb(u,y,k,.178,.169,.173,h>.53?'ffc7d1':'ff91a9',6,4,.139)
+      b.orb(u,y,k,.206,.197,.185,h>.53?'ffcbd9':'ff9ab5',6,4,.057)
      }
     }
     if(kind===1){
@@ -67,8 +67,8 @@ const TownGardens=(()=>{
      for(let j=0;j<5;j++){
       const a=j*TAU/5+start
       const dx=.965*cos(a),dz=.97*sin(a),y=top+b.rand(-.139,.31)
-      b.orb(dx,y,dz,.233,.239,.232,'ff9407',10,7)
-      b.orb(dx-.106,y+.188,dz+.04,.064,.049,.076,'ffdc49',6,4)
+      b.orb(dx,y,dz,.25,.267,.258,(u,v)=>mix('ed6403','ffc317',.43+.51*v-.08*u),10,7)
+      b.orb(dx-.116,y+.225,dz+.04,.068,.053,.073,'fff3a5',6,4)
       b.leaf(dx,y+.2,dz,a+2.2,.285,.082,.082,.07,'44761a',0)
      }
      b.orb(-.369,top+.959,.338,.217,.239,.221,'ff9903',10,7)

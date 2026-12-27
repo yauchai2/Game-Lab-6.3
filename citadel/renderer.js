@@ -1,13 +1,27 @@
 'use strict'
 // The source rig uses Z up, with +Y receding from the camera. Pivot (256,352).
 const Knight=(()=>{
- const vertex=`#version 300 es
+ const camera=`
+   if(ground==1){
+     // Orthographic projection of the whole rig onto the clearing.
+     vec3 foot=vec3(world.xy-vec2(.46,.38)*(world.z+height/61.),0.);
+     gl_Position=vec4(foot.x/3.43,foot.y*.57735027/3.43-.375-height/256.,0.,1.);
+     return;
+   }
+   gl_Position=vec4(world.x/3.43,dot(world,vec3(0,sin(pitch),cos(pitch)))/3.43-.375,
+    dot(world,vec3(0,cos(pitch),-sin(pitch)))*.145,1.);
+   if(lens.w>0.)gl_Position.xy=(vec2(world.x,dot(world.yz,vec2(sin(pitch),cos(pitch))))-lens.xy)*lens.zw;`
+ function skin({declarations='',project=camera}={}){
+ return `${declarations?'':'#version 300 es'}
  precision highp float;
+ ${declarations}
  layout(location=0) in vec3 pos;
  layout(location=1) in vec3 norm;
  layout(location=2) in vec3 albedo;
  layout(location=3) in float bone;
  layout(location=4) in vec3 wink;
+ layout(location=5) in float finish;
+ flat out int coat;
  uniform vec4 joint[42];
  uniform vec3 cloth[3];
  uniform vec4 lens;
@@ -22,19 +36,20 @@ const Knight=(()=>{
  // Primary skin groups are bones 0–20. Additional rigid pieces inherit one
  // parent bone and a small elastic displacement from their attachment point.
  void main(){
+   coat=int(finish+.5);
    int groupId=int(bone+.5);
    part=groupId<=20?groupId:((groupId<24||groupId==28||groupId==31)?0:
      (groupId==25||groupId==30)?3:(groupId==29||groupId>=32)?1:2);
    if(groupId>=35)part=(groupId<37?7:5)+(groupId%2==0?8:0);
    int id=part*2;
    vec4 tr=joint[id],q=joint[id+1];
-   vec3 p=pos,n=norm;
+   vec3 p=pos,n=norm/126.;
    float phase=cloth[1].z,run=clamp((cloth[1].y-7.)/51.,0.,1.);
    // Neutral model sheets suppress the animation channels. Curved
    // sleeves and knees still follow their actual two-segment pivots.
    if(gesture.x>=0.){
    if(groupId==21){
-     p+=wink*gesture.x;
+     p+=(wink/8192.)*gesture.x;
    }else if(groupId==22){
      p.z+=gesture.y*(abs(p.y)-.31)*.048+gesture.x*.005;
    }else if(groupId==23){
@@ -101,20 +116,19 @@ const Knight=(()=>{
    p.z*=tr.w;n.z/=tr.w;
    world=rotate(p,q)+tr.xyz;normal=rotate(n,q);pigment=albedo;
    if(groupId==29)world.z=max(.028,world.z);
-   if(ground==1){
-     // Orthographic projection of the whole rig onto the clearing.
-     vec3 foot=vec3(world.xy-vec2(.46,.38)*(world.z+height/61.),0.);
-     gl_Position=vec4(foot.x/3.43,foot.y*.57735027/3.43-.375-height/256.,0.,1.);
-     return;
-   }
-   gl_Position=vec4(world.x/3.43,dot(world,vec3(0,sin(pitch),cos(pitch)))/3.43-.375,
-    dot(world,vec3(0,cos(pitch),-sin(pitch)))*.145,1.);
-   if(lens.w>0.)gl_Position.xy=(vec2(world.x,dot(world.yz,vec2(sin(pitch),cos(pitch))))-lens.xy)*lens.zw;
+   ${project}
  }`
- const fragment=`#version 300 es
+ }
+ const vertex=skin()
+ // One material response for the live rig, the portraits and the atlas.
+ // The world supplies its own shadow and spell hooks. Do not patch numeric
+ // literals in the portrait shader when assembling the world program.
+ function portrait({declarations='',frame='',scene='',mirror=''}={}){
+ return `${declarations?'':'#version 300 es'}
  precision highp float;
+ ${declarations}
  in vec3 pigment,normal,world;
- flat in int part;
+ flat in int part,coat;
  uniform vec4 joint[42];
  uniform highp int ground;
  uniform vec3 tint;
@@ -131,20 +145,53 @@ const Knight=(()=>{
    if(thumbnail==1&&part!=0)discard;
    if(ground==1){color=vec4(.05,.028,.008,.275);return;}
    vec3 eye=vec3(0,-cos(pitch),sin(pitch));
-   vec3 n=normalize(normal);
-   if(dot(n,eye)<0.)n=-n;
-   vec3 light=normalize(vec3(-.571,-.648,.78));
-   float key=pow(max(0.,.794*dot(n,light)+.206),1.48);
-   float rim=max(0.,dot(n,normalize(vec3(.59,.75,.628))));
+   vec3 localN=normalize(normal),n=localN;
+   ${frame}
+   if(dot(n,eye)<0.){n=-n;localN=-localN;}
+   vec3 light=normalize(vec3(-.594,-.59,.86));
+   float key=pow(max(0.,.78*dot(n,light)+.22),1.56);
+   float rim=max(0.,dot(n,normalize(vec3(.56,.65,.69))));
    float fres=pow(1.-clamp(dot(n,eye),0.,1.),3.);
-   float glint=pow(max(0.,dot(n,normalize(eye+light))),14.);
-   float ao=occ(0,.8,n)*occ(1,.54,n)*occ(2,.55,n)*occ(10,.2,n)*occ(18,.2,n);
-   vec3 fill=mix(vec3(.519,.385,.329),vec3(.641,.665,.763),.5+.5*n.z);
-   float diffuse=max(0.,dot(n,normalize(vec3(.715,-.52,.37))));
-   fill+=.282*diffuse*diffuse*vec3(.998,.942,.944);
-   vec3 lit=pigment*(fill+vec3(.628,.565,.467)*key+vec3(.722,.654,.523)*rim+.209*fres);
-   lit+=vec3(1.,.94,.79)*(.038*glint+.093*fres*key+.046*rim);
+   float halfDot=max(0.,dot(n,normalize(eye+light)));
+   float glint=pow(halfDot,19.);
+   float ao=occ(0,.78,localN)*occ(1,.51,localN)*occ(2,.52,localN)*occ(10,.19,localN)*occ(18,.19,localN);
+   float sky=clamp(.48+.53*n.z,0.,1.);
+   // Broad ivory key, cooler sky and light reflected from the path.
+   vec3 fill=mix(vec3(.446,.278,.205),vec3(.465,.54,.716),sky);
+   float port=max(0.,dot(n,normalize(vec3(.925,-.53,.12))));
+   fill+=vec3(.182,.201,.267)*port*port;
+   vec3 lit=pigment*(fill+vec3(.799,.671,.545)*key+vec3(.562,.506,.38)*rim*rim);
+   float bright=max(pigment.r,max(pigment.g,pigment.b));
+   float clothTone=smoothstep(.15,.48,bright-min(pigment.r,min(pigment.g,pigment.b)));
+   float upEdge=sky*sky*fres;
+   // IDs match the authored panels in atelier/finish.py. A mask, a
+   // helmet and skin can now share a pigment without sharing a gloss.
+   if(coat==1){
+    lit+=pigment*vec3(.156,.084,.055)*(.95-.64*key)+.017*glint;
+   }else if(coat==2){
+    lit+=vec3(1.,.806,.655)*(.041*glint+.066*upEdge);
+    lit+=pigment*.127*max(0.,-n.x);
+   }else if(coat==3){
+    float mask=smoothstep(.11,.41,bright);
+    lit+=mask*(vec3(1.,.975,.887)*(.172*glint+.18*pow(halfDot,93.))+vec3(.095,.134,.183)*fres);
+   }else if(coat==4||coat==5){
+    float skyLine=smoothstep(.16,.33,reflect(-eye,n).z);
+    lit+=pigment*(.18*skyLine+.142*key);
+    lit+=vec3(1.,.963,.838)*(.30*pow(halfDot,57.)+.091*glint+.146*fres);
+    if(coat==5)lit+=pigment*(.386+.62*fres);
+   }else if(coat==6){
+    lit+=.012*glint;
+   }else if(coat==7){
+    lit=vec3(1.,.966,.876);
+   }else if(coat==8){
+    // Ivory under a brim keeps a warm fill as the face turns away.
+    lit=mix(lit,pigment,vec3(.68,.52,.47))+.016*glint;
+   }else{
+    // Soft nap near grazing angles instead of a wet outline.
+    lit+=vec3(.021,.023,.034)*glint+vec3(.106,.097,.078)*upEdge;
+   }
    lit*=ao;
+   ${scene}
    // Light the actual moving parts. Preserve their albedo, occlusion and depth.
    if(part==3 && cue.x!=0.){
      vec3 local=rotate(world-joint[6].xyz,joint[7]*vec4(-1,-1,-1,1));
@@ -162,14 +209,17 @@ const Knight=(()=>{
    if(cue.w>0.)lit+=vec3(1.,.79,.3)*cue.w*fres;
    if(part==0){
       float lower=clamp((joint[0].z-world.z)*1.46,.0,1.);
-      lit*=1.-.028*lower;
+      lit*=1.-.086*lower;
       lit+=.042*vec3(.43,.69,1.)*lower*fres;
       lit+=vec3(.075,.041,.018)*max(.0,n.x*-.59-n.y*.623+n.z*.17)*pigment;
    }
    lit=mix(lit,vec3(.86)+.14*(1.-exp(-max(lit-.86,vec3(0.))/.28)),step(vec3(.86),lit));
    if(max(max(pigment.r,pigment.g),pigment.b)<.025)lit=mix(lit,pigment,.83);
    color=vec4(pow(max(lit*tint,vec3(.0)),vec3(.45455)),1.);
+   ${mirror}
  }`
+ }
+ const fragment=portrait()
  function decode(s,Type){
    // Web releases supply unpacked binary buffers. The offline file keeps base64.
    if(s instanceof Uint8Array)return new Type(s.buffer,s.byteOffset,s.byteLength/Type.BYTES_PER_ELEMENT)
@@ -181,7 +231,7 @@ const Knight=(()=>{
  const surface=document.createElement('canvas')
  surface.width=surface.height=864
  let gl=surface.getContext('webgl2',{alpha:true,antialias:true,preserveDrawingBuffer:true})
- let aperture,thumbOnly,stamp,garment,gesture,pitch,viewPitch,vertexStore,winkStore,indexStore,joints,cloth,ground,height,tint,cue,size,last=-1,lastGrade=-1,lastBlend=-1
+ let aperture,thumbOnly,stamp,garment,gesture,pitch,viewPitch,vertexBuffers,indexStore,indexType,joints,cloth,ground,height,tint,cue,size,last=-1,lastGrade=-1,lastBlend=-1
  const unlit=[0,0,0,0],lastLight=[0,0,0,0]
  function init(){
    const program=gl.createProgram()
@@ -202,10 +252,15 @@ const Knight=(()=>{
    stamp=-1;thumbOnly=gl.getUniformLocation(program,'thumbnail')
    gesture=gl.getUniformLocation(program,'gesture')
    pitch=gl.getUniformLocation(program,'pitch')
-   gl.bindBuffer(gl.ARRAY_BUFFER,vertexStore=gl.createBuffer())
-   for(let i=0;i<4;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,i===3?1:3,gl.FLOAT,false,40,i*12)}
-   gl.bindBuffer(gl.ARRAY_BUFFER,winkStore=gl.createBuffer())
-   gl.enableVertexAttribArray(4);gl.vertexAttribPointer(4,3,gl.FLOAT,false,12,0)
+   vertexBuffers=Tailor.streams.map(({type,gl:format,stride,fields,key})=>{
+    const buffer=gl.createBuffer(),bytes=type.BYTES_PER_ELEMENT
+    gl.bindBuffer(gl.ARRAY_BUFFER,buffer)
+    for(const [,location,size,offset] of fields){
+     gl.enableVertexAttribArray(location)
+     gl.vertexAttribPointer(location,size,gl[format],false,bytes*stride,bytes*offset)
+    }
+    return {key,buffer}
+   })
    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,indexStore=gl.createBuffer())
    garment='';viewPitch=-1;gl.enable(gl.DEPTH_TEST);last=-1
  }
@@ -296,8 +351,10 @@ const Knight=(()=>{
    const set=neutral?role+'-bare':branch
    if(gl&&garment!==set){
      const pack=Tailor.pieces(role,neutral?null:branch)
-     gl.bindBuffer(gl.ARRAY_BUFFER,vertexStore);gl.bufferData(gl.ARRAY_BUFFER,pack.v,gl.STATIC_DRAW)
-     gl.bindBuffer(gl.ARRAY_BUFFER,winkStore);gl.bufferData(gl.ARRAY_BUFFER,pack.wink,gl.STATIC_DRAW)
+     for(const {key,buffer} of vertexBuffers){
+      gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,pack[key],gl.STATIC_DRAW)
+     }
+     indexType=pack.i.BYTES_PER_ELEMENT===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT
      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,indexStore);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,pack.i,gl.STATIC_DRAW)
      size=pack.i.length;garment=set;last=-1
    }
@@ -312,10 +369,10 @@ const Knight=(()=>{
      gl.uniform1f(height,data[189]);gl.uniform3fv(tint,grades[grade])
      gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
      if(shadow){
-       gl.uniform1i(ground,1);gl.drawElements(gl.TRIANGLES,size,gl.UNSIGNED_INT,0)
+       gl.uniform1i(ground,1);gl.drawElements(gl.TRIANGLES,size,indexType,0)
        gl.clear(gl.DEPTH_BUFFER_BIT)
      }
-     gl.uniform1i(ground,0);gl.drawElements(gl.TRIANGLES,size,gl.UNSIGNED_INT,0)
+     gl.uniform1i(ground,0);gl.drawElements(gl.TRIANGLES,size,indexType,0)
      last=o;lastBlend=bt;lastGrade=key
      if(photo){gl.uniform4f(aperture,0,0,0,0);last=-1}
    }
@@ -327,5 +384,5 @@ const Knight=(()=>{
    const raw=k?tween(m,o,index,k):poses.subarray(o,o+model.stride)
    return Tailor.fit(raw,id,dir,index+k,role,branch,tipOut,spellId)
  }
- return {frame,blade,surface,available:!!gl,vertex,fragment,decode,sample}
+ return {frame,blade,surface,available:!!gl,vertex,fragment,skin,portrait,decode,sample}
 })()

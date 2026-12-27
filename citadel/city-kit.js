@@ -89,11 +89,32 @@ const CityKit=(()=>{
    if(i%2===0)Botany.bloom(b,n,y+b.rand(.23,.373),m,.111,b.pick([c,'ffbd17',white]),5)
   }
  }
+ // Each pantile is one rolled sheet with a curved, returned lip.
+ // The lower third tucks under the next course. Both slopes use the
+ // same vertex order in tile-local coordinates, including the eaves.
+ function pantile(b,side,x,y,z,run,width,hue){
+  const slices=6
+  const first=b.size
+  for(const [t,h,edge,up,l] of [
+   [-.59,.006,-.08,1,.763],[-.334,.019,-.09,1,.921],[.413,.074,-.087,1,1.013],
+   [.541,.076,.367,.93,1.052],[.582,.043,.983,.21,.968],[.578,-.018,.99,-.24,.78],[.53,-.052,.32,-.9,.717]
+  ]){
+   const start=b.size
+   for(let i=0;i<=slices;i++){
+    const a=(i/slices-.5)*PI,v=cos(a),round=t>.41?1:0
+    const along=run*t+round*(v*.039-.018)
+    const p=V(x+side*along,y+h+.079*v,z+side*a*width/PI)
+    const n=V(side*edge,up,side*sin(a)*(.41*up+.21*edge))
+    const id=b.pt(p,n,tint(hue,l*(.93+.092*v)))
+    if(i&&start>first)b.quad(id-slices-2,id-slices-1,id,id-1)
+   }
+  }
+ }
  function tileRoof(b,w,d,y,h,set){
   const dx=w*.5+.573,hip=Math.atan(h/dx),length=Math.hypot(dx,h)
   const spread=d+1.024,bands=5,columns=Math.ceil(spread/.638),tile=spread/columns
   for(const side of [-1,1]){
-   // Gable rafters, fascia, then six overlapping courses with a rolled bottom.
+   // Gable rafters, contrasting fascia and lapped courses.
    spin(b,side*dx*.5,y+h*.5,0,-side*hip,()=>{
     b.box(0,-.159,0,length+.22,.292,spread+.086,beam,.071)
     b.box(side*length*.45,-.224,0,.192,.308,spread+.164,oak,.073)
@@ -104,10 +125,7 @@ const CityKit=(()=>{
       const col=tint(b.pick(set),b.rand(.972,1.033)-.041*j/bands)
       const z=(i-(columns-1)/2)*tile
       const a=side*(u*length+.033)
-      spin(b,a,.062+j*.014,z,side*.112,()=>{
-       b.box(0,.01,0,length/bands+.163,.159,tile+.023,col,.078)
-       b.rod([side*.157,.004,0],[side*(length/(2*bands)+.057),.013,0],tile*.368,tint(col,1.038),8,tile*.333)
-      })
+      pantile(b,side,a,.067+j*.011,z,length/bands,tile+.004,col)
      }
     }
     for(const z of [-1,1])b.box(0,.074,z*spread*.512,length+.232,.257,.203,set[0],.076)
@@ -122,10 +140,11 @@ const CityKit=(()=>{
  function gable(b,w,d,y,h,set){
   for(const t of [-1,1]){
    const z=t*d*.5
-   for(let j=0;j<9;j++){
-    const dy=h/9,a=1-j/9
-    b.box(0,y+(j-.5)*dy,z,w*a+.21,dy+.08,.205,plaster,.043)
-   }
+   // A continuous plaster face leaves no horizontal seams in the gable.
+   const face=(x,dy,l)=>b.pt(V(x,y+dy,z+.095*t),V(0,0,t),tint(plaster,l))
+   const left=face(-w*.523,-.119,1),right=face(w*.523,-.119,1),peak=face(0,h+.081,.8)
+   if(t===1)b.tri(left,right,peak)
+   else b.tri(right,left,peak)
    for(const side of [-1,1]){
     b.rod([side*w*.5,y,z+.068*t],[0,y+h,z+.068*t],.111,beam,6)
     b.rod([side*w*.45,y,z+.11*t],[side*w*.212,y+h*.475,z+.11*t],.066,oak,6)
@@ -204,25 +223,59 @@ const CityKit=(()=>{
   b.orb(0,8.542,0,.116,.138,.116,gold)
   b.tube([[0,8.212,0],[.331,8.08,.084],[.777,7.922,.166],[1.221,8.126,.278]],[.337,.281,.214,.003],'ed3336',9,t=>.381*t,.195)
  }
- function font(b){
-  // A turquoise basin with a high narrow spout, kept below the skyline.
-  for(const [r,y,h,col] of [[2.009,-.172,.282,'a57b64'],[1.951,.035,.234,'f8d29a'],[1.818,.173,.329,'d79658'],[1.733,.381,.094,'25c9ca'],[.608,.396,.435,white],[.391,.734,.786,plaster],[.882,1.283,.207,'e7a246'],[.834,1.445,.102,'62f2ed']]){
-   b.rod([0,y,0],[0,y+h,0],r,col,40)
+ // Shared trajectory for the continuous jets and travelling highlights.
+ const spring={count:8,level:.548,radius:t=>.699+.608*t,
+  height:t=>1.558+1.174*t-2.184*t*t}
+ const {water,stream,foam}=Sculpt.finish
+ function pool(b,h,r,deep,rim){
+  const n=48,center=b.pt(V(0,h,0),V(0,1,0),deep,water)
+  let first
+  for(const [f,col] of [[.58,deep],[.91,rim],[1,tint(rim,.88)]]){
+   const row=b.size
+   for(let i=0;i<n;i++){
+    const a=i*turn/n
+    b.pt(V(r*f*sin(a),h,r*f*cos(a)),V(0,1,0),col,water)
+    const u=row+i,v=row+(i+1)%n
+    if(first==null)b.tri(center,u,v)
+    else b.quad(u-n,u,v,v-n)
+   }
+   first=row
   }
-  b.ring(0,.529,0,1.764,.143,white,48,9)
-  b.ring(0,.548,0,1.563,.041,'7afffd',44,5)
+ }
+ function font(b){
+  // A low stepped basin. Both water surfaces clear their stone beds.
+  for(const [r,y,end,col,R] of [[2.009,-.172,.11,'a57b64',2.01],[1.973,.067,.248,'ffe1b1',1.921],
+   [1.828,.173,.428,'b57b50',1.858],[.629,.39,.668,'ffeab9',.566],[.47,.594,.794,white,.444],
+   [.389,.723,1.258,plaster,.311],[.32,1.119,1.409,'edb871',.866],[.87,1.389,1.518,white,.852]]){
+   b.rod([0,y,0],[0,end,0],r,col,40,R)
+  }
+  b.ring(0,.529,0,1.764,.143,white,48,10)
   for(let j=0;j<20;j++){
    const t=turn*j/20
-   b.at(1.816*sin(t),.345,1.816*cos(t),t,()=>b.box(0,0,0,.537,.307,.165,j%2?'d7a277':'e8ba8c',.068))
+   b.at(1.816*sin(t),.345,1.816*cos(t),t,()=>{
+    b.box(0,0,0,.565,.277,.142,j%2?'dea773':'f4c68d',.043)
+    if(!(j%5))b.orb(0,0,.052,.102,.103,.061,brass,9,5)
+   })
   }
-  b.ring(0,1.525,0,.85,.093,white,36,7)
-  b.ring(0,.722,0,.469,.099,gold,29,6)
-  b.orb(-.482,1.568,0,.286,.408,.254,'7ff8fc')
-  for(let j=0;j<8;j++){
-   const t=j*turn/8
-   b.at(0,0,0,t,()=>{
-    b.tube([[0,1.547,.696],[0,1.604,.871],[0,1.478,.999],[0,1.079,1.117],[0,.536,1.192]],[.072,.077,.072,.069,.089],j%2?'61edef':'80edfb',7)
-    b.orb(0,.512,1.195,.178,.099,.186,'adfcf7',9,5)
+  b.ring(0,1.525,0,.85,.093,white,40,8)
+  b.ring(0,1.395,0,.85,.042,gold,36,6)
+  b.ring(0,.716,0,.461,.068,gold,29,6)
+  pool(b,spring.level,1.69,'187e99','68ece2')
+  pool(b,1.558,.812,'22a9b9','75ede4')
+  for(let j=0;j<spring.count;j++){
+   b.at(0,0,0,turn*j/spring.count,()=>{
+    const p=[],width=[]
+    for(let i=0;i<=10;i++){
+     const t=i/10
+     p.push([0,spring.height(t),spring.radius(t)])
+     // The stream narrows as it accelerates away from the lip.
+     width.push(.031+.049/(1+9.8*t*t))
+    }
+    b.tube(p,width,(i,t,n)=>mix('13a9cc','d7ffff',.34+.44*n.x+.154*cos(t*turn)),9,stream)
+    const z=spring.radius(1)
+    b.orb(0,spring.level,z,.176,.056,.164,'a7f8fa',10,4,.14,foam)
+    b.orb(.053,spring.level+.038,z+.054,.079,.094,.077,'ddffff',7,5,.03,foam)
+    b.orb(-.076,spring.level+.027,z+.022,.065,.078,.067,'c1f5ff',7,4,0,foam)
    })
   }
  }
@@ -291,17 +344,31 @@ const CityKit=(()=>{
   })
  }
  function carp(b){
-  // Curved bronze fish breaching above the spring. +X is the head.
-  b.tube([[-.687,-.424,0],[-.51,-.154,0],[-.288,.111,0],[.097,.201,0],[.373,.172,0],[.58,.055,0],[.652,-.087,0]],
-   [.13,.217,.312,.366,.322,.223,.076],(i,t,n)=>mix('f39119','ffe488',.43+.41*n.y),13,0,.79)
+  // A little enamel koi rocking in the top bowl. The fin roots sit
+  // inside the body, even when the whole piece pitches on its pivot.
+  const scales=(i,t,n)=>mix('ee6a16','ffdf5b',.52+.41*n.y-.095*cos(t*turn))
+  const fin=(i,t,n)=>mix('d94313','ffb227',.32+.41*t+.2*n.y)
+  b.tube([[-.564,-.316,0],[-.482,-.13,0],[-.381,.042,0],[-.234,.134,0],[-.09,.189,0],
+   [.094,.201,0],[.24,.181,0],[.397,.122,0],[.511,.044,0],[.596,-.039,0],[.621,-.08,0]],
+   [.105,.148,.218,.298,.351,.364,.342,.293,.221,.139,.076],scales,20,0,.872)
   for(const d of [-1,1]){
-   b.tube([[-.586,-.287,0],[-.723,-.435,.139*d],[-.801,-.488,.29*d],[-.864,-.409,.491*d]],[.124,.211,.147,.022],'f68526',9,0,.61)
-   b.orb(.376,.214,d*.26,.082,.083,.04,'533624')
-   b.orb(.401,.245,d*.287,.027,.026,.021,white)
-   b.tube([[.029,.133,d*.214],[-.188,.089,d*.372],[-.357,.09,d*.414]],[.102,.11,.025],'f47a13',8)
+   b.tube([[-.465,-.166,0],[-.563,-.279,.089*d],[-.644,-.358,.197*d],[-.742,-.378,.345*d],[-.774,-.331,.401*d]],
+    [.104,.136,.16,.109,.009],fin,10,0,.58)
+   b.orb(.326,.241,d*.261,.098,.104,.061,'502e20',12,7)
+   b.orb(.351,.288,d*.307,.032,.032,.021,white,8,5)
+   b.orb(.239,.136,d*.315,.099,.043,.02,'ff7334',10,6)
+   for(let i=0;i<3;i++){
+    const x=.032-.103*i
+    b.orb(x,.399-.048*i,d*(.296+.012*i),.047,.054,.034,'ffe082',8,5)
+   }
+   b.tube([[.035,.111,d*.259],[-.042,.081,d*.342],[-.177,.105,d*.421],[-.296,.166,d*.437]],
+    [.089,.117,.091,.008],fin,11,0,.469)
   }
-  b.tube([[-.391,.311,0],[-.193,.562,0],[.049,.528,0]],[.06,.117,.019],'f46a1c',7)
-  b.tube([[.628,-.08,0],[.705,-.219,0],[.771,-.421,0],[.78,-.761,0]],[.071,.075,.058,.077],'81f6ff',7)
+  b.tube([[-.347,.268,0],[-.249,.438,0],[-.191,.536,0],[-.098,.535,0],[.045,.484,0]],
+   [.041,.109,.114,.087,.031],fin,12,0,.61)
+  b.tube([[.589,-.054,0],[.621,-.094,0],[.636,-.127,0]],[.119,.128,.107],'ff9832',13)
+  b.tube([[.626,-.119,0],[.657,-.181,0],[.676,-.28,0],[.677,-.414,0],[.659,-.691,0]],
+   [.062,.061,.048,.044,.071],'63e9fa',9,stream)
  }
  function compassArch(b){
   for(const d of [-1,1]){
@@ -495,5 +562,5 @@ const CityKit=(()=>{
   add('landmarkBell',b=>bell(b,0,-.735,0,1.065))
   return list
  }
- return {library}
+ return {library,spring,pantile}
 })()
