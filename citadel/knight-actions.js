@@ -165,6 +165,7 @@ function clearActions(keepWalk=false){
  if(hero)hero.pending=null
 }
 function axis(){
+ if(lab?.tide?.auto)return TideRoom.steering()
  const x=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),y=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)
  return Stride.steer(x||y?{x,y}:stick||padMove||autoStride||{x:0,y:0})
 }
@@ -232,6 +233,7 @@ function readyMove(){
  return walking.includes(anim.id)||anim.index>=cancellable[anim.id]
 }
 function action(code,aim,queued=false){
+ if(window.Tide?.arena()&&!Tide.canAct()){if(code==='Space'||code==='KeyJ')TideCrab.skip();return}
  if(Duet.leadDown())return
  if(phase!=='fight'||modal||!anim||clearing||trial?.finish!=null)return
  leg.follow=false

@@ -103,6 +103,12 @@ const Ferry=window.Ferry=(()=>{
  function fieldWidth(s){
   const w=world3D,state=w?.state,p=state?.partner
   if(!p||s.aspect>=1780||!(w.units>0))return 1778
+  // A crab's warnings can start at either pier, even before the players
+  // separate. Frame both edges when entering the harbour, not after a dash.
+  if(state.port19&&window.Tide?.arena()){
+   const half=Tide.limits()[0]+1.22+Math.abs(w.x-Tide.arena().x/METRE)
+   return bound(Math.ceil(half*w.units*2000/676),400,1778)
+  }
   const edge=Math.max(Math.abs(state.x-w.x),Math.abs(p.x-w.x))
   const required=(edge+1.62)*w.units*2000/676
   const steps=atHome()?[448,641,826,1056,1380]:[585,778,1024,1310,1560]

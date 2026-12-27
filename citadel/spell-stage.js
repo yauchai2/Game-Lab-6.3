@@ -583,7 +583,7 @@ const SpellStage=(()=>{
   let fields=0
   for(const s of skills)fields+=s.zones?.length||0
   brush.quiet=quiet
-  brush.danger=hazards.length>0||mobs.some(m=>m.wind||m.charge||m.draw)
+  brush.danger=!!window.Tide?.arena()?.boss?.sweep.length||hazards.length>0||mobs.some(m=>m.wind||m.charge||m.draw)
   brush.busy=bolts.length>9||fx.length>96||fields>=5||traces.length>38
   brush.fieldGain=(brush.danger?.61:1)*Math.max(.49,1/Math.sqrt(Math.max(1,fields*.62)))
   area.prepare(quiet,brush.fieldGain)
@@ -597,6 +597,7 @@ const SpellStage=(()=>{
   }
   for(const p of bolts)if(projectile(p))flight(p)
   for(const f of traces)if(f.kind==='hit')burst(f)
+  if(window.Tide?.flight())TideFX.draw(brush)
   battleArt()
  }
  function render(w){
@@ -608,7 +609,7 @@ const SpellStage=(()=>{
   gl.autoClear=false
   try{gl.render(scene,w.camera)}finally{gl.autoClear=clear}
  }
- return {owns,spark,area,mirror,elements,moving,reduced:()=>reduced.matches,projectile,drawsBolt,zone,painted:f=>painted.has(f),reset,tick,launch,emerge,link,track,strike,finish,prepare,render,retire(){geometry.dispose();mat.dispose()}}
+ return {get vertices(){return count},owns,spark,area,mirror,elements,moving,reduced:()=>reduced.matches,projectile,drawsBolt,zone,painted:f=>painted.has(f),reset,tick,launch,emerge,link,track,strike,finish,prepare,render,retire(){geometry.dispose();mat.dispose()}}
 })()
 
 // Small, immediate-mode brushes for the world-space combat pass. All widths

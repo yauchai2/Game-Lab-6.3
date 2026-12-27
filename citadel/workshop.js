@@ -21,6 +21,7 @@ function enterLab(){
  playMove('B06','SE');renderUI()
 }
 function exitLab(){
+ if(lab?.tide)return TideRoom.close()
  if(!lab)return
  const {real,history,replay,fitting,rehearsal18}=lab;bagOpen=lab.bagOpen;lab=null
  resetField();applySnapshot(real);historyStack=history
@@ -48,6 +49,7 @@ function labLoadout(j,k){
  changed();sound('forge')
 }
 function labResult(clear,stopped=false){
+ if(lab?.tide)return TideRoom.result(clear,stopped)
  if(lab.practice)return exitLab()
  const layout=JSON.parse(JSON.stringify(lab.test))
  const parts=orderedSpells().slice(0,2).map(i=>nameOf(i)+(i.cut?'·'+db[i.cut].name:''))

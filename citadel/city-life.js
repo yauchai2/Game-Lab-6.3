@@ -116,7 +116,10 @@ const TownLife=(()=>{
   if(o.kind==='wind')sound('pinwheel')
   if(o.kind==='baker')sound('oven')
   if(o.kind==='tree')sound('orange')
-  if(o.kind==='bell')sound('wake18')
+  if(o.kind==='bell'){
+   sound('wake18')
+   if(profile.completed&2)TideSound.play('bell',profile.tideBell19 ? .59 : .265)
+  }
   if(!prefs.motion&&o.kind!=='pad')say(o.title+'　·　'+o.label)
  }
  // The post by the east pier carries the returning whale, too. Use
@@ -271,12 +274,26 @@ const TownLife=(()=>{
   }
   b.rod([0,.344,.233],[0,.314,.531],.092,gold,7,.018)
  }
+ function tideBell(b){
+  b.rod([0,.05,0],[0,-.24,0],.046,'53382a')
+  b.orb(0,-.24,0,.218,.188,.222,'d47b40',14,7)
+  b.rod([0,-.55,0],[0,-.24,0],.281,'a65531',14,.217)
+  b.ring(0,-.499,0,.257,.044,'ffcb68',14,5)
+  b.rod([0,-.55,0],[0,-.674,0],.04,'532e26')
+  b.orb(0,-.67,0,.092,.103,.092,'79d9bf')
+ }
  function port(draw,t,motion){
   const [a,z,k]=R.beacon
   const [u,v]=R.chime,signal=motion?when('bell'):when('bell')<4.9?2.387:40
   const eager=motion&&hot?.kind==='bell'
-  draw('beaconLens',Riverside.optics,100+a,90+z,5.008*k,k,-.516+1.19*t,.012)
+  const step=profile.completed&2&&motion?bump(signal-.57,1.91):0
+  draw('beaconLens',Riverside.optics,100+a-.18*step,90+z,5.008*k+step*.16*Math.abs(sin(3.22*(signal-.57))),k,-.516+1.19*t,.012+.11*step)
   draw('seaChime',Riverside.postbell,u+100.694,v+90,2.155,1,0,.056*sin(2.67*t)+(eager ? .134 : 0)+.826*sin(11.51*signal)*Math.max(0,1-signal/2.03))
+  if(profile.tideBell19){
+   const echo=bump(signal-.44,2.16)
+   draw('returningBell',tideBell,u+100.13,v+90.018,2.148,.86,0,.025*sin(2.83*t)+.69*sin(13.4*signal)*echo)
+   if(echo>0)draw('lanternAnswer',b=>b.orb(0,0,0,1,.56,1,'fffab1'),100+a,90+z,5.008*k,.69*echo)
+  }
   for(const [x0,z0,y,i] of [[25.349,-1.352,1.206,0],[30.126,10.53,.843,1],[32.846,3.899,.933,2]]){
    const q=bump(signal-.082*i,1.136)
    draw('shorebird',gull,x0+100,z0+90,y+.029*sin(t*3)+q*.849,1.187,i*.86+.36*sin(t+i),0,1-.06*cos(t*4+i))

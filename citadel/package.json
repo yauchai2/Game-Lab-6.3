@@ -1,7 +1,7 @@
 {
   "name": "wanderers",
   "private": true,
-  "version": "19.2.0-beta.1",
+  "version": "19.3.0-beta.1",
   "engines": {
     "node": ">=20"
   },
@@ -14,6 +14,7 @@
     "test:type": "python3 -B web/type_assets.py --check",
     "test:art": "node art-model-check.cjs && node art-contact-check.cjs && node art-readability-check.cjs && node art-pair-check.cjs && node art-route-check.cjs && node art-home-check.cjs && node art-school-check.cjs",
     "test:post": "node postroad-check.cjs && node site-layout-check.cjs && node letters-check.cjs && node post-relay-check.cjs && node return-seal-check.cjs && node picnic-check.cjs && node travel-kits-check.cjs && node finds-growth-check.cjs",
+    "test:tide": "node tide-flow-check.cjs && node tide-check.cjs && node tide-save-check.cjs",
     "test:foley": "node foley-check.cjs",
     "test:score": "node score-check.cjs",
     "test:rule": "node one-rule-check.cjs && node crossing-check.cjs && node recovery15-check.cjs",

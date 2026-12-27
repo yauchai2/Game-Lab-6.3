@@ -64,6 +64,7 @@ function setupTerrain(chapter,route=null){
  syncLand()
 }
 function journeyRestore(save){
+ window.Tide?.leave()
  save={...save,route:Dungeons.restore(save.chapter,save.route)}
  setupTerrain(save.chapter,save.route)
  journey={...save,sites:[],marks:[],burns:[],splashes:[],fly:[],dust:[],hint:null}
@@ -127,14 +128,17 @@ function stageNumber(at=wave){
  return 1+Math.abs((at-n)%(2*(n-1))-(n-1))
 }
 function destination(){return terrain.zones[stageNumber()]}
+function destinationName(){
+ return window.Tide?.enabled()&&wave>=9?Tide.title():destination().name
+}
 function zoneTitle(){
- if(wave<=1&&!lab)return terrain.book.name
- return destination().name
+ return wave<=1&&!lab?terrain.book.name:destinationName()
 }
 function roadCaption(){
- return leg.active?Dungeons.label():destination().name
+ return leg.active?Dungeons.label():destinationName()
 }
 function bossName(){
+ if(window.Tide?.enabled()&&wave===12)return Tide.title()
  if(!terrain)return groveBoss()
  return terrain.book.boss[Dungeons.tier()]
 }
@@ -206,7 +210,7 @@ function walkCamp(dt){
  if(Math.hypot(p.x-q.x,p.z-q.z)>7.37)start()
 }
 function clearShot(a,b,margin=.14){
- return !Wilds.cover(a,b)&&walkmap.direct(a.x/METRE,a.y/METRE,b.x/METRE,b.y/METRE,margin)
+ return (window.Tide?.arena()||!Wilds.cover(a,b))&&walkmap.direct(a.x/METRE,a.y/METRE,b.x/METRE,b.y/METRE,margin)
 }
 function stopAtWall(a,b,margin=.35){
  let dx=b.x-a.x,dz=b.y-a.y,n=Math.ceil(Math.hypot(dx,dz)/10)
@@ -226,6 +230,21 @@ function leading(m,dt){
  return true
 }
 function walkEnemy(m,h,f,r){
+ if(m.post19&&window.Tide?.arena()){
+  if(m.wake19>0)return
+  // Hold the second line behind the first rather than stacking all
+  // sixteen bodies on a single contact point.
+  if(m.reserve19){
+   const speed=Math.min(r>162?.30:.14,(dist(m.post19,h)+33)/(r+54)*.41)
+   f*=speed
+  }
+  if(!clearShot(m,h,.37)){
+   const p=Tide.at(m),via=Tide.here(p.z>1.76?Math.sign(Tide.at(h).x)*.87:p.x,2.13)
+   const k=Math.min(1,f*r/(dist(via,m)||1))
+   m.x+=(via.x-m.x)*k;m.y+=(via.y-m.y)*k
+   return
+  }
+ }
  const boost=r>720?Math.min(4.8,1+(r-720)/245):1
  if(r<70||clearShot(m,h,.39)){
   m.x+=(h.x-m.x)*f*boost;m.y+=(h.y-m.y)*f*boost
@@ -258,7 +277,7 @@ function enterClearing(){
  if(hero.resist15){hero.chill=0;hero.immune=Math.max(3,hero.immune);hero.resist15=false}
  for(const m of [...mobs,...landings.map(a=>a.enemy)])Dungeons.boundary(m)
  journey.pin=null
- if(!Crossing.gateway()){
+ if(!window.Tide?.enter()&&!Crossing.gateway()){
   if(bossWave&&remaining>0)spawnEnemy(true)
   const front=Math.min(remaining,Dungeons.opening()?2:4+Math.floor(Math.min(12,wave)/3))
   const base=landings.length
@@ -269,7 +288,7 @@ function enterClearing(){
  if(stageStats.pursuit?.go)stageStats.pursuit.front=enemyIndex
  if(!lab){
   if(!journey.seen.includes(destination().i))journey.seen.push(destination().i)
-  const name=destination().name
+  const name=destinationName()
   const teach=prefs.tips&&wave===1&&Landplay.tips[Landplay.upcoming()[0]]
   const count=wave>Dungeons.size()?'無盡 · 第 '+(wave-Dungeons.size())+' 區':'第 '+wave+' / '+Dungeons.size()+' 區'
   announce(name,teach||(isBoss()?bossName():count+'　·　清敵開路'))
@@ -321,6 +340,7 @@ function updateBearing(){
  leg.guide={...via,site,route:path.path,meters:Math.max(1,Math.round(path.length(p.x,p.z)))}
 }
 function journeyStep(dt){
+ if(window.Tide?.arena())return
  const p=toMetres(hero),zone=destination()
  if(leg.options15)Crossroads.cross(p)
  if(leg.print16)TrailSigns.step(p)
@@ -472,11 +492,13 @@ const Dungeons=(()=>{
   Adventure8.prize(first,pool,items)
  }
  function out(x,y){
+  if(window.Tide?.arena())return !walkmap.canWalk(x/METRE,y/METRE,.04)
   if(!leg.active||lab||trial||phase!=='fight')return false
   const a=destination()
   return (x/METRE-a.x)**2+(y/METRE-a.z)**2>(a.r-.65)**2
  }
  function boundary(p){
+  if(window.Tide?.arena()){Object.assign(p,toGame(walkmap.push(p.x/METRE,p.y/METRE,.09)));return}
   if(!out(p.x,p.y))return
   const a=destination(),dx=p.x/METRE-a.x,dz=p.y/METRE-a.z
   const ratio=(a.r-.8)/Math.hypot(dx,dz)

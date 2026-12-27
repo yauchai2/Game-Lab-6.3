@@ -317,6 +317,8 @@ field.onwheel=e=>{
 const moveCodes=['KeyA','KeyD','KeyS','KeyW','ArrowLeft','ArrowUp','ArrowRight','ArrowDown']
 const attackCodes=['KeyR','KeyJ','KeyK','KeyL','KeyQ','KeyE','KeyF','Space']
 onkeydown=e=>{
+ if(window.TideKit?.open)return
+ if(window.TidePanel?.key(e)){e.preventDefault();return}
  if(initialized&&atHome()&&!modal){TownLife.unhover();Town.unhover()}
  if(Homecoming.key(e)||Pairing.key(e,true))return
  if(modal==='recover')return
@@ -417,6 +419,7 @@ onblur=()=>{
  freeHand();cancelDrag()
  if(initialized)FieldTools.save()
  simulation.reset()
+ if(lab?.tide?.ui){if(!lab.tide.pause)TidePanel.pause();return}
  if(!modal&&phase==='fight')openModal('guide')
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)onblur();mixSound()})
@@ -428,7 +431,7 @@ function gameTick(dt){
 }
 function loop(now){
  const dt=Math.max(0,Math.min(.08,(now-last)/1000));last=now
- if(document.hidden){simulation.reset();requestAnimationFrame(loop);return}
+ if(document.hidden||window.TidePanel?.dialog()||window.TideKit?.open){simulation.reset();requestAnimationFrame(loop);return}
  if(Homecoming.active){simulation.reset();Homecoming.tick(dt);Ferry.paint(now);requestAnimationFrame(loop);return}
  if(StarStudio.active||document.querySelector("dialog.road9[open]")){
   // Pause the world, not the controller. Modal buttons live above the
@@ -445,12 +448,13 @@ function loop(now){
  if(modal)simulation.reset()
  if(!modal){
   frameStep=dt
-  simulation.advanceBy(dt,gameTick)
+  simulation.advanceBy(lab?.tide?.slow?dt*.33:dt,gameTick)
  }else if(modal==='viewer'&&view.play){
   view.t=(view.t+dt*(view.slow?.5:1))%(model.moves[view.id].n/20)
  }
  if(!modal||modal==='viewer')paintField()
  Ferry.paint(now)
+ if(lab?.tide?.ui)TidePanel.sync()
  if(modal==='guild')GuildHall.draw(dt)
  if(ended()&&!modal&&prefs.motion)paintFinale()
  if(demo)paintDemo(now)

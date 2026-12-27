@@ -82,7 +82,7 @@ const FieldTools=(()=>{
     !Number.isFinite(v.hero.x)||!Number.isFinite(v.hero.y)||!(v.hero.hp>0)||
     ![v.mobs,v.skills,v.inventory,v.stash,v.landings,v.hazards,v.coins,v.bolts,v.droplets].every(Array.isArray)||
     !v.mobs.every(m=>m&&Number.isFinite(m.x)&&Number.isFinite(m.y)&&Number.isFinite(m.hp))||
-    !v.leg||!v.stageStats||!v.loot||!Number.isFinite(v.elapsedFight)||!Pursuit.live(base,v)||!Postroad.checkpoint(v,base))throw Error()
+    !v.leg||!v.stageStats||!v.loot||!Number.isFinite(v.elapsedFight)||!Pursuit.live(base,v)||!Postroad.checkpoint(v,base)||window.Tide?.liveOK(v,base)===false)throw Error()
    if(held){v.profile=profile;v.gold=profile.wallet||0}
    WayCamp.pack()
    journeyRestore(v.route)
@@ -92,6 +92,7 @@ const FieldTools=(()=>{
    Postwhale.attach()
    Relics.unpackField(v.loot)
    phase='fight';bagOpen=false;historyStack=[];tasks=[];fx=[];hero.pending=null
+   window.Tide?.mount()
    Duet.restore(v)
    if(!hero.school)Schools.begin()
    else hero.school.kit=Weave.equip()

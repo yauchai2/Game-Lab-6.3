@@ -10,6 +10,14 @@
 
 地圖右欄的「試玩片段」可從指定戰區開場，另可選同屏隊友。片段不寫入試玩存檔。若已有另一個工作區在用 Studio，可雙擊 `studio/Preview.command` 另開 8119 和獨立意見簿。
 
+## Beta 19.3 · 燈港與大潮遠征
+
+[公開 Beta](https://yauchai2.github.io/farbound/beta/) · [直接試玩大潮遠征](https://yauchai2.github.io/farbound/beta/?challenge=T19-1-knight-2-4327-2-1-0-1)
+
+通過第三章後，回城按 **J**，在旅人小屋選「潮音試招」。可以先看示範，再接手操作。通過第五章後，回城按 **Shift + M**，展開章節，選「大潮遠征」。第 9 區進入燈港，第 12 區迎戰馱燈巨蟹。上方的挑戰連結由第 1 區開始，用獨立存檔。
+
+[遊戲與存檔驗收](docs/testing/BETA-19-3.md) · [版本交接](docs/handoffs/BETA-19-3.md)
+
 ## Beta 19.2 · 旅人與五境光影
 
 在 [風渡城](https://yauchai2.github.io/farbound/beta/) 看金魚噴泉和屋頂的光影。按 **M** 俯瞰群島，按 **Y** 進公會，在照相館旋轉五個職業的模型和試換武器。原有 Beta 進度可以接續。想用另一個存檔試玩，請選[獨立新手檔位](https://yauchai2.github.io/farbound/beta/?slot=rookie)。曾經使用這個檔位會接續上次進度。

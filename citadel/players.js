@@ -509,7 +509,7 @@ const Players3D=(()=>{
    if(reflection)reflection.visible=false
    replayGhosts(state.ghosts)
    if(h){
-    const amt=arrive('lead',(h.role||job)+'/'+(h.branch||discipline().id),state,.02,.367)
+    const amt=state.port19?1:arrive('lead',(h.role||job)+'/'+(h.branch||discipline().id),state,.02,.367)
     hero.scale.setScalar(heroScale*amt)
     hero.setPose(h,x,s.height(x,z)+.52*(1-amt),z,state.time,state.motion!==false&&!state.paused)
     const step=state.motion!==false&&typeof SpellStage!=='undefined'&&SpellStage.mirror.look()

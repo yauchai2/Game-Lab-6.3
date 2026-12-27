@@ -23,10 +23,10 @@ function enemyModel(m,death=0){
 }
 function makeFrame(signals){
  const actors=[],moving=SpellStage.moving()
- TrailSigns.models(actors)
+ if(!window.Tide?.arena())TrailSigns.models(actors)
  // The incoming body has no contact, hit or targeting presence until landing.
  if(phase==='fight')for(const a of landings){
-  if(a.age<=a.warning)continue
+  if(a.age<=a.warning||a.enemy.leech!=null)continue
   const p=moving?bound((a.age-a.warning)/a.show,0,1):1
   const next=enemyModel(a.enemy),fall=Math.min(1,p/.69)
   next.scale*=Math.max(.025,1-(1-fall)**3)
@@ -35,7 +35,7 @@ function makeFrame(signals){
   next.yaw+=(1-fall)*.51
   actors.push(next)
  }
- for(const m of mobs)if(m.hp>0&&!m.crystal)actors.push(enemyModel(m))
+ for(const m of mobs)if(m.hp>0&&!m.crystal&&!m.tidePart&&m.leech==null)actors.push(enemyModel(m))
  if(phase==='fight')for(const p of allies())if(p.hp>0){
   const k=p.id==='G09'?4:5,d=p.target&&p.target.hp>0?{x:p.target.x-p.x,y:p.target.y-p.y}:vector(hero.dir)
   actors.push({...toMetres(p),k,scale:Players3D.size(terrain.chapter,k)*(p.giant?1.84:1)*(moving?Math.max(.024,1-(1-bound((elapsed-p.born)/.33,0,1))**3):1),walk:p.flap%12,yaw:lean(d),ready:p.reach>0,flash:p.hit>0})
@@ -45,7 +45,7 @@ function makeFrame(signals){
  uFlare.value.set(0,0,0)
  for(let j=fx.length-1;j>=0;j--){
   const f=fx[j]
-  if(f.type==='vanish')actors.push(enemyModel(f.body,f.t/f.life))
+  if(f.type==='vanish'&&f.body.leech==null)actors.push(enemyModel(f.body,f.t/f.life))
   else if(f.type==='spark'&&SpellStage.spark(f.color))continue
   else if(!lit&&moving&&['contact','burst','thrust','slash','spark','spin','heavy','reverse','finisher'].includes(f.type)){
    lit=true
@@ -127,7 +127,7 @@ function paintDeparture(){
  }
 }
 function paintState(m){
- const k=actorId(m),p=projectPoint(m,Players3D.clearance(terrain.chapter,k)*Players3D.size(terrain.chapter,k)*(m.elite?1.16:1))
+ const k=actorId(m),p=projectPoint(m,m.leech!=null?1.1:Players3D.clearance(terrain.chapter,k)*Players3D.size(terrain.chapter,k)*(m.elite?1.16:1))
  if(p.x<0||p.x>1200||p.y>683)return
  const showStatus=m.frozen>0||m.wet>0||m.fire>0||m.stun>.18
  const w=m.elite?55:39,x=Math.round(p.x),y=Math.round(p.y)-7
@@ -278,7 +278,9 @@ function paintField(){
  if(modal==='viewer'){paintViewer();return}
  if(atHome()){Town.paint();TownLife.hint();Duet.hud();openLandscape();return}
  const signals=combatSignals(),state=makeFrame(signals)
- Practice.models(island);Wilds.models();Hollows.model();Crossroads.markers()
+ const port=window.Tide?.arena()
+ if(port)TideStage.frame(world3D,state,port)
+ else{Practice.models(island);Wilds.models();Hollows.model();Crossroads.markers()}
  world3D.frameAt(state,frameStep)
  GroundMarks.render(world3D)
  FirstSteps.frame(world3D)
@@ -288,11 +290,12 @@ function paintField(){
  ItemStage.render(world3D)
  SpellStage.render(world3D)
  syncSites()
- Wilds.draw();Postroad.draw();Postwhale.draw();Keepsakes.draw();Crossroads.draw();Hollows.draw();Practice.draw();TrailSigns.paint();Duet.hud()
+ if(!port){Wilds.draw();Postroad.draw();Postwhale.draw();Keepsakes.draw();Crossroads.draw();Hollows.draw();Practice.draw();TrailSigns.paint()}
+ Duet.hud()
  if(ended())return
  if(atCamp()&&lab)paintDeparture()
  if(!lab&&!trial)window.TrailUI?.frame()
- paintDiscovery()
+ if(!port)paintDiscovery()
  for(const f of fx)if(f.type==='prize'&&f.t>f.delay&&prefs.motion)atObject(f,()=>{
   const u=(f.t-f.delay)/(f.life-f.delay)
   if(!f.side){
@@ -353,7 +356,7 @@ function paintField(){
    SpellStage.elements.gesture(points)
   }
  })
- for(const o of mobs)if(o.hp>0&&!o.crystal)paintState(o)
+ for(const o of mobs)if(o.hp>0&&!o.crystal&&!o.tidePart)paintState(o)
  for(const p of bolts)if(!SpellStage.drawsBolt(p))atObject(p,paintBolt)
  paintFX()
  for(const f of fx)if(f.type==='fetch')flyRelic(f)
@@ -362,8 +365,9 @@ function paintField(){
   rounded(ctx,x-54,y-13,108,27,13,'#075348e7')
   label(ctx,'中心安全',x,y,17,'#ebffbe','#09624c',2)
  }
- paintMessage();openLandscape()
+ if(!port){paintMessage();openLandscape()}
  if(phase==='fight'&&!modal)paintReticle()
+ if(window.Tide?.flight())TidePaint.hud()
 }
 
 

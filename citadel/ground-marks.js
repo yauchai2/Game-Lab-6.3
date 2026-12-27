@@ -173,14 +173,16 @@ const GroundMarks=(()=>{
  const ready=m=>m.hp>0&&!m.crystal&&(m.wind||m.charge&&m.charge.t<m.charge.wind)
  function render(w){
   const u=w.uniform
-  const ground=Landplay.read()
-  if(phase!=='fight'||!ground&&!hazards.length&&!landings.length&&!mobs.some(ready)&&!ScoutArt.shown()){u.uInlay.value.z=0;return}
+  const port=window.Tide?.arena()
+  const ground=port?null:Landplay.read()
+  if(phase!=='fight'||!port?.boss&&!ground&&!hazards.length&&!landings.length&&!mobs.some(ready)&&!ScoutArt.shown()){u.uInlay.value.z=0;return}
   if(!texture)setup()
   // Centre the texture on the rendered frame, including the midpoint of
   // a co-op camera. The old 43 m clamp clipped the far side when zoomed out.
   const {x,z}=w,size=Math.max(20,w.width*1.14),unit=target.width/(METRE*size)
   c.resetTransform();c.clearRect(0,0,target.width,target.height)
   c.setTransform(unit,0,0,unit,target.width/2-x*METRE*unit,target.height/2-z*METRE*unit)
+  if(port?.boss)TidePaint.marks(c)
   if(ground)Landplay.draw(c,ground,Adventure8.state().nodes)
   if(ScoutArt.shown())ScoutArt.draw(c)
   for(const a of landings)arrival(a)

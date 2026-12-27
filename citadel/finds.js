@@ -138,7 +138,7 @@ const Finds=(()=>{
   }
   // Reserve only a genuinely free bonus slot. Draw the baseline hand first
   // so the school hint cannot consume the equipment or recipe dice.
-  const hint=natural&&!turn?[3,2].find(k=>!out[k]):undefined
+  const hint=natural&&!turn?(window.Tide?.enabled()?[3,2,1,0]:[3,2]).find(k=>!out[k]&&!protect.includes(k)&&reserved!==k):undefined
   if(natural&&wave===3)fill(3,['T01','T02','T09'].filter(id=>lead&&accepts(id,lead)),kind('T'))
   if(natural&&wave===4)fill(3,['T09'])
   // Different solutions to the next encounter. Existing school and route
@@ -168,11 +168,11 @@ const Finds=(()=>{
    if(!out[j])out[j]=choose(pool.filter(free))
   }
   if(hint!==undefined){
-   const focus=Resonance.seek(pool)
+   const focus=window.Tide?.enabled()?TideKit.seek(pool):Resonance.seek(pool)
    const existing=out.findIndex(id=>focus.includes(id))
    if(existing>=0)protect.push(existing)
    else{
-    const options=focus.filter(id=>free(id)&&fits(id))
+    const options=focus.filter(id=>free(id)&&(fits(id)||window.Tide?.enabled()&&stash.includes(null)))
     if(options.length){
      out[hint]=Adventure8.choice(options,Adventure8.dice(1814))
      protect.push(hint)

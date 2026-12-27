@@ -112,6 +112,20 @@ const assert=require('node:assert/strict'),pw=require('../citadel/node_modules/p
     const seed={role:'knight',stance:0}
     const whale=await goto({sample:'voyage',zone:12,...seed})
     assert(whale.voyage&&whale.wave===12)
+    for(const zone of [9,10,11,12]){
+     const v=await goto({sample:'tide',chapter:1,mode:2,variant:0,zone,...seed,ally:zone===12?'mage':''})
+     assert.equal(v.wave,zone)
+     assert.equal(await sample.evaluate(()=>Tide.enabled()&&!run.tour18&&!!run.tide19),true)
+     if(zone===12)assert.equal(v.party,'mage')
+    }
+    await sample.keyboard.press('F8')
+    await p.waitForFunction(()=>S.doc?.context?.mechanic==='boss:tide')
+    assert.equal(await p.evaluate(()=>S.doc.context.zone),'馱燈巨蟹')
+    await button('試玩片段').click()
+    assert.equal(await route.inputValue(),'zone-12')
+    assert.equal(await route.locator('option').count(),4)
+    assert.match(await route.locator('option:checked').innerText(),/馱燈巨蟹/)
+    await p.keyboard.press('Escape')
     const town=live.maps.find(m=>m.id==='survey')
     for(const spot of (process.env.FULL?town.spots:[town.spots.at(-1)])){
      const v=await goto({sample:'town',x:spot.x,z:spot.z,...seed})
@@ -128,7 +142,7 @@ const assert=require('node:assert/strict'),pw=require('../citadel/node_modules/p
     await sample.waitForFunction(()=>document.documentElement.dataset.studioScene==='failed')
     assert.deepEqual(await sample.evaluate(()=>sampleWrites),[])
     assert.deepEqual(errors,[])
-    console.log(group,'PASS',set.length,'routes, whale, town and all four picnic locations')
+    console.log(group,'PASS',set.length,'routes, whale, harbour 9–12, F8, town and all four picnic locations')
    }finally{await b.close()}
   }
  }finally{server.close();fs.rmSync(tmp,{recursive:true,force:true})}

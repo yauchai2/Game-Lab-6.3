@@ -31,6 +31,7 @@ function specialCast(s,scale,anchor,context,a){
  }else if(['G21','G27'].includes(id)){
   if(!context.jump)context.jump={start:from,end:blinkSpot(hero,a,bound(a.range||188,8,188))}
   const {start,end}=context.jump
+  if(window.Tide?.flight())TideRelay.blink(s,start,end)
   if(scale===1){
    hero.inv=Math.max(hero.inv,.31)
    Object.assign(hero,end)

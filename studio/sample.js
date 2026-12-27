@@ -53,8 +53,8 @@ const localStorage=studioPocket(),sessionStorage=studioPocket()
   updateBearing()
  }
  function prepare(){
-  const town=param('sample')==='town',tour=param('sample')==='voyage'
-  need(town||tour||param('sample')==='route','找不到這段旅程')
+  const town=param('sample')==='town',tour=param('sample')==='voyage',tide=param('sample')==='tide'
+  need(town||tour||tide||param('sample')==='route','找不到這段旅程')
   const role=param('role'),n=number('stance',0,2),ally=param('ally','')
   need(Object.hasOwn(guild,role)&&guild[role].kit[n],'起手架式已變更')
   need(!ally||Object.hasOwn(Duet.styles,ally),'同伴已變更')
@@ -63,6 +63,7 @@ const localStorage=studioPocket(),sessionStorage=studioPocket()
   const variant=town||tour?0:number('variant',0,2)
   const route=Dungeons.restore(c,{mode,variant})
   const stage=town?0:number('zone',1,route.size)
+  if(tide)need(c===1&&mode===2&&stage>=9&&stage<=12,'燈港片段位置已變更')
   const cleared=town||mode?Atlas.chapters.length:c
   profile=blankSky();home=true;job=role;modal=''
   prefs.selectedChapter=c
@@ -85,6 +86,7 @@ const localStorage=studioPocket(),sessionStorage=studioPocket()
    renderUI()
   }else{
    if(tour)Longway.embark(c,route,4327)
+   else if(tide)need(Tide.embark(route),'未能出航')
    else beginChapter(c)
    need(phase==='fight'&&wave===1,'暫時未能出發')
    for(let i=1;i<stage;i++)previous()
