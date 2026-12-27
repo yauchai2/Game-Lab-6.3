@@ -30,7 +30,8 @@ valance=pattern[pattern.index('    # Raised shop medallion'):pattern.index('    
 di=load('diorama',[
  (apron,'    market.counter()\n'),
  (valance,'    mark();market.sign();part("badge")\n'),
- ('segments=32,ring_count=18','segments=16,ring_count=10'),
+ ('segments=32,ring_count=18','segments=meridians(d)[0],ring_count=meridians(d)[1]'),
+ ('o=bpy.context.object;o.scale=d if','o=bpy.context.object;o["sphereGrid"]=meridians(d);o.scale=d if'),
  ('major_segments=64,minor_segments=12','major_segments=22,minor_segments=7'),
  ('bev.segments=4','bev.segments=2'), ('vertices=n','vertices=min(20,n)'),
  ('cu.bevel_resolution=4','cu.bevel_resolution=2;cu.resolution_u=5'),
@@ -54,8 +55,15 @@ di.market=market
 di.rune=market.rune
 stem=(source/'critters.py').read_text()
 ci=load('critters',[(stem[stem.index('for idx,name in enumerate(kinds):'):],''),
-  ('sub.levels=1;sub.render_levels=1','sub.levels=0;sub.render_levels=0'),
+  ('sub.levels=1;sub.render_levels=1','sub.levels=int(max(rs)>=.103 and len(pts)>2);sub.render_levels=sub.levels'),
+  ('head.rotation_euler.x=-.132+sin','head.rotation_euler.x=-.255+sin'),
+  ('head.rotation_euler.x=-.23+.069','head.rotation_euler.x=-.349+.069'),
+  ('head.rotation_euler.x=.05*sin','head.rotation_euler.x=-.245+.05*sin'),
   ('flat=1,faces=12','flat=1,faces=10'),('star(','rune(')])
+import figure_finish
+di.meridians=figure_finish.meridians
+ci.drop=figure_finish.puddle
+ci.sprout=figure_finish.sprout
 bpy.context.preferences.filepaths.save_version=0
 bank={}
 directions=[]
@@ -65,6 +73,27 @@ for n in range(18):
     r=math.sqrt(1-z*z)
     directions.append((r*math.cos(phi),r*math.sin(phi),z))
 def b64(data):return base64.b64encode(data).decode()
+def bake_order(o,m):
+    """Keep a reproducible winding and compact index stream.
+
+    Blender may emit UV sphere faces in a different order between bakes.
+    Walk stable meridians in bands of eight rows to reuse adjacent vertices
+    and expose repeating index deltas to the web packer. Loop UVs, unlike
+    positions, stay regular even on flattened or sculpted cheeks and brows.
+    """
+    grid=o.get("sphereGrid")
+    if not grid:
+        return m.loop_triangles
+    u,v=grid
+    uv=m.uv_layers.active.uv
+    def rank(tri):
+        a,b,c=(uv[i].vector for i in tri.loops)
+        x=round(min(a.x,b.x,c.x)*u*2)
+        y=round(min(a.y,b.y,c.y)*v*2)
+        return (y//16,x,round((a.y+b.y+c.y)*v*2),round((a.x+b.x+c.x)*u*2))
+    return sorted(m.loop_triangles,key=rank)
+
+
 def record(name,pivots,animate=None):
     t=time.perf_counter()
     scene=bpy.context.scene
@@ -90,7 +119,6 @@ def record(name,pivots,animate=None):
     dep=bpy.context.evaluated_depsgraph_get()
     meshes=[]
     points=[];faces=[]
-    arrays=[]
     for ob in scene.objects:
         if ob.type not in ['CURVE','MESH']:continue
         p=ob.parent
@@ -102,19 +130,26 @@ def record(name,pivots,animate=None):
         base=pivots[k].matrix_world.inverted_safe() if pivots[k] else root
         mt=base@o.matrix_world
         nx=mt.to_3x3().inverted_safe().transposed()
-        wn=o.matrix_world.to_3x3().inverted_safe().transposed()
+        to_world=base.to_3x3().transposed()
         m.calc_loop_triangles()
         offset=len(points)
         points.extend(o.matrix_world@v.co for v in m.vertices)
-        faces.extend(tuple(offset+n for n in tri.vertices) for tri in m.loop_triangles)
+        triangles=bake_order(o,m)
+        faces.extend(tuple(offset+n for n in tri.vertices) for tri in triangles)
         mat=m.materials[0] if m.materials else None
         col=bytes.fromhex(mat.name[:6]) if mat else bytes([200,160,140])
-        meshes.append((o,m,k,mt,nx,wn,offset,col))
+        coat=figure_finish.material(ob,col.hex())
+        assert 0<=k<12 and 0<=coat<16
+        meshes.append((o,m,k|(coat<<4),mt,nx,to_world,offset,col,triangles))
     tree=BVHTree.FromPolygons(points,faces,all_triangles=True)
     verts=bytearray();ids=[];packed={};shading={}
-    def occ(i,normal):
-        key=(i,round(normal.x,1),round(normal.y,1),round(normal.z,1))
+    def occ(i,packed_normal,to_world):
+        # Sample the same quantised normal the skin actually renders.
+        # Tiny changes in Blender's smooth normals can otherwise rotate the
+        # local hemisphere at a seam and change the bake between runs.
+        key=(i,packed_normal)
         if key in shading:return shading[key]
+        normal=(to_world@Vector(packed_normal)).normalized()
         pos=points[i]+normal*.006
         tan=normal.orthogonal().normalized()
         bit=normal.cross(tan)
@@ -125,23 +160,23 @@ def record(name,pivots,animate=None):
         value=round(255*(1-.56*count/len(directions)))
         shading[key]=value
         return value
-    for o,m,k,mt,nx,wn,offset,col in meshes:
+    for o,m,k,mt,nx,to_world,offset,col,triangles in meshes:
         normals=m.corner_normals
-        for tri in m.loop_triangles:
+        for tri in triangles:
             for j,a in zip(tri.loops,tri.vertices):
                 n=normals[j].vector
                 v=mt@m.vertices[a].co
                 vn=(nx@n).normalized()
-                normal=(wn@n).normalized()
-                ao=occ(a+offset,normal)
-                data=struct.pack('<3h3bB3sB',*(round(c*4096) for c in v),*(round(c*127) for c in vn),k,col,ao)
+                normal=tuple(round(c*127) for c in vn)
+                ao=occ(a+offset,normal,to_world)
+                data=struct.pack('<3h3bB3sB',*(round(c*4096) for c in v),*normal,k,col,ao)
                 if data not in packed:
                     packed[data]=len(packed);verts+=data
                 ids.append(packed[data])
         o.to_mesh_clear()
     typ='H' if len(packed)<65536 else 'I'
     bank[name]=dict(vertices=b64(verts),indices=b64(struct.pack('<'+str(len(ids))+typ,*ids)),indexSize=2 if typ=='H' else 4,poses=poses)
-    print('BAKED',name,len(packed),len(ids)//3,'tri,',len(pivots),'joints,', round(time.perf_counter()-t,1),'s',flush=True)
+    print('BAKED',name,len(verts)//14,len(ids)//3,'tri,',len(pivots),'joints,', round(time.perf_counter()-t,1),'s',flush=True)
 if '--visitors' in sys.argv:
     # Build an independent cast in factory-startup scenes. Body, hands, head,
     # antennae, crest and wings stay separately editable in the .blend.

@@ -15,7 +15,7 @@ surf='1a81d9';navy='193463';brass='df7320';mint='46edb2';lilac='b96cfd'
 signs=(-1,1)
 class Doll:
     def __init__(self,root,kind='walk',floatHeight=0):
-        self.root=root;self.kind=kind;self.floatHeight=floatHeight;self.pitch=-.177;self.cant=0
+        self.root=root;self.kind=kind;self.floatHeight=floatHeight;self.pitch=-.248;self.cant=0
         self.legs=[];self.paws=[];self.wings=[];self.bob=[]
         self.head=self.crown=self.tail=self.ring=None
     def kick(self,hips=.54,heel=.167,color=ink,sep=.237,size=.195):
@@ -78,9 +78,9 @@ def eyes(o,dx,y,z,k=1,pupil=ink,rim=None,brow=False,glow=False):
         x=s*dx
         if rim:
             bind(o,ball((x,y+.046*k,z),(.185*k,.076*k,.23*k),rim,(0,-s*.12,0)))
-        bind(o,ball((x,y,z),(.099*k,.07*k,.16*k),pupil,(0,-s*.11,0)))
+        bind(o,ball((x,y,z),(.103*k,.073*k,.16*k),pupil,(-.111,-s*.11,0)))
         if not glow:
-            bind(o,ball((x-.028*k,y-.062*k,z+.052*k),(.031*k,.018*k,.045*k),light))
+            bind(o,ball((x-.028*k,y-.067*k,z+.055*k),(.034*k,.018*k,.043*k),light))
         if brow:
             bind(o,ball((x,y-.022*k,z+.183*k),(.195*k,.056*k,.055*k),brow,(0,-s*.366,0)))
 def cheek(o,x,y,z,k=1,c='ff8179'):

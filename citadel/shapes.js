@@ -1,6 +1,7 @@
 'use strict'
 // Small reusable pieces, built in Y-up metres. Colour includes hand-authored
-// local occlusion. The last channel carries a per-vertex wind weight.
+// local occlusion. Positive alpha stores wind weight. Negative values tag
+// rigid finishes on an entire surface without adding a vertex attribute.
 const Sculpt=(()=>{
  const T=THREE,PI=Math.PI,TAU=2*PI,sin=Math.sin,cos=Math.cos
  const pal=new Map()
@@ -18,6 +19,35 @@ const Sculpt=(()=>{
  function transform(x,y,z,a=0,b=0,c=0,s=1){
   return new T.Matrix4().compose(V(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(b,a,c,'YXZ')),V(s,s,s))
  }
+ // A four-step face grid represents a rounded box. Each bevel has one
+ // position and one normal along a shared edge. Keep those vertices once
+ // (56 instead of 96) but split the hard normals of an unbevelled box.
+ function boxTemplate(rounded){
+  const vertices=[],indices=[],edges=new Map(),n=rounded?4:2
+  for(let k=0;k<3;k++)for(const side of [-1,1]){
+   const face=[],a=(k+1)%3,b=(k+2)%3
+   for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+    const p=[0,0,0];p[k]=side>0?n-1:0;p[a]=i;p[b]=j
+    const code=p[0]+4*p[1]+16*p[2]
+    let id=rounded?edges.get(code):undefined
+    if(id===undefined){
+     const dir=rounded?p.map(q=>q===0?-1:q===3?1:0):[0,0,0]
+     dir[k]=side
+     id=vertices.length
+     vertices.push({sign:p.map(q=>q<n/2?-1:1),normal:V(...dir).normalize()})
+     if(rounded)edges.set(code,id)
+    }
+    if(i&&j){
+     const u=face.length,tl=face[u-n-1],tr=face[u-n],bl=face[u-1]
+     if(side>0)indices.push(tl,tr,bl,tr,id,bl)
+     else indices.push(tl,bl,tr,bl,id,tr)
+    }
+    face.push(id)
+   }
+  }
+  return {vertices,indices}
+ }
+ const roundedBox=boxTemplate(true),sharpBox=boxTemplate(false)
  class Form{
   constructor(seed=1){
    this.pos=[];this.nor=[];this.ink=[];this.idx=[]
@@ -64,28 +94,20 @@ const Sculpt=(()=>{
   // Rounded, chamfered masonry with a restrained hand-cut bevel.
   box(x,y,z,sx,sy,sz,color,bevel=.055,wind=0,warp=0){
    const half=[sx*.5,sy*.5,sz*.5],r=Math.max(0,Math.min(bevel,Math.min(...half)*.96)),phase=this.rand(0,6.28)
-   for(let k=0;k<3;k++)for(const sign of [-1,1]){
-    const start=this.size,a=(k+1)%3,b=(k+2)%3,L=r>0?4:2
-    const u=r?[-half[a],r-half[a],half[a]-r,half[a]]:[-half[a],half[a]]
-    const v=r?[-half[b],r-half[b],half[b]-r,half[b]]:[-half[b],half[b]]
-    for(let j=0;j<L;j++)for(let i=0;i<L;i++){
-     const p=[0,0,0],nx=[0,0,0];p[k]=half[k]*sign;p[a]=u[i];p[b]=v[j]
-     nx[k]=sign
-     if(r){nx[a]=!i?-1:i===L-1?1:0;nx[b]=!j?-1:j===L-1?1:0}
-     const nn=V(...nx).normalize(),pp=V(...p).addScaledVector(V(...nx),-r).addScaledVector(nn,r)
-     if(warp){
-      pp.y+=warp*(sin(phase+pp.x*.84+pp.z*2.1)*.6+cos(phase*3+pp.x*4.7-pp.z*.7)*.36)
-      pp.x+=warp*.48*sin(pp.y*2.7+phase+pp.z)
-      pp.z+=warp*.34*sin(pp.y*1.1-phase+1.7*pp.x)
-     }
-     const f=typeof color==='function'?color(pp,nn):tint(color,.945+.055*pp.y/half[1]+.037*Math.max(0,nn.y))
-     const id=this.pt(pp.add(V(x,y,z)),nn,f,wind)
-     if(i&&j){
-      if(sign>0)this.quad(id-L-1,id-L,id,id-1)
-      else this.quad(id-L-1,id-1,id,id-L)
-     }
+   const start=this.size,template=r?roundedBox:sharpBox
+   const a=half[0]-r,b=half[1]-r,c=half[2]-r
+   for(const {sign,normal} of template.vertices){
+    const nn=normal.clone(),pp=V(sign[0]*a,sign[1]*b,sign[2]*c).addScaledVector(nn,r)
+    if(warp){
+     pp.y+=warp*(sin(phase+pp.x*.84+pp.z*2.1)*.6+cos(phase*3+pp.x*4.7-pp.z*.7)*.36)
+     pp.x+=warp*.48*sin(pp.y*2.7+phase+pp.z)
+     pp.z+=warp*.34*sin(pp.y*1.1-phase+1.7*pp.x)
     }
+    const f=typeof color==='function'?color(pp,nn):tint(color,.945+.055*pp.y/half[1]+.037*Math.max(0,nn.y))
+    pp.x+=x;pp.y+=y;pp.z+=z
+    this.pt(pp,nn,f,wind)
    }
+   for(const index of template.indices)this.idx.push(start+index)
    return this
   }
   tube(points,radii,col,n=8,wind=0,ratio=1,grooves=0){
@@ -102,6 +124,9 @@ const Sculpt=(()=>{
      const nor=across.clone().multiplyScalar(cos(a)).addScaledVector(bit,sin(a)*ratio)
      const pos=p[j].clone().addScaledVector(nor,radius*(1+grooves*cos(5*a+.75*t)))
      const c=typeof col==='function'?col(i,t,nor,j):tint(col,(.83+.17*t)*(1+grooves*.5*cos(5*a)))
+     // The ellipse scales positions along the bitangent. Normals transform
+     // by the reciprocal scale, otherwise narrow sails light up edge-on.
+     if(ratio>0&&ratio!==1)nor.addScaledVector(bit,sin(a)*(1/ratio-ratio))
      this.pt(pos,nor.addScaledVector(d,slope),c,typeof wind==='function'?wind(t):wind)
      if(j){
       const a=base+j*n+i,b=base+j*n+(i+1)%n
@@ -164,5 +189,6 @@ const Sculpt=(()=>{
    g.setIndex(this.idx);g.computeBoundingSphere();return g
   }
  }
- return {Form,transform,V,tint,rgb,mix}
+ const finish=Object.freeze({water:-.01,stream:-.02,foam:-.03,pane:-.04,light:-.05,prism:-.06,pearl:-.07,brass:-.08})
+ return {Form,transform,V,tint,rgb,mix,finish}
 })()

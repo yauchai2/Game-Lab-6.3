@@ -132,8 +132,8 @@ class Maker:
                     fog+=np.clip(1-d/h,0,1)
                 clr[ids]*=(1-.109*fog)[:,None]
         return v,n,clr,joint,np.vstack(fs)
-    def pack(self):
-        v,n,c,b,f=self.bake()
+    def pack(self,shade=True):
+        v,n,c,b,f=self.bake(shade=shade)
         assert len(v)<65536 and abs(v).max()<4
         encode=lambda q:base64.b64encode(q.tobytes()).decode()
         buf=np.empty((len(v),13),dtype='uint8')

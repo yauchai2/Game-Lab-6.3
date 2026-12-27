@@ -294,15 +294,16 @@ const Weather=(()=>{
    }
    if(s.city){
     const {source,gate}=d,base=s.height(source.x,source.z)
-    for(let j=0;j<8;j++){
-     const a=j*PI*.25,c=cos(a),v=sin(a)
+    const {spring}=CityKit
+    for(let j=0;j<spring.count;j++){
+     const a=j*TAU/spring.count,c=cos(a),v=sin(a)
      for(let n=0;n<9;n++){
       const q=mod(t*1.38+n/9+j*.34678,1)
-      const f=.73+.561*q
-      dot(source.x+v*f,base+1.573+.762*q-1.81*q*q,source.z+c*f,.104,.86,'e3ffff',3)
+      const f=spring.radius(q)
+      dot(source.x+v*f,base+spring.height(q),source.z+c*f,.094,.83,'e3ffff',3)
      }
      const u=mod(t*1.43+j*1.549,1)
-     dot(source.x+v*1.211,base+.518,source.z+c*1.211,.32+.518*u,.71*(1-u),'d7ffff',5)
+     dot(source.x+v*spring.radius(1),base+spring.level+.017,source.z+c*spring.radius(1),.32+.518*u,.71*(1-u),'d7ffff',5)
     }
     for(let j=0;j<53;j++){
      const a=mod(t*.309+j*.46831,1),b=sin(j*3.13972+1.983*j)*1.729

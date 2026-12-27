@@ -27,7 +27,7 @@ def head(s):
     f.iris([(385,308),(396,301),(407,298),(412,311),(411,328),(405,340),
         (396,344),(388,340),(384,330)],b,'3b261f')
     f.liner([(383,308,384,309),(396,299,397,305),(413,293,413,299),
-        (427,292,425,298),(430,294,428,298),(430,297,430,297)],b)
+        (427,292,425,298),(430,294,428,298),(430,296.6,429.34,297.43)],b)
     f.brow([(274,269),(282,262),(288,261),(302,268),(319,279),(322,291),
         (311,286),(293,277),(278,271)],'663123')
     f.brow([(384,287),(398,276),(417,267),(424,270),(428,277),(420,280),
@@ -94,14 +94,19 @@ def hat(s):
     x=(132+radial)*cos(a)
     y=(145+radial)*sin(a)
     v=226-74*cos(a)-47*sin(a)+29*cos(t)
-    s.sheet('567e3f',mapped(-33+x,325+y,-v),closed=True)
+    # Turn the lower roll inward, with a sunlit upper hem.
+    piping=blend(hexcol('446232'),hexcol('6c9444'),(.56-.44*cos(t))[...,None])
+    s.sheet(piping,mapped(-33+x,325+y,-v),closed=True)
     s.world(28,'Yellow feather')
     def launch(mat):
         u,v,p,q,d,h=curve(mat,s.steps(4)).T[:,:,None]
         k=s.angles(15)[None,:]
         g=.5+.5*sin(k)
         m=blend(u,p,g)
-        s.sheet('ffc431',mapped(d+(m-(u+p)*.5)*.93+h*cos(k),m-h*.85*cos(k),-blend(v,q,g)))
+        width=blend(v,q,g)
+        shine=blend(hexcol('f59619'),hexcol('ffdb4e'),ease((192-width)/162)[...,None])
+        # Arch the vane up toward the tip and roll it around the shaft.
+        s.sheet(shine,mapped(d+(m-(u+p)*.5)*.93+h*cos(k)+h*.64*sin(k)**2,m-h*.85*cos(k),-width))
     launch([(162,19,163,19,-51,.7),(146,45,179,48,-54,8),(132,92,212,85,-52,16),
              (140,137,232,125,-45,18),(159,172,232,169,-34,16),(195,194,224,195,-3,12),(218,212,227,214,17,6)])
     launch([(163,20,164,20,-51,.3),(164,65,195,70,-37,10),(173,106,224,104,-16,15),
@@ -136,7 +141,7 @@ def dress(s):
     s.buckle('ffbe2a',D(347,568,78),51,39,18,12,7)
     mantle(s,'3a5d34',(51,57,426),12,[(0,76,124,441,0,7),(23,89,129,477,0,5),
         (41,105,132,482,0,7),(63,113,146,479,0,4),(83,109,146,493,0,4),
-        (101,112,142,518,1,2),(129,102,126,544,-1,4),(152,92,102,552,0,5),(180,98,100,553,-1,4)],h=7,n=73)
+        (101,112,142,518,1,2),(129,102,126,544,-1,4),(152,92,102,552,0,5),(180,98,100,553,-1,4)],h=7,n=64,border=('51733c',.873))
     muffler(s,'355332',429,62,56,18,1,4)
     s.name_part('Collar clasp')
     s.clasp(D(347,445,81),28)
@@ -153,6 +158,8 @@ def pack(s):
     s.cyl('904626',foot,top,31.7,36,b=8,n=23)
     s.cyl('9c5333',top-19*direction,top+7*direction,40,40,b=5,n=27)
     s.cyl('5b2a17',top+3*direction,top+8*direction,34,34,b=2,n=23)
+    s.cyl('c67d39',foot+6*direction,foot+18*direction,33,34,b=3,n=20)
+    s.cyl('e49a45',top-23*direction,top-15*direction,38,39,b=2,n=21)
     for k,(x,y,d) in enumerate([(159,394,-119),(178,379,-105),(198,368,-85)]):
         s.name_part('Flights')
         tail=D(x,y,d)

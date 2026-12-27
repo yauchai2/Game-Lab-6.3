@@ -16,24 +16,41 @@ const Parcels=(()=>{
   })
  }
  function friend(b,map){
-  b.orb(0,.36,0,.54,.44,.491,(u,v,w)=>Sculpt.mix('84fff0','0494ea',Math.min(1,.62+v*.55-.26*u)),22,14,0,0,.91)
+  // Pear-shaped courier; the bottom compresses against the ground.
+  // The two leaves, folded letter and eyes remain opaque.
+  const {V,mix,transform}=Sculpt
+  const start=b.size,rows=17,sides=26
+  for(let j=0;j<=rows;j++){
+   const a=(j/rows-.5)*PI,v=sin(a),r=cos(a),pinch=1-.203*v-.081*v*v
+   for(let i=0;i<sides;i++){
+    const phi=i*PI*2/sides,u=sin(phi)*r,w=cos(phi)*r
+    const nor=V(u/.553,(pinch*v+(.203+.162*v)*r*r)/.421,w/.503)
+    const color=mix('26dbf2','0076d6',Math.min(1,Math.max(0,.559+.399*v-.143*u)))
+    const id=b.pt(V(.553*u*pinch,.386+.426*v,.503*w*pinch),nor,color)
+    if(j){
+     const next=start+j*sides+(i+1)%sides
+     if(j>1)b.tri(id-sides,next-sides,id)
+     if(j<rows)b.tri(id,next-sides,next)
+    }
+   }
+  }
   for(const k of [-1,1]){
-   b.scope(Sculpt.transform(k*.19,.462,.436,.15*k,0,.17*k),()=>{
-    b.orb(0,0,0,.123,.148,.04,'fffdf4',14,7)
-    b.orb(-.038,.019,.032,.081,.097,.031,ink,14,8)
-    b.orb(-.07,.049,.06,.023,.025,.012,'ffffff')
-    b.orb(k*.102,-.114,-.017,.077,.037,.017,'f69884')
+   b.scope(transform(k*.189,.509,.429,.333*k,-.394,.093*k),()=>{
+    b.orb(0,0,0,.127,.151,.053,'fffdf5',15,9)
+    b.orb(-.024,.01,.039,.082,.105,.033,ink,14,9)
+    b.orb(-.048,.054,.066,.023,.026,.014,'ffffff',9,5)
+    b.orb(k*.121,-.111,-.011,.067,.035,.019,'ff9588',10,6)
    })
-   b.scope(Sculpt.transform(k*.18,.95,0,k*.35,0,k*.62),()=>{
-    b.orb(0,0,0,.256,.092,.127,k===-1?'b3dd28':'83c921',12,7)
-    b.rod([-k*.2,0,.11],[k*.1,.005,.12],.011,'d3ed42',5,.006)
+   const s=k===-1?1:.861
+   b.scope(transform(0,.824,0,k*1.264,0,0,s),()=>{
+    b.tube([[0,0,0],[0,.093,.092],[0,.167,.219],[0,.226,.352],[0,.253,.419]],
+     [.029,.102,.121,.085,.016],(i,t,n)=>mix('46922a','d1ee28',.24+.54*t+.167*n.y),10,0,1.18)
+    b.tube([[0,.026,.014],[0,.139,.072],[0,.233,.174],[0,.289,.297]],[.011,.014,.011,.002],'d0ed59',5)
    })
   }
-  b.rod([0,.691,0],[0,.878,0],.046,'519622',8,.033)
-  b.orb(-.19,.712,.207,.083,.034,.061,'efffff')
-  b.orb(-.329,.611,.271,.034,.036,.036,'d4ffff')
-  b.tube([[-.105,.344,.485],[0,.311,.489],[.08,.337,.487]],[.016,.016,.013],ink,7)
-  if(map)envelope(b,-.227,.249,.63,.64,true)
+  b.tube([[0,.731,0],[0,.824,0],[0,.889,0]],[.064,.054,.024],'55942b',9)
+  b.tube([[-.103,.378,.498],[-.036,.35,.511],[.028,.351,.514],[.09,.382,.5]],[.011,.015,.014,.008],ink,7)
+  if(map)envelope(b,-.199,.253,.656,.629,true)
  }
  function postie(b){
   friend(b,false)
@@ -134,7 +151,7 @@ const Parcels=(()=>{
    // These moving parts belong to collidable street landmarks. Use
    // their same sightline mask, including the foliage above tree trunks.
    const tall=/^(citrusCrown|beaconLens|walkSign|walkMate|seaChime|windToy|lodgeShade|silkWeather)/.test(name)
-   const mesh=new THREE.InstancedMesh(geo,Paintbox.form(w.uniform,tall?'landmark':/^(picnic-(postman|hat|serving)|post$|letter$)/.test(name)?'picnic':/^(towerPane|mossPane|warmPane|lampHeart)$/.test(name)?'amberPane':/^(fire|hearth|embers|cinder|wellBud|springDrops)$/.test(name)?'coal':'parcel'),cap)
+   const mesh=new THREE.InstancedMesh(geo,Paintbox.form(w.uniform,tall?'landmark':/^(postie|guide)/.test(name)?'courier':/^(picnic-(postman|hat|serving)|post$|letter$)/.test(name)?'picnic':/^(towerPane|mossPane|warmPane|lampHeart)$/.test(name)?'amberPane':/^(fire|hearth|embers|cinder|wellBud|springDrops)$/.test(name)?'coal':'parcel'),cap)
    mesh.name='parcel/'+name
    mesh.count=0;mesh.frustumCulled=false;mesh.layers.enable(1)
    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage)

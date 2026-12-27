@@ -64,14 +64,18 @@ def hat(s):
     # A tilted brim sweeps up in front. It is solid all the way under
     # the crown, including the deep plum underside and rounded edge.
     s.world(0,'Velvet brim')
-    a=s.angles(66)[None,:]
+    a=s.angles(54)[None,:]
     rings=[(.008,199),(.42,211),(.55,229),(.721,258),(.925,282),(.98,295),
            (.999,302),(1,310),(.98,316),(.93,312),(.786,292),(.524,253),(.1,232),(.009,215)]
     r,v=curve(rings,s.steps(3),kind='pchip').T[:,:,None]
     slant=-r*(65*cos(a)+17*sin(a))+ease((.894-r)/.38)*(23*cos(a)-17)
-    points=mapped(-2+207*r*cos(a),317+245*r*sin(a),-v-slant)
+    # The crown pulls up one side of the brim. A narrow turn in the
+    # felt takes the key light, while the inside stays plum coloured.
+    lift=(5.1*sin(3*a-.38)+1.92*cos(4*a+.14))*r*r
+    points=mapped(-2+207*r*cos(a),317+245*r*sin(a),-v-slant+lift)
     col=blend(hexcol(HAT),hexcol('77317e'),ease((np.arange(len(points))-s.steps(3)*6.8)/5)[:,None,None])
-    s.sheet(col,points)
+    roll=ease((r-.928)/.071)*ease((7*s.steps(3)+2-np.arange(len(r))[:,None])/3.7)
+    s.sheet(blend(col,hexcol('ce76cd'),roll[...,None]*.72),points)
     # The tip folds away from both the face and the right shoulder.
     s.world(31,'Bent crown')
     # One continuous surface, from the underside of the band to the
@@ -90,13 +94,16 @@ def hat(s):
     ax=.7071*r*cos(a);ay=.7071*w*sin(a)
     depth=(ax-ay)*.945
     z=v-h*cos(a)-t*(.249*depth+.037*(ax+ay))
-    s.sheet(HAT,mapped(d+depth,x+ax+ay,-z))
+    pinch=1.-.045*(.62+.38*cos(5*a+.62))*np.exp(-((v-136.)/28.)**2)*ease((r-40)/56)
+    lining=blend(hexcol('864090'),hexcol('ae52b8'),ease((192-v)/114)[...,None])
+    s.sheet(lining,mapped(d+depth*pinch,x+(ax+ay)*pinch,-z))
     s.world(0,'Golden ribbon')
     rings=[(177,118,109),(177,124,114),(181,128,118),(191,130,122),(215,136,128),
            (219,136,128),(222,132,124),(223,122,107),(207,102,101),(180,113,101)]
     v,x,d=curve(rings,s.steps(2),kind='pchip').T[:,:,None]
     g=.249*d*cos(a)+.037*x*sin(a)
-    s.sheet(TRIM,mapped(d*cos(a)-15,x*sin(a)+309,-v+g),closed=True)
+    silk=blend(hexcol('e6922f'),hexcol('ffd855'),ease((223-v)/31)[...,None])
+    s.sheet(silk,mapped(d*cos(a)-15,x*sin(a)+309,-v+g),closed=True)
     s.name_part('Crescent brooch')
     s.clasp(D(346,167,112),54,rot(.01,-.329,.226))
 
@@ -105,7 +112,9 @@ def dress(s):
     s.joint(1,label='Robe')
     s.bone=34
     def bell(v,a):
-        v[:,:,2]+=23*sin(a)**2*ease((-v[:,:,2]+46)/61)
+        pleat=.026*cos(6*a)*ease((-v[:,:,2]+5)/77)
+        v[:,:,:2]*=1.+pleat[...,None]
+        v[:,:,2]+=(23*sin(a)**2+2.6*cos(6*a))*ease((-v[:,:,2]+46)/61)
         return v
     s.levels(BASE,[(456,1,1),(464,50,47),(489,65,58),(519,64,63),
         (545,63,63),(569,70,66),(613,93,82),(650,110,94),(674,116,99),
@@ -123,7 +132,7 @@ def dress(s):
     s.buckle(TRIM,D(315,545,69),48,36,14,10,7)
     mantle(s,CAPE,(47,47,441),9,[(0,74,106,469,1,0),(26,76,110,499,2,0),
         (45,77,116,501,0,1),(67,76,114,494,0,3),(90,75,108,486,0,3),
-        (119,73,108,502,1,2),(154,69,107,515,-4,3),(180,65,101,518,-5,4)],h=7)
+        (119,73,108,502,1,2),(154,69,107,515,-4,3),(180,65,101,518,-5,4)],h=7,n=65,border=('eeb8eb',.884))
     muffler(s,CAPE,454,61,51,16,6,4)
     s.world(1,'Golden moon')
     s.ell(TRIM,D(317,466,79),(14,23,23),n=26)

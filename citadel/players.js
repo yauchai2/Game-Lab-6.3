@@ -7,58 +7,56 @@ const Players3D=(()=>{
   const g=Tailor.geometry('knight','sword')
   // Z-up model rig -> Y-up landscape. Triangle positions and cape are shared
   // between the main pass and sun pass. The UI viewer reuses the same rig.
-  const vs=Knight.vertex.split('   if(ground==1)')[0].replace('#version 300 es','')
-   .replace(' precision highp float;',`precision highp float;
+  const vs=Knight.skin({
+   declarations:`
    uniform mat4 modelViewMatrix,projectionMatrix,modelMatrix,uLight;
+   uniform float uTexelWorld;
+   uniform vec3 uSun;
    out vec4 vShade;
-   out vec3 scenePoint;`)+`
+   out vec3 scenePoint;`,
+   project:`
    vec4 rig=vec4(world.x,world.z,-world.y,1.);
    scenePoint=(modelMatrix*rig).xyz;
-   vec3 normalW=normalize(vec3(normal.x,normal.z,-normal.y));
-   vShade=uLight*vec4(scenePoint+normalW*.019,1.);
-   gl_Position=projectionMatrix*modelViewMatrix*rig;
-  }`
-  const fs=Knight.fragment.replace('#version 300 es','')
-   .replace(' precision highp float;',`precision highp float;
+   vec3 normalW=normalize(mat3(modelMatrix)*vec3(normal.x,normal.z,-normal.y));
+   float slope=clamp(dot(normalW,uSun),0.,1.);
+   vShade=uLight*vec4(scenePoint+normalW*min(.069,uTexelWorld*(1.87-1.38*slope*slope)),1.);
+   gl_Position=projectionMatrix*modelViewMatrix*rig;`
+  })
+  const fs=Knight.portrait({
+   declarations:`
+   uniform mat4 modelMatrix;
    in vec4 vShade;
    in vec3 scenePoint;
    ${Paintbox.spellLight}
-   uniform sampler2D uDepth;
+   uniform highp sampler2DShadow uDepth;
    uniform vec3 uHit,uFlare,uThread,uLegend;
    uniform vec4 uSpark;
    uniform vec2 uMirror;
-   uniform float uPass,uShadowPixel,uNight,uGrey,uCeramic,uCompanionTone;
-   ${Paintbox.shadowKernel.replaceAll('texture2D(', 'texture(')}`)
-   .replace('if(ground==1)', 'if(ground==1||uPass>.5)')
-   .replace('vec3(.45455)),1.);',`vec3(.45455)),1.);
+   uniform float uPass,uShadowPixel,uNight,uGrey,uCompanionTone;
+   ${Paintbox.shadowKernel}`,
+   frame:`
+    vec3 axis=normalize(mat3(modelMatrix)*vec3(n.x,n.z,-n.y));
+    n=vec3(axis.x,-axis.z,axis.y);`,
+   mirror:`
    if(uMirror.x>0.){
     vec3 silver=mix(vec3(.63,.58,.78),vec3(1.,.979,.938),clamp(.13+.57*key+.29*n.z+.43*ao,0.,1.));
     silver+=.26*fres*vec3(1.,.53,.81)+.19*rim+.08*glint;
     silver=mix(silver,color.rgb,.16*(1.-fres));
     color.rgb=mix(color.rgb,silver,uMirror.x);
     color.a=uMirror.y;
-   }`)
-   .replace('vec3(-.571,-.648,.78)','vec3(.57,.53,1.)')
-   .replace('lit*=ao;',`float sun=shade();
+   }`,
+   scene:`
+    float sun=shade();
     vec3 delta=scenePoint-uHit;
     float spill=1.-smoothstep(0.,10.,dot(delta,delta));
-    vec3 theatre=mix(vec3(.625,.769,.966),vec3(1.011,1.,.946),sun);
-    lit=lit*ao*theatre+pigment*.246*max(.0,dot(n,normalize(vec3(-.27,-1.,.03))));
-    float bounce=pow(clamp((.49-world.z)*1.02,0.,1.),2.);
+    vec3 theatre=mix(vec3(.663,.771,.946),vec3(1.021,1.,.982),sun);
+    lit=lit*theatre+pigment*vec3(.364,.277,.193)*rim*rim*sun*ao;
+    // A little cool sky stays on the far edge in shade. Ground contact
+    // is local to the rig so neither of the two players can tint the other.
+    lit+=fres*sky*(.48+.52*sun)*mix(vec3(.148,.136,.136),vec3(.041,.36,.527),uNight);
+    lit*=.74+.26*smoothstep(.0,.265,world.z);
     lit+=uFlare*spill*spill*.58;
-    if(uSpellCount>0)lit+=spellLight(scenePoint,normalize(vec3(n.x,n.z,-n.y)));
-    lit+=vec3(.025,.12,.086)*(bounce+.56*fres)*(1.-sun*.51);
-    lit+=fres*(.59+.41*sun)*mix(vec3(.17,.11,.04),vec3(.061,.48,.59),uNight);
-    float bright=max(pigment.r,max(pigment.g,pigment.b));
-    float clothTone=smoothstep(.15,.48,bright-min(pigment.r,min(pigment.g,pigment.b)));
-    // The knight's ceramic helmet reflects the sky in a single broad
-    // glint. Retain the dark, recessed visor and the red plume.
-    if(part==0&&uCeramic>.5&&bright>.52&&clothTone<.51){
-     float roll=pow(max(0.,dot(n,normalize(vec3(.365,-.28,.888)))),14.);
-     lit=lit*vec3(.966,.954,.931)+(.071+.046*sun)*roll*vec3(1.,.96,.893);
-     lit+=.068*fres*vec3(.41,.71,1.);
-    }
-    if(part==2||part==3)lit+=vec3(.097,.081,.036)*glint*sun;
+    if(uSpellCount>0)lit+=spellLight(scenePoint,vec3(n.x,n.z,-n.y));
     if(uCompanionTone>.0)lit=mix(lit,lit*vec3(.748,.791,.811)+.018,uCompanionTone);
     if(uThread.r>0.)lit=mix(lit,uThread*dot(lit,vec3(.31,.58,.11)),.54*clothTone*smoothstep(.11,.39,bright));
     if(uSpark.w>.0){
@@ -67,12 +65,11 @@ const Players3D=(()=>{
      lit+=vec3(.66,.247,.057)*k*k*(.29+.71*max(0.,dot(d,vec3(n.x,n.z,-n.y))*inversesqrt(.001+dot(d,d))));
     }
     lit+=uLegend*fres*smoothstep(.28,.85,bright);
-    if(uGrey>.5)lit=vec3(dot(lit,vec3(.28,.63,.09)));`)
-   .replace('fill+=.282','fill+=.117')
-   .replace('vec3(.628,.565,.467)','vec3(.79,.66,.50)')
+    if(uGrey>.5)lit=vec3(dot(lit,vec3(.28,.63,.09)));`
+  })
   const uniform={
-   uSpark:{value:new T.Vector4()},uCeramic:{value:0},uCompanionTone:{value:0},uSpells:u.uSpells,uSpellCount:u.uSpellCount,uSpellHue:u.uSpellHue,
-   uMirror:{value:new T.Vector2(0,1)},uLegend:{value:new T.Vector3()},uThread:{value:new T.Vector3()},uDepth:u.uDepth,uShadowPixel:u.uShadowPixel,uLight:u.uLight,uPass:u.uPass,uFlare:u.uFlare,uHit:u.uHit,uNight:u.uNight,uGrey:u.uGrey,
+   uSpark:{value:new T.Vector4()},uCompanionTone:{value:0},uSpells:u.uSpells,uSpellCount:u.uSpellCount,uSpellHue:u.uSpellHue,
+   uMirror:{value:new T.Vector2(0,1)},uLegend:{value:new T.Vector3()},uThread:{value:new T.Vector3()},uDepth:u.uDepth,uSun:u.uSun,uTexelWorld:u.uTexelWorld,uShadowPixel:u.uShadowPixel,uLight:u.uLight,uPass:u.uPass,uFlare:u.uFlare,uHit:u.uHit,uNight:u.uNight,uGrey:u.uGrey,
    pitch:{value:.663},thumbnail:{value:0},gesture:{value:new T.Vector4()},joint:{value:new Float32Array(168)},cloth:{value:new Float32Array(9)},ground:{value:0},
    tint:{value:new T.Vector3(1.03,.98,.9)},cue:{value:new T.Vector4()}
   }
@@ -123,7 +120,6 @@ const Players3D=(()=>{
    actor.rotation.y=h.angle||0
    const jet=actor.material.uniforms
    jet.uSpark.value.w=0
-   jet.uCeramic.value=+(role==='knight')
    jet.uCompanionTone.value=h.friend?(h.leisure?.11:1):0
    const dye=h.role?0:profile?.thread8?.[role]||0
    jet.uLegend.value.fromArray(!h.role&&phase==='fight'&&hero?.legend9?({sun:[.82,.24,.04],rime:[.25,.69,.89],leaf:[.25,.71,.18],tide:[.09,.45,.89],moon:[.6,.27,.96]})[hero.legend9]||[0,0,0]:[0,0,0])
@@ -141,6 +137,8 @@ const Players3D=(()=>{
  const moves=Paintbox.vs+`
  attribute vec4 ink;
  attribute float socket;
+ attribute float finish;
+ flat out int glaze;
  uniform vec4 pose[36];
  uniform vec3 hue;
  ${Bearing.light}
@@ -148,12 +146,17 @@ const Players3D=(()=>{
    int i=int(socket+.5)*3;
    mat3 skin=transpose(mat3(pose[i].xyz,pose[i+1].xyz,pose[i+2].xyz));
    vec3 v=skin*position+vec3(pose[i].w,pose[i+1].w,pose[i+2].w);
-   vec3 n=skin*normal;
+   // The jelly and joint animation can scale non-uniformly. Use the
+   // cofactor matrix rather than scaling the normals along with the body.
+   vec3 n=mat3(cross(skin[1],skin[2]),cross(skin[2],skin[0]),cross(skin[0],skin[1]))*normal;
+   glaze=int(finish+.5);
    vec3 point=(modelMatrix*vec4(v.x,v.z,-v.y,1.)).xyz;
-   n=normalize(mat3(modelMatrix)*vec3(n.x,n.z,-n.y));
+   n=normalize(transpose(inverse(mat3(modelMatrix)))*vec3(n.x,n.z,-n.y));
    emit(point,n,tell(ink.rgb*hue),ink.a);
  }`
  const shaded=Paintbox.light+`
+ ${Paintbox.jellyLight}
+ flat in int glaze;
  uniform float wet;
  uniform float flash;
  uniform float ghost;
@@ -163,19 +166,38 @@ const Players3D=(()=>{
    if(uPass>.5){gl_FragColor=vec4(1.);return;}
    vec3 n=normalize(vN);
    if(dot(n,viewDir)<-.02)n=-n;
-   vec3 tint=illuminate(vPigment,n,.28+.72*vK,.109,.17);
+   vec3 tint=illuminate(vPigment,n,.17+.83*vK,.088,.237);
    float rim=pow(1.-max(0.,dot(n,viewDir)),3.);
-   tint+=vPigment*(.129+.23*rim)+.046*max(0.,n.y);
+   // Delicate contact tinting at the seams. Preserve hue in highlights.
+   float sky=max(n.y,0.);
+   float value=dot(vPigment,vec3(.257,.648,.095));
+   tint+=vPigment*(.087+.16*rim+.052*sky)+vec3(.031,.041,.056)*sky*vK;
+   tint+=vec3(.117,.126,.133)*rim*sky;
+   tint+=.061*smoothstep(.76,.98,value)*vK;
    if(max(vPigment.r,max(vPigment.g,vPigment.b))<.24)tint*=.82;
-   if(surface==1.){
-    // Sky through the thin edge of the jelly. The black eyes stay opaque.
-    float gel=smoothstep(.12,.52,vPigment.b-vPigment.r);
-    float reflection=pow(max(0.,dot(n,vec3(-.331,.806,.491))),34.);
-    tint+=gel*(vec3(.134,.249,.213)*rim+.372*reflection);
+   // Material response stays underneath all combat cues, wetness and flash.
+   // Codes come from the forge bake. Keep the historical jelly fallback.
+   if(glaze==1||glaze==2){
+    float light=max(0.,dot(n,vec3(-.281,.899,.332)));
+    float facet=pow(light,46.)+.47*pow(max(0.,dot(n,vec3(.862,.246,.436))),76.);
+    if(glaze==1){
+     tint+=vec3(.317,.186,.058)*sky*(.24+.76*rim)+vec3(.68,.55,.31)*facet;
+     tint=mix(tint,vPigment,.071);
+    }else{
+     tint+=vec3(.137,.281,.315)*rim+.423*facet;
+     tint=mix(tint,vPigment,.21);
+    }
+   }else if(glaze==3){
+    tint+=vPigment*vec3(.116,.25,.124)+vec3(.217,.087,.016)*sky;
+   }else if(glaze==4){
+    tint+=vec3(.094,.101,.107)*(.34+.66*sky)*vK;
+   }else if(glaze==5||surface==1.){
+    float gel=glaze==5?1.:smoothstep(.39,.599,vPigment.b-vPigment.r)*smoothstep(.54,.72,vPigment.b);
+    tint=jellyLight(tint,n,gel);
    }
    if(surface==2.){
     float stripe=smoothstep(.14,.52,vPigment.r-vPigment.g);
-    tint=mix(tint*vec3(.879,.858,.797),vec3(.665,.351,.227),.48*stripe);
+    tint=mix(tint*vec3(.946,.924,.876),tint*vec3(1.,.919,.849)+vec3(.042,.003,.011),.592*stripe);
    }
    tint+=vec3(1.,.32,.15)*danger*(.28+rim);
    tint=mix(tint,vec3(.42,.89,1.),wet*(.48+.27*rim));
@@ -202,16 +224,18 @@ const Players3D=(()=>{
  function modelFor(name,chapter,id){
   const def=(typeof realmFigures!=='undefined'&&realmFigures[chapter+'_'+id])||figures3D[name],g=new T.BufferGeometry()
   const a=Knight.decode(def.vertices,Uint8Array),v=new DataView(a.buffer)
-  const n=a.length/14,xyz=new Float32Array(n*3),nor=new Float32Array(n*3),ink=new Uint8Array(n*4),parts=new Uint8Array(n)
+  const n=a.length/14,xyz=new Float32Array(n*3),nor=new Float32Array(n*3),ink=new Uint8Array(n*4),parts=new Uint8Array(n),finishes=new Uint8Array(n)
   for(let j=0;j<n;j++){
    for(let k=0;k<3;k++){
     xyz[j*3+k]=v.getInt16(j*14+k*2,true)/4096
     nor[j*3+k]=v.getInt8(j*14+6+k)/127
     ink[j*4+k]=a[j*14+10+k]
    }
-   ink[j*4+3]=a[j*14+13];parts[j]=a[j*14+9]
+   ink[j*4+3]=a[j*14+13]
+   const slot=a[j*14+9]
+   parts[j]=slot&15;finishes[j]=slot>>>4
   }
-  for(const [key,attr,num,normalized] of [['position',xyz,3],['normal',nor,3],['ink',ink,4,true],['socket',parts,1]])g.setAttribute(key,new T.BufferAttribute(attr,num,!!normalized))
+  for(const [key,attr,num,normalized] of [['position',xyz,3],['normal',nor,3],['ink',ink,4,true],['socket',parts,1],['finish',finishes,1]])g.setAttribute(key,new T.BufferAttribute(attr,num,!!normalized))
   g.setIndex(new T.BufferAttribute(Knight.decode(def.indices,def.indexSize===2?Uint16Array:Uint32Array),1))
   const frames=def.poses.map(f=>new Float32Array(f.flat()))
   return {g,frames,surface:id===9?2:chapter===0&&id===0?1:0}
@@ -456,6 +480,28 @@ const Players3D=(()=>{
     ctx.restore()
    }
   }
+  // A broad body shadow and two small contact patches share the same
+  // underfoot atlas. Work from the posed ankles rather than the walk timer
+  // so a held greeting, stagger or leap agrees with the rendered boots.
+  const toe=new T.Vector3(),forward=new T.Vector3(),ankle=new T.Quaternion()
+  function groundActor(a,x,z,rise,role){
+   if(!a.visible||rise<=.02)return
+   const limbs=a.material.uniforms.joint.value
+   const size=a.scale.x,level=a.position.y-world.data.height(x,z),air=Math.max(0,level-.02)
+   world.shadowFoot(x,z,size*1.24+air*.19,size*.851+air*.19,rise*.53/(1.+air*1.7))
+   for(let boot=4;boot<=12;boot+=8){
+    const k=boot*8
+    ankle.fromArray(limbs,k+4)
+    if(!Tailor.sole(role,boot,ankle,toe))continue
+    const gap=Math.max(0,level+size*(limbs[k+2]+toe.z)-.02)
+    if(gap>=.32)continue
+    toe.set(limbs[k]+toe.x,0,-limbs[k+1]-toe.y).multiplyScalar(size).applyQuaternion(a.quaternion)
+    forward.set(1,0,0).applyQuaternion(ankle)
+    const angle=Math.atan2(-forward.y,forward.x)-a.rotation.y
+    const rx=size*(.569-.16*Math.abs(forward.z))+gap*.53,rz=size*.429+gap*.47
+    world.shadowFoot(a.position.x+toe.x,a.position.z+toe.z,rx,rz,.907*rise*(1-gap/.32),angle)
+   }
+  }
   function place(state){
    const {data:s}=world,{x,z,sites,hero:h}=state
    hero.visible=!!h
@@ -468,6 +514,7 @@ const Players3D=(()=>{
     hero.setPose(h,x,s.height(x,z)+.52*(1-amt),z,state.time,state.motion!==false&&!state.paused)
     const step=state.motion!==false&&typeof SpellStage!=='undefined'&&SpellStage.mirror.look()
     if(step)reflect(step,h)
+    groundActor(hero,x,z,amt,h.role||job)
    }
    const p=state.partner
    const appear=arrive('duet',p?.role,state)
@@ -477,7 +524,7 @@ const Players3D=(()=>{
     partner.scale.setScalar(heroScale*appear)
     partner.setPose(p,p.x,s.height(p.x,p.z)+.52*(1-appear),p.z,state.time,state.motion!==false&&!state.paused)
     partner.material.uniforms.uThread.value.set(.25,1.39,1.51)
-    world.shadowFoot(p.x,p.z,.76,.51,.98*appear)
+    groundActor(partner,p.x,p.z,appear,p.role||job)
    }
    if(s.chapter===3&&!state.city)powder(s,state)
    for(let k of pool)k.count=0
@@ -508,7 +555,7 @@ const Players3D=(()=>{
      const id=p.id||'A01',sec=(p.time??t+p.delay)%(model.moves[id].n/20)
      a.scale.setScalar(.695*rise)
      a.setPose({...p,friend:true,id,t:sec,index:Math.floor(sec*20)},p.x,s.height(p.x,p.z)+(1-rise)*.6,p.z)
-     world.shadowFoot(p.x,p.z,.672*rise,.409*rise,.817*rise)
+     groundActor(a,p.x,p.z,rise,p.role||job)
     }
    }
    sight(hero,state.actors);sight(partner,state.actors,true)

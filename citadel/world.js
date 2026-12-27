@@ -20,10 +20,20 @@ class HillWorld{
   const d=this.depth=new T.WebGLRenderTarget(this.shadowSize,this.shadowSize)
   d.texture.minFilter=d.texture.magFilter=T.NearestFilter
   d.depthTexture=new T.DepthTexture(this.shadowSize,this.shadowSize,T.UnsignedIntType)
+  d.depthTexture.compareFunction=T.LessEqualCompare
+  d.depthTexture.minFilter=d.depthTexture.magFilter=T.LinearFilter
+  // Moving props can keep their lit material in the sun pass. Even
+  // with uPass set, WebKit validates every sampler before drawing.
+  // A one-texel comparison target avoids sampling the attached depth map.
+  this.noShadow=new T.DepthTexture(1,1,T.UnsignedIntType)
+  this.noShadow.compareFunction=T.LessEqualCompare
+  this.noShadow.needsUpdate=true
   this.footCanvas=document.createElement('canvas');this.footCanvas.width=this.footCanvas.height=320
   // This small alpha mask crosses from Canvas2D into WebGL. A CPU-backed
   // source avoids synchronising two GPU contexts in the middle of a draw.
   this.foot=this.footCanvas.getContext('2d',{willReadFrequently:true})
+  const sole=this.soleInk=this.foot.createRadialGradient(0,0,.05,0,0,1)
+  sole.addColorStop(0,'white');sole.addColorStop(.35,'#ffffffc0');sole.addColorStop(1,'#ffffff00')
   this.feet=new T.CanvasTexture(this.footCanvas)
   this.feet.generateMipmaps=false;this.feet.flipY=false;this.feet.minFilter=T.LinearFilter
   this.x=0;this.z=0;this.y=0;this.zoom=1;this.width=20;this.heroPos=new T.Vector3()
@@ -57,7 +67,7 @@ class HillWorld{
   // Remove the old renderer's dispose listeners while the context is lost.
   // The CPU geometry and maps stay attached and re-upload on the next draw.
   this.retireScene()
-  this.depth.dispose();this.feet.dispose();this.noise.dispose()
+  this.depth.dispose();this.noShadow.dispose();this.feet.dispose();this.noise.dispose()
   Tailor.retire();ItemModels.retire();GroundMarks.retire();SpellStage.retire()
   window.TownGuide?.lost()
  }
@@ -128,7 +138,7 @@ class HillWorld{
    g.computeBoundingBox()
    const center=g.boundingBox.getCenter(new T.Vector3()),half=g.boundingBox.getSize(new T.Vector3()).multiplyScalar(.5)
    let gust=0
-   for(let i=3;i<b.ink.length;i+=4)gust=Math.max(gust,Math.abs(b.ink[i]))
+   for(let i=3;i<b.ink.length;i+=4)gust=Math.max(gust,b.ink[i])
    // Rotate about the anchor, not the box centre. Moving props may also
    // translate while they unlock, open or drift. The broad pass only rejects
    // an anchor if its whole swept sphere and its longest shadow are outside.
@@ -357,8 +367,9 @@ class HillWorld{
   this.cull();this.animateProps()
   this.foot.clearRect(0,0,320,320);u.uFeetOrigin.value.set(this.x,this.z);u.uFeetWidth.value=this.width*1.157
   if(this.players)this.players.place(state)
-  // A blinking hero casts only the departing reflection's contact shadow.
-  if(!this.players||!state.hero||this.players.hero.visible)this.shadowFoot(x,z,.76,.51,.98)
+  // The actor pass imprints posed feet. Keep the old single stamp
+  // available for the body-free environment viewer.
+  if(!this.players||!state.hero)this.shadowFoot(x,z,.76,.51,.98)
   if(this.weather)this.weather.place(state)
   if(this.parcels)this.parcels.place(state)
   this.feet.needsUpdate=true
@@ -406,12 +417,12 @@ class HillWorld{
   }
   if(n<u.length)u[n].w=0
  }
- shadowFoot(x,z,rx,rz,alpha){
+ shadowFoot(x,z,rx,rz,alpha,angle=0){
   const s=320/this.uniform.uFeetWidth.value,c=this.foot
-  c.save();c.translate(160+(x-this.x)*s,160+(z-this.z)*s);c.scale(rx*s,rz*s)
-  const g=c.createRadialGradient(0,0,.05,0,0,1)
-  g.addColorStop(0,'white');g.addColorStop(.35,'#ffffffc0');g.addColorStop(1,'#ffffff00')
-  c.globalAlpha=alpha;c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore()
+  c.save();c.translate(160+(x-this.x)*s,160+(z-this.z)*s)
+  if(angle)c.rotate(angle)
+  c.scale(rx*s,rz*s)
+  c.globalAlpha=alpha;c.fillStyle=this.soleInk;c.fillRect(-1,-1,2,2);c.restore()
  }
  render(){
   const {uniform:u,gl,scene,camera,depth,sun,focus}=this
@@ -420,13 +431,18 @@ class HillWorld{
   gl.initTexture(this.feet)
   const span=Math.max(15,this.width*.81)
   const quantum=span*2/this.shadowSize
-  const tx=Math.round(this.x/quantum)*quantum,tz=Math.round(this.z/quantum)*quantum
-  const aim=Sculpt.V(tx,this.y-1,tz)
+  u.uTexelWorld.value=quantum
+  const aim=Sculpt.V(this.x,this.y-1,this.z)
   sun.left=sun.bottom=-span;sun.right=sun.top=span
   sun.position.copy(aim).addScaledVector(u.uSun.value,61);sun.lookAt(aim)
   sun.updateProjectionMatrix();sun.updateMatrixWorld()
+  // Round in the two axes of the light, including elevation changes.
+  // Snapping world X/Z would still leave both projected axes drifting.
+  const p=sun.projectionMatrix.elements,v=sun.matrixWorldInverse.elements
+  for(const i of [12,13])p[i]+=(Math.round(v[i]/quantum)*quantum-v[i])/span
+  sun.projectionMatrixInverse.copy(sun.projectionMatrix).invert()
   u.uLight.value.multiplyMatrices(sun.projectionMatrix,sun.matrixWorldInverse)
-  u.uPass.value=1;u.uDepth.value=null
+  u.uPass.value=1;u.uDepth.value=this.noShadow
   for(const {mesh,total} of this.pieces)if(mesh.count!==total){
    mesh.count=total;mesh.visible=!!total
   }
