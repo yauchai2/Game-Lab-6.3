@@ -10,6 +10,12 @@
 
 地圖右欄的「試玩片段」可從指定戰區開場，另可選同屏隊友。片段不寫入試玩存檔。若已有另一個工作區在用 Studio，可雙擊 `studio/Preview.command` 另開 8119 和獨立意見簿。
 
+## Beta 19.2 · 旅人與五境光影
+
+在 [風渡城](https://yauchai2.github.io/farbound/beta/) 看金魚噴泉和屋頂的光影。按 **M** 俯瞰群島，按 **Y** 進公會，在照相館旋轉五個職業的模型和試換武器。原有 Beta 進度可以接續。想用另一個存檔試玩，請選[獨立新手檔位](https://yauchai2.github.io/farbound/beta/?slot=rookie)。曾經使用這個檔位會接續上次進度。
+
+[美術與效能測試](docs/testing/BETA-19-2.md) · [版本交接](docs/handoffs/BETA-19-2.md)
+
 ## Beta 19.1 · 邀朋友同行
 
 在 [Beta](https://yauchai2.github.io/farbound/beta/) 按 **O** 選職業，再選「兩部裝置」。在同一台電腦玩，選「同屏出發」就可以共用鍵盤。

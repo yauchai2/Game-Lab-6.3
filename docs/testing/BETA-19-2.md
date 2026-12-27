@@ -1,6 +1,6 @@
 # FARBOUND 19.2 · 3D 美術驗收
 
-19.1 對照版來自 `6e0a1ad`。19.2 是本機候選版，沒有上傳測試包或改動正式站。測試機為 Apple M4，使用 Chrome 159、Playwright WebKit、Node 24。下列 FPS 與 GPU 時間僅代表此機，WebKit 手機尺寸未涵蓋 iPhone 的實際 GPU、觸控、電量與溫度。
+19.1 對照版來自 `6e0a1ad`。下列數據採用 19.2 的本機建置，部署範圍見[版本交接](../handoffs/BETA-19-2.md)。測試機為 Apple M4，使用 Chrome 159、Playwright WebKit、Node 24。下列 FPS 與 GPU 時間僅代表此機，WebKit 手機尺寸未涵蓋 iPhone 的實際 GPU、觸控、電量與溫度。
 
 ## 直接看得到的改動
 
